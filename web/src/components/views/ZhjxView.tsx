@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Col, Row } from 'antd'
 import { fetchZhjxActivities, fetchZhjxCourses } from '../../api/statistics'
 import type {
   OrganMatrixRowVO,
@@ -84,27 +83,21 @@ export default function ZhjxView({ queryParams, onSelectOrgan }: ZhjxViewProps) 
 
   return (
     <div className="cockpit-shell">
-      <Row gutter={[16, 16]} align="stretch">
-        <Col xs={24} xl={16}>
-          <ZhjxInsightPanel queryParams={queryParams} onSelectOrgan={onSelectOrgan} />
-        </Col>
-        <Col xs={24} xl={8}>
-          <CapabilityCityPulseRow
-            matrix={[]}
-            matrixTotal={0}
-            activities={activities}
-            courses={courses}
-            loading={false}
-            coursesLoading={coursesLoading}
-            activitiesLoading={activitiesLoading}
-            queryParams={queryParams}
-            onSelectOrgan={onSelectOrgan}
-            showRadar={false}
-            showRegion={false}
-            showZhjxHot
-          />
-        </Col>
-      </Row>
+      <ZhjxInsightPanel queryParams={queryParams} onSelectOrgan={onSelectOrgan} />
+      <CapabilityCityPulseRow
+        matrix={[]}
+        matrixTotal={0}
+        activities={activities}
+        courses={courses}
+        loading={false}
+        coursesLoading={coursesLoading}
+        activitiesLoading={activitiesLoading}
+        queryParams={queryParams}
+        onSelectOrgan={onSelectOrgan}
+        showRadar={false}
+        showRegion={false}
+        showZhjxHot
+      />
     </div>
   )
 }

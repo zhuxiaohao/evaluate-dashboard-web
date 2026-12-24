@@ -9,7 +9,7 @@ from typing import Any
 
 from ..auth import apply_data_scope
 from ..cache import cache
-from .common import compare_cache_ttl, delta_pct, normalize_query, page_params, resolve_date_format, round1, skip_scope_cache, today_str
+from .common import compare_cache_ttl, delta_pct, normalize_query, page_params, resolve_date_format, round1, run_parallel, skip_scope_cache, today_str
 from .organ_content import cockpit_insights, slim_cockpit_insights
 from .organ_core import salesperson_summary
 from .common import cached
@@ -79,17 +79,17 @@ def period_compare(query: dict, user: dict | None) -> dict:
             "currRetention": lambda: retention(curr.get("endDate"), curr, None, user),
             "prevRetention": lambda: retention(prev.get("endDate"), prev, None, user),
         }
-        with ThreadPoolExecutor(max_workers=8) as pool:
-            futs = {k: pool.submit(fn) for k, fn in tasks.items()}
-            return {k: f.result() for k, f in futs.items()}
+        keys = list(tasks.keys())
+        vals = run_parallel([tasks[k] for k in keys])
+        return dict(zip(keys, vals))
     return cached(key, load, ttl=compare_cache_ttl(curr, 300) if not skip_scope_cache(curr) else 0)
 
 
 def _build_compare_rows(curr: dict, prev: dict, user: dict | None) -> list[dict]:
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        f_c = pool.submit(cockpit_insights, curr, user)
-        f_p = pool.submit(cockpit_insights, prev, user)
-        c_ins, p_ins = f_c.result(), f_p.result()
+    c_ins, p_ins = run_parallel([
+        lambda: cockpit_insights(curr, user),
+        lambda: cockpit_insights(prev, user),
+    ])
     c_points = (c_ins or {}).get("scatterPoints") or []
     p_points = (p_ins or {}).get("scatterPoints") or []
     p_map = {f"{p.get('organId')}-{p.get('gardenId') or 0}": p for p in p_points if p.get("organId") is not None}

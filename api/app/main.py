@@ -2,7 +2,12 @@
 """evaluate-dashboard FastAPI 入口：统一 R{code,msg,data} / TableDataInfo 契约。"""
 from __future__ import annotations
 
+import logging
+import random
+import threading
+import time
 import traceback
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
@@ -12,7 +17,93 @@ from fastapi.responses import JSONResponse
 
 from .config import settings
 
-app = FastAPI(title="智慧教育运营数据中心 API", version="1.0.0", docs_url="/docs", openapi_url="/openapi.json")
+logger = logging.getLogger("eval_dashboard.main")
+_warmup_stop_event = threading.Event()
+
+
+def _start_cache_warmup() -> threading.Thread | None:
+    """按配置启动精简后台缓存预热线程（默认关闭；支持优雅退出与结构化日志）。"""
+    if not settings.enable_cache_warmup:
+        return None
+    _warmup_stop_event.clear()
+
+    def _run_once(refresh: bool = False) -> None:
+        from concurrent.futures import ThreadPoolExecutor
+        from datetime import date, timedelta
+        from .auth import open_scope
+        from .cache import cache
+        from .repositories import zhjx_wide_repo
+        from .services import activity, organ_content, organ_core
+        from .services.common import normalize_query
+
+        t0 = time.monotonic()
+        ok_cnt = 0
+        fail_cnt = 0
+        try:
+            zhjx_wide_repo._load_dims()
+        except Exception as exc:
+            logger.warning("cache warmup dim load failed: %s", exc)
+        today = date.today()
+        today_s = today.isoformat()
+        s30 = (today - timedelta(days=29)).isoformat()
+        q30 = normalize_query({"startDate": s30, "endDate": today_s, "timeUnit": "DAY"})
+        q30_mat = normalize_query({"startDate": s30, "endDate": today_s, "timeUnit": "DAY", "pageNum": 1, "pageSize": 20, "sortBy": "activeDesc"})
+        tasks = [
+            ("funnel_30d", lambda: organ_core.funnel(q30, None)),
+            ("module_trend_30d", lambda: organ_core.module_trend(q30, None)),
+            ("salesperson_summary_30d", lambda: organ_core.salesperson_summary(q30, None)),
+            ("organ_matrix_30d", lambda: organ_core.organ_matrix(q30_mat, None)),
+            ("cockpit_insights_30d", lambda: organ_content.cockpit_insights(q30, None)),
+            ("activity_summary_today", lambda: activity.activity_summary(today_s, {}, None)),
+            ("activity_trend_30d", lambda: activity.activity_trend(q30, None)),
+            ("zhjx_overview_30d", lambda: organ_content.zhjx_overview(q30, None)),
+        ]
+
+        def _exec(name: str, fn):
+            with open_scope():
+                if refresh:
+                    with cache.refresh_mode():
+                        return name, fn()
+                return name, fn()
+
+        with ThreadPoolExecutor(max_workers=2, thread_name_prefix="cache-warm") as pool:
+            futs = [(name, pool.submit(_exec, name, fn)) for name, fn in tasks]
+            for name, fut in futs:
+                try:
+                    fut.result()
+                    ok_cnt += 1
+                except Exception as exc:
+                    fail_cnt += 1
+                    logger.warning("cache warmup failed for %s: %s", name, exc)
+        logger.info("cache warmup done (refresh=%s): ok=%d fail=%d elapsed=%.2fs", refresh, ok_cnt, fail_cnt, time.monotonic() - t0)
+
+    def _loop() -> None:
+        _run_once(refresh=False)
+        interval = max(60, int(settings.cache_warmup_interval_seconds))
+        while not _warmup_stop_event.wait(interval + random.randint(0, 60)):
+            _run_once(refresh=True)
+
+    t = threading.Thread(target=_loop, name="api-cache-warmup", daemon=True)
+    t.start()
+    return t
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if settings.run_scheduler:
+        from .scheduler import start_scheduler
+        start_scheduler()
+    _start_cache_warmup()
+    yield
+    _warmup_stop_event.set()
+    try:
+        from .services.common import QUERY_EXECUTOR
+        QUERY_EXECUTOR.shutdown(wait=False)
+    except Exception:
+        pass
+
+
+app = FastAPI(title="智慧教育运营数据中心 API", version="1.0.0", docs_url="/docs", openapi_url="/openapi.json", lifespan=lifespan)
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 
@@ -86,111 +177,3 @@ app.include_router(organ.router)
 app.include_router(activity.router)
 app.include_router(gcjl.router)
 app.include_router(export.router)
-
-
-if settings.run_scheduler:
-    from .scheduler import start_scheduler
-
-    start_scheduler()
-
-
-def _warm_up_api_cache() -> None:
-    """API 启动预热 + 每 4 分钟后台原子保活刷新，确保全站真实默认视图 24 小时零冷启动。"""
-    import threading
-    import time as _time
-    from concurrent.futures import ThreadPoolExecutor
-    from datetime import date, timedelta
-
-    def _run_once(refresh: bool = False):
-        try:
-            from .cache import cache
-            from .repositories import zhjx_wide_repo
-            from .services import activity, organ_compare, organ_content, organ_core
-            zhjx_wide_repo._load_dims()
-            today = date.today()
-            today_s = today.isoformat()
-            s30 = (today - timedelta(days=29)).isoformat()
-            prev30_s = (today - timedelta(days=59)).isoformat()
-            prev30_e = (today - timedelta(days=30)).isoformat()
-            s7 = (today - timedelta(days=6)).isoformat()
-            q30 = {"startDate": s30, "endDate": today_s, "timeUnit": "DAY"}
-            q30_nod = {"startDate": s30, "endDate": today_s}
-            q30_mat = {"startDate": s30, "endDate": today_s, "timeUnit": "DAY", "pageNum": "1", "pageSize": "20", "sortBy": "activeDesc"}
-            q30_p10 = {"startDate": s30, "endDate": today_s, "timeUnit": "DAY", "pageNum": "1", "pageSize": "10"}
-            q30_p200 = {"startDate": s30, "endDate": today_s, "timeUnit": "DAY", "pageNum": "1", "pageSize": "200"}
-            q_cmp = {"currStartDate": s30, "currEndDate": today_s, "prevStartDate": prev30_s, "prevEndDate": prev30_e, "timeUnit": "DAY"}
-            q_cmp_pg = {"currStartDate": s30, "currEndDate": today_s, "prevStartDate": prev30_s, "prevEndDate": prev30_e, "sortBy": "deltaProdDesc", "pageNum": "1", "pageSize": "10"}
-            q7 = {"startDate": s7, "endDate": today_s, "timeUnit": "DAY"}
-
-            # 第一阶段：基础共享数据（先落缓存，供 compare/records 复用）
-            stage1 = [
-                lambda: organ_core.funnel(q30, None),
-                lambda: organ_core.module_trend(q30, None),
-                lambda: organ_core.salesperson_summary(q30, None),
-                lambda: organ_core.organ_matrix(q30_mat, None),
-                lambda: organ_content.cockpit_insights(q30, None),
-                lambda: activity.activity_trend(q30, None),
-                lambda: activity.activity_summary(today_s, {}, None),
-                lambda: activity.hourly_activity(today_s, {}, None),
-                lambda: activity.sdk_health(today_s),
-                lambda: activity.retention((today - timedelta(days=30)).isoformat(), {}, None, None),
-                lambda: organ_content.parent_engagement(q30, None),
-                lambda: organ_content.parent_engagement_trend(q30, None),
-                lambda: organ_content.zhjx_tab_counts(q30, None),
-            ]
-            # 第二阶段：模块内容、双期对比、智慧教学、活跃度明细
-            stage2 = [
-                lambda: organ_compare.period_compare(q_cmp, None),
-                lambda: organ_compare.organ_compare_page(q_cmp_pg, None, q_cmp_pg),
-                lambda: organ_content.jnc_style_usage({"studentPageCountGt": "6"}, None),
-                lambda: organ_content.jnc_style_usage({}, None),
-                lambda: organ_content.module_semester_coverage({}, None, "GCJL"),
-                lambda: organ_content.module_semester_coverage({}, None, "TYSG"),
-                lambda: organ_content.zhjx_overview(q30, None),
-                lambda: organ_content.zhjx_course_stats(q30, None),
-                lambda: organ_content.zhjx_activity_stats(q30_p200, None),
-                lambda: organ_content.zhjx_course_gardens(q30_p10, None),
-                lambda: organ_content.zhjx_course_teachers(q30_p10, None, masked=False),
-                lambda: organ_content.zhjx_course_teachers(q30_p10, None, masked=True),
-                lambda: organ_content.zhjx_usage_records(q30_p10, None, masked=False),
-                lambda: organ_content.zhjx_content_tree(q30, None),
-                lambda: organ_content.zhjx_hourly(q30, None),
-                lambda: organ_content.zhjx_hourly_heatmap(q30, None),
-                lambda: activity.module_hot(q30_nod, None),
-                lambda: activity.page_hot(q30_nod, None),
-                lambda: activity.garden_login_summary(q30, None),
-                lambda: organ_core.health_delta(q30, None),
-                lambda: organ_core.risk_digest(q30, None),
-                lambda: organ_core.funnel(q7, None),
-                lambda: organ_core.module_trend(q7, None),
-                lambda: organ_content.cockpit_insights(q7, None),
-            ]
-
-            def _exec(fn):
-                if refresh:
-                    with cache.refresh_mode():
-                        return fn()
-                return fn()
-
-            for batch in (stage1, stage2):
-                with ThreadPoolExecutor(max_workers=4) as pool:
-                    for f in [pool.submit(_exec, fn) for fn in batch]:
-                        try:
-                            f.result()
-                        except Exception:
-                            pass
-        except Exception:
-            pass
-
-    def _loop():
-        _run_once(refresh=False)
-        while True:
-            _time.sleep(240)
-            _run_once(refresh=True)
-
-    threading.Thread(target=_loop, name="api-cache-warmup", daemon=True).start()
-
-
-@app.on_event("startup")
-def on_startup():
-    _warm_up_api_cache()

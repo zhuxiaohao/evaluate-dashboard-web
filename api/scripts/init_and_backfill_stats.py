@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS stats_dq_log (
   ok          TINYINT(1)   NOT NULL DEFAULT 1 COMMENT '是否通过(1是0否)',
   checked_at  DATETIME     DEFAULT NULL COMMENT '检查时间',
   PRIMARY KEY (id),
-  KEY idx_stats_dq_date (check_date),
+  UNIQUE KEY uk_stats_dq_date_name (check_date, check_name),
   KEY idx_stats_dq_ok (ok, check_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='运营统计-数据质量对账日志';
 """),

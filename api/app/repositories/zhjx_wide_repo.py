@@ -6,92 +6,180 @@
 """
 from __future__ import annotations
 
+import json
+import logging
 import threading
 import time
 from collections import defaultdict
+from datetime import date
 from typing import Any
 
 from .. import db
+
+logger = logging.getLogger("eval_dashboard.zhjx_wide")
 
 _DIM_LOCK = threading.Lock()
 _DIM_CACHE: dict[str, Any] = {}
 _DIM_EXPIRES = 0.0
 _DIM_TTL = 600.0
+_DIM_REFRESHING = False
+
+
+def _fetch_dims_from_db() -> dict[str, Any]:
+    """查询全部智慧教学轻量维表并返回快照字典。"""
+    edu_courses = {int(r["id"]): str(r["name"] or "") for r in db.query("SELECT id, name FROM edu_course WHERE del_flag = 0")}
+    kc_textbooks = {int(r["textbook_id"]): str(r["name"] or "") for r in db.query("SELECT textbook_id, name FROM kc_textbook WHERE del_flag = 0")}
+    edu_themes = {
+        int(r["id"]): {
+            "name": str(r["name"] or ""),
+            "course_id": int(r["course_id"] or 0),
+            "grade": int(r["grade"]) if r.get("grade") is not None else -1,
+        }
+        for r in db.query("SELECT id, name, course_id, grade FROM edu_theme WHERE del_flag = 0")
+    }
+    kc_themes = {
+        int(r["theme_id"]): {
+            "name": str(r["name"] or ""),
+            "textbook_id": int(r["textbook_id"] or 0),
+        }
+        for r in db.query("SELECT theme_id, name, textbook_id FROM kc_textbook_theme WHERE del_flag = 0")
+    }
+    edu_modules = {
+        int(r["id"]): int(r["theme_id"] or 0)
+        for r in db.query("SELECT id, theme_id FROM edu_module WHERE del_flag = 0")
+    }
+    edu_acts = {}
+    for r in db.query("SELECT id, name, course_id, module_id, grade_code FROM edu_activity WHERE del_flag = 0"):
+        aid = int(r["id"])
+        mid = int(r["module_id"] or 0)
+        tid = edu_modules.get(mid, 0)
+        cid = int(r["course_id"] or 0) or (edu_themes.get(tid, {}).get("course_id") or 0)
+        edu_acts[aid] = {
+            "name": str(r["name"] or ""),
+            "course_id": cid,
+            "theme_id": tid,
+            "grade_code": int(r["grade_code"]) if r.get("grade_code") is not None else -1,
+        }
+    kc_acts = {
+        int(r["activity_id"]): str(r["activity_name"] or "")
+        for r in db.query("SELECT activity_id, activity_name FROM kc_activity WHERE del_flag = 0")
+    }
+    kc_act_link: dict[int, tuple[int, int]] = {}
+    for r in db.query(
+        "SELECT activity_id, MIN(theme_id) AS theme_id, MIN(textbook_id) AS textbook_id "
+        "FROM kc_textbook_activity WHERE del_flag = 0 GROUP BY activity_id"
+    ):
+        kc_act_link[int(r["activity_id"])] = (int(r["textbook_id"] or 0), int(r["theme_id"] or 0))
+    kc_grades: dict[int, tuple[int, int]] = {}
+    for r in db.query(
+        "SELECT textbook_id, MIN(grade_code) AS gc, MIN(semester) AS sem "
+        "FROM kc_textbook_grade WHERE del_flag = 0 GROUP BY textbook_id"
+    ):
+        kc_grades[int(r["textbook_id"])] = (
+            int(r["gc"]) if r.get("gc") is not None else -1,
+            int(r["sem"]) if r.get("sem") is not None else 0,
+        )
+    return {
+        "edu_courses": edu_courses,
+        "kc_textbooks": kc_textbooks,
+        "edu_themes": edu_themes,
+        "kc_themes": kc_themes,
+        "edu_acts": edu_acts,
+        "kc_acts": kc_acts,
+        "kc_act_link": kc_act_link,
+        "kc_grades": kc_grades,
+    }
+
+
+def _refresh_dims_async() -> None:
+    """后台异步刷新维表，失败时保留旧缓存并顺延 60 秒。"""
+    global _DIM_CACHE, _DIM_EXPIRES, _DIM_REFRESHING
+    try:
+        fresh = _fetch_dims_from_db()
+        with _DIM_LOCK:
+            _DIM_CACHE = fresh
+            _DIM_EXPIRES = time.monotonic() + _DIM_TTL
+    except Exception as exc:
+        logger.warning("zhjx dim cache refresh failed, keeping stale snapshot: %s", exc)
+        with _DIM_LOCK:
+            _DIM_EXPIRES = time.monotonic() + 60.0
+    finally:
+        with _DIM_LOCK:
+            _DIM_REFRESHING = False
 
 
 def _load_dims() -> dict[str, Any]:
-    """加载教育/课程轻量维表（总计约 2.5 万行），常驻内存 10 分钟。"""
-    global _DIM_CACHE, _DIM_EXPIRES
+    """加载教育/课程轻量维表（SWR 模式：冷启动同步加载，过期后后台异步单飞刷新）。"""
+    global _DIM_CACHE, _DIM_EXPIRES, _DIM_REFRESHING
     now = time.monotonic()
-    if _DIM_CACHE and now < _DIM_EXPIRES:
+    if _DIM_CACHE:
+        if now >= _DIM_EXPIRES:
+            with _DIM_LOCK:
+                if not _DIM_REFRESHING and time.monotonic() >= _DIM_EXPIRES:
+                    _DIM_REFRESHING = True
+                    threading.Thread(target=_refresh_dims_async, name="zhjx-dim-refresh", daemon=True).start()
         return _DIM_CACHE
     with _DIM_LOCK:
-        if _DIM_CACHE and time.monotonic() < _DIM_EXPIRES:
+        if _DIM_CACHE:
             return _DIM_CACHE
-        edu_courses = {int(r["id"]): str(r["name"] or "") for r in db.query("SELECT id, name FROM edu_course WHERE del_flag = 0")}
-        kc_textbooks = {int(r["textbook_id"]): str(r["name"] or "") for r in db.query("SELECT textbook_id, name FROM kc_textbook WHERE del_flag = 0")}
-        edu_themes = {
-            int(r["id"]): {
-                "name": str(r["name"] or ""),
-                "course_id": int(r["course_id"] or 0),
-                "grade": int(r["grade"]) if r.get("grade") is not None else -1,
-            }
-            for r in db.query("SELECT id, name, course_id, grade FROM edu_theme WHERE del_flag = 0")
-        }
-        kc_themes = {
-            int(r["theme_id"]): {
-                "name": str(r["name"] or ""),
-                "textbook_id": int(r["textbook_id"] or 0),
-            }
-            for r in db.query("SELECT theme_id, name, textbook_id FROM kc_textbook_theme WHERE del_flag = 0")
-        }
-        edu_modules = {
-            int(r["id"]): int(r["theme_id"] or 0)
-            for r in db.query("SELECT id, theme_id FROM edu_module WHERE del_flag = 0")
-        }
-        edu_acts = {}
-        for r in db.query("SELECT id, name, course_id, module_id, grade_code FROM edu_activity WHERE del_flag = 0"):
-            aid = int(r["id"])
-            mid = int(r["module_id"] or 0)
-            tid = edu_modules.get(mid, 0)
-            cid = int(r["course_id"] or 0) or (edu_themes.get(tid, {}).get("course_id") or 0)
-            edu_acts[aid] = {
-                "name": str(r["name"] or ""),
-                "course_id": cid,
-                "theme_id": tid,
-                "grade_code": int(r["grade_code"]) if r.get("grade_code") is not None else -1,
-            }
-        kc_acts = {
-            int(r["activity_id"]): str(r["activity_name"] or "")
-            for r in db.query("SELECT activity_id, activity_name FROM kc_activity WHERE del_flag = 0")
-        }
-        kc_act_link: dict[int, tuple[int, int]] = {}
-        for r in db.query(
-            "SELECT activity_id, MIN(theme_id) AS theme_id, MIN(textbook_id) AS textbook_id "
-            "FROM kc_textbook_activity WHERE del_flag = 0 GROUP BY activity_id"
-        ):
-            kc_act_link[int(r["activity_id"])] = (int(r["textbook_id"] or 0), int(r["theme_id"] or 0))
-        kc_grades: dict[int, tuple[int, int]] = {}
-        for r in db.query(
-            "SELECT textbook_id, MIN(grade_code) AS gc, MIN(semester) AS sem "
-            "FROM kc_textbook_grade WHERE del_flag = 0 GROUP BY textbook_id"
-        ):
-            kc_grades[int(r["textbook_id"])] = (
-                int(r["gc"]) if r.get("gc") is not None else -1,
-                int(r["sem"]) if r.get("sem") is not None else 0,
-            )
-        _DIM_CACHE = {
-            "edu_courses": edu_courses,
-            "kc_textbooks": kc_textbooks,
-            "edu_themes": edu_themes,
-            "kc_themes": kc_themes,
-            "edu_acts": edu_acts,
-            "kc_acts": kc_acts,
-            "kc_act_link": kc_act_link,
-            "kc_grades": kc_grades,
-        }
+        _DIM_CACHE = _fetch_dims_from_db()
         _DIM_EXPIRES = time.monotonic() + _DIM_TTL
         return _DIM_CACHE
+
+
+_GARDEN_SORT_MAP: dict[str, str] = {
+    "clicksDesc": "clickCount DESC, durationSeconds DESC",
+    "clicksAsc": "clickCount ASC, durationSeconds ASC",
+    "durationDesc": "durationSeconds DESC, clickCount DESC",
+    "durationAsc": "durationSeconds ASC, clickCount ASC",
+    "lastUseDesc": "lastUseTime DESC, clickCount DESC",
+    "lastUseAsc": "lastUseTime ASC, clickCount ASC",
+    "teachersDesc": "activeTeachers DESC, clickCount DESC",
+    "teachersAsc": "activeTeachers ASC, clickCount ASC",
+    "coursesDesc": "courseCount DESC, clickCount DESC",
+    "coursewareDesc": "coursewareCount DESC, clickCount DESC",
+}
+
+_TEACHER_SORT_MAP: dict[str, str] = {
+    "clicksDesc": "clickCount DESC, durationSeconds DESC",
+    "clicksAsc": "clickCount ASC, durationSeconds ASC",
+    "durationDesc": "durationSeconds DESC, clickCount DESC",
+    "durationAsc": "durationSeconds ASC, clickCount ASC",
+    "lastUseDesc": "lastUseTime DESC, clickCount DESC",
+    "lastUseAsc": "lastUseTime ASC, clickCount ASC",
+    "activeDaysDesc": "activeDays DESC, clickCount DESC",
+    "coursewareDesc": "coursewareCount DESC, clickCount DESC",
+    "coursesDesc": "courseCount DESC, clickCount DESC",
+}
+
+_COURSE_ID_AGG_SQL = (
+    "COALESCE("
+    "MAX(CASE WHEN d.course_id > 0 THEN d.course_id END), "
+    "MIN(CASE WHEN d.course_id < 0 THEN d.course_id END), "
+    "0)"
+)
+
+
+def _is_multi_day(scoped: dict[str, Any] | None) -> bool:
+    if not scoped:
+        return True
+    s = str(scoped.get("startDate") or "")[:10]
+    e = str(scoped.get("endDate") or "")[:10]
+    return not s or not e or s != e
+
+
+def _parse_extra_json(extra: str | None) -> dict[str, Any]:
+    if not extra:
+        return {}
+    try:
+        obj = json.loads(extra)
+        return obj if isinstance(obj, dict) else {}
+    except (ValueError, TypeError):
+        return {}
+
+
+def _is_kc_extra(extra_obj: dict[str, Any]) -> bool:
+    return str(extra_obj.get("source") or "").upper().startswith("KC")
 
 
 def can_use_wide(scoped: dict[str, Any] | None) -> bool:
@@ -195,8 +283,8 @@ def _resolve_course_theme_act(dims: dict[str, Any], cid: int, tid: int, aid: int
 
 
 def select_hourly_stats(scoped: dict[str, Any]) -> list[dict] | None:
-    """直查 sys_zhjx_usage_hourly_stat 返回 00~23 时段分布（< 40ms）。"""
-    if not can_use_wide(scoped):
+    """单日查询直查 sys_zhjx_usage_hourly_stat；多日回退实时 SQL 避免 activeTeachers 跨日重复累加。"""
+    if not can_use_wide(scoped) or _is_multi_day(scoped):
         return None
     join_sql, clauses, args = _build_scope_sql(scoped, "d")
     sql = (
@@ -213,8 +301,8 @@ def select_hourly_stats(scoped: dict[str, Any]) -> list[dict] | None:
 
 
 def select_hourly_heatmap(scoped: dict[str, Any]) -> list[dict] | None:
-    """直查 sys_zhjx_usage_hourly_stat 返回 7x24 热力图数据（< 50ms，原 6.4s）。"""
-    if not can_use_wide(scoped):
+    """单日查询直查 sys_zhjx_usage_hourly_stat；多日回退实时 SQL 避免 activeTeachers 跨日重复累加。"""
+    if not can_use_wide(scoped) or _is_multi_day(scoped):
         return None
     join_sql, clauses, args = _build_scope_sql(scoped, "d")
     sql = (
@@ -243,7 +331,7 @@ def select_overview_metrics(scoped: dict[str, Any]) -> dict | None:
         "COALESCE(SUM(CASE WHEN d.biz_type = 'THEME_VIEW' THEN d.click_count ELSE 0 END), 0) AS themeViews, "
         "COALESCE(SUM(CASE WHEN d.biz_type = 'ACTIVITY_VIEW' THEN d.click_count ELSE 0 END), 0) AS activityViews, "
         "COALESCE(SUM(CASE WHEN d.biz_type = 'COURSEWARE_VIEW' THEN d.click_count ELSE 0 END), 0) AS coursewareViews, "
-        "COALESCE(SUM(CASE WHEN d.duration_seconds > 0 THEN 1 ELSE 0 END), 0) AS validDurationCount, "
+        "COALESCE(SUM(CASE WHEN d.duration_seconds > 0 THEN GREATEST(d.click_count, 1) ELSE 0 END), 0) AS validDurationCount, "
         "COUNT(DISTINCT CASE WHEN d.duration_seconds > 0 THEN d.user_id END) AS validDurationUsers, "
         "COALESCE(SUM(d.duration_seconds), 0) AS totalDurationSeconds "
         f"FROM sys_zhjx_usage_daily_stat d{join_sql} "
@@ -339,7 +427,7 @@ def select_content_tree_rows(scoped: dict[str, Any]) -> list[dict] | None:
         "COUNT(DISTINCT d.user_id) AS teacherCount, "
         "SUM(CASE WHEN d.biz_type != 'ZHJX_DURATION' THEN d.click_count ELSE 0 END) AS viewCount, "
         "SUM(CASE WHEN d.biz_type = 'COURSEWARE_VIEW' THEN d.click_count ELSE 0 END) AS coursewareCount, "
-        "SUM(CASE WHEN d.duration_seconds > 0 THEN 1 ELSE 0 END) AS validDurationCount, "
+        "SUM(CASE WHEN d.duration_seconds > 0 THEN GREATEST(d.click_count, 1) ELSE 0 END) AS validDurationCount, "
         "COALESCE(SUM(d.duration_seconds), 0) AS durationSeconds "
         f"FROM sys_zhjx_usage_daily_stat d{join_sql} "
         f"WHERE {' AND '.join(clauses)} AND (d.course_id != 0 OR d.activity_id != 0) "
@@ -389,7 +477,7 @@ def select_activity_top_stats(scoped: dict[str, Any], limit: int = 200) -> list[
     join_sql, clauses, args = _build_scope_sql(scoped, "d")
     safe_limit = max(1, min(int(limit or 50), 200))
     sql = (
-        "SELECT d.activity_id, MAX(d.course_id) AS course_id, MAX(d.theme_id) AS theme_id, "
+        f"SELECT d.activity_id, {_COURSE_ID_AGG_SQL} AS course_id, MAX(d.theme_id) AS theme_id, "
         "SUM(CASE WHEN d.biz_type != 'ZHJX_DURATION' THEN d.click_count ELSE 0 END) AS clickCount, "
         "SUM(CASE WHEN d.biz_type = 'COURSEWARE_VIEW' THEN d.click_count ELSE 0 END) AS coursewareCount, "
         "COUNT(DISTINCT d.user_id) AS activeUsers, "
@@ -439,8 +527,9 @@ def select_course_gardens_page(scoped: dict[str, Any], offset: int, limit: int) 
     ) or 0)
     if total <= 0:
         return {"total": 0, "rows": []}
+    order_sql = _GARDEN_SORT_MAP.get(str((scoped or {}).get("sortBy") or ""), "clickCount DESC, durationSeconds DESC")
     sql = (
-        "SELECT d.organ_id AS organId, d.garden_id AS gardenId, "
+        "SELECT MAX(d.organ_id) AS organId, d.garden_id AS gardenId, "
         "COUNT(DISTINCT d.user_id) AS activeTeachers, "
         "COUNT(DISTINCT CASE WHEN d.course_id != 0 THEN d.course_id END) AS courseCount, "
         "SUM(CASE WHEN d.biz_type != 'ZHJX_DURATION' THEN d.click_count ELSE 0 END) AS clickCount, "
@@ -448,8 +537,8 @@ def select_course_gardens_page(scoped: dict[str, Any], offset: int, limit: int) 
         "COALESCE(SUM(d.duration_seconds), 0) AS durationSeconds, "
         "MAX(d.last_use_time) AS lastUseTime "
         f"FROM sys_zhjx_usage_daily_stat d{join_sql} {where_sql} "
-        "GROUP BY d.organ_id, d.garden_id "
-        f"ORDER BY clickCount DESC, durationSeconds DESC LIMIT {int(limit)} OFFSET {int(offset)}"
+        "GROUP BY d.garden_id "
+        f"ORDER BY {order_sql} LIMIT {int(limit)} OFFSET {int(offset)}"
     )
     rows = db.query(sql, tuple(args), pool="ro")
     if rows:
@@ -497,6 +586,7 @@ def select_course_teachers_page(scoped: dict[str, Any], offset: int, limit: int)
     ) or 0)
     if total <= 0:
         return {"total": 0, "rows": []}
+    order_sql = _TEACHER_SORT_MAP.get(str((scoped or {}).get("sortBy") or ""), "clickCount DESC, durationSeconds DESC")
     sql = (
         "SELECT d.user_id AS userId, "
         "COALESCE(MAX(d.organ_id), 0) AS organId, "
@@ -505,15 +595,15 @@ def select_course_teachers_page(scoped: dict[str, Any], offset: int, limit: int)
         "SUM(CASE WHEN d.biz_type != 'ZHJX_DURATION' THEN d.click_count ELSE 0 END) AS clickCount, "
         "SUM(CASE WHEN d.biz_type = 'COURSEWARE_VIEW' THEN d.click_count ELSE 0 END) AS coursewareCount, "
         "COUNT(DISTINCT d.stat_date) AS activeDays, "
-        "SUM(CASE WHEN d.duration_seconds > 0 THEN 1 ELSE 0 END) AS validDurationCount, "
+        "SUM(CASE WHEN d.duration_seconds > 0 THEN GREATEST(d.click_count, 1) ELSE 0 END) AS validDurationCount, "
         "COALESCE(SUM(d.duration_seconds), 0) AS durationSeconds, "
         "MIN(d.first_use_time) AS firstUseTime, "
         "MAX(d.last_use_time) AS lastUseTime, "
-        "MAX(CASE WHEN d.course_id != 0 THEN d.course_id END) AS topCourseId, "
+        f"{_COURSE_ID_AGG_SQL} AS topCourseId, "
         "MAX(CASE WHEN d.activity_id != 0 THEN d.activity_id END) AS topActId "
         f"FROM sys_zhjx_usage_daily_stat d{join_sql} {where_sql} "
         "GROUP BY d.user_id "
-        f"ORDER BY clickCount DESC, durationSeconds DESC LIMIT {int(limit)} OFFSET {int(offset)}"
+        f"ORDER BY {order_sql} LIMIT {int(limit)} OFFSET {int(offset)}"
     )
     rows = db.query(sql, tuple(args), pool="ro")
     if rows:
@@ -567,13 +657,6 @@ def select_usage_records_fast(scoped: dict[str, Any], offset: int, limit: int,
     if scoped and any(scoped.get(k) for k in ("salesperson", "cityName", "organName", "gardenName", "teacherId", "onlyValidDuration", "weekdayType")):
         return None
     dims = _load_dims()
-    if total_override is not None:
-        total = int(total_override)
-    else:
-        tc = select_tab_counts(scoped)
-        total = int((tc or {}).get("recordTotal") or 0)
-    if total <= 0:
-        return {"total": 0, "rows": []}
     clauses = [
         "l.app_code = 10005",
         "l.biz_type IN ('COURSE_VIEW', 'THEME_VIEW', 'ACTIVITY_VIEW', 'COURSEWARE_VIEW', 'ZHJX_DURATION')",
@@ -593,6 +676,17 @@ def select_usage_records_fast(scoped: dict[str, Any], offset: int, limit: int,
         if scoped.get("gardenId") is not None:
             clauses.append("l.garden_id = %s")
             args.append(scoped["gardenId"])
+    end_str = str((scoped or {}).get("endDate") or "")[:10]
+    is_pure_historical = bool(end_str and end_str < date.today().isoformat())
+    if is_pure_historical and total_override is not None:
+        total = int(total_override)
+    elif is_pure_historical:
+        tc = select_tab_counts(scoped)
+        total = int((tc or {}).get("recordTotal") or 0)
+    else:
+        total = int(db.scalar(f"SELECT COUNT(*) FROM sys_user_behavior_log l WHERE {' AND '.join(clauses)}", tuple(args), pool="ro", default=0) or 0)
+    if total <= 0:
+        return {"total": 0, "rows": []}
     sql = (
         "SELECT l.id, l.create_time AS behaviorTime, COALESCE(l.organ_id, 0) AS organId, "
         "COALESCE(l.garden_id, 0) AS gardenId, l.user_id AS userId, "
@@ -639,13 +733,14 @@ def select_usage_records_fast(scoped: dict[str, Any], offset: int, limit: int,
         u = umeta.get(uid) or {}
         biz_type = str(r.get("bizType") or "")
         biz_id = int(r.get("bizId") or 0)
-        extra = str(r.get("extraJson") or "")
-        is_kc = '"source":"KC' in extra
+        extra_raw = str(r.get("extraJson") or "")
+        extra_obj = _parse_extra_json(extra_raw)
+        is_kc = _is_kc_extra(extra_obj)
         cid = tid = aid = 0
-        if biz_type == "COURSE_VIEW" or (biz_type == "ZHJX_DURATION" and "COURSE_VIEW" in extra):
+        if biz_type == "COURSE_VIEW" or (biz_type == "ZHJX_DURATION" and "COURSE_VIEW" in extra_raw):
             cid = -biz_id if is_kc else biz_id
-        elif biz_type == "THEME_VIEW" or (biz_type == "ZHJX_DURATION" and "THEME_VIEW" in extra):
-            if is_kc and '"themeId":' not in extra:
+        elif biz_type == "THEME_VIEW" or (biz_type == "ZHJX_DURATION" and "THEME_VIEW" in extra_raw):
+            if is_kc and extra_obj.get("themeId") is None:
                 cid = -biz_id
             else:
                 tid = biz_id

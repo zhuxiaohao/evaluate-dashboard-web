@@ -2,12 +2,15 @@
 """只读 Redis 校验 Sa-Token + Jackson DefaultTyping 解包 + applyDataScope + 游客/写接口拦截。"""
 from __future__ import annotations
 
+import contextlib
+import contextvars
+import hashlib
 import logging
 import json
 import threading
 import time
 from collections import OrderedDict
-from typing import Any
+from typing import Any, Iterator
 from urllib.parse import urlparse
 
 import redis
@@ -27,8 +30,22 @@ _redis_client: redis.Redis | None = None
 _redis_lock = threading.Lock()
 _session_cache: OrderedDict[str, tuple[float, dict | None]] = OrderedDict()
 _session_lock = threading.Lock()
+_neg_callback_cache: OrderedDict[str, float] = OrderedDict()
+_neg_callback_lock = threading.Lock()
 SESSION_CACHE_TTL = 60
 SESSION_CACHE_MAXSIZE = 2048
+NEG_CALLBACK_TTL = 15
+_request_is_open: contextvars.ContextVar[bool] = contextvars.ContextVar("auth_request_is_open", default=False)
+
+
+@contextlib.contextmanager
+def open_scope() -> Iterator[None]:
+    """显式进入匿名公开/系统预热作用域，使 apply_data_scope(q, None) 允许放行。"""
+    token = _request_is_open.set(True)
+    try:
+        yield
+    finally:
+        _request_is_open.reset(token)
 
 
 def get_redis() -> redis.Redis:
@@ -131,8 +148,8 @@ def _read_cached_session(token: str) -> dict | None:
     return user
 
 
-def resolve_login_user(token: str | None) -> dict | None:
-    """校验 token 有效性并返回 LoginUser；退出/Sa-Token 冻结后 Redis token 键消失立即生效。"""
+def resolve_login_user(token: str | None, *, allow_fallback: bool = True) -> dict | None:
+    """校验 token 有效性并返回 LoginUser；仅在 Redis 异常时才回退认证回调。"""
     if not token:
         return None
     try:
@@ -144,13 +161,19 @@ def resolve_login_user(token: str | None) -> dict | None:
         return _read_cached_session(token)
     except Exception as exc:
         logger.warning("Redis auth check failed, attempting callback fallback: %s", exc)
-        return fallback_auth_callback(token)
+        return fallback_auth_callback(token) if allow_fallback else None
 
 
 def fallback_auth_callback(token: str) -> dict | None:
-    """解析失败兜底回调 evaluate-auth（如配置了 AUTH_CALLBACK_URL）。"""
+    """Redis 不可用时兜底回调 evaluate-auth，并带短期负缓存防 DoS 放大。"""
     if not settings.auth_callback_url or not token:
         return None
+    th = hashlib.sha256(token.encode("utf-8", errors="ignore")).hexdigest()[:24]
+    now = time.monotonic()
+    with _neg_callback_lock:
+        exp = _neg_callback_cache.get(th)
+        if exp and exp > now:
+            return None
     try:
         import requests
 
@@ -161,18 +184,24 @@ def fallback_auth_callback(token: str) -> dict | None:
         )
         if resp.status_code == 200:
             data = resp.json()
-            return data.get("data") if isinstance(data, dict) else None
+            user = data.get("data") if isinstance(data, dict) else None
+            if user is not None:
+                return user
     except Exception:
-        return None
+        pass
+    with _neg_callback_lock:
+        _neg_callback_cache[th] = now + NEG_CALLBACK_TTL
+        _neg_callback_cache.move_to_end(th)
+        while len(_neg_callback_cache) > SESSION_CACHE_MAXSIZE:
+            _neg_callback_cache.popitem(last=False)
     return None
 
 
-def current_user(headers: Any) -> dict | None:
+def current_user(headers: Any, *, allow_fallback: bool = True) -> dict | None:
     token = extract_token(headers)
-    user = resolve_login_user(token)
-    if user is None and token:
-        user = fallback_auth_callback(token)
-    return user
+    if not token:
+        return None
+    return resolve_login_user(token, allow_fallback=allow_fallback)
 
 
 def role_id(user: dict | None) -> int | None:
@@ -190,16 +219,21 @@ def is_guest(user: dict | None) -> bool:
     return bool(user and user.get("guest") is True)
 
 
-def apply_data_scope(query: dict, user: dict | None, *, is_open: bool = False) -> dict:
+def apply_data_scope(query: dict, user: dict | None, *, is_open: bool | None = None) -> dict:
     """严格复刻 SysOrganStatisticsFacadeImpl.applyDataScope，并执行 Fail-Closed 收口。
 
-    仅 /open 匿名态返回原 query（由业务层强制脱敏）；
-    非 /open 路径若缺失用户或角色，强制 organId=-1 拒绝越权。
+    仅显式 is_open=True 或处于 /open/open_scope() 上下文时允许 user=None 放行；
+    其余任何缺失用户或角色的情况一律强制 organId=-1 拒绝越权。
     """
     q = dict(query or {})
+    effective_open = _request_is_open.get() if is_open is None else is_open
+    if user is None:
+        if not effective_open:
+            q["organId"] = -1
+        return q
     rid = role_id(user)
     if rid is None:
-        if not is_open and user is not None:
+        if not effective_open:
             q["organId"] = -1
         return q
     if rid in (ROLE_ADMIN, ROLE_PLATFORM_OPERATION):
@@ -251,10 +285,11 @@ def require_login(headers: Any, *, allow_guest: bool = True) -> dict:
 
 
 def resolve_request_user(request: Any) -> tuple[dict | None, bool]:
-    """统一路由鉴权入口：/open 路径允许匿名且强制 masked=True；非 /open 路径强制登录。"""
+    """统一路由鉴权入口：/open 路径允许匿名且免回调；非 /open 路径强制登录。"""
     is_open = request.url.path.endswith("/open")
+    _request_is_open.set(is_open)
     if is_open:
-        return current_user(request.headers), True
+        return current_user(request.headers, allow_fallback=False), True
     return require_login(request.headers, allow_guest=True), False
 
 

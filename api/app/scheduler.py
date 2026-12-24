@@ -52,7 +52,27 @@ def _evict_cache() -> None:
         pass
 
 
-def _sync_dynamic_daily_media(stat_date: str, app_code: int, stmt: str) -> None:
+def _send_alert_webhook(title: str, content: str) -> None:
+    """可选运维告警 Webhook（企业微信/钉钉/飞书兼容），3s 超时失败仅记日志。"""
+    from .config import settings
+
+    url = (settings.alert_webhook_url or "").strip()
+    if not url:
+        return
+    try:
+        import requests
+
+        text = f"【{title}】\n{content}"
+        if "feishu" in url or "larksuite" in url:
+            payload = {"msg_type": "text", "content": {"text": text}}
+        else:
+            payload = {"msgtype": "text", "text": {"content": text}}
+        requests.post(url, json=payload, timeout=3)
+    except Exception:
+        traceback.print_exc()
+
+
+def _sync_dynamic_daily_media(stat_date: str, app_code: int, stmt: str, cursor=None) -> None:
     try:
         rows = mappers.query(stmt, {"statDate": stat_date})
     except Exception:
@@ -74,11 +94,17 @@ def _sync_dynamic_daily_media(stat_date: str, app_code: int, stmt: str) -> None:
              for (oid, gid), acc in counter.items()]
     for i in range(0, len(items), 200):
         try:
-            mappers.execute("batchUpdateDailyMediaCounts",
-                            {"statDate": stat_date, "appCode": app_code, "items": items[i : i + 200]},
-                            pool="rw")
+            sql, bound = mappers.build(
+                "batchUpdateDailyMediaCounts",
+                {"statDate": stat_date, "appCode": app_code, "items": items[i : i + 200]},
+            )
+            sql = db.rewrite_wide_tables(sql)
+            sql = db._escape_percent_for_pymysql(sql, bound)
+            if cursor is not None:
+                cursor.execute(sql, bound)
+            else:
+                db.execute(sql, bound, pool="rw")
         except Exception:
-            # 若当日该 (organ,garden,app) 尚无宽表行，逐条更新会失效，忽略即可
             pass
 
 
@@ -97,12 +123,12 @@ def refresh_daily_stats(stat_date: str | date) -> None:
                 sql = db.rewrite_wide_tables(sql)
                 sql = db._escape_percent_for_pymysql(sql, bound)
                 cur.execute(sql, bound)
+            _sync_dynamic_daily_media(d, 10003, "selectJncDailyEditData", cursor=cur)
+            _sync_dynamic_daily_media(d, 10010, "selectGcjlDailyEditData", cursor=cur)
     try:
         mappers.execute("syncZhjxUsageHourlyStat", {"statDate": d}, pool="rw")
     except Exception:
         pass
-    _sync_dynamic_daily_media(d, 10003, "selectJncDailyEditData")
-    _sync_dynamic_daily_media(d, 10010, "selectGcjlDailyEditData")
     try:
         mappers.execute("syncParentEngagementDailyStat", {"statDate": d}, pool="rw")
     except Exception:
@@ -133,6 +159,7 @@ def run_job(job_name: str, fn: Callable[[], None]) -> None:
     except Exception as exc:
         status, msg = "FAIL", f"{type(exc).__name__}: {exc}"
         traceback.print_exc()
+        _send_alert_webhook("统计定时任务失败", f"任务: {job_name}\n错误: {msg}")
     finally:
         record_job_state(job_name, status, int((time.time() - started) * 1000), msg)
 
@@ -217,8 +244,23 @@ def job_refresh_today() -> None:
         _refresh_lock.release()
 
 
+def _recover_stale_manual_sync_lock() -> None:
+    """回收超过 30 分钟未更新的 RUNNING 僵尸锁，避免 worker 崩溃后永久卡死手动同步。"""
+    try:
+        db.execute(
+            "UPDATE stats_job_state SET status='FAILED', "
+            "message='worker interrupted / stale lock recovered', updated_at=NOW() "
+            "WHERE job_name='manual_sync_request' AND status='RUNNING' "
+            "AND updated_at < NOW() - INTERVAL 30 MINUTE",
+            pool="rw",
+        )
+    except Exception:
+        pass
+
+
 def job_poll_manual_sync() -> None:
     """轮询 API 写入的 manual_sync_request，由 Worker 接管执行。"""
+    _recover_stale_manual_sync_lock()
     row = db.query_one(
         "SELECT status, message FROM stats_job_state WHERE job_name = 'manual_sync_request'",
         pool="rw",

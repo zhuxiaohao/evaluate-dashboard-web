@@ -568,7 +568,8 @@ export function PrincipalDashboardView({ onLogout, onSwitchPlatform }: Principal
       hide()
       if (ok) message.success('已保存当前页面截图')
       else message.warning('未找到可截图的页面区域')
-    } catch {
+    } catch (err) {
+      console.error('[screenshot] capture failed:', err)
       hide()
       message.error('截图生成失败，请重试')
     } finally {
@@ -615,7 +616,12 @@ export function PrincipalDashboardView({ onLogout, onSwitchPlatform }: Principal
                 }))}
               />
             )}
-            <Button icon={<CameraOutlined />} loading={capturing} onClick={() => void handleSaveScreenshot()}>
+            <Button
+              icon={<CameraOutlined />}
+              loading={capturing}
+              data-screenshot-ignore="true"
+              onClick={() => void handleSaveScreenshot()}
+            >
               保存截图
             </Button>
             <Button icon={<ReloadOutlined />} onClick={() => setRefreshKey((k) => k + 1)}>

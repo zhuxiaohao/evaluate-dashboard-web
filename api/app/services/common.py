@@ -2,13 +2,34 @@
 """统计服务公共工具：查询归一化、脱敏、分页、日期格式等。"""
 from __future__ import annotations
 
+import contextvars
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
-from typing import Any
+from typing import Any, Callable
 
 from ..cache import cache
 from ..config import settings
+
+QUERY_EXECUTOR = ThreadPoolExecutor(max_workers=8, thread_name_prefix="sql-q")
+_IN_PARALLEL_FANOUT: contextvars.ContextVar[bool] = contextvars.ContextVar("in_parallel_fanout", default=False)
+
+
+def run_parallel(tasks: list[Callable[[], Any]]) -> list[Any]:
+    """在全局有界执行器中并发执行子任务；若已在并行扇出上下文内则顺序执行，防连接池死锁。"""
+    if len(tasks) <= 1 or _IN_PARALLEL_FANOUT.get():
+        return [fn() for fn in tasks]
+
+    def _run_one(fn: Callable[[], Any]) -> Any:
+        tok = _IN_PARALLEL_FANOUT.set(True)
+        try:
+            return fn()
+        finally:
+            _IN_PARALLEL_FANOUT.reset(tok)
+
+    futs = [QUERY_EXECUTOR.submit(_run_one, fn) for fn in tasks]
+    return [f.result() for f in futs]
 
 QUERY_KEYS = (
     "salesperson", "organId", "gardenId", "classId", "organName", "gardenName",
@@ -212,26 +233,54 @@ def pick(obj: dict, *keys: str) -> dict:
 
 
 def _strip_trailing_order_by(sql: str) -> str:
-    """剥离最外层末尾的 ORDER BY（仅当括号深度为 0 且其后不含 LIMIT），加速 COUNT(*)。"""
-    import re
+    """剥离最外层末尾的 ORDER BY（跳过字符串/注释，仅当括号深度为 0 且其后无顶层 LIMIT）。"""
     s = sql.rstrip().rstrip(";")
+    n = len(s)
     upper = s.upper()
-    if "LIMIT " in upper[-40:]:
-        return s
     depth = 0
+    in_str = False
     last_order = -1
+    last_limit = -1
     i = 0
-    while i < len(upper):
-        ch = upper[i]
+    while i < n:
+        ch = s[i]
+        if in_str:
+            if ch == "'":
+                if i + 1 < n and s[i + 1] == "'":
+                    i += 2
+                    continue
+                in_str = False
+            i += 1
+            continue
+        if ch == "'":
+            in_str = True
+            i += 1
+            continue
+        if ch == "-" and i + 1 < n and s[i + 1] == "-":
+            nl = s.find("\n", i + 2)
+            i = n if nl == -1 else nl + 1
+            continue
+        if ch == "/" and i + 1 < n and s[i + 1] == "*":
+            end = s.find("*/", i + 2)
+            i = n if end == -1 else end + 2
+            continue
         if ch == "(":
             depth += 1
         elif ch == ")" and depth > 0:
             depth -= 1
-        elif depth == 0 and upper.startswith("ORDER BY", i):
-            if (i == 0 or not upper[i - 1].isalnum()) and (i + 8 >= len(upper) or not upper[i + 8].isalnum()):
-                last_order = i
+        elif depth == 0:
+            if upper.startswith("ORDER BY", i):
+                prev_ok = i == 0 or not (upper[i - 1].isalnum() or upper[i - 1] == "_")
+                next_ok = i + 8 >= n or not (upper[i + 8].isalnum() or upper[i + 8] == "_")
+                if prev_ok and next_ok:
+                    last_order = i
+            elif upper.startswith("LIMIT", i):
+                prev_ok = i == 0 or not (upper[i - 1].isalnum() or upper[i - 1] == "_")
+                next_ok = i + 5 >= n or not (upper[i + 5].isalnum() or upper[i + 5] == "_")
+                if prev_ok and next_ok:
+                    last_limit = i
         i += 1
-    if last_order != -1:
+    if last_order != -1 and last_limit < last_order:
         return s[:last_order].rstrip()
     return s
 

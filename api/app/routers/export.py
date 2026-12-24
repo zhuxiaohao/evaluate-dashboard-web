@@ -66,20 +66,20 @@ def _run_export(fn, body: dict, user: dict, sheet_name: str) -> Response:
 
 @router.post("/organ/statistics/exportSummary")
 async def export_summary(request: Request):
-    user = require_login(request.headers, allow_guest=False)
+    user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
     body = await request.json() if await request.body() else {}
     return await run_in_threadpool(_run_export, organ_core.salesperson_summary, body, user, "负责人管辖汇总")
 
 
 @router.post("/organ/statistics/exportMatrix")
 async def export_matrix(request: Request):
-    user = require_login(request.headers, allow_guest=False)
+    user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
     body = await request.json() if await request.body() else {}
     return await run_in_threadpool(_run_export, organ_core.export_organ_matrix, body, user, "园所全模块使用矩阵")
 
 
 @router.post("/organ/statistics/exportTeachers")
 async def export_teachers(request: Request):
-    user = require_login(request.headers, allow_guest=False)
+    user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
     body = await request.json() if await request.body() else {}
     return await run_in_threadpool(_run_export, organ_core.export_teacher_daily_stats, body, user, "教师活跃与行为明细")

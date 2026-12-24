@@ -258,7 +258,7 @@ def follow_up(request: Request):
 
 @router.post("/organ/statistics/followUp")
 async def add_follow_up(request: Request):
-    user = require_login(request.headers, allow_guest=False)
+    user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
     require_write_auth(user)
     body = await request.json()
     return ok(await run_in_threadpool(organ_core.add_follow_up, body, user))
@@ -278,7 +278,7 @@ def risk_webhook(request: Request):
 
 @router.post("/organ/statistics/riskWebhook")
 async def save_risk_webhook(request: Request):
-    user = require_login(request.headers, allow_guest=False)
+    user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
     require_write_auth(user)
     body = await request.json()
     return ok(await run_in_threadpool(organ_core.save_risk_webhook_config, body))
@@ -286,7 +286,7 @@ async def save_risk_webhook(request: Request):
 
 @router.post("/organ/statistics/riskWebhook/test")
 async def test_risk_webhook(request: Request):
-    user = require_login(request.headers, allow_guest=False)
+    user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
     require_write_auth(user)
     body = None
     raw = await request.body()

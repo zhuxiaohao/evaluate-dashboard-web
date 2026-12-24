@@ -28,7 +28,8 @@ class DBConfig:
     user: str
     password: str
     database: str
-    pool_size: int = 24
+    # 建议配额：workers * pool_size < RDS_max_connections * 0.7
+    pool_size: int = 12
     charset: str = "utf8mb4"
     connect_timeout: int = 10
     read_timeout: int = 60
@@ -65,6 +66,9 @@ class Settings:
     cache_ttl_seconds: int = 60
     # 在线集合窗口（与 OnlinePresenceKeys.WINDOW_SECONDS 一致）
     online_window_seconds: int = 90
+    enable_cache_warmup: bool = False
+    cache_warmup_interval_seconds: int = 600
+    alert_webhook_url: str = ""
     # 旧宽表 -> 新 stats_* 表名映射（上线切换时 RENAME TABLE）
     wide_table_map: dict[str, str] = field(default_factory=lambda: {
         "sys_organ_module_daily_stat": "stats_organ_module_daily",
@@ -86,7 +90,7 @@ def load_settings() -> Settings:
             user=_env("RO_DB_USER", _env("DB_USER")),
             password=_env("RO_DB_PASSWORD", _env("DB_PASSWORD")),
             database=db_name,
-            pool_size=_env_int("RO_DB_POOL_SIZE", 24),
+            pool_size=_env_int("RO_DB_POOL_SIZE", 12),
             charset=_env("RO_DB_CHARSET", _env("DB_CHARSET", "utf8mb4")),
         ),
         rw_db=DBConfig(
@@ -111,6 +115,9 @@ def load_settings() -> Settings:
         cache_maxsize=_env_int("CACHE_MAXSIZE", 512),
         cache_ttl_seconds=_env_int("CACHE_TTL_SECONDS", 60),
         online_window_seconds=_env_int("ONLINE_WINDOW_SECONDS", 90),
+        enable_cache_warmup=_env_bool("ENABLE_CACHE_WARMUP", False),
+        cache_warmup_interval_seconds=max(60, _env_int("CACHE_WARMUP_INTERVAL_SECONDS", 600)),
+        alert_webhook_url=_env("ALERT_WEBHOOK_URL", "").strip(),
     )
 
 

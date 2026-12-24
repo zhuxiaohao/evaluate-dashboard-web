@@ -17,7 +17,16 @@ export async function captureElementAsPng(
   }
   const width = Math.max(target.scrollWidth, target.offsetWidth)
   const height = Math.max(target.scrollHeight, target.offsetHeight)
-  const pixelRatio = Math.min(window.devicePixelRatio || 2, 2)
+  const MAX_DIM = 14000
+  const MAX_PIXELS = 64_000_000
+  let pixelRatio = Math.min(window.devicePixelRatio || 2, 2)
+  if (width * pixelRatio > MAX_DIM || height * pixelRatio > MAX_DIM) {
+    pixelRatio = Math.min(pixelRatio, MAX_DIM / Math.max(width, height))
+  }
+  if (width * height * pixelRatio * pixelRatio > MAX_PIXELS) {
+    pixelRatio = Math.min(pixelRatio, Math.sqrt(MAX_PIXELS / (width * height)))
+  }
+  pixelRatio = Math.max(0.5, Number(pixelRatio.toFixed(2)))
   const resolvedBg = backgroundColor || window.getComputedStyle(target).backgroundColor || undefined
   const baseOptions = {
     width,
@@ -27,7 +36,11 @@ export async function captureElementAsPng(
     cacheBust: false,
     filter: (node: HTMLElement) => {
       if (!(node instanceof HTMLElement)) return true
-      return node.dataset?.screenshotIgnore !== 'true'
+      if (node.dataset?.screenshotIgnore === 'true') return false
+      if (node.classList?.contains('ant-message') || node.classList?.contains('ant-tooltip')) {
+        return false
+      }
+      return true
     },
     style: {
       overflow: 'visible',

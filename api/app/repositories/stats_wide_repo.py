@@ -28,8 +28,8 @@ def _scope_where(scoped: dict[str, Any] | None, alias: str = "") -> tuple[list[s
 
 
 def select_retention_from_wide(base_date: str, role_type: str | None, scoped: dict[str, Any] | None) -> dict | None:
-    """从 stats_retention_cohort 读取指定基准日留存数据；存在文本筛选时返回 None 交由上层回退。"""
-    if _has_text_scope(scoped):
+    """从 stats_retention_cohort 读取单园留存数据；跨园/全局或存在文本筛选时返回 None 回退精确去重 SQL。"""
+    if _has_text_scope(scoped) or not scoped or scoped.get("gardenId") is None:
         return None
     clauses = ["cohort_date = %s", "role_type = %s"]
     args: list[Any] = [base_date, role_type if role_type else "ALL"]
@@ -158,8 +158,10 @@ def select_hourly_behavior_from_wide(stat_date: str, scoped: dict[str, Any] | No
 
 
 def select_month_active_from_wide(stat_month: str, role_type: str | None = None,
-                                  scoped: dict[str, Any] | None = None) -> int:
-    """从 stats_user_month_active 读取月活汇总。"""
+                                  scoped: dict[str, Any] | None = None) -> int | None:
+    """从 stats_user_month_active 读取单园月活；跨园/全局返回 None 避免重复累加兼职用户。"""
+    if not scoped or scoped.get("gardenId") is None:
+        return None
     clauses = ["stat_month = %s", "role_type = %s"]
     args: list[Any] = [stat_month, role_type if role_type else "ALL"]
     sc, sa = _scope_where(scoped)
@@ -216,7 +218,7 @@ def select_module_semester_snapshot(module: str, school_year_id: int | None = No
 def select_student_semester_stats(class_id: int, school_year_id: int | None = None,
                                   semester_type: int | None = None,
                                   scoped: dict[str, Any] | None = None) -> list[dict]:
-    """从 stats_student_semester_stat 读取班级幼儿学期保教统计，按 ID 回填最新姓名与班级名。"""
+    """[已废弃：暂缺媒体明细列，业务层已改查实时 selectClassStudentStats] 仅返回宽表真实字段。"""
     clauses = ["s.class_id = %s"]
     args: list[Any] = [class_id]
     if school_year_id is not None:
@@ -236,13 +238,8 @@ def select_student_semester_stats(class_id: int, school_year_id: int | None = No
         "COALESCE(NULLIF(TRIM(sct.class_name), ''), CONCAT('班级#', agg.class_id)) AS className, "
         "CASE WHEN EXISTS (SELECT 1 FROM sys_student_user ssu WHERE ssu.student_id = agg.student_id) THEN 1 ELSE 0 END AS parentBound, "
         "agg.tysgRecordCount, "
-        "0 AS tysgPhotoCount, "
-        "0 AS tysgVideoCount, "
         "agg.gcjlCount, "
-        "NULL AS lastObserveTime, "
         "agg.jncPageCount, "
-        "0 AS jncEditedPages, "
-        "0 AS jncPublishBatches, "
         "(agg.tysgRecordCount + agg.gcjlCount + agg.jncPageCount) AS totalOutput "
         "FROM ("
         "  SELECT s.student_id, s.class_id, "

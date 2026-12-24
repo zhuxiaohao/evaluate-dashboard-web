@@ -18,13 +18,21 @@
 --  11. 清理 stats:*:* 相关 Redis 缓存
 --  12. app.dq.run_checks(T-1) 写入 stats_dq_log
 
--- 新增 stats_user_month_active：重算上月 + 当月
+-- 新增 stats_user_month_active：重算上月 + 当月（先写角色明细再写 ALL 汇总，兼容 ONLY_FULL_GROUP_BY）
 INSERT INTO stats_user_month_active (stat_month, organ_id, garden_id, role_type, active_users)
 SELECT DATE_FORMAT(active_date, '%Y-%m'), COALESCE(organ_id,0), COALESCE(garden_id,0),
-       COALESCE(role_type,'ALL'), COUNT(DISTINCT user_id)
+       COALESCE(NULLIF(TRIM(role_type), ''), 'UNKNOWN'), COUNT(DISTINCT user_id)
 FROM stats_user_daily_active
 WHERE active_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH), '%Y-%m-01')
-GROUP BY DATE_FORMAT(active_date, '%Y-%m'), organ_id, garden_id, role_type
+GROUP BY DATE_FORMAT(active_date, '%Y-%m'), COALESCE(organ_id,0), COALESCE(garden_id,0), COALESCE(NULLIF(TRIM(role_type), ''), 'UNKNOWN')
+ON DUPLICATE KEY UPDATE active_users = VALUES(active_users);
+
+INSERT INTO stats_user_month_active (stat_month, organ_id, garden_id, role_type, active_users)
+SELECT DATE_FORMAT(active_date, '%Y-%m'), COALESCE(organ_id,0), COALESCE(garden_id,0),
+       'ALL', COUNT(DISTINCT user_id)
+FROM stats_user_daily_active
+WHERE active_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH), '%Y-%m-01')
+GROUP BY DATE_FORMAT(active_date, '%Y-%m'), COALESCE(organ_id,0), COALESCE(garden_id,0)
 ON DUPLICATE KEY UPDATE active_users = VALUES(active_users);
 
 -- 新增 stats_organ_period_snapshot：昨日完整快照（7D/30D/90D）

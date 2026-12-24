@@ -80,7 +80,8 @@ export default function AppHeader({
       hide()
       if (ok) message.success('已保存当前页面截图')
       else message.warning('未找到可截图的页面区域')
-    } catch {
+    } catch (err) {
+      console.error('[screenshot] capture failed:', err)
       hide()
       message.error('截图生成失败，请重试')
     } finally {
@@ -176,6 +177,7 @@ export default function AppHeader({
               icon={<CameraOutlined />}
               onClick={() => void handleSaveScreenshot()}
               loading={capturing}
+              data-screenshot-ignore="true"
               aria-label="保存当前页面为图片"
             />
           </Tooltip>

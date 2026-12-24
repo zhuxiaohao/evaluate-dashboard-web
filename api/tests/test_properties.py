@@ -200,3 +200,72 @@ def test_rewritten_sql_build():
     ):
         sql, _ = mappers.build(sid, params)
         assert sql and "SELECT" in sql.upper(), f"{sid} build failed"
+
+
+def test_v2_auth_no_double_callback_and_fail_closed():
+    from unittest.mock import patch
+    from app import auth
+
+    # 1) apply_data_scope(q, None) 默认 Fail-Closed，必须显式 is_open=True 或 open_scope() 才放行
+    assert auth.apply_data_scope({}, None).get("organId") == -1
+    assert auth.apply_data_scope({}, None, is_open=True).get("organId") is None
+    with auth.open_scope():
+        assert auth.apply_data_scope({}, None).get("organId") is None
+
+    # 2) Redis 正常返回 miss 时严禁触发 fallback_auth_callback
+    class _FakeRedisMiss:
+        def exists(self, _k):
+            return 0
+
+    with patch.object(auth, "get_redis", return_value=_FakeRedisMiss()), \
+         patch.object(auth, "fallback_auth_callback", return_value={"userInfo": {"userId": 1}}) as mock_cb:
+        assert auth.current_user({"satoken": "expired-token"}) is None
+        assert mock_cb.call_count == 0
+
+    # 3) Redis 抛异常时才触发 fallback_auth_callback
+    class _FakeRedisDown:
+        def exists(self, _k):
+            raise ConnectionError("redis down")
+
+    with patch.object(auth, "get_redis", return_value=_FakeRedisDown()), \
+         patch.object(auth, "fallback_auth_callback", return_value={"userInfo": {"userId": 9}}) as mock_cb:
+        res = auth.current_user({"satoken": "tok-when-down"})
+        assert res == {"userInfo": {"userId": 9}}
+        assert mock_cb.call_count == 1
+
+
+def test_v2_zhjx_wide_extra_json_and_sort_whitelist():
+    from app.repositories import zhjx_wide_repo
+
+    assert zhjx_wide_repo._is_kc_extra(zhjx_wide_repo._parse_extra_json('{"source": "KC_BOOK"}'))
+    assert not zhjx_wide_repo._is_kc_extra(zhjx_wide_repo._parse_extra_json('{"source": "STANDARD"}'))
+    assert not zhjx_wide_repo._is_kc_extra(zhjx_wide_repo._parse_extra_json("invalid-json"))
+    assert "COALESCE(" in zhjx_wide_repo._COURSE_ID_AGG_SQL
+    assert "d.course_id < 0" in zhjx_wide_repo._COURSE_ID_AGG_SQL
+    assert "durationSeconds DESC" in zhjx_wide_repo._GARDEN_SORT_MAP["durationDesc"]
+    assert "lastUseTime DESC" in zhjx_wide_repo._TEACHER_SORT_MAP["lastUseDesc"]
+    assert zhjx_wide_repo._is_multi_day({"startDate": "2026-12-01", "endDate": "2026-12-02"})
+    assert not zhjx_wide_repo._is_multi_day({"startDate": "2026-12-01", "endDate": "2026-12-01"})
+
+
+def test_v2_strip_trailing_order_by_edge_cases():
+    from app.services.common import _strip_trailing_order_by
+
+    sql_str = "SELECT 'ORDER BY x' AS s FROM t ORDER BY s DESC"
+    assert _strip_trailing_order_by(sql_str) == "SELECT 'ORDER BY x' AS s FROM t"
+    sql_lim = "SELECT a FROM t ORDER BY a DESC LIMIT 50 OFFSET 1000000 -- long trailing comment here"
+    assert "ORDER BY" in _strip_trailing_order_by(sql_lim)
+    sql_sub = "SELECT * FROM (SELECT a FROM t ORDER BY a DESC) x"
+    assert _strip_trailing_order_by(sql_sub) == sql_sub
+
+
+def test_v2_activity_routes_require_auth():
+    from fastapi.testclient import TestClient
+    from unittest.mock import patch
+    from app.main import app
+    from app import auth
+
+    client = TestClient(app)
+    with patch.object(auth, "current_user", return_value=None):
+        assert client.get("/activity/stat/sdkHealth").status_code == 401
+        assert client.get("/activity/online/count").status_code == 401

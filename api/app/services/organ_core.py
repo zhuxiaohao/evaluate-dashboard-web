@@ -16,7 +16,7 @@ from ..repositories import q, q1, scalar
 from .common import (
     cached, compare_cache_ttl, delta_pct, ignore_date_range, mask_person_name,
     normalize_query, page_params, paged_query, resolve_date_format,
-    round1, scope_cache_dict, shift_date, skip_scope_cache, today_str,
+    round1, run_parallel, scope_cache_dict, shift_date, skip_scope_cache, today_str,
 )
 
 WEBHOOK_KEY = "stats:risk:webhook:config"
@@ -267,7 +267,8 @@ def teacher_daily_stats(query: dict, user: dict | None, masked: bool = False) ->
         return res
     if skip_scope_cache(scoped):
         return _load()
-    key = "stats:teachers:page:" + json.dumps([num, size, masked, scoped], sort_keys=True, ensure_ascii=False, default=str)
+    ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit", "pageNum", "pageSize"))
+    key = "stats:teachers:page:" + json.dumps([num, size, masked, ck_q], sort_keys=True, ensure_ascii=False, default=str)
     return cached(key, _load, ttl=600)
 
 
@@ -310,10 +311,10 @@ def health_delta(query: dict, user: dict | None) -> list[dict]:
 
     def _load() -> list[dict]:
         prev = dict(curr, startDate=prev_start.isoformat(), endDate=prev_end.isoformat())
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            f_c = pool.submit(q, "selectGardenHealthScores", {"q": curr})
-            f_p = pool.submit(q, "selectGardenHealthScores", {"q": prev})
-            curr_rows, prev_rows = f_c.result(), f_p.result()
+        curr_rows, prev_rows = run_parallel([
+            lambda: q("selectGardenHealthScores", {"q": curr}),
+            lambda: q("selectGardenHealthScores", {"q": prev}),
+        ])
         prev_map = {f"{r.get('organId')}-{r.get('gardenId') or 0}": r for r in prev_rows if r.get("organId") is not None}
         deltas = []
         for c in curr_rows:
@@ -541,6 +542,13 @@ def sync_recent_days(days: int, user: dict | None) -> dict:
     safe_days = max(1, min(days, 90))
     info = (user or {}).get("userInfo") or {}
     operator = info.get("nickName") or info.get("userName") or "运营人员"
+    db.execute(
+        "UPDATE stats_job_state SET status='FAILED', "
+        "message='worker interrupted / stale lock recovered', updated_at=NOW() "
+        "WHERE job_name='manual_sync_request' AND status='RUNNING' "
+        "AND updated_at < NOW() - INTERVAL 30 MINUTE",
+        pool="rw",
+    )
     existing = db.query_one(
         "SELECT status, message FROM stats_job_state WHERE job_name = 'manual_sync_request'",
         pool="rw",

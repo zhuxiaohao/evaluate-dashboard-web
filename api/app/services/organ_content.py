@@ -15,7 +15,7 @@ from ..repositories import q, q1, scalar, zhjx_wide_repo
 from .common import (
     avg1, cached, compare_cache_ttl, delta_pct, ignore_date_range,
     normalize_query, normalize_zhjx_query, page_params, percent, resolve_date_format,
-    round1, scope_cache_dict, skip_scope_cache, to_long, today_str,
+    round1, run_parallel, scope_cache_dict, skip_scope_cache, to_long, today_str,
 )
 
 SCHOOL_YEARS = {
@@ -106,7 +106,8 @@ def _zhjx_cache(key: str, loader, ttl: int = 1800):
 def zhjx_stats(query: dict, user: dict | None) -> list[dict]:
     scoped = apply_data_scope(query, user)
     date_format = resolve_date_format(scoped.get("timeUnit"))
-    key = "zhjxStats:" + json.dumps([date_format, scoped], sort_keys=True, ensure_ascii=False, default=str)
+    ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit", "pageNum", "pageSize"))
+    key = "zhjxStats:" + json.dumps([date_format, ck_q], sort_keys=True, ensure_ascii=False, default=str)
     return _zhjx_cache(key, lambda: q("selectZhjxStats", {"q": scoped, "dateFormat": date_format}), ttl=1800)
 
 
@@ -164,7 +165,9 @@ def _zhjx_paged(stmt: str, count_stmt: str, query: dict, user: dict | None,
             if wide is not None:
                 return wide
         elif stmt == "selectZhjxUsageRecords":
-            tab_counts = zhjx_tab_counts(query, user) if zhjx_wide_repo.can_use_wide(scoped) else None
+            end_s = str(scoped.get("endDate") or "")[:10]
+            hist = bool(end_s and end_s < today_str())
+            tab_counts = zhjx_tab_counts(query, user) if (hist and zhjx_wide_repo.can_use_wide(scoped)) else None
             wide = zhjx_wide_repo.select_usage_records_fast(
                 scoped, offset, scoped["pageSize"],
                 total_override=(tab_counts or {}).get("recordTotal") if tab_counts else None,
@@ -929,11 +932,11 @@ def _build_parent_from_daily(qdict: dict) -> dict | None:
                     return None
         except ValueError:
             pass
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        f_bind = pool.submit(_student_bind_snapshot, qdict)
-        f_daily = pool.submit(lambda: q1("selectParentEngagementFromDailyStat", {"q": qdict}) or {})
-        f_beh = pool.submit(lambda: q1("selectParentBehaviorMetrics", {"q": qdict}) or {})
-        bind, daily, behavior = f_bind.result(), f_daily.result(), f_beh.result()
+    bind, daily, behavior = run_parallel([
+        lambda: _student_bind_snapshot(qdict),
+        lambda: q1("selectParentEngagementFromDailyStat", {"q": qdict}) or {},
+        lambda: q1("selectParentBehaviorMetrics", {"q": qdict}) or {},
+    ])
     students, bound_students, bound_parents = (_map_long(bind, k) for k in
                                                ("studentCount", "boundStudentCount", "boundParentCount"))
     parent_mau = _map_long(behavior, "parentMau")
@@ -993,10 +996,10 @@ def _parent_trend_from_wide(scoped: dict, date_format: str) -> list[dict] | None
                 return None
         except ValueError:
             pass
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        f_w = pool.submit(q, "selectParentEngagementTrendFromWide", {"q": scoped, "dateFormat": date_format})
-        f_a = pool.submit(q, "selectParentActiveTrend", {"q": scoped, "dateFormat": date_format})
-        wide_rows, act_rows = f_w.result(), f_a.result()
+    wide_rows, act_rows = run_parallel([
+        lambda: q("selectParentEngagementTrendFromWide", {"q": scoped, "dateFormat": date_format}),
+        lambda: q("selectParentActiveTrend", {"q": scoped, "dateFormat": date_format}),
+    ])
     merged: dict[str, dict] = {}
     for r in wide_rows:
         sp = str(r.get("statPeriod") or "")

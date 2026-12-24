@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import Request
 from .base import DualPathRouter as APIRouter
 
-from ..auth import resolve_request_user
+from ..auth import apply_data_scope, resolve_request_user
 from ..responses import ok, table
 from ..services import activity
 
@@ -90,6 +90,7 @@ def online_users_page(request: Request):
 @router.get(["/activity/stat/sdkHealth", "/activity/stat/sdkHealth/open",
              "/system/activity/stat/sdkHealth", "/system/activity/stat/sdkHealth/open"])
 def sdk_health(request: Request):
+    _u(request)
     return ok(activity.sdk_health(_q(request).get("statDate")))
 
 
@@ -144,4 +145,12 @@ def user_trajectory(request: Request):
 @router.get(["/activity/online/count", "/activity/online/count/open",
              "/system/activity/online/count", "/system/activity/online/count/open"])
 def online_count(request: Request):
-    return ok(activity.count_online_users(_q(request).get("gardenId")))
+    user = _u(request)
+    q = _q(request)
+    scoped = apply_data_scope({"gardenId": q.get("gardenId")}, user)
+    if scoped.get("organId") == -1:
+        return ok(0)
+    eff_gid = activity._resolve_scoped_garden_id(scoped, q.get("gardenId"), user)
+    if eff_gid is not None and int(eff_gid) < 0:
+        return ok(0)
+    return ok(activity.count_online_users(eff_gid))
