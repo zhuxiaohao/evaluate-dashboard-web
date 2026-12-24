@@ -11,22 +11,38 @@ from typing import Any, Callable
 from .config import settings
 
 
+_MISSING = object()
+
+
+class _InflightSlot:
+    __slots__ = ("event", "has_value", "value", "error")
+
+    def __init__(self) -> None:
+        self.event = threading.Event()
+        self.has_value = False
+        self.value: Any = None
+        self.error: BaseException | None = None
+
+
 class SingleFlightCache:
     def __init__(self, maxsize: int = 256, ttl: int = 60):
         self.maxsize = maxsize
         self.ttl = ttl
         self._data: OrderedDict[str, tuple[float, Any]] = OrderedDict()
         self._lock = threading.RLock()
-        self._inflight: dict[str, threading.Event] = {}
-        self._inflight_result: dict[str, Any] = {}
+        self._inflight: dict[str, _InflightSlot] = {}
 
     def get(self, key: str) -> Any:
         with self._lock:
-            return self._get_unlocked(key)
+            val = self._get_unlocked(key)
+            return None if val is _MISSING else val
 
     def set(self, key: str, value: Any, ttl: int | None = None) -> Any:
+        effective_ttl = self.ttl if ttl is None else ttl
+        if effective_ttl <= 0:
+            return value
         with self._lock:
-            expires = time.monotonic() + (self.ttl if ttl is None else ttl)
+            expires = time.monotonic() + effective_ttl
             self._data[key] = (expires, copy.deepcopy(value))
             self._data.move_to_end(key)
             while len(self._data) > self.maxsize:
@@ -34,50 +50,52 @@ class SingleFlightCache:
         return value
 
     def get_or_load(self, key: str, loader: Callable[[], Any], ttl: int | None = None) -> Any:
+        effective_ttl = self.ttl if ttl is None else ttl
+        if effective_ttl <= 0:
+            return loader()
         with self._lock:
             cached = self._get_unlocked(key)
-            if cached is not None:
+            if cached is not _MISSING:
                 return cached
-            event = self._inflight.get(key)
-            is_leader = event is None
+            slot = self._inflight.get(key)
+            is_leader = slot is None
             if is_leader:
-                event = threading.Event()
-                self._inflight[key] = event
+                slot = _InflightSlot()
+                self._inflight[key] = slot
 
         if not is_leader:
-            # 只允许有限等待，避免 leader 异常导致死锁
-            for _ in range(20):
-                if event.wait(timeout=1.0):
-                    with self._lock:
-                        if key in self._inflight_result:
-                            return copy.deepcopy(self._inflight_result.pop(key))
-                    cached = self.get(key)
-                    if cached is not None:
-                        return cached
-                    break
+            if slot.event.wait(timeout=20.0):
+                if slot.error is not None:
+                    raise slot.error
+                if slot.has_value:
+                    return copy.deepcopy(slot.value)
+            cached = self.get(key)
+            if cached is not None:
+                return cached
             return loader()
 
         try:
             value = loader()
-            self.set(key, value, ttl=ttl)
-            with self._lock:
-                self._inflight_result[key] = value
+            self.set(key, value, ttl=effective_ttl)
+            slot.value = value
+            slot.has_value = True
             return value
+        except BaseException as exc:
+            slot.error = exc
+            raise
         finally:
             with self._lock:
-                ev = self._inflight.pop(key, None)
-                if ev:
-                    ev.set()
-                self._inflight_result.pop(key, None)
+                self._inflight.pop(key, None)
+                slot.event.set()
 
     def _get_unlocked(self, key: str) -> Any:
         item = self._data.get(key)
         if item is None:
-            return None
+            return _MISSING
         expires, value = item
         if expires < time.monotonic():
             del self._data[key]
-            return None
+            return _MISSING
         self._data.move_to_end(key)
         return copy.deepcopy(value)
 

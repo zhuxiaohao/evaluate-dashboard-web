@@ -3,18 +3,21 @@
 from __future__ import annotations
 
 import io
+import threading
 import uuid
 from urllib.parse import quote
 
 from fastapi import Request
+from fastapi.concurrency import run_in_threadpool
 from .base import DualPathRouter as APIRouter
 from fastapi.responses import Response
 
-from ..auth import current_user
+from ..auth import require_login
 from ..services import organ_core
 from ..services.common import normalize_query
 
 router = APIRouter()
+_EXPORT_SEM = threading.Semaphore(2)
 
 
 def _excel_response(rows: list[dict], sheet_name: str, columns: list[tuple[str, str]] | None = None) -> Response:
@@ -55,37 +58,28 @@ def _excel_response(rows: list[dict], sheet_name: str, columns: list[tuple[str, 
     )
 
 
+def _run_export(fn, body: dict, user: dict, sheet_name: str) -> Response:
+    with _EXPORT_SEM:
+        rows = fn(body or {}, user)
+        return _excel_response(rows, sheet_name)
+
+
 @router.post("/organ/statistics/exportSummary")
 async def export_summary(request: Request):
-    from fastapi import HTTPException
-
-    user = current_user(request.headers)
-    if user is None:
-        raise HTTPException(status_code=400, detail="导出数据需要先登录")
+    user = require_login(request.headers, allow_guest=False)
     body = await request.json() if await request.body() else {}
-    rows = organ_core.salesperson_summary(body or {}, user)
-    return _excel_response(rows, "负责人管辖汇总")
+    return await run_in_threadpool(_run_export, organ_core.salesperson_summary, body, user, "负责人管辖汇总")
 
 
 @router.post("/organ/statistics/exportMatrix")
 async def export_matrix(request: Request):
-    from fastapi import HTTPException
-
-    user = current_user(request.headers)
-    if user is None:
-        raise HTTPException(status_code=400, detail="导出数据需要先登录")
+    user = require_login(request.headers, allow_guest=False)
     body = await request.json() if await request.body() else {}
-    rows = organ_core.export_organ_matrix(body or {}, user)
-    return _excel_response(rows, "园所全模块使用矩阵")
+    return await run_in_threadpool(_run_export, organ_core.export_organ_matrix, body, user, "园所全模块使用矩阵")
 
 
 @router.post("/organ/statistics/exportTeachers")
 async def export_teachers(request: Request):
-    from fastapi import HTTPException
-
-    user = current_user(request.headers)
-    if user is None:
-        raise HTTPException(status_code=400, detail="导出数据需要先登录")
+    user = require_login(request.headers, allow_guest=False)
     body = await request.json() if await request.body() else {}
-    rows = organ_core.export_teacher_daily_stats(body or {}, user)
-    return _excel_response(rows, "教师活跃与行为明细")
+    return await run_in_threadpool(_run_export, organ_core.export_teacher_daily_stats, body, user, "教师活跃与行为明细")

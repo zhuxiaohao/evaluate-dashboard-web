@@ -29,7 +29,7 @@ class DBConfig:
     password: str
     database: str
     pool_size: int = 8
-    charset: str = "utf8"
+    charset: str = "utf8mb4"
     connect_timeout: int = 10
     read_timeout: int = 60
 
@@ -87,7 +87,7 @@ def load_settings() -> Settings:
             password=_env("RO_DB_PASSWORD", _env("DB_PASSWORD")),
             database=db_name,
             pool_size=_env_int("RO_DB_POOL_SIZE", 8),
-            charset=_env("RO_DB_CHARSET", _env("DB_CHARSET", "utf8")),
+            charset=_env("RO_DB_CHARSET", _env("DB_CHARSET", "utf8mb4")),
         ),
         rw_db=DBConfig(
             host=rw_host,
@@ -96,7 +96,7 @@ def load_settings() -> Settings:
             password=_env("RW_DB_PASSWORD", _env("DB_PASSWORD")),
             database=_env("RW_DB_NAME", db_name),
             pool_size=_env_int("RW_DB_POOL_SIZE", 4),
-            charset=_env("RW_DB_CHARSET", _env("DB_CHARSET", "utf8")),
+            charset=_env("RW_DB_CHARSET", _env("DB_CHARSET", "utf8mb4")),
         ),
         redis_host=_env("REDIS_HOST"),
         redis_port=_env_int("REDIS_PORT", 6379),

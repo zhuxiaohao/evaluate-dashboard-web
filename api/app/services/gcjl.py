@@ -6,7 +6,7 @@ from collections import defaultdict
 from typing import Any
 
 from .. import db
-from ..auth import role_id
+from ..auth import apply_data_scope, role_id
 from ..repositories import gcjl_repo
 
 
@@ -24,8 +24,29 @@ def _int(v: Any) -> int:
 def _check_not_parent(user: dict | None, msg: str) -> None:
     from fastapi import HTTPException
 
+    if user is None:
+        raise HTTPException(status_code=401, detail="登录状态已失效，请重新登录")
     if role_id(user) == 9:
         raise HTTPException(status_code=403, detail=msg)
+
+
+def _check_record_scope(record: dict, user: dict | None) -> None:
+    from fastapi import HTTPException
+
+    scoped = apply_data_scope({}, user)
+    if scoped.get("organId") is not None:
+        oid = int(scoped["organId"])
+        if oid <= 0:
+            raise HTTPException(status_code=403, detail="无权查看其他机构的观察记录统计")
+        gid = record.get("garden_id")
+        if gid is not None:
+            rows = db.query("SELECT organ_id FROM sys_garden WHERE garden_id = %s AND del_flag = 0", (gid,))
+            rec_oid = int(rows[0]["organ_id"]) if rows and rows[0].get("organ_id") is not None else -1
+            if rec_oid != oid:
+                raise HTTPException(status_code=403, detail="无权查看其他机构的观察记录统计")
+    if scoped.get("gardenId") is not None:
+        if int(scoped["gardenId"]) <= 0 or int(record.get("garden_id") or 0) != int(scoped["gardenId"]):
+            raise HTTPException(status_code=403, detail="无权查看其他园所的观察记录统计")
 
 
 def _get_record(record_id: Any) -> dict:
@@ -41,8 +62,9 @@ def student_list(query: dict, user: dict | None) -> list[dict]:
     record = _get_record(record_id)
     if not record.get("class_id") or not record.get("school_year_id") or not record.get("semester_type"):
         return []
+    _check_record_scope(record, user)
     students = db.query(
-        "SELECT DISTINCT ss.student_id, ss.student_name, ss.icon, ss.sex "
+        "SELECT DISTINCT ss.student_id, ss.student_name, ss.icon, ss.sex, ss.birthday "
         "FROM sys_student_class_time stct "
         "LEFT JOIN sys_student ss ON ss.student_id = stct.student_id "
         "WHERE ss.del_flag = 0 AND stct.class_id = %s AND stct.school_year_id = %s "
@@ -100,6 +122,7 @@ def teacher_list(query: dict, user: dict | None) -> list[dict]:
     record = _get_record(record_id)
     if not record.get("semester_type"):
         return []
+    _check_record_scope(record, user)
     months = _semester_months(record["semester_type"])
     rows = gcjl_repo.select_teacher_monthly_stat_rows(record_id)
     if not rows:

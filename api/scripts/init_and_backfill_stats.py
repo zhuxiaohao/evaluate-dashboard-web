@@ -342,34 +342,54 @@ def apply_ddl(db, apply: bool) -> None:
             print(f"  [DRY-RUN] CREATE TABLE IF NOT EXISTS {name}")
 
 
+def _month_bounds(d: date) -> tuple[date, date]:
+    first = date(d.year, d.month, 1)
+    nxt_first = date(d.year + (1 if d.month == 12 else 0), 1 if d.month == 12 else d.month + 1, 1)
+    return first, nxt_first - timedelta(days=1)
+
+
 def backfill_month_active(db, start: date, end: date, apply: bool, sleep_ms: int) -> None:
+    """对齐完整自然月起止日重算整月 MAU，并同时写入明细角色与 'ALL' 汇总行，防止单日覆写整月。"""
     src = _pick_table(db, "stats_user_daily_active", "sys_user_daily_active")
-    sql = (
+    month_start, _ = _month_bounds(start)
+    _, month_end = _month_bounds(end)
+    sql_role = (
         "INSERT INTO stats_user_month_active (stat_month, organ_id, garden_id, role_type, active_users) "
         "SELECT DATE_FORMAT(active_date, '%%Y-%%m'), COALESCE(organ_id, 0), COALESCE(garden_id, 0), "
-        "COALESCE(NULLIF(role_type, ''), 'ALL'), COUNT(DISTINCT user_id) "
+        "COALESCE(NULLIF(role_type, ''), 'UNKNOWN'), COUNT(DISTINCT user_id) "
         f"FROM {src} "
         "WHERE active_date >= %s AND active_date <= %s "
         "GROUP BY DATE_FORMAT(active_date, '%%Y-%%m'), COALESCE(organ_id, 0), COALESCE(garden_id, 0), "
-        "COALESCE(NULLIF(role_type, ''), 'ALL') "
+        "COALESCE(NULLIF(role_type, ''), 'UNKNOWN') "
         "ON DUPLICATE KEY UPDATE active_users = VALUES(active_users)"
     )
-    print(f"[month_active] 源表={src}, 范围={start}..{end}")
+    sql_all = (
+        "INSERT INTO stats_user_month_active (stat_month, organ_id, garden_id, role_type, active_users) "
+        "SELECT DATE_FORMAT(active_date, '%%Y-%%m'), COALESCE(organ_id, 0), COALESCE(garden_id, 0), "
+        "'ALL', COUNT(DISTINCT user_id) "
+        f"FROM {src} "
+        "WHERE active_date >= %s AND active_date <= %s "
+        "GROUP BY DATE_FORMAT(active_date, '%%Y-%%m'), COALESCE(organ_id, 0), COALESCE(garden_id, 0) "
+        "ON DUPLICATE KEY UPDATE active_users = VALUES(active_users)"
+    )
+    print(f"[month_active] 源表={src}, 自然月范围={month_start}..{month_end}")
     if apply:
-        affected = db.execute(sql, (start.isoformat(), end.isoformat()), pool="rw")
-        print(f"  [OK] 写入/更新 {affected} 行")
+        a1 = db.execute(sql_role, (month_start.isoformat(), month_end.isoformat()), pool="rw")
+        a2 = db.execute(sql_all, (month_start.isoformat(), month_end.isoformat()), pool="rw")
+        print(f"  [OK] 写入/更新 role={a1} 行, all={a2} 行")
         _sleep(sleep_ms)
     else:
-        print(f"  [DRY-RUN] {sql}")
+        print(f"  [DRY-RUN] {sql_all}")
 
 
 def backfill_retention(db, start: date, end: date, apply: bool, sleep_ms: int) -> None:
+    """按队列基准日回填明细角色与 'ALL' 汇总行的次日/7日/30日留存。"""
     src = _pick_table(db, "stats_user_daily_active", "sys_user_daily_active")
-    sql = (
+    sql_role = (
         "INSERT INTO stats_retention_cohort "
         "(cohort_date, organ_id, garden_id, role_type, base_users, retained_1d, retained_7d, retained_30d) "
         "SELECT b.active_date, COALESCE(b.organ_id, 0), COALESCE(b.garden_id, 0), "
-        "COALESCE(NULLIF(b.role_type, ''), 'ALL'), "
+        "COALESCE(NULLIF(b.role_type, ''), 'UNKNOWN'), "
         "COUNT(DISTINCT b.user_id), "
         "COUNT(DISTINCT CASE WHEN DATEDIFF(r.active_date, b.active_date) = 1 THEN b.user_id END), "
         "COUNT(DISTINCT CASE WHEN DATEDIFF(r.active_date, b.active_date) = 7 THEN b.user_id END), "
@@ -379,17 +399,35 @@ def backfill_retention(db, start: date, end: date, apply: bool, sleep_ms: int) -
         "AND r.active_date > b.active_date AND r.active_date <= DATE_ADD(b.active_date, INTERVAL 30 DAY) "
         "WHERE b.active_date = %s "
         "GROUP BY b.active_date, COALESCE(b.organ_id, 0), COALESCE(b.garden_id, 0), "
-        "COALESCE(NULLIF(b.role_type, ''), 'ALL') "
+        "COALESCE(NULLIF(b.role_type, ''), 'UNKNOWN') "
+        "ON DUPLICATE KEY UPDATE base_users=VALUES(base_users), retained_1d=VALUES(retained_1d), "
+        "retained_7d=VALUES(retained_7d), retained_30d=VALUES(retained_30d)"
+    )
+    sql_all = (
+        "INSERT INTO stats_retention_cohort "
+        "(cohort_date, organ_id, garden_id, role_type, base_users, retained_1d, retained_7d, retained_30d) "
+        "SELECT b.active_date, COALESCE(b.organ_id, 0), COALESCE(b.garden_id, 0), 'ALL', "
+        "COUNT(DISTINCT b.user_id), "
+        "COUNT(DISTINCT CASE WHEN DATEDIFF(r.active_date, b.active_date) = 1 THEN b.user_id END), "
+        "COUNT(DISTINCT CASE WHEN DATEDIFF(r.active_date, b.active_date) = 7 THEN b.user_id END), "
+        "COUNT(DISTINCT CASE WHEN DATEDIFF(r.active_date, b.active_date) = 30 THEN b.user_id END) "
+        f"FROM {src} b "
+        f"LEFT JOIN {src} r ON r.user_id = b.user_id "
+        "AND r.active_date > b.active_date AND r.active_date <= DATE_ADD(b.active_date, INTERVAL 30 DAY) "
+        "WHERE b.active_date = %s "
+        "GROUP BY b.active_date, COALESCE(b.organ_id, 0), COALESCE(b.garden_id, 0) "
         "ON DUPLICATE KEY UPDATE base_users=VALUES(base_users), retained_1d=VALUES(retained_1d), "
         "retained_7d=VALUES(retained_7d), retained_30d=VALUES(retained_30d)"
     )
     print(f"[retention] 源表={src}, 逐日范围={start}..{end}")
     if not apply:
-        print(f"  [DRY-RUN] 逐日执行 {sql}")
+        print(f"  [DRY-RUN] 逐日执行 {sql_all}")
         return
     total = 0
     for d in _iter_dates(start, end):
-        total += db.execute(sql, (d.isoformat(),), pool="rw")
+        ds = d.isoformat()
+        total += db.execute(sql_role, (ds,), pool="rw")
+        total += db.execute(sql_all, (ds,), pool="rw")
         _sleep(sleep_ms)
     print(f"  [OK] 共写入/更新 {total} 行")
 

@@ -198,9 +198,34 @@ def pick(obj: dict, *keys: str) -> dict:
     return {k: obj[k] for k in keys if k in obj}
 
 
+def _strip_trailing_order_by(sql: str) -> str:
+    """剥离最外层末尾的 ORDER BY（仅当括号深度为 0 且其后不含 LIMIT），加速 COUNT(*)。"""
+    import re
+    s = sql.rstrip().rstrip(";")
+    upper = s.upper()
+    if "LIMIT " in upper[-40:]:
+        return s
+    depth = 0
+    last_order = -1
+    i = 0
+    while i < len(upper):
+        ch = upper[i]
+        if ch == "(":
+            depth += 1
+        elif ch == ")" and depth > 0:
+            depth -= 1
+        elif depth == 0 and upper.startswith("ORDER BY", i):
+            if (i == 0 or not upper[i - 1].isalnum()) and (i + 8 >= len(upper) or not upper[i + 8].isalnum()):
+                last_order = i
+        i += 1
+    if last_order != -1:
+        return s[:last_order].rstrip()
+    return s
+
+
 def paged_query(statement_id: str, params: dict, page_num: int, page_size: int,
                 count_statement: str | None = None) -> dict:
-    """复刻 MyBatis-Plus 自动分页：把原 SELECT 包一层做 COUNT 与 LIMIT，SQL 口径不变。"""
+    """复刻 MyBatis-Plus 分页：直接拼接 LIMIT/OFFSET 避免派生表丢失 ORDER BY。"""
     from .. import db
     from ..repositories import mappers
 
@@ -210,10 +235,15 @@ def paged_query(statement_id: str, params: dict, page_num: int, page_size: int,
         total = int(mappers.scalar(count_statement, params, default=0) or 0)
     else:
         sql, bound = mappers.build(statement_id, params)
-        count_sql = "SELECT COUNT(*) AS __cnt FROM (" + sql + ") __p"
+        count_sql = "SELECT COUNT(*) AS __cnt FROM (" + _strip_trailing_order_by(sql) + ") __p"
         total = int(db.scalar(count_sql, bound) or 0)
     if total <= 0:
         return {"total": 0, "rows": []}
     sql, bound = mappers.build(statement_id, params)
-    limit_sql = f"SELECT * FROM ({sql}) __p LIMIT {size} OFFSET {offset}"
+    clean_sql = sql.rstrip().rstrip(";")
+    has_limit = " LIMIT " in clean_sql.upper()[-40:]
+    if has_limit:
+        limit_sql = f"SELECT * FROM ({clean_sql}) __p LIMIT {size} OFFSET {offset}"
+    else:
+        limit_sql = f"{clean_sql} LIMIT {size} OFFSET {offset}"
     return {"total": total, "rows": db.query(limit_sql, bound)}

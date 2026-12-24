@@ -5,14 +5,18 @@ Web 进程 RUN_SCHEDULER=0 时不加载调度；仅 dashboard-worker 容器执�
 """
 from __future__ import annotations
 
+import json
+import threading
 import time
 import traceback
 from datetime import date, datetime, timedelta
 from typing import Callable
 
 from . import db
-from .auth import get_redis
+from .auth import get_redis, map_redis_key
 from .repositories import mappers
+
+_refresh_lock = threading.Lock()
 
 SYNC_STATEMENTS = (
     "syncLoginDailyStat",
@@ -41,7 +45,7 @@ def _evict_cache() -> None:
     try:
         r = get_redis()
         for pat in CACHE_PREFIXES:
-            keys = list(r.scan_iter(match=pat, count=200))
+            keys = list(r.scan_iter(match=map_redis_key(pat), count=200))
             if keys:
                 r.delete(*keys)
     except Exception:
@@ -79,16 +83,20 @@ def _sync_dynamic_daily_media(stat_date: str, app_code: int, stmt: str) -> None:
 
 
 def refresh_daily_stats(stat_date: str | date) -> None:
-    """复刻 SysOrganModuleDailyStatServiceImpl.syncDailyStatForDate，写入 RW_DB。"""
+    """复刻 SysOrganModuleDailyStatServiceImpl.syncDailyStatForDate，使用单事务原子替换避免数据归零闪断。"""
     d = stat_date.isoformat() if isinstance(stat_date, date) else str(stat_date)[:10]
-    # 先清理当日旧宽表行，避免 UNIQUE KEY 冲突；分批小事务
-    db.execute(
-        f"DELETE FROM {_wide_table('sys_organ_module_daily_stat')} WHERE stat_date = %s AND app_code IN (0,10005,10012,10003,10010)",
-        (d,),
-        pool="rw",
-    )
-    for sid in SYNC_STATEMENTS:
-        mappers.execute(sid, {"statDate": d}, pool="rw")
+    wide = _wide_table("sys_organ_module_daily_stat")
+    with db.transaction("rw") as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"DELETE FROM {wide} WHERE stat_date = %s AND app_code IN (0,10005,10012,10003,10010)",
+                (d,),
+            )
+            for sid in SYNC_STATEMENTS:
+                sql, bound = mappers.build(sid, {"statDate": d})
+                sql = db.rewrite_wide_tables(sql)
+                sql = db._escape_percent_for_pymysql(sql, bound)
+                cur.execute(sql, bound)
     try:
         mappers.execute("syncZhjxUsageHourlyStat", {"statDate": d}, pool="rw")
     except Exception:
@@ -98,7 +106,6 @@ def refresh_daily_stats(stat_date: str | date) -> None:
     try:
         mappers.execute("syncParentEngagementDailyStat", {"statDate": d}, pool="rw")
     except Exception:
-        # 表不存在或未建时降级实时 SQL
         pass
     _evict_cache()
 
@@ -130,44 +137,132 @@ def run_job(job_name: str, fn: Callable[[], None]) -> None:
         record_job_state(job_name, status, int((time.time() - started) * 1000), msg)
 
 
-def _refresh_new_stats_tables(stat_date: date) -> None:
-    """增量刷新新建规范 stats_* 宽表（全部幂等写入，异常仅记录不阻塞主流程）。"""
-    try:
-        from scripts import init_and_backfill_stats as backfill
+def _refresh_daily_new_tables(stat_date: date) -> list[str]:
+    """仅刷新单日粒度的新宽表，收集子任务错误不静默吞掉。"""
+    from scripts import init_and_backfill_stats as backfill
 
-        backfill.backfill_month_active(db, stat_date, stat_date, apply=True, sleep_ms=0)
-        backfill.backfill_retention(db, stat_date, stat_date, apply=True, sleep_ms=0)
-        backfill.backfill_organ_period(db, stat_date, apply=True, sleep_ms=0)
-        backfill.backfill_hourly_active(db, stat_date, stat_date, apply=True, sleep_ms=0)
-        backfill.backfill_behavior_daily(db, stat_date, stat_date, apply=True, sleep_ms=0)
-        backfill.backfill_teacher_module_daily(db, stat_date, stat_date, apply=True, sleep_ms=0)
-        backfill.backfill_class_daily(db, stat_date, stat_date, apply=True, sleep_ms=0)
-        backfill.backfill_content_daily(db, stat_date, stat_date, apply=True, sleep_ms=0)
-        backfill.backfill_parent_engagement_daily(db, stat_date, stat_date, apply=True, sleep_ms=0)
-    except Exception:
-        traceback.print_exc()
+    errs: list[str] = []
+    for name, fn in (
+        ("hourly_active", lambda: backfill.backfill_hourly_active(db, stat_date, stat_date, apply=True, sleep_ms=0)),
+        ("behavior_daily", lambda: backfill.backfill_behavior_daily(db, stat_date, stat_date, apply=True, sleep_ms=0)),
+        ("teacher_module_daily", lambda: backfill.backfill_teacher_module_daily(db, stat_date, stat_date, apply=True, sleep_ms=0)),
+        ("class_daily", lambda: backfill.backfill_class_daily(db, stat_date, stat_date, apply=True, sleep_ms=0)),
+        ("content_daily", lambda: backfill.backfill_content_daily(db, stat_date, stat_date, apply=True, sleep_ms=0)),
+        ("parent_engagement_daily", lambda: backfill.backfill_parent_engagement_daily(db, stat_date, stat_date, apply=True, sleep_ms=0)),
+    ):
+        try:
+            fn()
+        except Exception as exc:
+            errs.append(f"{name}:{type(exc).__name__}:{exc}")
+    return errs
+
+
+def _refresh_period_new_tables(today: date, *, full: bool = False) -> list[str]:
+    """周期级新宽表每次调度仅执行一次，消除重复重算。"""
+    from scripts import init_and_backfill_stats as backfill
+
+    errs: list[str] = []
+    yesterday = today - timedelta(days=1)
+    tasks = [
+        ("month_active", lambda: backfill.backfill_month_active(db, (today - timedelta(days=32)) if full else today, today, apply=True, sleep_ms=0)),
+        ("organ_period", lambda: backfill.backfill_organ_period(db, yesterday if full else today, apply=True, sleep_ms=0)),
+    ]
+    if full:
+        tasks.extend([
+            ("retention_35d", lambda: backfill.backfill_retention(db, today - timedelta(days=35), yesterday, apply=True, sleep_ms=20)),
+            ("gcjl_monthly", lambda: backfill.backfill_gcjl_monthly(db, apply=True, sleep_ms=50)),
+            ("module_semester", lambda: backfill.backfill_module_semester_snapshot(db, apply=True, sleep_ms=50)),
+            ("student_semester", lambda: backfill.backfill_student_semester_stat(db, apply=True, sleep_ms=50)),
+        ])
+    else:
+        for offset in (1, 7, 30):
+            cd = today - timedelta(days=offset)
+            tasks.append((f"retention_T-{offset}", lambda d=cd: backfill.backfill_retention(db, d, d, apply=True, sleep_ms=0)))
+    for name, fn in tasks:
+        try:
+            fn()
+        except Exception as exc:
+            errs.append(f"{name}:{type(exc).__name__}:{exc}")
+    return errs
 
 
 def job_rolling_7_days() -> None:
-    today = date.today()
-    for i in range(7, -1, -1):
-        d = today - timedelta(days=i)
-        refresh_daily_stats(d)
-        _refresh_new_stats_tables(d)
+    if not _refresh_lock.acquire(blocking=False):
+        return
     try:
-        from scripts import init_and_backfill_stats as backfill
-
-        backfill.backfill_gcjl_monthly(db, apply=True, sleep_ms=50)
-        backfill.backfill_module_semester_snapshot(db, apply=True, sleep_ms=50)
-        backfill.backfill_student_semester_stat(db, apply=True, sleep_ms=50)
-    except Exception:
-        traceback.print_exc()
+        today = date.today()
+        errs: list[str] = []
+        for i in range(7, -1, -1):
+            d = today - timedelta(days=i)
+            refresh_daily_stats(d)
+            errs.extend(_refresh_daily_new_tables(d))
+        errs.extend(_refresh_period_new_tables(today, full=True))
+        if errs:
+            raise RuntimeError("; ".join(errs[:5]))
+    finally:
+        _refresh_lock.release()
 
 
 def job_refresh_today() -> None:
-    today = date.today()
-    refresh_daily_stats(today)
-    _refresh_new_stats_tables(today)
+    if not _refresh_lock.acquire(blocking=False):
+        return
+    try:
+        today = date.today()
+        refresh_daily_stats(today)
+        errs = _refresh_daily_new_tables(today)
+        errs.extend(_refresh_period_new_tables(today, full=False))
+        if errs:
+            raise RuntimeError("; ".join(errs[:5]))
+    finally:
+        _refresh_lock.release()
+
+
+def job_poll_manual_sync() -> None:
+    """轮询 API 写入的 manual_sync_request，由 Worker 接管执行。"""
+    row = db.query_one(
+        "SELECT status, message FROM stats_job_state WHERE job_name = 'manual_sync_request'",
+        pool="rw",
+    )
+    if not row or row.get("status") != "PENDING":
+        return
+    if not _refresh_lock.acquire(blocking=False):
+        return
+    try:
+        claimed = db.execute(
+            "UPDATE stats_job_state SET status='RUNNING', updated_at=NOW() "
+            "WHERE job_name='manual_sync_request' AND status='PENDING'",
+            pool="rw",
+        )
+        if not claimed:
+            return
+        meta = json.loads(row.get("message") or "{}")
+        safe_days = max(1, min(int(meta.get("days") or 7), 90))
+        operator = meta.get("operator") or "运营人员"
+        started = time.time()
+        today = date.today()
+        errs: list[str] = []
+        for i in range(safe_days, -1, -1):
+            d = today - timedelta(days=i)
+            try:
+                refresh_daily_stats(d)
+                errs.extend(_refresh_daily_new_tables(d))
+            except Exception as exc:
+                errs.append(f"{d}:{type(exc).__name__}:{exc}")
+        errs.extend(_refresh_period_new_tables(today, full=False))
+        status = "SUCCESS" if not errs else "PARTIAL_FAIL"
+        msg = "; ".join(errs[:5]) if errs else ""
+        from .services.organ_core import record_sync_history
+        record_sync_history({
+            "syncTime": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "days": safe_days,
+            "durationMs": int((time.time() - started) * 1000),
+            "operator": operator,
+            "status": status,
+            "errorMessage": msg or None,
+        })
+        record_job_state("manual_sync_request", status, int((time.time() - started) * 1000), msg)
+    finally:
+        _refresh_lock.release()
 
 
 def job_dq_check() -> None:
@@ -178,8 +273,10 @@ def job_dq_check() -> None:
 def start_scheduler() -> None:
     from apscheduler.schedulers.background import BackgroundScheduler
 
+    opts = {"max_instances": 1, "coalesce": True, "misfire_grace_time": 300}
     scheduler = BackgroundScheduler(timezone="Asia/Shanghai")
-    scheduler.add_job(lambda: run_job("rolling_7_days", job_rolling_7_days), "cron", hour=2, minute=0, id="rolling_7_days")
-    scheduler.add_job(lambda: run_job("refresh_today", job_refresh_today), "interval", minutes=30, id="refresh_today")
-    scheduler.add_job(lambda: run_job("dq_check", job_dq_check), "cron", hour=2, minute=45, id="dq_check")
+    scheduler.add_job(lambda: run_job("rolling_7_days", job_rolling_7_days), "cron", hour=2, minute=0, id="rolling_7_days", **opts)
+    scheduler.add_job(lambda: run_job("refresh_today", job_refresh_today), "interval", minutes=30, id="refresh_today", **opts)
+    scheduler.add_job(lambda: run_job("dq_check", job_dq_check), "cron", hour=2, minute=45, id="dq_check", **opts)
+    scheduler.add_job(job_poll_manual_sync, "interval", seconds=5, id="manual_sync_poll", max_instances=1, coalesce=True)
     scheduler.start()

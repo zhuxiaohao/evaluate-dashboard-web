@@ -29,9 +29,14 @@ def _redis():
     return get_redis()
 
 
+def _rk(key: str) -> str:
+    from ..auth import map_redis_key
+    return map_redis_key(key)
+
+
 def _redis_json_get(key: str):
     try:
-        raw = _redis().get(key)
+        raw = _redis().get(_rk(key))
         if not raw:
             return None
         val = json.loads(raw)
@@ -45,7 +50,7 @@ def _redis_json_get(key: str):
 
 def _redis_json_set(key: str, value: Any, ttl: int = 86400) -> None:
     try:
-        _redis().setex(key, ttl, json.dumps(value, ensure_ascii=False, default=str))
+        _redis().setex(_rk(key), ttl, json.dumps(value, ensure_ascii=False, default=str))
     except Exception:
         pass
 
@@ -98,7 +103,7 @@ def _attach_latest_follow_up(rows: list[dict]) -> None:
     if not fields:
         return
     try:
-        raw_map = _redis().hmget(FOLLOWUP_LATEST_HASH, *fields)
+        raw_map = _redis().hmget(_rk(FOLLOWUP_LATEST_HASH), *fields)
     except Exception:
         raw_map = [None] * len(fields)
     latest_map = {}
@@ -108,19 +113,34 @@ def _attach_latest_follow_up(rows: list[dict]) -> None:
                 latest_map[f] = json.loads(raw)
             except Exception:
                 pass
+    missing = [r for r in rows if r.get("organId") is not None
+               and _followup_field(r.get("organId"), r.get("gardenId")) not in latest_map]
+    if missing:
+        try:
+            pipe = _redis().pipeline(transaction=False)
+            for r in missing:
+                pipe.get(_rk(_followup_key(r.get("organId"), r.get("gardenId"))))
+            pipe_vals = pipe.execute()
+            to_cache = {}
+            for r, raw in zip(missing, pipe_vals):
+                if not raw:
+                    continue
+                lst = json.loads(raw)
+                if isinstance(lst, str) and lst.strip()[:1] in ("[", "{"):
+                    lst = json.loads(lst)
+                if isinstance(lst, list) and lst:
+                    field = _followup_field(r.get("organId"), r.get("gardenId"))
+                    latest_map[field] = lst[0]
+                    to_cache[field] = json.dumps(lst[0], ensure_ascii=False)
+            if to_cache:
+                _redis().hset(_rk(FOLLOWUP_LATEST_HASH), mapping=to_cache)
+        except Exception:
+            pass
     for r in rows:
         if r.get("organId") is None:
             continue
         field = _followup_field(r.get("organId"), r.get("gardenId"))
         latest = latest_map.get(field)
-        if latest is None:
-            lst = get_follow_ups(r.get("organId"), r.get("gardenId"))
-            latest = lst[0] if lst else None
-            if latest:
-                try:
-                    _redis().hset(FOLLOWUP_LATEST_HASH, field, json.dumps(latest, ensure_ascii=False))
-                except Exception:
-                    pass
         if latest:
             r["latestFollowUpStatus"] = latest.get("status")
             r["latestFollowUpTime"] = latest.get("createTime")
@@ -132,7 +152,7 @@ def _matrix_query(query: dict, user: dict | None, page_num: int, page_size: int,
     scoped = apply_data_scope(query, user)
     if scoped.get("unfollowedOnly"):
         try:
-            keys = list(_redis().hkeys(FOLLOWUP_LATEST_HASH) or [])
+            keys = list(_redis().hkeys(_rk(FOLLOWUP_LATEST_HASH)) or [])
         except Exception:
             keys = []
         if keys:
@@ -377,7 +397,7 @@ def add_follow_up(dto: dict, user: dict | None) -> dict:
     rows = rows[:FOLLOWUP_MAX_ROWS]
     _redis_json_set(key, rows, ttl=365 * 86400)
     try:
-        _redis().hset(FOLLOWUP_LATEST_HASH, _followup_field(dto["organId"], garden_id),
+        _redis().hset(_rk(FOLLOWUP_LATEST_HASH), _followup_field(dto["organId"], garden_id),
                       json.dumps(vo, ensure_ascii=False))
     except Exception:
         pass
@@ -415,10 +435,14 @@ def get_risk_webhook_config() -> dict:
 
 
 def save_risk_webhook_config(config: dict) -> dict:
-    validate_webhook_url(config.get("webhookUrl"))
     raw = _redis_json_get(WEBHOOK_KEY) or {"enabled": False, "webhookUrl": ""}
     raw["enabled"] = bool(config.get("enabled"))
-    raw["webhookUrl"] = (config.get("webhookUrl") or "").strip()
+    incoming_url = (config.get("webhookUrl") or "").strip()
+    if incoming_url and "…" not in incoming_url:
+        validate_webhook_url(incoming_url)
+        raw["webhookUrl"] = incoming_url
+    elif not incoming_url and not raw.get("webhookUrl"):
+        raw["webhookUrl"] = ""
     _redis_json_set(WEBHOOK_KEY, raw, ttl=365 * 86400)
     return get_risk_webhook_config()
 
@@ -438,48 +462,58 @@ def push_risk_webhook_digest(query: dict, user: dict | None) -> dict:
     for i, r in enumerate(rows, 1):
         lines.append(f"{i}. {r.get('organName') or ''}-{r.get('gardenName') or ''} 健康分 {r.get('healthScore')} ({r.get('healthTier')})")
     text = "\n".join(lines)
+    ok = False
     try:
         import requests
         resp = requests.post(url, json={"msgtype": "markdown", "markdown": {"content": text}}, timeout=10)
-        ok = resp.status_code == 200
-        msg = "推送成功" if ok else f"推送失败（HTTP {resp.status_code}）"
+        if resp.status_code == 200:
+            try:
+                body = resp.json()
+                ok = int(body.get("errcode", 0)) == 0
+                msg = "推送成功" if ok else f"推送失败（errcode={body.get('errcode')}）"
+            except Exception:
+                ok = True
+                msg = "推送成功"
+        else:
+            msg = f"推送失败（HTTP {resp.status_code}）"
     except Exception as exc:
         msg = f"推送失败：{type(exc).__name__}"
+    status = "SUCCESS" if ok else "FAIL"
     config["lastPushTime"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    config["lastPushStatus"] = status
     config["lastPushMsg"] = msg
-    raw.update({"lastPushTime": config["lastPushTime"], "lastPushMsg": msg})
+    raw.update({"lastPushTime": config["lastPushTime"], "lastPushStatus": status, "lastPushMsg": msg})
     _redis_json_set(WEBHOOK_KEY, raw, ttl=365 * 86400)
     return config
 
 
 def sync_recent_days(days: int, user: dict | None) -> dict:
-    """触发 Worker 回刷最近 N 天宽表；通过 stats_job_state 记录请求，由 Worker 执行。"""
+    """异步委托 Worker 回刷最近 N 天宽表；API 进程立即返回 PENDING。"""
     from fastapi import HTTPException
 
     safe_days = max(1, min(days, 90))
     info = (user or {}).get("userInfo") or {}
     operator = info.get("nickName") or info.get("userName") or "运营人员"
-    started = time.time()
-    from ..scheduler import refresh_daily_stats
-    fail = 0
-    last_error = None
-    for i in range(safe_days, -1, -1):
-        target = (date.today() - timedelta(days=i)).isoformat()
-        try:
-            refresh_daily_stats(target)
-        except Exception as exc:
-            fail += 1
-            last_error = str(exc)
-    total = safe_days + 1
-    status = "SUCCESS" if fail == 0 else ("FAIL" if fail >= total else "PARTIAL_FAIL")
-    record = {
-        "syncTime": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    existing = db.query_one(
+        "SELECT status, message FROM stats_job_state WHERE job_name = 'manual_sync_request'",
+        pool="rw",
+    )
+    if existing and existing.get("status") in ("PENDING", "RUNNING"):
+        raise HTTPException(status_code=409, detail="已有回刷任务正在排队或执行中，请稍后再试")
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    payload = json.dumps({"days": safe_days, "operator": operator, "requested_at": now_str}, ensure_ascii=False)
+    db.execute(
+        "INSERT INTO stats_job_state (job_name, status, duration_ms, last_success_time, message, updated_at) "
+        "VALUES ('manual_sync_request', 'PENDING', 0, NULL, %s, NOW()) "
+        "ON DUPLICATE KEY UPDATE status='PENDING', message=VALUES(message), updated_at=NOW()",
+        (payload,),
+        pool="rw",
+    )
+    return {
+        "syncTime": now_str,
         "days": safe_days,
-        "durationMs": int((time.time() - started) * 1000),
+        "durationMs": 0,
         "operator": operator,
-        "status": status,
-        "errorMessage": last_error,
+        "status": "PENDING",
+        "errorMessage": None,
     }
-    record_sync_history(record)
-    cache.clear()
-    return record

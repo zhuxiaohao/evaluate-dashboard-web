@@ -2,15 +2,19 @@
 """只读 Redis 校验 Sa-Token + Jackson DefaultTyping 解包 + applyDataScope + 游客/写接口拦截。"""
 from __future__ import annotations
 
+import logging
 import json
 import threading
 import time
+from collections import OrderedDict
 from typing import Any
 from urllib.parse import urlparse
 
 import redis
 
 from .config import settings
+
+logger = logging.getLogger("eval_dashboard.auth")
 
 # 角色 ID 与 RoleEnum 保持一致
 ROLE_ADMIN = 1
@@ -21,9 +25,10 @@ WEBHOOK_ALLOWED_HOSTS = {"qyapi.weixin.qq.com", "oapi.dingtalk.com"}
 
 _redis_client: redis.Redis | None = None
 _redis_lock = threading.Lock()
-_session_cache: dict[str, tuple[float, dict | None]] = {}
+_session_cache: OrderedDict[str, tuple[float, dict | None]] = OrderedDict()
 _session_lock = threading.Lock()
 SESSION_CACHE_TTL = 60
+SESSION_CACHE_MAXSIZE = 2048
 
 
 def get_redis() -> redis.Redis:
@@ -103,6 +108,7 @@ def _read_cached_session(token: str) -> dict | None:
     with _session_lock:
         item = _session_cache.get(token)
         if item and item[0] > now:
+            _session_cache.move_to_end(token)
             return item[1]
     key = map_redis_key(f"Authorization:login:token-session:{token}")
     raw = get_redis().get(key)
@@ -114,13 +120,14 @@ def _read_cached_session(token: str) -> dict | None:
             candidate = data_map.get("loginUser") if isinstance(data_map, dict) else None
             if isinstance(candidate, dict) and isinstance(candidate.get("userInfo"), dict):
                 user = candidate
-        except (ValueError, TypeError, AttributeError):
+        except (ValueError, TypeError, AttributeError) as exc:
+            logger.warning("Failed to parse SaSession payload: %s", exc)
             user = None
     with _session_lock:
         _session_cache[token] = (now + SESSION_CACHE_TTL, user)
-        if len(_session_cache) > 2048:
-            for k in [k for k, (exp, _) in _session_cache.items() if exp <= now]:
-                del _session_cache[k]
+        _session_cache.move_to_end(token)
+        while len(_session_cache) > SESSION_CACHE_MAXSIZE:
+            _session_cache.popitem(last=False)
     return user
 
 
@@ -135,8 +142,9 @@ def resolve_login_user(token: str | None) -> dict | None:
                 _session_cache.pop(token, None)
             return None
         return _read_cached_session(token)
-    except Exception:
-        return None
+    except Exception as exc:
+        logger.warning("Redis auth check failed, attempting callback fallback: %s", exc)
+        return fallback_auth_callback(token)
 
 
 def fallback_auth_callback(token: str) -> dict | None:
@@ -182,14 +190,17 @@ def is_guest(user: dict | None) -> bool:
     return bool(user and user.get("guest") is True)
 
 
-def apply_data_scope(query: dict, user: dict | None) -> dict:
-    """严格复刻 SysOrganStatisticsFacadeImpl.applyDataScope。
+def apply_data_scope(query: dict, user: dict | None, *, is_open: bool = False) -> dict:
+    """严格复刻 SysOrganStatisticsFacadeImpl.applyDataScope，并执行 Fail-Closed 收口。
 
-    无登录态 / /open 路径 → 返回原 query（全量）。
+    仅 /open 匿名态返回原 query（由业务层强制脱敏）；
+    非 /open 路径若缺失用户或角色，强制 organId=-1 拒绝越权。
     """
     q = dict(query or {})
     rid = role_id(user)
     if rid is None:
+        if not is_open and user is not None:
+            q["organId"] = -1
         return q
     if rid in (ROLE_ADMIN, ROLE_PLATFORM_OPERATION):
         return q
@@ -227,11 +238,35 @@ def apply_data_scope(query: dict, user: dict | None) -> dict:
     return q
 
 
-def require_write_auth(user: dict | None) -> None:
-    """写接口统一校验：非游客 + 角色白名单（ADMIN / PLATFORM_OPERATION）。"""
+def require_login(headers: Any, *, allow_guest: bool = True) -> dict:
+    """强制登录校验；allow_guest=False 时拦截游客体验态并返回含 '体验模式' 的 403。"""
     from fastapi import HTTPException
 
-    if user is None or is_guest(user) or role_id(user) not in WRITE_ALLOWED_ROLES:
+    user = current_user(headers)
+    if user is None:
+        raise HTTPException(status_code=401, detail="登录状态已失效，请重新登录")
+    if not allow_guest and is_guest(user):
+        raise HTTPException(status_code=403, detail="当前为体验模式，暂不支持该操作，请登录正式账号")
+    return user
+
+
+def resolve_request_user(request: Any) -> tuple[dict | None, bool]:
+    """统一路由鉴权入口：/open 路径允许匿名且强制 masked=True；非 /open 路径强制登录。"""
+    is_open = request.url.path.endswith("/open")
+    if is_open:
+        return current_user(request.headers), True
+    return require_login(request.headers, allow_guest=True), False
+
+
+def require_write_auth(user: dict | None) -> None:
+    """写接口统一校验：登录 + 非游客（含体验模式关键字）+ 角色白名单。"""
+    from fastapi import HTTPException
+
+    if user is None:
+        raise HTTPException(status_code=401, detail="请先登录")
+    if is_guest(user):
+        raise HTTPException(status_code=403, detail="当前为体验模式，暂不支持修改操作，请登录正式账号")
+    if role_id(user) not in WRITE_ALLOWED_ROLES:
         raise HTTPException(status_code=403, detail="无权限执行该操作")
 
 

@@ -9,7 +9,7 @@ from fastapi import HTTPException
 
 from .. import db
 from ..auth import apply_data_scope, role_id
-from ..repositories import q
+from ..repositories import q, q1
 from .common import mask_person_name, normalize_query, resolve_date_format
 
 PRINCIPAL_ALLOWED_ROLES = {1, 2, 3, 10}
@@ -77,22 +77,8 @@ def class_students(query: dict, user: dict | None, masked: bool = False) -> list
     scoped = apply_data_scope(query, user)
     if scoped.get("classId") is None:
         return []
-    rows: list[dict] = []
-    # 无自定义日期范围筛选时优先读取 stats_student_semester_stat 宽表（毫秒级），空时回退实时 SQL
-    if not scoped.get("startDate") and not scoped.get("endDate"):
-        try:
-            from ..repositories import stats_wide_repo
-
-            rows = stats_wide_repo.select_student_semester_stats(
-                int(scoped["classId"]),
-                school_year_id=int(scoped["schoolYearId"]) if scoped.get("schoolYearId") is not None else None,
-                semester_type=int(scoped["semesterType"]) if scoped.get("semesterType") is not None else None,
-                scoped=scoped,
-            )
-        except Exception:
-            rows = []
-    if not rows:
-        rows = q("selectClassStudentStats", {"q": scoped})
+    # 待 stats_student_semester_stat 补齐照片/视频/最后观察时间/编辑页/发布批次 5 列后切宽表，当前直查实时 SQL 保全字段准确
+    rows = q("selectClassStudentStats", {"q": scoped})
     if masked:
         for r in rows:
             r["studentName"] = mask_person_name(r.get("studentName"))
@@ -122,8 +108,8 @@ def principal_garden_compare(query: dict, user: dict | None) -> list[dict]:
                       startDate=curr_start.isoformat(), endDate=curr_end.isoformat())
         prev_q = dict(base, organId=scope.get("organId"), gardenId=g["gardenId"],
                       startDate=prev_start.isoformat(), endDate=prev_end.isoformat())
-        row = q("selectOrganMatrixRow", {"q": curr_q})
-        prev_row = q("selectOrganMatrixRow", {"q": prev_q})
+        row = q1("selectOrganMatrixRow", {"q": curr_q})
+        prev_row = q1("selectOrganMatrixRow", {"q": prev_q})
         classes = q("selectClassSummary", {"q": curr_q})
         item = {
             "compareHint": hint, "gardenId": g["gardenId"], "gardenName": g.get("gardenName"),

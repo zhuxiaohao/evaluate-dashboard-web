@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from fastapi import Request
+from fastapi.concurrency import run_in_threadpool
 from .base import DualPathRouter as APIRouter
 
-from ..auth import current_user, require_write_auth
+from ..auth import require_login, require_write_auth, resolve_request_user
 from ..responses import ok, table
 from ..services import organ_compare, organ_content, organ_core, principal
 from ..services.common import normalize_query
@@ -18,7 +19,12 @@ def _q(request: Request) -> dict:
 
 
 def _u(request: Request) -> dict | None:
-    return current_user(request.headers)
+    user, _ = resolve_request_user(request)
+    return user
+
+
+def _um(request: Request) -> tuple[dict | None, bool]:
+    return resolve_request_user(request)
 
 
 def _reg(paths: list[str], handler, methods: list[str] | None = None):
@@ -252,31 +258,35 @@ def follow_up(request: Request):
 
 @router.post("/organ/statistics/followUp")
 async def add_follow_up(request: Request):
-    user = _u(request)
+    user = require_login(request.headers, allow_guest=False)
     require_write_auth(user)
-    return ok(organ_core.add_follow_up(await request.json(), user))
+    body = await request.json()
+    return ok(await run_in_threadpool(organ_core.add_follow_up, body, user))
 
 
 @router.get(["/organ/statistics/syncStatus", "/organ/statistics/syncStatus/open"])
 def sync_status(request: Request):
-    return ok(organ_core.sync_history(request.url.path.endswith("/open")))
+    _, masked = _um(request)
+    return ok(organ_core.sync_history(masked))
 
 
 @router.get(["/organ/statistics/riskWebhook", "/organ/statistics/riskWebhook/open"])
-def risk_webhook():
+def risk_webhook(request: Request):
+    _um(request)
     return ok(organ_core.get_risk_webhook_config())
 
 
 @router.post("/organ/statistics/riskWebhook")
 async def save_risk_webhook(request: Request):
-    user = _u(request)
+    user = require_login(request.headers, allow_guest=False)
     require_write_auth(user)
-    return ok(organ_core.save_risk_webhook_config(await request.json()))
+    body = await request.json()
+    return ok(await run_in_threadpool(organ_core.save_risk_webhook_config, body))
 
 
 @router.post("/organ/statistics/riskWebhook/test")
 async def test_risk_webhook(request: Request):
-    user = _u(request)
+    user = require_login(request.headers, allow_guest=False)
     require_write_auth(user)
     body = None
     raw = await request.body()
@@ -286,12 +296,12 @@ async def test_risk_webhook(request: Request):
             body = json.loads(raw)
         except ValueError:
             body = None
-    return ok(organ_core.push_risk_webhook_digest(body or {}, user))
+    return ok(await run_in_threadpool(organ_core.push_risk_webhook_digest, body or {}, user))
 
 
 @router.post("/organ/statistics/syncDailyStat")
 def sync_daily_stat(request: Request):
-    user = _u(request)
+    user = require_login(request.headers, allow_guest=False)
     require_write_auth(user)
     try:
         days = int(request.query_params.get("days") or 7)

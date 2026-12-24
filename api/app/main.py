@@ -16,12 +16,16 @@ app = FastAPI(title="智慧教育运营数据中心 API", version="1.0.0", docs_
 
 @app.middleware("http")
 async def normalize_gateway_prefix(request: Request, call_next):
-    """兼容网关/同源代理前缀：/evaluate、/api、/system 可任意叠加，内部路由保持无前缀。"""
+    """兼容网关/同源代理前缀：/evaluate、/api、/system 可任意顺序叠加，内部路由保持无前缀。"""
     path = request.scope.get("path", "")
     normalized = path
-    for prefix in ("/evaluate", "/api", "/system"):
-        if normalized == prefix or normalized.startswith(prefix + "/"):
-            normalized = normalized[len(prefix):] or "/"
+    changed = True
+    while changed:
+        changed = False
+        for prefix in ("/evaluate", "/api", "/system"):
+            if normalized == prefix or normalized.startswith(prefix + "/"):
+                normalized = normalized[len(prefix):] or "/"
+                changed = True
     if normalized != path:
         request.scope["path"] = normalized
         request.scope["raw_path"] = normalized.encode("utf-8")
@@ -40,7 +44,7 @@ if settings.cors_origins:
 else:
     app.add_middleware(
         CORSMiddleware,
-        allow_origin_regex=r"https?://(?:.*\.)?21weixiao\.com",
+        allow_origin_regex=r"^https?://(?:[a-zA-Z0-9-]+\.)*21weixiao\.com(?::\d+)?$",
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

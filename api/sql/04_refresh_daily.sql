@@ -20,11 +20,11 @@
 
 -- 新增 stats_user_month_active：重算上月 + 当月
 INSERT INTO stats_user_month_active (stat_month, organ_id, garden_id, role_type, active_users)
-SELECT DATE_FORMAT(stat_date, '%Y-%m'), COALESCE(organ_id,0), COALESCE(garden_id,0),
+SELECT DATE_FORMAT(active_date, '%Y-%m'), COALESCE(organ_id,0), COALESCE(garden_id,0),
        COALESCE(role_type,'ALL'), COUNT(DISTINCT user_id)
 FROM stats_user_daily_active
-WHERE stat_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH), '%Y-%m-01')
-GROUP BY DATE_FORMAT(stat_date, '%Y-%m'), organ_id, garden_id, role_type
+WHERE active_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH), '%Y-%m-01')
+GROUP BY DATE_FORMAT(active_date, '%Y-%m'), organ_id, garden_id, role_type
 ON DUPLICATE KEY UPDATE active_users = VALUES(active_users);
 
 -- 新增 stats_organ_period_snapshot：昨日完整快照（7D/30D/90D）

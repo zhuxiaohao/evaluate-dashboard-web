@@ -75,3 +75,69 @@ def test_normalize_zhjx_query():
     assert q["pageSize"] == 200
     assert q["pageNum"] == 1
     assert "timeUnit" not in q
+
+
+def test_cors_regex_anchored():
+    import re
+    pat = re.compile(r"^https?://(?:[a-zA-Z0-9-]+\.)*21weixiao\.com(?::\d+)?$")
+    assert pat.match("https://data.21weixiao.com")
+    assert pat.match("https://api.21weixiao.com:8443")
+    assert not pat.match("https://21weixiao.com.evil.com")
+    assert not pat.match("https://evil21weixiao.com")
+
+
+def test_single_flight_none_and_error():
+    c = SingleFlightCache(maxsize=4, ttl=2)
+    calls = []
+    barrier = threading.Barrier(6)
+
+    def load_none():
+        calls.append(1)
+        time.sleep(0.05)
+        return None
+
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        res = list(ex.map(lambda _: (barrier.wait(), c.get_or_load("k_none", load_none))[1], range(6)))
+    assert all(r is None for r in res)
+    assert len(calls) == 1
+
+    calls.clear()
+    barrier2 = threading.Barrier(6)
+
+    def load_err():
+        calls.append(1)
+        time.sleep(0.05)
+        raise RuntimeError("boom")
+
+    def call_err(_):
+        barrier2.wait()
+        try:
+            c.get_or_load("k_err", load_err)
+            return "ok"
+        except RuntimeError:
+            return "err"
+
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        res2 = list(ex.map(call_err, range(6)))
+    assert all(r == "err" for r in res2)
+    assert len(calls) == 1
+
+
+def test_auth_fail_closed_and_guest_marker():
+    from fastapi import HTTPException
+    from app.auth import apply_data_scope, require_write_auth
+
+    # 非 /open 路径但缺失角色 → Fail-Closed
+    assert apply_data_scope({}, {"userInfo": {"userId": 1}}, is_open=False).get("organId") == -1
+    # 游客写入必须 403 且包含 '体验模式'
+    try:
+        require_write_auth({"guest": True, "currentUseRole": {"roleId": 1}, "userInfo": {"userId": 1}})
+        raise AssertionError("guest should be blocked")
+    except HTTPException as exc:
+        assert exc.status_code == 403 and "体验模式" in str(exc.detail)
+
+
+def test_strip_trailing_order_by():
+    from app.services.common import _strip_trailing_order_by
+    assert _strip_trailing_order_by("SELECT a FROM t ORDER BY a DESC") == "SELECT a FROM t"
+    assert "ORDER BY" in _strip_trailing_order_by("SELECT a FROM t ORDER BY a DESC LIMIT 10")

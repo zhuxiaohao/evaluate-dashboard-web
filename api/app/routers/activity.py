@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import Request
 from .base import DualPathRouter as APIRouter
 
-from ..auth import current_user
+from ..auth import resolve_request_user
 from ..responses import ok, table
 from ..services import activity
 
@@ -17,7 +17,8 @@ def _q(request: Request) -> dict:
 
 
 def _u(request: Request) -> dict | None:
-    return current_user(request.headers)
+    user, _ = resolve_request_user(request)
+    return user
 
 
 @router.get(["/activity/stat/summary", "/activity/stat/summary/open",

@@ -2,11 +2,11 @@
 """双 MySQL 常驻连接池：RO_DB 查业务/统计，RW_DB 写 stats_* 宽表与低频写接口。"""
 from __future__ import annotations
 
+import os
 import queue
 import re
 import threading
 from typing import Mapping
-import time
 from contextlib import contextmanager
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
@@ -61,6 +61,14 @@ class ConnectionPool:
             self._created += 1
         return conn
 
+    def discard(self, conn):
+        try:
+            conn.close()
+        except Exception:
+            pass
+        with self._lock:
+            self._created = max(0, self._created - 1)
+
     def get(self):
         try:
             conn = self._pool.get_nowait()
@@ -73,17 +81,14 @@ class ConnectionPool:
             conn.ping(reconnect=True)
             return conn
         except Exception:
-            try:
-                conn.close()
-            except Exception:
-                pass
+            self.discard(conn)
             return self._new()
 
     def put(self, conn):
         try:
             self._pool.put_nowait(conn)
         except queue.Full:
-            conn.close()
+            self.discard(conn)
 
     def closeall(self):
         while True:
@@ -108,25 +113,26 @@ _use_new_wide_names: bool | None = None
 
 
 def detect_wide_table_names() -> bool:
-    """检测当前库使用旧宽表名还是 stats_* 新表名，结果进程内缓存。"""
+    """检测当前库使用旧宽表名还是 stats_* 新表名；异常时不缓存错误状态。"""
     global _use_new_wide_names
+    env_flag = os.environ.get("USE_NEW_WIDE_TABLE_NAMES", "auto").strip().lower()
+    if env_flag in ("1", "true", "yes"):
+        return True
+    if env_flag in ("0", "false", "no"):
+        return False
     if _use_new_wide_names is not None:
         return _use_new_wide_names
     with _wide_mode_lock:
         if _use_new_wide_names is not None:
             return _use_new_wide_names
         try:
-            rows = _raw_query("SHOW TABLES", pool="rw")
+            rows = _raw_query("SHOW TABLES", pool="ro")
             names = {next(iter(r.values())) for r in rows}
             old = set(settings.wide_table_map.keys())
             new = set(settings.wide_table_map.values())
-            if new.issubset(names) and not (old & names):
-                _use_new_wide_names = True
-            else:
-                # 混合状态默认优先旧表，保证切换前可用
-                _use_new_wide_names = False
+            _use_new_wide_names = bool(new.issubset(names) and not (old & names))
         except Exception:
-            _use_new_wide_names = False
+            return False
         return _use_new_wide_names
 
 
@@ -140,10 +146,38 @@ def rewrite_wide_tables(sql: str) -> str:
 def connection(pool: str = "ro"):
     p = RW_POOL if pool == "rw" else RO_POOL
     conn = p.get()
+    broken = False
     try:
         yield conn
+    except pymysql.MySQLError:
+        broken = True
+        raise
     finally:
-        p.put(conn)
+        if broken:
+            p.discard(conn)
+        else:
+            p.put(conn)
+
+
+@contextmanager
+def transaction(pool: str = "rw"):
+    """单事务上下文：退出时统一 commit，异常时 rollback，退出前恢复 autocommit。"""
+    with connection(pool) as conn:
+        try:
+            conn.autocommit(False)
+            yield conn
+            conn.commit()
+        except Exception:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+            raise
+        finally:
+            try:
+                conn.autocommit(True)
+            except Exception:
+                pass
 
 
 _NAMED_PARAM_RE = re.compile(r"%\(([A-Za-z_][A-Za-z0-9_]*)\)s")

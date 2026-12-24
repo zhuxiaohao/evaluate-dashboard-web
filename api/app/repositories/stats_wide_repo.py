@@ -31,11 +31,8 @@ def select_retention_from_wide(base_date: str, role_type: str | None, scoped: di
     """从 stats_retention_cohort 读取指定基准日留存数据；存在文本筛选时返回 None 交由上层回退。"""
     if _has_text_scope(scoped):
         return None
-    clauses = ["cohort_date = %s"]
-    args: list[Any] = [base_date]
-    if role_type:
-        clauses.append("role_type = %s")
-        args.append(role_type)
+    clauses = ["cohort_date = %s", "role_type = %s"]
+    args: list[Any] = [base_date, role_type if role_type else "ALL"]
     sc, sa = _scope_where(scoped)
     clauses.extend(sc)
     args.extend(sa)
@@ -72,17 +69,15 @@ def select_retention_from_wide(base_date: str, role_type: str | None, scoped: di
 
 
 def select_module_hot_from_wide(scoped: dict[str, Any] | None) -> list[dict] | None:
-    """从 stats_behavior_module_daily 读取模块行为热度；存在文本筛选时返回 None。"""
+    """从 stats_behavior_module_daily 读取模块行为热度；仅单日且无文本筛选时直读宽表，避免跨日 SUM(uv) 失真。"""
     if _has_text_scope(scoped):
         return None
-    clauses = ["1=1"]
-    args: list[Any] = []
-    if scoped and scoped.get("startDate"):
-        clauses.append("stat_date >= %s")
-        args.append(scoped["startDate"])
-    if scoped and scoped.get("endDate"):
-        clauses.append("stat_date <= %s")
-        args.append(scoped["endDate"])
+    if not scoped or not scoped.get("startDate") or not scoped.get("endDate"):
+        return None
+    if str(scoped["startDate"])[:10] != str(scoped["endDate"])[:10]:
+        return None
+    clauses = ["stat_date = %s"]
+    args: list[Any] = [str(scoped["startDate"])[:10]]
     sc, sa = _scope_where(scoped)
     clauses.extend(sc)
     args.extend(sa)
@@ -105,17 +100,15 @@ def select_module_hot_from_wide(scoped: dict[str, Any] | None) -> list[dict] | N
 
 
 def select_page_hot_from_wide(scoped: dict[str, Any] | None) -> list[dict] | None:
-    """从 stats_behavior_page_daily 读取页面行为热度；存在文本筛选时返回 None。"""
+    """从 stats_behavior_page_daily 读取页面行为热度；仅单日且无文本筛选时直读宽表，避免跨日 SUM(uv) 失真。"""
     if _has_text_scope(scoped):
         return None
-    clauses = ["1=1"]
-    args: list[Any] = []
-    if scoped and scoped.get("startDate"):
-        clauses.append("stat_date >= %s")
-        args.append(scoped["startDate"])
-    if scoped and scoped.get("endDate"):
-        clauses.append("stat_date <= %s")
-        args.append(scoped["endDate"])
+    if not scoped or not scoped.get("startDate") or not scoped.get("endDate"):
+        return None
+    if str(scoped["startDate"])[:10] != str(scoped["endDate"])[:10]:
+        return None
+    clauses = ["stat_date = %s"]
+    args: list[Any] = [str(scoped["startDate"])[:10]]
     sc, sa = _scope_where(scoped)
     clauses.extend(sc)
     args.extend(sa)
@@ -167,11 +160,8 @@ def select_hourly_behavior_from_wide(stat_date: str, scoped: dict[str, Any] | No
 def select_month_active_from_wide(stat_month: str, role_type: str | None = None,
                                   scoped: dict[str, Any] | None = None) -> int:
     """从 stats_user_month_active 读取月活汇总。"""
-    clauses = ["stat_month = %s"]
-    args: list[Any] = [stat_month]
-    if role_type:
-        clauses.append("role_type = %s")
-        args.append(role_type)
+    clauses = ["stat_month = %s", "role_type = %s"]
+    args: list[Any] = [stat_month, role_type if role_type else "ALL"]
     sc, sa = _scope_where(scoped)
     clauses.extend(sc)
     args.extend(sa)
@@ -240,26 +230,36 @@ def select_student_semester_stats(class_id: int, school_year_id: int | None = No
     args.extend(sa)
     sql = (
         "SELECT "
-        "s.student_id AS studentId, "
-        "COALESCE(NULLIF(TRIM(ss.student_name), ''), CONCAT('幼儿#', s.student_id)) AS studentName, "
-        "s.class_id AS classId, "
-        "COALESCE(NULLIF(TRIM(MAX(sct.class_name)), ''), CONCAT('班级#', s.class_id)) AS className, "
-        "MAX(CASE WHEN ssu.student_id IS NOT NULL THEN 1 ELSE 0 END) AS parentBound, "
-        "SUM(s.tysg_count) AS tysgRecordCount, "
+        "agg.student_id AS studentId, "
+        "COALESCE(NULLIF(TRIM(ss.student_name), ''), CONCAT('幼儿#', agg.student_id)) AS studentName, "
+        "agg.class_id AS classId, "
+        "COALESCE(NULLIF(TRIM(sct.class_name), ''), CONCAT('班级#', agg.class_id)) AS className, "
+        "CASE WHEN EXISTS (SELECT 1 FROM sys_student_user ssu WHERE ssu.student_id = agg.student_id) THEN 1 ELSE 0 END AS parentBound, "
+        "agg.tysgRecordCount, "
         "0 AS tysgPhotoCount, "
         "0 AS tysgVideoCount, "
-        "SUM(s.gcjl_count) AS gcjlCount, "
+        "agg.gcjlCount, "
         "NULL AS lastObserveTime, "
-        "SUM(s.jnc_pages) AS jncPageCount, "
+        "agg.jncPageCount, "
         "0 AS jncEditedPages, "
         "0 AS jncPublishBatches, "
-        "(SUM(s.tysg_count) + SUM(s.gcjl_count) + SUM(s.jnc_pages)) AS totalOutput "
-        "FROM stats_student_semester_stat s "
-        "LEFT JOIN sys_student ss ON ss.student_id = s.student_id AND ss.del_flag = 0 "
-        "LEFT JOIN sys_student_user ssu ON ssu.student_id = s.student_id "
-        "LEFT JOIN sys_class_time sct ON sct.class_id = s.class_id AND sct.class_name IS NOT NULL AND TRIM(sct.class_name) != '' "
-        f"WHERE {' AND '.join(clauses)} "
-        "GROUP BY s.student_id, ss.student_name, s.class_id "
-        "ORDER BY totalOutput DESC, s.student_id ASC"
+        "(agg.tysgRecordCount + agg.gcjlCount + agg.jncPageCount) AS totalOutput "
+        "FROM ("
+        "  SELECT s.student_id, s.class_id, "
+        "  SUM(s.tysg_count) AS tysgRecordCount, "
+        "  SUM(s.gcjl_count) AS gcjlCount, "
+        "  SUM(s.jnc_pages) AS jncPageCount "
+        "  FROM stats_student_semester_stat s "
+        f"  WHERE {' AND '.join(clauses)} "
+        "  GROUP BY s.student_id, s.class_id"
+        ") agg "
+        "LEFT JOIN sys_student ss ON ss.student_id = agg.student_id AND ss.del_flag = 0 "
+        "LEFT JOIN ("
+        "  SELECT class_id, MAX(class_name) AS class_name "
+        "  FROM sys_class_time "
+        "  WHERE class_name IS NOT NULL AND TRIM(class_name) != '' "
+        "  GROUP BY class_id"
+        ") sct ON sct.class_id = agg.class_id "
+        "ORDER BY totalOutput DESC, agg.student_id ASC"
     )
     return db.query(sql, tuple(args), pool="ro")
