@@ -15,11 +15,13 @@ import {
   Timeline,
   Tooltip,
   Typography,
+  message,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
   ApartmentOutlined,
   BookOutlined,
+  CameraOutlined,
   ClockCircleOutlined,
   DashboardOutlined,
   LogoutOutlined,
@@ -69,6 +71,7 @@ import type {
 import { PALETTE } from '../constants/theme'
 import { PRINCIPAL_GLOSSARY_ITEMS } from '../constants/principalGlossary'
 import { formatNumber, messageOf } from '../utils/format'
+import { captureElementAsPng } from '../utils/screenshot'
 import { EmptyBlock, SkeletonRows } from './ui/StateBlocks'
 import KpiCard from './ui/KpiCard'
 import TrendWorkbenchCard from './dashboard/TrendWorkbenchCard'
@@ -111,6 +114,7 @@ export function PrincipalDashboardView({ onLogout, onSwitchPlatform }: Principal
   const [dateRange, setDateRange] = useState<[string, string]>(() => getPresetRange('30d'))
   const [timeUnit, setTimeUnit] = useState<TimeUnit>('DAY')
   const [refreshKey, setRefreshKey] = useState(0)
+  const [capturing, setCapturing] = useState(false)
   const [glossaryOpen, setGlossaryOpen] = useState(false)
 
   const [loading, setLoading] = useState(false)
@@ -554,6 +558,24 @@ export function PrincipalDashboardView({ onLogout, onSwitchPlatform }: Principal
         ? `距示范线(80分)差 ${80 - healthScore} 分，可鼓励教师丰富图文观察与家校互动`
         : `距良好线(60分)差 ${60 - healthScore} 分，建议抓教师备课、发动态与家长绑定`
 
+  const handleSaveScreenshot = async () => {
+    if (capturing) return
+    setCapturing(true)
+    const hide = message.loading('正在生成页面截图…', 0)
+    try {
+      const target = document.querySelector<HTMLElement>('.principal-shell')
+      const ok = await captureElementAsPng(target, `${activeGardenName}-园长数据工作台`, PALETTE.canvas)
+      hide()
+      if (ok) message.success('已保存当前页面截图')
+      else message.warning('未找到可截图的页面区域')
+    } catch {
+      hide()
+      message.error('截图生成失败，请重试')
+    } finally {
+      setCapturing(false)
+    }
+  }
+
   return (
     <div className="app-shell principal-shell">
       <a className="skip-link" href="#principal-main">
@@ -593,6 +615,9 @@ export function PrincipalDashboardView({ onLogout, onSwitchPlatform }: Principal
                 }))}
               />
             )}
+            <Button icon={<CameraOutlined />} loading={capturing} onClick={() => void handleSaveScreenshot()}>
+              保存截图
+            </Button>
             <Button icon={<ReloadOutlined />} onClick={() => setRefreshKey((k) => k + 1)}>
               刷新
             </Button>

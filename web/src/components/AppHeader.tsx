@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Button, Tooltip } from 'antd'
+import { Button, Tooltip, message } from 'antd'
 import {
   ArrowLeftOutlined,
+  CameraOutlined,
   CloudSyncOutlined,
   CompressOutlined,
   ExpandOutlined,
@@ -11,7 +12,9 @@ import {
   TeamOutlined,
 } from '@ant-design/icons'
 import { VIEW_LABELS, type ViewMode } from '../constants/nav'
+import { PALETTE, SCREEN } from '../constants/theme'
 import { getSwrStatus, subscribeSwrStatus, type SwrStatus } from '../api/swrCache'
+import { captureElementAsPng } from '../utils/screenshot'
 import MetricGlossaryDrawer from './ui/MetricGlossaryDrawer'
 
 export type { ViewMode }
@@ -58,7 +61,32 @@ export default function AppHeader({
 }: AppHeaderProps) {
   const [fullscreen, setFullscreen] = useState(() => Boolean(document.fullscreenElement))
   const [swrStatus, setSwrStatus] = useState<SwrStatus>(getSwrStatus)
+  const [capturing, setCapturing] = useState(false)
   const isScreen = viewMode === 'screen'
+
+  const handleSaveScreenshot = async () => {
+    if (capturing) return
+    setCapturing(true)
+    const hide = message.loading('正在生成页面截图…', 0)
+    try {
+      const target = isScreen
+        ? (document.getElementById('main-content') ?? document.body)
+        : (document.querySelector<HTMLElement>('.app-shell') ?? document.getElementById('main-content'))
+      const ok = await captureElementAsPng(
+        target,
+        VIEW_LABELS[viewMode] || '页面',
+        isScreen ? SCREEN.canvas : PALETTE.canvas,
+      )
+      hide()
+      if (ok) message.success('已保存当前页面截图')
+      else message.warning('未找到可截图的页面区域')
+    } catch {
+      hide()
+      message.error('截图生成失败，请重试')
+    } finally {
+      setCapturing(false)
+    }
+  }
 
   useEffect(() => {
     const sync = () => setFullscreen(Boolean(document.fullscreenElement))
@@ -142,6 +170,15 @@ export default function AppHeader({
             </Tooltip>
           )}
 
+          <Tooltip title={capturing ? '正在生成截图…' : '保存当前页面为图片'}>
+            <Button
+              className="topbar-icon-btn"
+              icon={<CameraOutlined />}
+              onClick={() => void handleSaveScreenshot()}
+              loading={capturing}
+              aria-label="保存当前页面为图片"
+            />
+          </Tooltip>
           <Tooltip title={loading ? '正在刷新…' : '刷新当前筛选数据'}>
             <Button
               className="topbar-icon-btn"

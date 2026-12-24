@@ -39,7 +39,7 @@ export function downloadCsv<T>(
 }
 
 /** 生成带本地时间戳的导出文件名 */
-export function exportFilename(prefix: string, ext: 'xlsx' | 'csv'): string {
+export function exportFilename(prefix: string, ext: 'xlsx' | 'csv' | 'png'): string {
   const now = new Date()
   const pad = (n: number) => String(n).padStart(2, '0')
   const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
