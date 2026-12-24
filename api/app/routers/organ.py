@@ -1,0 +1,300 @@
+# -*- coding: utf-8 -*-
+"""园所全模块统计路由（对齐 SysOrganStatisticsController 全部路径）。"""
+from __future__ import annotations
+
+from fastapi import Request
+from .base import DualPathRouter as APIRouter
+
+from ..auth import current_user, require_write_auth
+from ..responses import ok, table
+from ..services import organ_compare, organ_content, organ_core, principal
+from ..services.common import normalize_query
+
+router = APIRouter()
+
+
+def _q(request: Request) -> dict:
+    return dict(request.query_params)
+
+
+def _u(request: Request) -> dict | None:
+    return current_user(request.headers)
+
+
+def _reg(paths: list[str], handler, methods: list[str] | None = None):
+    for p in paths:
+        router.add_api_route(p, handler, methods=methods or ["GET"])
+
+
+# ---------- 园所核心统计 ----------
+@router.get(["/organ/statistics/salespersonSummary", "/organ/statistics/salespersonSummary/open"])
+def salesperson_summary(request: Request):
+    return ok(organ_core.salesperson_summary(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/organMatrix", "/organ/statistics/organMatrix/open"])
+def organ_matrix(request: Request):
+    return table(**organ_core.organ_matrix(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/organMatrixRow", "/organ/statistics/organMatrixRow/open"])
+def organ_matrix_row(request: Request):
+    return ok(organ_core.organ_matrix_row(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/funnel", "/organ/statistics/funnel/open"])
+def funnel(request: Request):
+    return ok(organ_core.funnel(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/trend", "/organ/statistics/trend/open"])
+def trend(request: Request):
+    return ok(organ_core.module_trend(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/loginTrend", "/organ/statistics/loginTrend/open"])
+def login_trend(request: Request):
+    return ok(organ_core.login_trend(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/healthDelta", "/organ/statistics/healthDelta/open"])
+def health_delta(request: Request):
+    return ok(organ_core.health_delta(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/organBenchmark", "/organ/statistics/organBenchmark/open"])
+def organ_benchmark(request: Request):
+    return ok(organ_core.organ_benchmark(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/riskDigest", "/organ/statistics/riskDigest/open"])
+def risk_digest(request: Request):
+    return ok(organ_core.risk_digest(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/cockpitInsights", "/organ/statistics/cockpitInsights/open"])
+def cockpit_insights(request: Request):
+    q = _q(request)
+    include_scatter = None
+    if "includeScatter" in q:
+        include_scatter = str(q["includeScatter"]).lower() not in ("false", "0")
+    return ok(organ_content.cockpit_insights(q, _u(request), include_scatter=include_scatter))
+
+
+@router.get(["/organ/statistics/periodCompare", "/organ/statistics/periodCompare/open"])
+def period_compare(request: Request):
+    return ok(organ_compare.period_compare(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/organComparePage", "/organ/statistics/organComparePage/open"])
+def organ_compare_page(request: Request):
+    # 特例：R<TableDataInfo<...>> 多包一层 data，内层同样带 code/msg
+    inner = organ_compare.organ_compare_page(_q(request), _u(request), _q(request))
+    return ok({"code": 200, "msg": "查询成功", **inner})
+
+
+# ---------- 四大模块统计 ----------
+@router.get(["/organ/statistics/zhjx", "/organ/statistics/zhjx/open"])
+def zhjx(request: Request):
+    return ok(organ_content.zhjx_stats(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/zhjxActivities", "/organ/statistics/zhjxActivities/open"])
+def zhjx_activities(request: Request):
+    return ok(organ_content.zhjx_activity_stats(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/zhjxCourses", "/organ/statistics/zhjxCourses/open"])
+def zhjx_courses(request: Request):
+    return ok(organ_content.zhjx_course_stats(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/zhjx/courseGardens", "/organ/statistics/zhjx/courseGardens/open"])
+def zhjx_course_gardens(request: Request):
+    return table(**organ_content.zhjx_course_gardens(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/zhjx/courseTeachers", "/organ/statistics/zhjx/courseTeachers/open"])
+def zhjx_course_teachers(request: Request):
+    return table(**organ_content.zhjx_course_teachers(_q(request), _u(request), masked=request.url.path.endswith("/open")))
+
+
+@router.get(["/organ/statistics/zhjx/hourly", "/organ/statistics/zhjx/hourly/open"])
+def zhjx_hourly(request: Request):
+    return ok(organ_content.zhjx_hourly(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/zhjx/tabCounts", "/organ/statistics/zhjx/tabCounts/open"])
+def zhjx_tab_counts(request: Request):
+    return ok(organ_content.zhjx_tab_counts(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/zhjx/overview", "/organ/statistics/zhjx/overview/open"])
+def zhjx_overview(request: Request):
+    return ok(organ_content.zhjx_overview(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/zhjx/contentTree", "/organ/statistics/zhjx/contentTree/open"])
+def zhjx_content_tree(request: Request):
+    return ok(organ_content.zhjx_content_tree(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/zhjx/hourlyHeatmap", "/organ/statistics/zhjx/hourlyHeatmap/open"])
+def zhjx_hourly_heatmap(request: Request):
+    return ok(organ_content.zhjx_hourly_heatmap(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/zhjx/records", "/organ/statistics/zhjx/records/open"])
+def zhjx_records(request: Request):
+    return table(**organ_content.zhjx_usage_records(_q(request), _u(request), masked=request.url.path.endswith("/open")))
+
+
+@router.get(["/organ/statistics/tysg", "/organ/statistics/tysg/open"])
+def tysg(request: Request):
+    return ok(organ_content.tysg_stats(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/jnc", "/organ/statistics/jnc/open"])
+def jnc(request: Request):
+    return ok(organ_content.jnc_stats(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/gcjl", "/organ/statistics/gcjl/open"])
+def gcjl(request: Request):
+    return ok(organ_content.gcjl_stats(_q(request), _u(request)))
+
+
+# ---------- 内容生产与覆盖 ----------
+@router.get(["/organ/statistics/jncStyleUsage", "/organ/statistics/jncStyleUsage/open"])
+def jnc_style_usage(request: Request):
+    return ok(organ_content.jnc_style_usage(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/moduleSemesterCoverage", "/organ/statistics/moduleSemesterCoverage/open"])
+def module_semester_coverage(request: Request):
+    q = _q(request)
+    return ok(organ_content.module_semester_coverage(q, _u(request), q.get("module") or "GCJL"))
+
+
+@router.get(["/organ/statistics/coveredGardens", "/organ/statistics/coveredGardens/open"])
+def covered_gardens(request: Request):
+    q = _q(request)
+    return table(**organ_content.covered_gardens(
+        q, _u(request), q.get("module") or "TYSG", q.get("schoolYearId"), q.get("semesterType"),
+        q.get("keyword"), q))
+
+
+@router.get(["/organ/statistics/coveredGardenClasses", "/organ/statistics/coveredGardenClasses/open"])
+def covered_garden_classes(request: Request):
+    q = _q(request)
+    return ok(organ_content.covered_garden_classes(
+        q, _u(request), q.get("module") or "TYSG", q.get("gardenId"),
+        q.get("schoolYearId"), q.get("semesterType")))
+
+
+# ---------- 教师与家长 ----------
+@router.get(["/organ/statistics/teachers", "/organ/statistics/teachers/open"])
+def teachers(request: Request):
+    return table(**organ_core.teacher_daily_stats(_q(request), _u(request), request.url.path.endswith("/open")))
+
+
+@router.get(["/organ/statistics/teacherTimeline", "/organ/statistics/teacherTimeline/open"])
+def teacher_timeline(request: Request):
+    q = _q(request)
+    return ok(organ_core.teacher_timeline(
+        q.get("teacherId"), q.get("statDate"), q.get("startDate"), q.get("endDate"),
+        q, _u(request), request.url.path.endswith("/open")))
+
+
+@router.get(["/organ/statistics/parentEngagement", "/organ/statistics/parentEngagement/open"])
+def parent_engagement(request: Request):
+    return ok(organ_content.parent_engagement(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/parentEngagementTrend", "/organ/statistics/parentEngagementTrend/open"])
+def parent_engagement_trend(request: Request):
+    return ok(organ_content.parent_engagement_trend(_q(request), _u(request)))
+
+
+# ---------- 园长端 ----------
+@router.get("/organ/statistics/principalScope")
+def principal_scope(request: Request):
+    return ok(principal.principal_scope(_u(request)))
+
+
+@router.get(["/organ/statistics/classSummary", "/organ/statistics/classSummary/open"])
+def class_summary(request: Request):
+    return ok(principal.class_summary(_q(request), _u(request), request.url.path.endswith("/open")))
+
+
+@router.get("/organ/statistics/principalModuleBoard")
+def principal_module_board(request: Request):
+    return ok(principal.principal_module_board(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/classStudents", "/organ/statistics/classStudents/open"])
+def class_students(request: Request):
+    return ok(principal.class_students(_q(request), _u(request), request.url.path.endswith("/open")))
+
+
+@router.get("/organ/statistics/principalGardenCompare")
+def principal_garden_compare(request: Request):
+    return ok(principal.principal_garden_compare(_q(request), _u(request)))
+
+
+# ---------- 运营跟进与运维（写操作拦截游客态） ----------
+@router.get(["/organ/statistics/followUp", "/organ/statistics/followUp/open"])
+def follow_up(request: Request):
+    q = _q(request)
+    return ok(organ_core.get_follow_ups(q.get("organId"), q.get("gardenId"),
+                                        request.url.path.endswith("/open"), q, _u(request)))
+
+
+@router.post("/organ/statistics/followUp")
+async def add_follow_up(request: Request):
+    user = _u(request)
+    require_write_auth(user)
+    return ok(organ_core.add_follow_up(await request.json(), user))
+
+
+@router.get(["/organ/statistics/syncStatus", "/organ/statistics/syncStatus/open"])
+def sync_status(request: Request):
+    return ok(organ_core.sync_history(request.url.path.endswith("/open")))
+
+
+@router.get(["/organ/statistics/riskWebhook", "/organ/statistics/riskWebhook/open"])
+def risk_webhook():
+    return ok(organ_core.get_risk_webhook_config())
+
+
+@router.post("/organ/statistics/riskWebhook")
+async def save_risk_webhook(request: Request):
+    user = _u(request)
+    require_write_auth(user)
+    return ok(organ_core.save_risk_webhook_config(await request.json()))
+
+
+@router.post("/organ/statistics/riskWebhook/test")
+async def test_risk_webhook(request: Request):
+    user = _u(request)
+    require_write_auth(user)
+    body = None
+    raw = await request.body()
+    if raw:
+        try:
+            import json
+            body = json.loads(raw)
+        except ValueError:
+            body = None
+    return ok(organ_core.push_risk_webhook_digest(body or {}, user))
+
+
+@router.post("/organ/statistics/syncDailyStat")
+def sync_daily_stat(request: Request):
+    user = _u(request)
+    require_write_auth(user)
+    try:
+        days = int(request.query_params.get("days") or 7)
+    except ValueError:
+        days = 7
+    return ok(organ_core.sync_recent_days(days, user))

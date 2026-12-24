@@ -1,0 +1,47 @@
+{
+  "name": "evaluate-dashboard-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20 <23"
+  },
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && node scripts/run-with-esbuild.mjs vite build",
+    "preview": "vite preview --host",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"index.html\" \"vite.config.ts\" \"eslint.config.js\" \"scripts/*.mjs\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"index.html\" \"vite.config.ts\" \"eslint.config.js\" \"scripts/*.mjs\"",
+    "check:colors": "node scripts/check-hardcoded-colors.mjs",
+    "lint": "eslint --max-warnings=0 \"src/**/*.{ts,tsx}\" \"vite.config.ts\" \"eslint.config.js\" \"scripts/*.mjs\" \"tracker/*.js\" \"tracker/*.test.mjs\"",
+    "test": "node scripts/run-with-esbuild.mjs vitest run",
+    "verify": "tsc --noEmit && npm run lint && npm run check:colors && npm run format:check && npm test",
+    "deploy": "python ../scripts/pipeline_deploy.py",
+    "pipeline": "python ../scripts/pipeline_deploy.py",
+    "publish": "python ../scripts/pipeline_deploy.py"
+  },
+  "dependencies": {
+    "@ant-design/icons": "^5.6.1",
+    "antd": "^5.25.0",
+    "axios": "^1.7.9",
+    "dayjs": "^1.11.23",
+    "echarts": "^5.6.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "jsdom": "^29.1.1",
+    "prettier": "^3.10.1",
+    "typescript": "~5.6.2",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^6.0.1",
+    "vitest": "^2.1.9"
+  }
+}

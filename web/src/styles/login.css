@@ -1,0 +1,1287 @@
+/* ==========================================================================
+   智慧教育运营数据中心 — 「星轨智枢」沉浸式登录页
+   全部色值严格复用 src/index.css :root 令牌，零硬编码色值，保持与深色大屏同源美学
+   ========================================================================== */
+.login-gateway {
+  --accent: var(--screen-cyan);
+  --accent-rgb: var(--screen-cyan-rgb);
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  overflow-x: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(20px, 3vw, 44px) clamp(16px, 3.2vw, 48px)
+    calc(clamp(20px, 3vw, 44px) + env(safe-area-inset-bottom));
+  background: var(--screen-canvas);
+  color: var(--screen-text);
+  isolation: isolate;
+}
+
+.login-gateway[data-tone='cyan'] {
+  --accent: var(--screen-cyan);
+  --accent-rgb: var(--screen-cyan-rgb);
+}
+.login-gateway[data-tone='green'] {
+  --accent: var(--screen-green);
+  --accent-rgb: var(--screen-green-rgb);
+}
+.login-gateway[data-tone='purple'] {
+  --accent: var(--screen-purple);
+  --accent-rgb: var(--screen-purple-rgb);
+}
+.login-gateway[data-tone='orange'] {
+  --accent: var(--screen-orange);
+  --accent-rgb: var(--screen-orange-rgb);
+}
+
+/* 顶部/底部克制的深空大气渐变，避免纯黑死板感 */
+.login-gateway__aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(62% 54% at 22% 38%, rgba(var(--accent-rgb), 0.14) 0%, rgba(5, 11, 24, 0) 70%),
+    radial-gradient(48% 52% at 84% 18%, rgba(var(--brand-rgb), 0.18) 0%, rgba(5, 11, 24, 0) 68%),
+    radial-gradient(46% 42% at 78% 88%, rgba(var(--screen-brand-rgb), 0.09) 0%, rgba(5, 11, 24, 0) 72%);
+  transition: background 500ms var(--ease);
+}
+
+/* 极细星图坐标底纹，仅在中央渐显、四周自然消隐 */
+.login-gateway__grid {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.45;
+  background-image:
+    linear-gradient(to right, rgba(var(--screen-line-rgb), 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(var(--screen-line-rgb), 0.06) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(78% 72% at 46% 48%, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%);
+  mask-image: radial-gradient(78% 72% at 46% 48%, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%);
+}
+
+.login-starfield {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.login-gateway ::selection {
+  background: rgba(var(--screen-brand-rgb), 0.32);
+  color: var(--screen-text);
+}
+
+/* 主舞台：双栏非对称布局（左侧智教星枢 1.24fr + 右侧棱镜认证舱 436px） */
+.login-stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1240px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.22fr) minmax(380px, 444px);
+  align-items: center;
+  gap: clamp(28px, 4.4vw, 68px);
+  animation: loginStageEnter 520ms var(--ease) both;
+}
+
+@keyframes loginStageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================================================
+   左侧：智教星枢全景展示区
+   ========================================================================== */
+.login-showcase {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.login-showcase__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.login-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.login-brand-mark__emblem {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--surface);
+  background: linear-gradient(145deg, var(--brand) 0%, var(--info) 100%);
+  box-shadow:
+    0 6px 20px rgba(var(--brand-rgb), 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.login-brand-mark__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(var(--screen-line-rgb), 0.24);
+  background: rgba(17, 34, 68, 0.62);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--screen-text-muted);
+  letter-spacing: 0.02em;
+}
+
+.login-live-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--screen-green);
+  box-shadow: 0 0 0 0 rgba(var(--screen-green-rgb), 0.65);
+  animation: loginPulseDot 2.4s ease-out infinite;
+}
+
+@keyframes loginPulseDot {
+  0% {
+    box-shadow: 0 0 0 0 rgba(var(--screen-green-rgb), 0.65);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(var(--screen-green-rgb), 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(var(--screen-green-rgb), 0);
+  }
+}
+
+.login-telemetry-clock {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(var(--screen-line-rgb), 0.16);
+  background: rgba(17, 34, 68, 0.42);
+}
+
+.login-telemetry-clock__date {
+  font-size: 12px;
+  color: var(--screen-text-faint);
+  letter-spacing: 0.04em;
+}
+
+.login-telemetry-clock__time {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--screen-brand);
+  letter-spacing: 0.04em;
+}
+
+.login-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.login-hero-copy__title {
+  margin: 0;
+  font-size: clamp(26px, 2.8vw, 38px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--screen-text);
+  text-wrap: balance;
+}
+
+.login-hero-copy__desc {
+  margin: 0;
+  max-width: 560px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--screen-text-muted);
+}
+
+/* ==========================================================================
+   核心视觉焦点：四维智教星环（Orbital Telemetry Core）
+   ========================================================================== */
+.login-orbital-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 0;
+}
+
+.login-orbital-ring {
+  position: relative;
+  width: min(516px, 100%);
+  height: 316px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-orbital-svg {
+  width: 312px;
+  height: 312px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.login-svg-ring {
+  stroke: rgba(var(--screen-line-rgb), 0.16);
+  stroke-width: 1;
+}
+.login-svg-ring--mid {
+  stroke: rgba(var(--screen-line-rgb), 0.22);
+}
+.login-svg-ring--inner {
+  stroke: rgba(var(--accent-rgb), 0.28);
+  transition: stroke 320ms var(--ease);
+}
+
+.login-svg-axis {
+  stroke: rgba(var(--screen-line-rgb), 0.1);
+  stroke-width: 1;
+}
+.login-svg-axis--diag {
+  stroke-dasharray: 4 6;
+  stroke: rgba(var(--screen-line-rgb), 0.14);
+}
+
+.login-svg-dash-arc {
+  stroke: rgba(var(--screen-brand-rgb), 0.36);
+  stroke-width: 1.4;
+}
+
+.login-svg-inner-arc {
+  stroke: rgba(var(--accent-rgb), 0.55);
+  stroke-width: 1.8;
+  transition: stroke 320ms var(--ease);
+}
+
+.login-svg-spin-cw {
+  transform-origin: 210px 210px;
+  animation: loginOrbitSpin 46s linear infinite;
+}
+
+.login-svg-spin-ccw {
+  transform-origin: 210px 210px;
+  animation: loginOrbitSpinReverse 32s linear infinite;
+}
+
+@keyframes loginOrbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes loginOrbitSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.login-svg-beam {
+  transform-origin: 210px 210px;
+  transform: rotate(var(--beam-angle, -45deg));
+  transition: transform 520ms var(--ease);
+}
+
+.login-svg-pulse-ring {
+  stroke-width: 1.2;
+  stroke-opacity: 0.45;
+  transform-origin: 210px 210px;
+  animation: loginCorePulse 3.2s var(--ease) infinite;
+}
+
+@keyframes loginCorePulse {
+  0% {
+    transform: scale(0.92);
+    stroke-opacity: 0.62;
+  }
+  70% {
+    transform: scale(1.22);
+    stroke-opacity: 0;
+  }
+  100% {
+    transform: scale(1.22);
+    stroke-opacity: 0;
+  }
+}
+
+.login-svg-core-bezel {
+  stroke-width: 1.6;
+  stroke-opacity: 0.72;
+  fill: rgba(5, 11, 24, 0.88);
+  transition: stroke 320ms var(--ease);
+}
+
+/* 中心核显 */
+.login-orbital-core {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  border-radius: var(--radius-pill);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(var(--accent-rgb), 0.22) 0%,
+    rgba(17, 34, 68, 0.92) 72%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 12px 30px rgba(5, 11, 24, 0.65);
+}
+
+.login-orbital-core__glyph {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--accent);
+  transition: color 260ms var(--ease);
+}
+
+.login-orbital-core__caption {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--screen-text-muted);
+  letter-spacing: 0.06em;
+}
+
+/* 四象限卫星交互节点 */
+.login-orbit-node {
+  --node-accent: var(--screen-cyan);
+  --node-rgb: var(--screen-cyan-rgb);
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(var(--screen-line-rgb), 0.22);
+  background: rgba(17, 34, 68, 0.76);
+  backdrop-filter: blur(12px);
+  color: var(--screen-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(5, 11, 24, 0.45);
+  transition:
+    transform 220ms var(--ease),
+    border-color 220ms var(--ease),
+    background-color 220ms var(--ease),
+    box-shadow 220ms var(--ease);
+}
+
+.login-orbit-node[data-tone='cyan'] {
+  --node-accent: var(--screen-cyan);
+  --node-rgb: var(--screen-cyan-rgb);
+}
+.login-orbit-node[data-tone='green'] {
+  --node-accent: var(--screen-green);
+  --node-rgb: var(--screen-green-rgb);
+}
+.login-orbit-node[data-tone='purple'] {
+  --node-accent: var(--screen-purple);
+  --node-rgb: var(--screen-purple-rgb);
+}
+.login-orbit-node[data-tone='orange'] {
+  --node-accent: var(--screen-orange);
+  --node-rgb: var(--screen-orange-rgb);
+}
+
+.login-orbit-node--tl {
+  top: 22px;
+  left: 0;
+}
+.login-orbit-node--tr {
+  top: 22px;
+  right: 0;
+}
+.login-orbit-node--bl {
+  bottom: 22px;
+  left: 0;
+}
+.login-orbit-node--br {
+  bottom: 22px;
+  right: 0;
+}
+
+.login-orbit-node:hover {
+  transform: translateY(-2px);
+  border-color: rgba(var(--node-rgb), 0.62);
+  background: rgba(22, 41, 79, 0.9);
+}
+
+.login-orbit-node--active {
+  border-color: var(--node-accent);
+  background: rgba(22, 41, 79, 0.94);
+  box-shadow:
+    0 12px 28px rgba(5, 11, 24, 0.62),
+    0 0 0 1px rgba(var(--node-rgb), 0.36);
+}
+
+.login-orbit-node:focus-visible {
+  outline: 2px solid var(--node-accent);
+  outline-offset: 2px;
+}
+
+.login-orbit-node__icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  color: var(--node-accent);
+  background: rgba(var(--node-rgb), 0.14);
+  border: 1px solid rgba(var(--node-rgb), 0.28);
+}
+
+.login-orbit-node__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.login-orbit-node__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--screen-text);
+  white-space: nowrap;
+}
+
+.login-orbit-node__tag {
+  font-size: 11px;
+  color: var(--screen-text-faint);
+  white-space: nowrap;
+}
+
+.login-orbit-node--active .login-orbit-node__tag {
+  color: var(--node-accent);
+}
+
+/* 底部遥测能力条 */
+.login-telemetry-deck {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.login-module-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.login-module-pill {
+  --pill-accent: var(--screen-cyan);
+  --pill-rgb: var(--screen-cyan-rgb);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(var(--screen-line-rgb), 0.18);
+  background: rgba(17, 34, 68, 0.48);
+  color: var(--screen-text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color 180ms var(--ease),
+    background-color 180ms var(--ease),
+    color 180ms var(--ease);
+}
+
+.login-module-pill[data-tone='cyan'] {
+  --pill-accent: var(--screen-cyan);
+  --pill-rgb: var(--screen-cyan-rgb);
+}
+.login-module-pill[data-tone='green'] {
+  --pill-accent: var(--screen-green);
+  --pill-rgb: var(--screen-green-rgb);
+}
+.login-module-pill[data-tone='purple'] {
+  --pill-accent: var(--screen-purple);
+  --pill-rgb: var(--screen-purple-rgb);
+}
+.login-module-pill[data-tone='orange'] {
+  --pill-accent: var(--screen-orange);
+  --pill-rgb: var(--screen-orange-rgb);
+}
+
+.login-module-pill:hover {
+  border-color: rgba(var(--pill-rgb), 0.5);
+  color: var(--screen-text);
+}
+
+.login-module-pill--active {
+  border-color: rgba(var(--pill-rgb), 0.72);
+  background: rgba(var(--pill-rgb), 0.16);
+  color: var(--screen-text);
+  font-weight: 600;
+}
+
+.login-module-pill:focus-visible {
+  outline: 2px solid var(--pill-accent);
+  outline-offset: 2px;
+}
+
+.login-module-pill__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--pill-accent);
+}
+
+.login-telemetry-readout {
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(var(--accent-rgb), 0.26);
+  background: linear-gradient(135deg, rgba(17, 34, 68, 0.78) 0%, rgba(17, 34, 68, 0.48) 100%);
+  transition: border-color 260ms var(--ease);
+}
+
+.login-telemetry-readout__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.login-telemetry-readout__name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--accent);
+  transition: color 240ms var(--ease);
+}
+
+.login-telemetry-readout__cap {
+  font-size: 12px;
+  color: var(--screen-text-muted);
+}
+
+.login-telemetry-readout__desc {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--screen-text-faint);
+}
+
+.login-arch-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  padding-top: 2px;
+}
+
+.login-arch-strip__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--screen-text-faint);
+}
+
+.login-arch-strip__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: rgba(var(--screen-brand-rgb), 0.72);
+}
+
+/* ==========================================================================
+   右侧：棱镜认证舱（Obsidian Glass Auth Dock）
+   ========================================================================== */
+.login-dock-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.login-dock {
+  --spot-x: 50%;
+  --spot-y: 0%;
+  position: relative;
+  width: 100%;
+  max-width: 444px;
+  padding: 28px 28px 22px;
+  border-radius: 18px;
+  background: linear-gradient(
+    162deg,
+    rgba(22, 41, 79, 0.86) 0%,
+    rgba(17, 34, 68, 0.92) 55%,
+    rgba(5, 11, 24, 0.94) 100%
+  );
+  border: 1px solid rgba(var(--screen-line-rgb), 0.26);
+  backdrop-filter: blur(20px);
+  box-shadow:
+    0 24px 64px rgba(5, 11, 24, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow: hidden;
+}
+
+/* 顶部 1px 镜面高光扫光边缘 */
+.login-dock::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(var(--screen-brand-rgb), 0.78) 35%,
+    rgba(var(--accent-rgb), 0.92) 65%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+/* 跟随鼠标的棱镜聚光微辉 */
+.login-dock__spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    360px circle at var(--spot-x) var(--spot-y),
+    rgba(var(--accent-rgb), 0.14) 0%,
+    rgba(var(--screen-brand-rgb), 0.04) 40%,
+    transparent 72%
+  );
+  transition: opacity 280ms var(--ease);
+}
+
+.login-dock:hover .login-dock__spotlight {
+  opacity: 1;
+}
+
+.login-dock > *:not(.login-dock__spotlight) {
+  position: relative;
+  z-index: 1;
+}
+
+.login-dock__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.login-dock__heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.login-dock__shield {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  color: var(--screen-brand);
+  background: rgba(var(--screen-brand-rgb), 0.14);
+  border: 1px solid rgba(var(--screen-brand-rgb), 0.34);
+}
+
+.login-dock__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--screen-text);
+  letter-spacing: -0.01em;
+}
+
+.login-dock__sub {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--screen-text-muted);
+  line-height: 1.45;
+}
+
+.login-dock__portal-pill {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--screen-brand);
+  background: rgba(var(--screen-brand-rgb), 0.14);
+  border: 1px solid rgba(var(--screen-brand-rgb), 0.32);
+}
+
+.login-dock__portal-pill--principal {
+  color: var(--screen-green);
+  background: rgba(var(--screen-green-rgb), 0.14);
+  border-color: rgba(var(--screen-green-rgb), 0.34);
+}
+
+.ant-btn.login-dock__portal-pill {
+  height: auto;
+  line-height: 1.4;
+  box-shadow: none;
+}
+
+.ant-btn.login-dock__portal-pill:not(:disabled):hover {
+  color: var(--screen-brand);
+  background: rgba(var(--screen-brand-rgb), 0.24);
+  border-color: rgba(var(--screen-brand-rgb), 0.48);
+}
+
+.ant-btn.login-dock__portal-pill--principal:not(:disabled):hover {
+  color: var(--screen-green);
+  background: rgba(var(--screen-green-rgb), 0.24);
+  border-color: rgba(var(--screen-green-rgb), 0.48);
+}
+
+/* Ant Design 深色控件精细打磨 */
+.login-dock .ant-alert {
+  border-radius: 10px;
+}
+
+.login-dock .login-segmented.ant-segmented {
+  padding: 4px;
+  border-radius: 11px;
+  background: rgba(5, 11, 24, 0.68);
+  border: 1px solid rgba(var(--screen-line-rgb), 0.18);
+}
+
+.login-dock .login-segmented .ant-segmented-item {
+  border-radius: 8px;
+  color: var(--screen-text-muted);
+  font-weight: 500;
+  transition: color 180ms var(--ease);
+}
+
+.login-dock .login-segmented .ant-segmented-item:hover {
+  color: var(--screen-text);
+}
+
+.login-dock .login-segmented .ant-segmented-item-selected {
+  color: var(--screen-text);
+  font-weight: 600;
+  background: rgba(var(--screen-brand-rgb), 0.22);
+  box-shadow: inset 0 0 0 1px rgba(var(--screen-brand-rgb), 0.42);
+}
+
+.login-dock .login-segmented .ant-segmented-thumb {
+  border-radius: 8px;
+  background: rgba(var(--screen-brand-rgb), 0.22);
+  box-shadow: inset 0 0 0 1px rgba(var(--screen-brand-rgb), 0.42);
+}
+
+.login-dock .ant-form {
+  min-height: 224px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.login-dock .ant-form-item {
+  margin-bottom: 16px;
+}
+
+.login-dock .ant-form-item-label > label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--screen-text-muted);
+}
+
+.login-dock .ant-input-affix-wrapper,
+.login-dock .ant-input {
+  background: rgba(5, 11, 24, 0.72);
+  border-color: rgba(var(--screen-line-rgb), 0.24);
+  color: var(--screen-text);
+  border-radius: 10px;
+  transition:
+    border-color 180ms var(--ease),
+    box-shadow 180ms var(--ease),
+    background-color 180ms var(--ease);
+}
+
+.login-dock .ant-input-affix-wrapper-lg {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+
+.login-dock .ant-input-affix-wrapper .ant-input {
+  background: transparent;
+  border-radius: 0;
+}
+
+.login-dock .ant-input-affix-wrapper:hover,
+.login-dock .ant-input:hover {
+  border-color: rgba(var(--screen-brand-rgb), 0.56);
+  background: rgba(5, 11, 24, 0.84);
+}
+
+.login-dock .ant-input-affix-wrapper-focused,
+.login-dock .ant-input:focus {
+  border-color: var(--screen-brand);
+  background: rgba(5, 11, 24, 0.9);
+  box-shadow: 0 0 0 3px rgba(var(--screen-brand-rgb), 0.22);
+}
+
+.login-dock .ant-input-prefix {
+  color: var(--screen-text-faint);
+  margin-inline-end: 9px;
+}
+
+.login-dock .ant-input-password-icon {
+  color: var(--screen-text-faint);
+}
+
+.login-dock .ant-input-password-icon:hover {
+  color: var(--screen-text);
+}
+
+/* 覆盖浏览器自动填充的浅色背景，保持暗黑输入框一体感 */
+.login-dock input:-webkit-autofill,
+.login-dock input:-webkit-autofill:hover,
+.login-dock input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--screen-canvas) inset;
+  box-shadow: 0 0 0 1000px var(--screen-canvas) inset;
+  -webkit-text-fill-color: var(--screen-text);
+  caret-color: var(--screen-text);
+  transition: background-color 9999s ease-out 0s;
+}
+
+.login-sms-btn.ant-btn {
+  min-width: 112px;
+  border-radius: 0 10px 10px 0;
+  border-color: rgba(var(--screen-line-rgb), 0.28);
+  background: rgba(var(--screen-brand-rgb), 0.14);
+  color: var(--screen-brand);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.login-sms-btn.ant-btn:not(:disabled):hover {
+  border-color: var(--screen-brand);
+  background: rgba(var(--screen-brand-rgb), 0.24);
+  color: var(--screen-text);
+}
+
+/* 主提交按钮：微电光渐层 + 悬停扫光 */
+.login-submit-btn.ant-btn-primary {
+  position: relative;
+  overflow: hidden;
+  height: 44px;
+  margin-top: 4px;
+  border: none;
+  border-radius: 11px;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--surface);
+  background: linear-gradient(135deg, var(--brand) 0%, var(--info) 100%);
+  box-shadow:
+    0 10px 26px rgba(var(--brand-rgb), 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  transition:
+    transform 160ms var(--ease),
+    box-shadow 200ms var(--ease);
+}
+
+.login-submit-btn.ant-btn-primary::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 70%;
+  height: 100%;
+  background: linear-gradient(115deg, transparent 0%, rgba(255, 255, 255, 0.24) 50%, transparent 100%);
+  transition: left 560ms var(--ease);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .login-submit-btn.ant-btn-primary:not(:disabled):hover {
+    transform: translateY(-1px);
+    background: linear-gradient(135deg, var(--brand) 0%, var(--info) 100%);
+    box-shadow:
+      0 14px 32px rgba(var(--brand-rgb), 0.54),
+      inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  }
+  .login-submit-btn.ant-btn-primary:not(:disabled):hover::after {
+    left: 145%;
+  }
+}
+
+.login-submit-btn.ant-btn-primary:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+.login-bind-box {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.login-bind-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+/* ==========================================================================
+   微信扫码光学取景框（Optical Reticle QR Stage）
+   ========================================================================== */
+.login-wx-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 224px;
+  padding: 2px 0;
+}
+
+.login-wx-box__loading {
+  width: 100%;
+  height: 214px;
+  border-radius: 14px;
+  border: 1px dashed rgba(var(--screen-line-rgb), 0.28);
+  background: rgba(5, 11, 24, 0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.login-wx-stage {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.login-wx-reticle {
+  position: relative;
+  flex-shrink: 0;
+  width: 174px;
+  height: 214px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(5, 11, 24, 0.65);
+  border: 1px solid rgba(var(--screen-cyan-rgb), 0.32);
+  box-shadow: 0 10px 24px rgba(5, 11, 24, 0.52);
+  overflow: hidden;
+}
+
+/* 四角光学取景 L 形角标 */
+.login-wx-reticle__corner {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-color: var(--screen-cyan);
+  border-style: solid;
+  border-width: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.login-wx-reticle__corner--tl {
+  top: 4px;
+  left: 4px;
+  border-top-width: 2px;
+  border-left-width: 2px;
+  border-top-left-radius: 8px;
+}
+.login-wx-reticle__corner--tr {
+  top: 4px;
+  right: 4px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-top-right-radius: 8px;
+}
+.login-wx-reticle__corner--bl {
+  bottom: 4px;
+  left: 4px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  border-bottom-left-radius: 8px;
+}
+.login-wx-reticle__corner--br {
+  bottom: 4px;
+  right: 4px;
+  border-bottom-width: 2px;
+  border-right-width: 2px;
+  border-bottom-right-radius: 8px;
+}
+
+/* 柔和激光扫描线 */
+.login-wx-reticle__scan {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  height: 2px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(var(--screen-cyan-rgb), 0.9) 50%, transparent 100%);
+  box-shadow: 0 0 12px rgba(var(--screen-cyan-rgb), 0.65);
+  animation: loginQrScan 3.4s ease-in-out infinite;
+}
+
+@keyframes loginQrScan {
+  0%,
+  100% {
+    top: 16px;
+    opacity: 0.2;
+  }
+  15%,
+  85% {
+    opacity: 0.9;
+  }
+  50% {
+    top: calc(100% - 18px);
+  }
+}
+
+.login-wx-box__viewport {
+  position: relative;
+  z-index: 1;
+  width: 160px;
+  height: 200px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.login-wx-box__frame {
+  width: 320px;
+  height: 400px;
+  transform: scale(0.5);
+  transform-origin: top left;
+  display: block;
+  overflow: hidden;
+  border: 0;
+  background: var(--surface);
+}
+
+.login-wx-side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.login-wx-side__hint {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--screen-text-faint);
+}
+
+.login-wx-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: rgba(var(--screen-line-rgb), 0.1);
+  border: 1px solid rgba(var(--screen-line-rgb), 0.2);
+  font-size: 12px;
+  color: var(--screen-text-muted);
+}
+
+.login-wx-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+/* 认证舱底部信任标识 */
+.login-dock__footer {
+  padding-top: 14px;
+  border-top: 1px solid rgba(var(--screen-line-rgb), 0.16);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 12px;
+  color: var(--screen-text-faint);
+}
+
+.login-dock__security {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ==========================================================================
+   响应式适配（平板 / 窄屏 / 手机 320px+）
+   ========================================================================== */
+@media (max-width: 1040px) {
+  .login-stage {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 600px;
+    gap: 24px;
+  }
+
+  .login-showcase {
+    gap: 14px;
+  }
+
+  .login-orbital-ring {
+    width: min(460px, 100%);
+    height: 292px;
+  }
+
+  .login-orbital-svg {
+    width: 282px;
+    height: 282px;
+  }
+
+  .login-dock {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .login-gateway {
+    align-items: flex-start;
+    padding: 18px 14px calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .login-telemetry-clock,
+  .login-orbital-stage,
+  .login-telemetry-readout,
+  .login-arch-strip {
+    display: none;
+  }
+
+  .login-hero-copy__title {
+    font-size: 22px;
+  }
+
+  .login-hero-copy__desc {
+    font-size: 12.5px;
+  }
+
+  .login-dock {
+    padding: 20px 16px 18px;
+    border-radius: 16px;
+  }
+
+  .login-dock__header {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .login-wx-box {
+    height: auto;
+    min-height: 224px;
+  }
+
+  .login-wx-stage {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .login-wx-side {
+    width: 100%;
+    align-items: center;
+    text-align: center;
+  }
+
+  .login-wx-actions {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .login-gateway {
+    padding: 14px 10px calc(20px + env(safe-area-inset-bottom));
+  }
+
+  .login-dock {
+    padding: 18px 14px 16px;
+  }
+
+  .login-bind-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}
+
+/* 尊重系统减弱动效偏好 */
+@media (prefers-reduced-motion: reduce) {
+  .login-stage,
+  .login-live-pulse,
+  .login-svg-spin-cw,
+  .login-svg-spin-ccw,
+  .login-svg-pulse-ring,
+  .login-wx-reticle__scan {
+    animation: none;
+  }
+
+  .login-svg-beam,
+  .login-orbit-node,
+  .login-submit-btn.ant-btn-primary,
+  .login-submit-btn.ant-btn-primary::after {
+    transition: none;
+  }
+}

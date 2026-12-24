@@ -1,0 +1,54 @@
+# =============================================================================
+# evaluate-dashboard 双容器部署：eval-dashboard-api（无状态 Web）+ eval-dashboard-worker（调度）
+# 镜像由打包机按 api/Dockerfile 构建后传入（eval-dashboard-api:1.0）
+# 用法：cd evaluate-dashboard && cp .env.example .env && 编辑 .env && docker compose up -d --no-build
+# 兼容 CentOS 7 docker-compose v2 独立版（docker-compose up -d --no-build）
+# =============================================================================
+services:
+  eval-dashboard-api:
+    image: eval-dashboard-api:1.0
+    container_name: eval-dashboard-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: "Asia/Shanghai"
+      RUN_SCHEDULER: "0"
+      BIND: "0.0.0.0"
+      PORT: "8100"
+    ports:
+      - "${DASHBOARD_API_HOST_PORT:-127.0.0.1:8100}:8100"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  eval-dashboard-worker:
+    image: eval-dashboard-api:1.0
+    container_name: eval-dashboard-worker
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: "Asia/Shanghai"
+      RUN_SCHEDULER: "0"
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      eval-dashboard-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,sys,time; p='/tmp/eval-dashboard-worker.heartbeat'; sys.exit(0 if os.path.exists(p) and time.time()-os.path.getmtime(p) < 180 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"

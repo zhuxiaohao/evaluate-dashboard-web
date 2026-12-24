@@ -1,0 +1,485 @@
+# -*- coding: utf-8 -*-
+"""园所核心统计服务：业务员汇总、矩阵、漏斗、趋势、教师明细、健康度、跟进与运维。"""
+from __future__ import annotations
+
+import json
+import time
+import uuid
+from datetime import date, datetime, timedelta
+from typing import Any
+
+from .. import db
+from ..auth import apply_data_scope, mask_webhook_url, validate_webhook_url
+from ..cache import cache
+from ..repositories import q, q1, scalar
+from .common import (
+    cached, compare_cache_ttl, delta_pct, ignore_date_range, mask_person_name,
+    normalize_query, page_params, paged_query, resolve_date_format,
+    round1, shift_date, skip_scope_cache, today_str,
+)
+
+WEBHOOK_KEY = "stats:risk:webhook:config"
+FOLLOWUP_LATEST_HASH = "stats:followUp:latest"
+SYNC_HISTORY_KEY = "stats:sync:history"
+FOLLOWUP_MAX_ROWS = 50
+
+
+def _redis():
+    from ..auth import get_redis
+    return get_redis()
+
+
+def _redis_json_get(key: str):
+    try:
+        raw = _redis().get(key)
+        if not raw:
+            return None
+        val = json.loads(raw)
+        # 兼容 Java 二次序列化（Redis Value 中存放的是 JSON 字符串而非对象）
+        if isinstance(val, str) and val.strip()[:1] in ("[", "{"):
+            val = json.loads(val)
+        return val
+    except Exception:
+        return None
+
+
+def _redis_json_set(key: str, value: Any, ttl: int = 86400) -> None:
+    try:
+        _redis().setex(key, ttl, json.dumps(value, ensure_ascii=False, default=str))
+    except Exception:
+        pass
+
+
+def _followup_key(organ_id: Any, garden_id: Any = None) -> str:
+    return f"stats:organ:followup:{organ_id}:{garden_id or 0}"
+
+
+def _followup_field(organ_id: Any, garden_id: Any = None) -> str:
+    return f"{organ_id}-{garden_id or 0}"
+
+
+def _parse_date(raw: str | None, fallback: date) -> date:
+    if not raw:
+        return fallback
+    try:
+        return date.fromisoformat(str(raw).strip()[:10])
+    except ValueError:
+        return fallback
+
+
+_SALESPERSON_NULL_FIELDS = ("followedDCount", "unfollowedDCount")
+
+
+def _fill_salesperson_fields(rows: list[dict]) -> list[dict]:
+    for r in rows:
+        for k in _SALESPERSON_NULL_FIELDS:
+            r.setdefault(k, None)
+    return rows
+
+
+def salesperson_summary(query: dict, user: dict | None) -> list[dict]:
+    scoped = apply_data_scope(query, user)
+    if not skip_scope_cache(scoped):
+        key = "stats:organ:salesperson:" + json.dumps(scoped, sort_keys=True, ensure_ascii=False, default=str)
+        return _fill_salesperson_fields(cached(key, lambda: q("selectSalespersonSummary", {"q": scoped}),
+                                               ttl=compare_cache_ttl(scoped, 300)))
+    return _fill_salesperson_fields(q("selectSalespersonSummary", {"q": scoped}))
+
+
+def _attach_latest_follow_up(rows: list[dict]) -> None:
+    if not rows:
+        return
+    # Java VO 默认字段为 null，序列化时仍输出三个键，保证响应契约一致
+    for r in rows:
+        r.setdefault("latestFollowUpStatus", None)
+        r.setdefault("latestFollowUpTime", None)
+        r.setdefault("latestFollowUpOperator", None)
+    fields = [_followup_field(r.get("organId"), r.get("gardenId")) for r in rows if r.get("organId") is not None]
+    if not fields:
+        return
+    try:
+        raw_map = _redis().hmget(FOLLOWUP_LATEST_HASH, *fields)
+    except Exception:
+        raw_map = [None] * len(fields)
+    latest_map = {}
+    for f, raw in zip(fields, raw_map):
+        if raw:
+            try:
+                latest_map[f] = json.loads(raw)
+            except Exception:
+                pass
+    for r in rows:
+        if r.get("organId") is None:
+            continue
+        field = _followup_field(r.get("organId"), r.get("gardenId"))
+        latest = latest_map.get(field)
+        if latest is None:
+            lst = get_follow_ups(r.get("organId"), r.get("gardenId"))
+            latest = lst[0] if lst else None
+            if latest:
+                try:
+                    _redis().hset(FOLLOWUP_LATEST_HASH, field, json.dumps(latest, ensure_ascii=False))
+                except Exception:
+                    pass
+        if latest:
+            r["latestFollowUpStatus"] = latest.get("status")
+            r["latestFollowUpTime"] = latest.get("createTime")
+            r["latestFollowUpOperator"] = latest.get("operator")
+
+
+def _matrix_query(query: dict, user: dict | None, page_num: int, page_size: int,
+                  skip_cache: bool = True) -> dict:
+    scoped = apply_data_scope(query, user)
+    if scoped.get("unfollowedOnly"):
+        try:
+            keys = list(_redis().hkeys(FOLLOWUP_LATEST_HASH) or [])
+        except Exception:
+            keys = []
+        if keys:
+            scoped["excludeOrganGardenKeys"] = keys
+    key = None
+    if not skip_cache and not skip_scope_cache(scoped) and not scoped.get("excludeOrganGardenKeys"):
+        key = "stats:organ:matrix:page:" + json.dumps([page_num, page_size, scoped], sort_keys=True, ensure_ascii=False, default=str)
+        hit = _redis_json_get(key)
+        if hit:
+            return hit
+    res = paged_query("selectOrganMatrixPage", {"q": scoped}, page_num, page_size)
+    _attach_latest_follow_up(res["rows"])
+    if key:
+        _redis_json_set(key, res, ttl=compare_cache_ttl(scoped, 120))
+    return res
+
+
+def organ_matrix(query: dict, user: dict | None) -> dict:
+    num, size = page_params(query.get("pageQuery") or query)
+    return _matrix_query(query, user, num, size, skip_cache=size > 200)
+
+
+def organ_matrix_row(query: dict, user: dict | None) -> dict | None:
+    scoped = apply_data_scope(query, user)
+    if scoped.get("organId") is None and scoped.get("gardenId") is None:
+        return None
+    row = q1("selectOrganMatrixRow", {"q": scoped})
+    if row:
+        _attach_latest_follow_up([row])
+    return row
+
+
+def export_organ_matrix(query: dict, user: dict | None) -> list[dict]:
+    return _matrix_query(query, user, 1, 5000, skip_cache=True)["rows"]
+
+
+def funnel(query: dict, user: dict | None) -> dict | None:
+    scoped = apply_data_scope(query, user)
+    if not skip_scope_cache(scoped):
+        key = "stats:organ:funnel:" + json.dumps(scoped, sort_keys=True, ensure_ascii=False, default=str)
+        return cached(key, lambda: q1("selectOrganFunnel", {"q": scoped}), ttl=compare_cache_ttl(scoped, 300))
+    return q1("selectOrganFunnel", {"q": scoped})
+
+
+def module_trend(query: dict, user: dict | None) -> list[dict]:
+    scoped = apply_data_scope(query, user)
+    date_format = resolve_date_format(scoped.get("timeUnit"))
+    if not skip_scope_cache(scoped):
+        key = "stats:organ:moduleTrend:" + json.dumps([date_format, scoped], sort_keys=True, ensure_ascii=False, default=str)
+        return cached(key, lambda: q("selectModuleTrend", {"q": scoped, "dateFormat": date_format}),
+                      ttl=compare_cache_ttl(scoped, 300))
+    return q("selectModuleTrend", {"q": scoped, "dateFormat": date_format})
+
+
+def login_trend(query: dict, user: dict | None) -> list[dict]:
+    scoped = apply_data_scope(query, user)
+    date_format = resolve_date_format(scoped.get("timeUnit"))
+    key = "stats:organ:loginTrend:" + json.dumps([date_format, scoped], sort_keys=True, ensure_ascii=False, default=str)
+    historical = scoped.get("endDate") and str(scoped["endDate"]) < today_str()
+    return cached(key, lambda: q("selectLoginTrend", {"q": scoped, "dateFormat": date_format}),
+                  ttl=1800 if historical else 180)
+
+
+def teacher_daily_stats(query: dict, user: dict | None, masked: bool = False) -> dict:
+    num, size = page_params(query.get("pageQuery") or query)
+    scoped = apply_data_scope(query, user)
+    res = paged_query("selectTeacherDailyStatPage", {"q": scoped}, num, size,
+                      count_statement="selectTeacherDailyStatCount")
+    if masked:
+        for r in res["rows"]:
+            r["teacherName"] = mask_person_name(r.get("teacherName"))
+    return res
+
+
+def export_teacher_daily_stats(query: dict, user: dict | None) -> list[dict]:
+    return teacher_daily_stats(query, user, False)["rows"]
+
+
+def teacher_timeline(teacher_id: Any, stat_date: str | None, start_date: str | None,
+                     end_date: str | None, query: dict, user: dict | None, masked: bool = False) -> list[dict]:
+    if teacher_id is None:
+        return []
+    scoped = apply_data_scope({}, user)
+    fallback = stat_date or today_str()
+    start = start_date or fallback
+    end = end_date or start
+    rows = q("selectTeacherTimeline", {
+        "teacherId": teacher_id, "startDate": start, "endDate": end,
+        "organId": scoped.get("organId"), "gardenId": scoped.get("gardenId"),
+    })
+    if masked:
+        import re
+        for r in rows:
+            detail = r.get("detail")
+            if isinstance(detail, str) and "客户端 IP:" in detail:
+                r["detail"] = re.sub(r"，?客户端 IP:.*$", "", detail)
+    return rows
+
+
+def health_delta(query: dict, user: dict | None) -> list[dict]:
+    curr = apply_data_scope(query, user)
+    today = date.today()
+    end = _parse_date(curr.get("endDate"), today - timedelta(days=1))
+    start = _parse_date(curr.get("startDate"), end - timedelta(days=29))
+    days = max(1, (end - start).days + 1)
+    prev_end = start - timedelta(days=1)
+    prev_start = prev_end - timedelta(days=days - 1)
+    curr["startDate"], curr["endDate"] = start.isoformat(), end.isoformat()
+    key = "stats:organ:healthDelta:" + json.dumps(curr, sort_keys=True, ensure_ascii=False, default=str)
+    hit = _redis_json_get(key)
+    if hit is not None:
+        return hit
+    prev = dict(curr, startDate=prev_start.isoformat(), endDate=prev_end.isoformat())
+    curr_rows = q("selectGardenHealthScores", {"q": curr})
+    prev_rows = q("selectGardenHealthScores", {"q": prev})
+    prev_map = {f"{r.get('organId')}-{r.get('gardenId') or 0}": r for r in prev_rows if r.get("organId") is not None}
+    deltas = []
+    for c in curr_rows:
+        if c.get("organId") is None:
+            continue
+        p = prev_map.get(f"{c.get('organId')}-{c.get('gardenId') or 0}")
+        cs = int(c.get("healthScore") or 0)
+        ps = int((p or {}).get("healthScore") or 0)
+        diff = cs - ps
+        if abs(diff) < 10:
+            continue
+        deltas.append({
+            "organId": c.get("organId"), "gardenId": c.get("gardenId"),
+            "organName": c.get("organName"), "gardenName": c.get("gardenName"),
+            "cityName": c.get("cityName"), "salesperson": c.get("salesperson"),
+            "currentScore": cs, "prevScore": ps, "deltaScore": diff,
+            "currentTier": c.get("healthTier"), "prevTier": (p or {}).get("healthTier") or "D",
+            "trendType": "SLIDE" if diff < 0 else "ACTIVATE",
+        })
+    deltas.sort(key=lambda v: abs(v["deltaScore"]), reverse=True)
+    result = deltas[:60]
+    _redis_json_set(key, result, ttl=1800 if end < today else 300)
+    return result
+
+
+def organ_benchmark(query: dict, user: dict | None) -> dict:
+    scoped = apply_data_scope(query, user)
+    target = organ_matrix_row(scoped, user)
+    vo = {
+        "organId": int(scoped["organId"]) if scoped.get("organId") is not None else None,
+        "gardenId": int(scoped["gardenId"]) if scoped.get("gardenId") is not None else None,
+        "cityName": None, "cityAvgHealth": None, "cityAvgDeliverables": None,
+        "citySampleSize": None, "scaleLabel": None, "scaleAvgHealth": None,
+        "scaleAvgDeliverables": None, "scaleSampleSize": None,
+    }
+    if not target:
+        return vo
+    vo["cityName"] = target.get("cityName")
+    teachers = int(target.get("teacherCount") or 0)
+    if teachers < 10:
+        min_t, max_t, label = 0, 9, "10人以下"
+    elif teachers < 30:
+        min_t, max_t, label = 10, 29, "10-29名教师"
+    else:
+        min_t, max_t, label = 30, 10**9, "30名以上教师"
+    vo["scaleLabel"] = label
+    from .organ_content import cockpit_insights
+    all_query = dict(scoped)
+    for k in ("organId", "gardenId", "organName", "gardenName", "cityName"):
+        all_query.pop(k, None)
+    insights = cockpit_insights(all_query, user)
+    if insights and insights.get("cities") and target.get("cityName"):
+        for c in insights["cities"]:
+            if c.get("city") == target["cityName"]:
+                total = int(c.get("total") or 0)
+                vo["citySampleSize"] = total
+                vo["cityAvgHealth"] = c.get("avgHealth")
+                vo["cityAvgDeliverables"] = round1((float(c.get("totalDeliverables") or 0) * 10 / total) / 10) if total else 0.0
+                break
+    points = (insights or {}).get("scatterPoints") or []
+    same_scale = [p for p in points if min_t <= int(p.get("teacherCount") or 0) <= max_t]
+    vo["scaleSampleSize"] = len(same_scale)
+    if same_scale:
+        vo["scaleAvgHealth"] = round1(sum(float(p.get("healthScore") or 0) for p in same_scale) / len(same_scale))
+        avg_d = sum(
+            int(p.get("tysgRecordCount") or 0) + int(p.get("jncPageCount") or 0) + int(p.get("gcjlCount") or 0)
+            for p in same_scale
+        ) / len(same_scale)
+        vo["scaleAvgDeliverables"] = round1(avg_d)
+    return vo
+
+
+def risk_digest(query: dict, user: dict | None) -> list[dict]:
+    risky = dict(apply_data_scope(query, user), healthTier="D", sortBy="healthAsc")
+    if not skip_scope_cache(risky):
+        key = "stats:organ:riskDigest:" + json.dumps(risky, sort_keys=True, ensure_ascii=False, default=str)
+        return cached(key, lambda: _matrix_query(risky, user, 1, 20, skip_cache=True)["rows"],
+                      ttl=compare_cache_ttl(risky, 300))
+    return _matrix_query(risky, user, 1, 20, skip_cache=True)["rows"]
+
+
+def get_follow_ups(organ_id: Any, garden_id: Any = None, masked: bool = False,
+                   query: dict | None = None, user: dict | None = None) -> list[dict]:
+    scoped = apply_data_scope({"organId": organ_id, "gardenId": garden_id}, user)
+    eff_organ = scoped.get("organId") if scoped.get("organId") is not None else organ_id
+    eff_garden = scoped.get("gardenId") if scoped.get("gardenId") is not None else garden_id
+    if eff_organ is not None and int(eff_organ) <= 0:
+        return []
+    rows = _redis_json_get(_followup_key(eff_organ, eff_garden)) or []
+    if masked:
+        for r in rows:
+            r["remark"] = ""
+            r["operator"] = mask_person_name(r.get("operator"))
+    return rows
+
+
+def add_follow_up(dto: dict, user: dict | None) -> dict:
+    from fastapi import HTTPException
+
+    if not dto.get("organId"):
+        raise HTTPException(status_code=400, detail="机构ID不能为空")
+    scoped = apply_data_scope({}, user)
+    if scoped.get("organId") is not None and str(scoped["organId"]) != str(dto["organId"]):
+        raise HTTPException(status_code=403, detail="无权登记该机构的跟进记录")
+    if scoped.get("gardenId") is not None and dto.get("gardenId") is not None \
+            and str(scoped["gardenId"]) != str(dto["gardenId"]):
+        raise HTTPException(status_code=403, detail="无权登记该园所的跟进记录")
+    info = (user or {}).get("userInfo") or {}
+    operator = (info.get("nickName") or str(info.get("userId") or "")).strip()
+    if not operator:
+        raise HTTPException(status_code=400, detail="当前账号缺少姓名信息，无法登记跟进人")
+    garden_id = dto.get("gardenId") if dto.get("gardenId") is not None else 0
+    vo = {
+        "id": uuid.uuid4().hex,
+        "organId": dto["organId"],
+        "gardenId": garden_id,
+        "status": (dto.get("status") or "OTHER").strip() or "OTHER",
+        "operator": operator,
+        "remark": (dto.get("remark") or "").strip(),
+        "reasonTags": dto.get("reasonTags"),
+        "nextVisitDate": (dto.get("nextVisitDate") or "").strip() or None,
+        "createTime": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    }
+    key = _followup_key(dto["organId"], garden_id)
+    rows = _redis_json_get(key) or []
+    rows.insert(0, vo)
+    rows = rows[:FOLLOWUP_MAX_ROWS]
+    _redis_json_set(key, rows, ttl=365 * 86400)
+    try:
+        _redis().hset(FOLLOWUP_LATEST_HASH, _followup_field(dto["organId"], garden_id),
+                      json.dumps(vo, ensure_ascii=False))
+    except Exception:
+        pass
+    return vo
+
+
+def sync_history(masked: bool = False) -> list[dict]:
+    rows = _redis_json_get(SYNC_HISTORY_KEY) or []
+    if not isinstance(rows, list):
+        return []
+    for r in rows:
+        r.setdefault("errorMessage", None)
+        if masked and r.get("errorMessage"):
+            r["errorMessage"] = "同步异常（登录后查看详情）"
+    return rows
+
+
+def record_sync_history(record: dict) -> None:
+    rows = _redis_json_get(SYNC_HISTORY_KEY) or []
+    rows.insert(0, record)
+    _redis_json_set(SYNC_HISTORY_KEY, rows[:20], ttl=90 * 86400)
+
+
+def get_risk_webhook_config() -> dict:
+    raw = _redis_json_get(WEBHOOK_KEY) or {"enabled": False, "webhookUrl": ""}
+    configured = bool((raw.get("webhookUrl") or "").strip())
+    return {
+        "enabled": bool(raw.get("enabled")),
+        "webhookUrl": mask_webhook_url(raw.get("webhookUrl")),
+        "configured": configured,
+        "lastPushTime": raw.get("lastPushTime"),
+        "lastPushStatus": raw.get("lastPushStatus"),
+        "lastPushMsg": raw.get("lastPushMsg"),
+    }
+
+
+def save_risk_webhook_config(config: dict) -> dict:
+    validate_webhook_url(config.get("webhookUrl"))
+    raw = _redis_json_get(WEBHOOK_KEY) or {"enabled": False, "webhookUrl": ""}
+    raw["enabled"] = bool(config.get("enabled"))
+    raw["webhookUrl"] = (config.get("webhookUrl") or "").strip()
+    _redis_json_set(WEBHOOK_KEY, raw, ttl=365 * 86400)
+    return get_risk_webhook_config()
+
+
+def push_risk_webhook_digest(query: dict, user: dict | None) -> dict:
+    """高危预警播报：复用现有配置与白名单校验，推送到企业微信/钉钉机器人。"""
+    raw = _redis_json_get(WEBHOOK_KEY) or {}
+    url = (raw.get("webhookUrl") or "").strip()
+    validate_webhook_url(url)
+    config = get_risk_webhook_config()
+    if not url:
+        return {**config, "lastPushMsg": "未配置 Webhook 地址"}
+    if not raw.get("enabled"):
+        return {**config, "lastPushMsg": "自动推送未启用"}
+    rows = risk_digest(query, user)
+    lines = [f"**高危预警园所 Top{len(rows)}**"]
+    for i, r in enumerate(rows, 1):
+        lines.append(f"{i}. {r.get('organName') or ''}-{r.get('gardenName') or ''} 健康分 {r.get('healthScore')} ({r.get('healthTier')})")
+    text = "\n".join(lines)
+    try:
+        import requests
+        resp = requests.post(url, json={"msgtype": "markdown", "markdown": {"content": text}}, timeout=10)
+        ok = resp.status_code == 200
+        msg = "推送成功" if ok else f"推送失败（HTTP {resp.status_code}）"
+    except Exception as exc:
+        msg = f"推送失败：{type(exc).__name__}"
+    config["lastPushTime"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    config["lastPushMsg"] = msg
+    raw.update({"lastPushTime": config["lastPushTime"], "lastPushMsg": msg})
+    _redis_json_set(WEBHOOK_KEY, raw, ttl=365 * 86400)
+    return config
+
+
+def sync_recent_days(days: int, user: dict | None) -> dict:
+    """触发 Worker 回刷最近 N 天宽表；通过 stats_job_state 记录请求，由 Worker 执行。"""
+    from fastapi import HTTPException
+
+    safe_days = max(1, min(days, 90))
+    info = (user or {}).get("userInfo") or {}
+    operator = info.get("nickName") or info.get("userName") or "运营人员"
+    started = time.time()
+    from ..scheduler import refresh_daily_stats
+    fail = 0
+    last_error = None
+    for i in range(safe_days, -1, -1):
+        target = (date.today() - timedelta(days=i)).isoformat()
+        try:
+            refresh_daily_stats(target)
+        except Exception as exc:
+            fail += 1
+            last_error = str(exc)
+    total = safe_days + 1
+    status = "SUCCESS" if fail == 0 else ("FAIL" if fail >= total else "PARTIAL_FAIL")
+    record = {
+        "syncTime": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "days": safe_days,
+        "durationMs": int((time.time() - started) * 1000),
+        "operator": operator,
+        "status": status,
+        "errorMessage": last_error,
+    }
+    record_sync_history(record)
+    cache.clear()
+    return record

@@ -1,0 +1,104 @@
+import dayjs from 'dayjs'
+import { SORT_OPTIONS } from '../constants/copy'
+import { resolveViewMode, type ViewMode } from '../constants/nav'
+import type { OrganModuleStatsQuery, TimeUnit } from '../types/statistics'
+
+type SortBy = NonNullable<OrganModuleStatsQuery['sortBy']>
+
+/** 每个视图只回答一个问题，标题与提示随视图切换 */
+export const VIEW_META: Record<Exclude<ViewMode, 'screen'>, { title: string; hint: string }> = {
+  overview: { title: '运营概览', hint: '全盘核心指标、使用趋势与生命周期漏斗' },
+  compare: { title: '数据对比', hint: '全模块同比、环比与自定义周期对比' },
+  content: { title: '模块与内容', hint: '成长档案风格、学期覆盖与六维能力对比' },
+  zhjx: { title: '智慧教学', hint: '课程、园所、教师使用明细、热力图、热门榜与访问流水' },
+  activity: { title: '用户活跃', hint: 'DAU/MAU、留存率、模块热度、分时活跃与实时在线' },
+  gardenLogin: { title: '园所活跃用户', hint: '统计周期内各园所教师与家长活跃覆盖、人天与脱敏名单' },
+  parent: { title: '家长参与', hint: '家长绑定率、家长可见记录、成长档案与家园分享' },
+  region: { title: '区域分析', hint: '省市区域运营表现排行与下钻筛选' },
+  detail: { title: '园所明细', hint: '机构与园所的健康度、负责人汇总与四模块使用明细' },
+  risk: { title: '预警与诊断', hint: 'C/D 预警清单、健康象限诊断、健康分变动与推送规则' },
+  ops: { title: '同步与运维', hint: '日汇总同步状态、手动补算、时效口径与采集健康监控' },
+}
+
+export function resolveInitialPortalMode(hasToken = false): 'platform' | 'principal' | 'login' {
+  const hash = window.location.hash
+  const sp = new URLSearchParams(window.location.search)
+  const hasWxCallback = Boolean(sp.get('code') && sp.get('state')?.startsWith('dash_'))
+  if (sp.get('portal') === 'principal' || hash.startsWith('#/principal')) return 'principal'
+  if (sp.get('login') === '1' || sp.get('wxTicket') || hasWxCallback || hash.startsWith('#/login'))
+    return 'login'
+  return hasToken ? 'platform' : 'login'
+}
+
+export function resolveInitialLoginTargetPortal(): 'admin' | 'principal' {
+  const sp = new URLSearchParams(window.location.search)
+  if (sp.get('portal') === 'principal' || window.location.hash.startsWith('#/principal')) {
+    return 'principal'
+  }
+  try {
+    if (window.sessionStorage.getItem('dash_wx_target_portal') === 'principal') {
+      return 'principal'
+    }
+  } catch {
+    // 忽略存储访问异常
+  }
+  return 'admin'
+}
+
+export function resolveInitialDateRange(
+  initialSearch: URLSearchParams,
+  fallbackRange: [string, string],
+): [string, string] | null {
+  if (initialSearch.get('range') === 'all') return null
+  const start = initialSearch.get('start')
+  const end = initialSearch.get('end')
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/
+  if (
+    start &&
+    end &&
+    datePattern.test(start) &&
+    datePattern.test(end) &&
+    dayjs(start).isValid() &&
+    dayjs(end).isValid() &&
+    dayjs(start).format('YYYY-MM-DD') === start &&
+    dayjs(end).format('YYYY-MM-DD') === end &&
+    start <= end
+  ) {
+    return [start, end]
+  }
+  return fallbackRange
+}
+
+export function parseInitialFilters(initialSearch: URLSearchParams) {
+  const unit = initialSearch.get('unit')
+  const timeUnit: TimeUnit = unit === 'MONTH' || unit === 'YEAR' ? unit : 'DAY'
+  const p = Number(initialSearch.get('page'))
+  const pageNum = Number.isInteger(p) && p > 0 ? p : 1
+  const s = Number(initialSearch.get('size'))
+  const pageSize = s === 10 || s === 20 || s === 50 || s === 100 ? s : 20
+  const sortRaw = initialSearch.get('sort') as SortBy | null
+  const sortBy: SortBy = sortRaw && SORT_OPTIONS.some((o) => o.value === sortRaw) ? sortRaw : 'activeDesc'
+  const tierRaw = initialSearch.get('tier')
+  const healthTier: 'A' | 'B' | 'C' | 'D' | undefined =
+    tierRaw === 'A' || tierRaw === 'B' || tierRaw === 'C' || tierRaw === 'D' ? tierRaw : undefined
+  const viewMode: ViewMode = resolveViewMode(initialSearch.get('view'))
+  return { timeUnit, pageNum, pageSize, sortBy, healthTier, viewMode }
+}
+
+export function readStarredOrgans(): string[] {
+  try {
+    const raw = localStorage.getItem('dashboard.starred-organs.v1')
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed.map(String) : []
+  } catch {
+    return []
+  }
+}
+
+export function saveStarredOrgans(list: string[]): void {
+  try {
+    localStorage.setItem('dashboard.starred-organs.v1', JSON.stringify(list))
+  } catch {
+    // 隐私模式下忽略持久化
+  }
+}

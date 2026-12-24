@@ -1,0 +1,191 @@
+import { useEffect, useState } from 'react'
+import { Button, Tooltip } from 'antd'
+import {
+  ArrowLeftOutlined,
+  CloudSyncOutlined,
+  CompressOutlined,
+  ExpandOutlined,
+  LogoutOutlined,
+  MenuOutlined,
+  ReloadOutlined,
+  TeamOutlined,
+} from '@ant-design/icons'
+import { VIEW_LABELS, type ViewMode } from '../constants/nav'
+import { getSwrStatus, subscribeSwrStatus, type SwrStatus } from '../api/swrCache'
+import MetricGlossaryDrawer from './ui/MetricGlossaryDrawer'
+
+export type { ViewMode }
+
+interface AppHeaderProps {
+  /** 当前已生效视图 */
+  viewMode: ViewMode
+  /** 过渡期目标视图 */
+  pendingMode?: ViewMode | null
+  onViewModeChange: (mode: ViewMode) => void
+  onRefresh: () => void
+  loading: boolean
+  updatedAt: Date | null
+  isLoggedIn?: boolean
+  isSmallScreen?: boolean
+  isDrawerNav?: boolean
+  onOpenMobileMenu?: () => void
+  onOpenPrincipal?: () => void
+  onLogout?: () => void
+}
+
+function formatTime(date: Date | null): string {
+  if (!date) return '等待数据'
+  return date.toLocaleTimeString('zh-CN', {
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  })
+}
+
+export default function AppHeader({
+  viewMode,
+  onViewModeChange,
+  onRefresh,
+  loading,
+  updatedAt,
+  isLoggedIn,
+  isSmallScreen = false,
+  isDrawerNav = isSmallScreen,
+  onOpenMobileMenu,
+  onOpenPrincipal,
+  onLogout,
+}: AppHeaderProps) {
+  const [fullscreen, setFullscreen] = useState(() => Boolean(document.fullscreenElement))
+  const [swrStatus, setSwrStatus] = useState<SwrStatus>(getSwrStatus)
+  const isScreen = viewMode === 'screen'
+
+  useEffect(() => {
+    const sync = () => setFullscreen(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
+
+  useEffect(() => subscribeSwrStatus(setSwrStatus), [])
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      void document
+        .exitFullscreen()
+        .then(() => setFullscreen(false))
+        .catch(() => undefined)
+    } else {
+      void document.documentElement
+        .requestFullscreen()
+        .then(() => setFullscreen(true))
+        .catch(() => undefined)
+    }
+  }
+
+  return (
+    <header className={`app-topbar${isScreen ? '' : ' app-topbar--light'}`}>
+      <div className="app-topbar__inner">
+        <div className="app-topbar__left">
+          {isScreen ? (
+            <Button
+              size="small"
+              className="topbar-back-btn"
+              icon={<ArrowLeftOutlined />}
+              onClick={() => onViewModeChange('overview')}
+            >
+              返回看板
+            </Button>
+          ) : (
+            isDrawerNav && (
+              <Button
+                className="topbar-icon-btn"
+                icon={<MenuOutlined />}
+                onClick={onOpenMobileMenu}
+                aria-label="打开导航菜单"
+              />
+            )
+          )}
+          {isScreen ? (
+            <span className="app-brand__text">
+              <span className="app-brand__name">智慧教育运营数据中心</span>
+              <span className="app-brand__sub">运营大屏</span>
+            </span>
+          ) : (
+            <span className="app-topbar__crumb">{VIEW_LABELS[viewMode]}</span>
+          )}
+        </div>
+
+        <div className="app-topbar__right">
+          <div className="topbar-status">
+            <span className={`live-dot${loading ? ' live-dot--busy' : ''}`} aria-hidden="true" />
+            <span className="topbar-status__text" role="status">
+              {loading
+                ? '加载中…'
+                : swrStatus.revalidating
+                  ? '数据更新中…'
+                  : updatedAt
+                    ? `数据更新于 ${formatTime(updatedAt)}`
+                    : '等待数据'}
+            </span>
+          </div>
+
+          <MetricGlossaryDrawer />
+
+          {!isScreen && !isSmallScreen && (
+            <Tooltip title="同步与运维">
+              <Button
+                className="topbar-icon-btn"
+                icon={<CloudSyncOutlined />}
+                onClick={() => onViewModeChange('ops')}
+                aria-label="前往同步与运维"
+              />
+            </Tooltip>
+          )}
+
+          <Tooltip title={loading ? '正在刷新…' : '刷新当前筛选数据'}>
+            <Button
+              className="topbar-icon-btn"
+              icon={<ReloadOutlined spin={loading} />}
+              onClick={onRefresh}
+              disabled={loading}
+              aria-label="刷新"
+            />
+          </Tooltip>
+          {!isSmallScreen && (
+            <Tooltip title={fullscreen ? '退出全屏' : '全屏查看'}>
+              <Button
+                className="topbar-icon-btn"
+                icon={fullscreen ? <CompressOutlined /> : <ExpandOutlined />}
+                onClick={toggleFullscreen}
+                aria-label={fullscreen ? '退出全屏' : '全屏查看'}
+              />
+            </Tooltip>
+          )}
+          {onOpenPrincipal && (
+            <Tooltip title="切换至园长工作台">
+              <Button
+                className="topbar-icon-btn"
+                icon={<TeamOutlined />}
+                onClick={onOpenPrincipal}
+                aria-label="切换至园长工作台"
+              />
+            </Tooltip>
+          )}
+          {isLoggedIn && onLogout && (
+            <>
+              <span className="topbar-tool-divider" aria-hidden="true" />
+              <Tooltip title="退出当前登录">
+                <Button
+                  className="topbar-icon-btn topbar-icon-btn--danger"
+                  icon={<LogoutOutlined />}
+                  onClick={onLogout}
+                  aria-label="退出登录"
+                />
+              </Tooltip>
+            </>
+          )}
+        </div>
+      </div>
+    </header>
+  )
+}

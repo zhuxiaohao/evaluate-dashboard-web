@@ -1,0 +1,11 @@
+{
+  "name": "evaluate-dashboard",
+  "private": true,
+  "version": "1.0.0",
+  "description": "智慧教育运营数据中心看板：web/ 前端 + api/ 后端统一两段式部署",
+  "scripts": {
+    "publish": "python scripts/pipeline_deploy.py",
+    "pipeline": "python scripts/pipeline_deploy.py",
+    "deploy": "python scripts/pipeline_deploy.py"
+  }
+}

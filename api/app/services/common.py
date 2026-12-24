@@ -1,0 +1,219 @@
+# -*- coding: utf-8 -*-
+"""统计服务公共工具：查询归一化、脱敏、分页、日期格式等。"""
+from __future__ import annotations
+
+import json
+import re
+from datetime import date, datetime, timedelta
+from typing import Any
+
+from ..cache import cache
+from ..config import settings
+
+QUERY_KEYS = (
+    "salesperson", "organId", "gardenId", "classId", "organName", "gardenName",
+    "cityName", "provinceName", "timeUnit", "startDate", "endDate", "appCode",
+    "teacherId", "teacherName", "sortBy", "healthTier", "unfollowedOnly",
+    "coverageStatus", "includeScatter", "onlyMultiGarden", "organGardenKeys",
+    "excludeOrganGardenKeys", "pageNum", "pageSize", "archiveVersion",
+    "studentPageCountGt", "courseId", "activityId", "bizType", "depthLabel",
+    "onlyValidDuration", "weekdayType", "gradeCode", "semester",
+    "currStartDate", "currEndDate", "prevStartDate", "prevEndDate", "keyword",
+)
+
+TRIM_KEYS = (
+    "salesperson", "organName", "gardenName", "cityName", "provinceName",
+    "startDate", "endDate", "teacherName", "sortBy", "healthTier", "bizType",
+    "depthLabel", "weekdayType", "keyword",
+)
+
+
+def normalize_query(raw: dict[str, Any] | None, keys: tuple[str, ...] = QUERY_KEYS) -> dict[str, Any]:
+    """提取并按 Java @ModelAttribute 的字段集合归一化查询参数。"""
+    src = raw or {}
+    out = {}
+    for k in keys:
+        v = src.get(k)
+        if v is not None and v != "":
+            out[k] = v
+    return out
+
+
+def trim_to_null(value: Any) -> str | None:
+    if value is None:
+        return None
+    s = str(value).strip()
+    return s or None
+
+
+def normalize_zhjx_query(raw: dict[str, Any] | None, paged: bool = False) -> dict[str, Any]:
+    q = normalize_query(raw)
+    for k in TRIM_KEYS:
+        if k in q:
+            q[k] = trim_to_null(q[k])
+    q.pop("timeUnit", None)
+    if paged:
+        try:
+            page_num = int(q.get("pageNum") or 1)
+        except (TypeError, ValueError):
+            page_num = 1
+        try:
+            page_size = int(q.get("pageSize") or 20)
+        except (TypeError, ValueError):
+            page_size = 20
+        q["pageNum"] = max(page_num, 1)
+        q["pageSize"] = min(max(page_size, 1), 200)
+    return q
+
+
+def ignore_date_range(raw: dict[str, Any] | None) -> dict[str, Any]:
+    q = normalize_query(raw)
+    q.pop("startDate", None)
+    q.pop("endDate", None)
+    q.pop("timeUnit", None)
+    return q
+
+
+def resolve_date_format(time_unit: str | None) -> str:
+    if time_unit and time_unit.upper() == "MONTH":
+        return "%Y-%m"
+    if time_unit and time_unit.upper() == "YEAR":
+        return "%Y"
+    return "%Y-%m-%d"
+
+
+def page_params(raw: dict[str, Any] | None) -> tuple[int, int]:
+    """对齐 PageQuery.build：pageNum 默认 1，pageSize 默认 1000，超 5000 截断。"""
+    src = raw or {}
+    try:
+        num = int(src.get("pageNum") or 1)
+    except (TypeError, ValueError):
+        num = 1
+    try:
+        size = int(src.get("pageSize") or 1000)
+    except (TypeError, ValueError):
+        size = 1000
+    num = max(num, 1)
+    if size <= 0 or size > 5000:
+        size = 5000
+    return num, size
+
+
+def page_result(rows: list[dict], total: int, page_num: int, page_size: int) -> dict:
+    return {"total": int(total or 0), "rows": rows if total else []}
+
+
+def mask_person_name(name: str | None) -> str | None:
+    if not name or not str(name).strip():
+        return name
+    s = str(name).strip()
+    n = len(s)
+    if n == 1:
+        return s + "*"
+    if n == 2:
+        return s[0] + "*"
+    return s[0] + "*" * (n - 2) + s[-1]
+
+
+def mask_comma_names(names: str | None) -> str | None:
+    if not names or not str(names).strip():
+        return names
+    return "、".join(mask_person_name(p) for p in re.split(r"[,，、]", str(names)) if p.strip())
+
+
+def mask_phone(phone: str | None) -> str | None:
+    if not phone or len(str(phone)) < 7:
+        return phone
+    s = str(phone)
+    return s[:3] + "****" + s[-4:]
+
+
+def nz(v: Any) -> int:
+    try:
+        return int(v or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def to_long(v: Any) -> int:
+    try:
+        return int(float(v))
+    except (TypeError, ValueError):
+        return 0
+
+
+def avg1(total: Any, count: Any) -> float:
+    c = nz(count)
+    return round(nz(total) / c, 1) if c else 0.0
+
+
+def percent(part: Any, base: Any) -> float | None:
+    b = nz(base)
+    return round(nz(part) * 100.0 / b, 1) if b else None
+
+
+def round1(v: float) -> float:
+    """对齐 Java Math.round(v * 10) / 10.0（正数 half-up，而非 Python 银行家舍入）。"""
+    import math
+    return math.floor(float(v) * 10 + 0.5) / 10.0
+
+
+def delta_pct(curr: Any, prev: Any) -> float | None:
+    """对齐 Java computeDeltaPct：上期为 0 时本期>0 返回 100.0，否则 0.0。"""
+    c, p = nz(curr), nz(prev)
+    if p <= 0:
+        return 100.0 if c > 0 else 0.0
+    return round((c - p) * 100.0 / p, 1)
+
+
+def cache_key(prefix: str, *parts: Any) -> str:
+    payload = json.dumps(parts, ensure_ascii=False, sort_keys=True, default=str)
+    return f"{prefix}{payload}"
+
+
+def cached(key: str, loader, ttl: int | None = None):
+    return cache.get_or_load(key, loader, ttl=ttl)
+
+
+def skip_scope_cache(q: dict) -> bool:
+    return bool(q.get("organName") or q.get("gardenName"))
+
+
+def compare_cache_ttl(q: dict, base: int = 300) -> int:
+    end = q.get("endDate")
+    if end and str(end) < date.today().isoformat():
+        return 7200
+    return base
+
+
+def today_str() -> str:
+    return date.today().isoformat()
+
+
+def shift_date(d: str, days: int) -> str:
+    return (date.fromisoformat(d[:10]) + timedelta(days=days)).isoformat()
+
+
+def pick(obj: dict, *keys: str) -> dict:
+    return {k: obj[k] for k in keys if k in obj}
+
+
+def paged_query(statement_id: str, params: dict, page_num: int, page_size: int,
+                count_statement: str | None = None) -> dict:
+    """复刻 MyBatis-Plus 自动分页：把原 SELECT 包一层做 COUNT 与 LIMIT，SQL 口径不变。"""
+    from .. import db
+    from ..repositories import mappers
+
+    num, size = page_params({"pageNum": page_num, "pageSize": page_size})
+    offset = (num - 1) * size
+    if count_statement:
+        total = int(mappers.scalar(count_statement, params, default=0) or 0)
+    else:
+        sql, bound = mappers.build(statement_id, params)
+        count_sql = "SELECT COUNT(*) AS __cnt FROM (" + sql + ") __p"
+        total = int(db.scalar(count_sql, bound) or 0)
+    if total <= 0:
+        return {"total": 0, "rows": []}
+    sql, bound = mappers.build(statement_id, params)
+    limit_sql = f"SELECT * FROM ({sql}) __p LIMIT {size} OFFSET {offset}"
+    return {"total": total, "rows": db.query(limit_sql, bound)}

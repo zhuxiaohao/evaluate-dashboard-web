@@ -1,0 +1,219 @@
+export interface GlossaryEntry {
+  term: string
+  definition: string
+  formula?: string
+  unit: string
+  scope: string
+  source: string
+  note?: string
+}
+
+export interface GlossaryGroup {
+  title: string
+  entries: GlossaryEntry[]
+}
+
+/**
+ * 全站指标口径说明的唯一来源。界面入口在顶栏「指标口径」按钮，
+ * 全站各视图共用这一份数据，避免同一指标在不同面板各写一套解释。
+ */
+export const METRIC_GLOSSARY: GlossaryGroup[] = [
+  {
+    title: '产出与操作量',
+    entries: [
+      {
+        term: '四大模块操作量（混合口径）',
+        definition: '智慧教学访问次数 + 童影拾光动态条数 + 成长档案页数 + 观察记录篇数，共 4 项相加。',
+        formula: 'zhjx + tysgRecord + jncPage + gcjl',
+        unit: '次操作',
+        scope: '所选周期 · 机构口径',
+        source: 'T-1 宽表 / 实时业务表',
+        note: '量纲不同（次/条/页/篇），仅用于趋势参考，不可作为同质总量对外引用；不含照片视频与 AI 调用。',
+      },
+      {
+        term: '全部操作量（含照片视频与 AI）',
+        definition: '在四大模块操作量基础上，再计入童影拾光照片、视频与智能辅教调用，共 7 项。',
+        formula: 'zhjx + tysgRecord + photo + video + jncPage + gcjl + ai',
+        unit: '次操作',
+        scope: '所选周期 · 机构口径',
+        source: '趋势明细接口',
+        note: '趋势 tooltip「本期操作总计」使用此口径，数值恒大于或等于「四大模块操作量」，两者不可直接互算。',
+      },
+      {
+        term: 'AI 调用强度（原调用渗透率）',
+        definition: '每 100 次四大模块操作对应的 AI 辅教调用次数（反映调用强度，非用户覆盖率）。',
+        formula: 'AI 调用次数 ÷ 四大模块操作量 × 100',
+        unit: '次/百次操作',
+        scope: '所选周期 · 机构口径',
+        source: '每日汇总 / 实时业务表',
+        note: '分母不含照片视频与 AI 调用本身；不要用「AI 调用 ÷ 全部操作量」反推，结果会偏小。',
+      },
+      {
+        term: '健康分',
+        definition: '按登录/活跃教师占比、模块产出、模块广度、AI 辅教与成长档案使用加权得到的规则指数，用于 A/B/C/D 分层。',
+        formula: '登录/活跃教师占比 25 + 模块产出 35 + 模块广度 20 + AI 辅教 10 + 成长档案 10',
+        unit: '分',
+        scope: '所选周期 · 机构口径',
+        source: '后端规则计算',
+        note: '规则指数，非考核分；无活跃样本时会回退展示「全盘平均健康分」并改标题。',
+      },
+    ],
+  },
+  {
+    title: '转化漏斗',
+    entries: [
+      {
+        term: 'L1 建档机构',
+        definition: '系统内全量建档机构。',
+        unit: '家',
+        scope: '当前存量',
+        source: '机构主表',
+      },
+      {
+        term: 'L2 已开通应用授权',
+        definition: '存在 use_status=1 应用授权记录的机构。',
+        unit: '家',
+        scope: '当前存量',
+        source: 'sys_biz_use_auth',
+        note: '授权状态不等于账号可用；L2→L3 流失含「已授权但未激活」与「账号不可用」两类。',
+      },
+      {
+        term: 'L3 周期内有登录',
+        definition: '所选周期内有教师登录的机构。',
+        unit: '家',
+        scope: '所选周期',
+        source: '登录日志',
+      },
+      {
+        term: 'L4 周期内有核心业务产出',
+        definition: '所选周期内有四大模块操作记录的机构。',
+        unit: '家',
+        scope: '所选周期',
+        source: 'T-1 宽表 / 实时业务表',
+      },
+      {
+        term: 'L5 多模块深度机构',
+        definition: '所选周期内至少 2 个模块有产出的机构。',
+        unit: '家',
+        scope: '所选周期',
+        source: 'T-1 宽表 / 实时业务表',
+        note: 'L1/L2 为当前存量，L3-L5 为所选周期，跨口径转化率仅作结构参考。',
+      },
+    ],
+  },
+  {
+    title: '活跃与留存',
+    entries: [
+      {
+        term: 'DAU / WAU / MAU',
+        definition: '当日 / 近 7 日 / 近 30 日有活跃行为的用户数。',
+        unit: '人',
+        scope: '统计日（默认今天）',
+        source: '用户活跃接口',
+        note: '默认取今天，与 T-1 宽表数据不同步；界面会单独标注统计日。',
+      },
+      {
+        term: '实时在线人数',
+        definition: '最近 90 秒内有有效心跳的在线用户数。',
+        unit: '人',
+        scope: '实时',
+        source: '心跳接口',
+        note: '仅在统计日为今天时有效。',
+      },
+      {
+        term: '实测活跃时长',
+        definition: '基于前端与小程序真实交互心跳及页面离开停留上报累计的活跃时长。',
+        formula: 'SUM(有效交互停留秒数) ÷ 60（人均时除以周期去重活跃用户数）',
+        unit: '分钟',
+        scope: '所选周期',
+        source: '心跳与停留实测',
+        note: '未接入埋点采集前的历史日期不回溯补算，计为 0。与趋势工作台中的「估算活跃时长」不同源，后者为经验系数推算，不可作考核依据。',
+      },
+      {
+        term: '估算活跃时长（趋势工作台）',
+        definition: '按各模块操作次数乘经验系数推算的活跃时长，用于无埋点历史数据的趋势参考。',
+        formula:
+          '观察记录×10 + 智慧教学×2 + 童影拾光(动态×4/照片×2/视频×5) + 成长档案×5 + AI×1.5 + 登录×2（分钟），再按活跃人数平滑',
+        unit: '分钟',
+        scope: '所选周期 · 趋势参考',
+        source: '经验系数推算（未埋点校准）',
+        note: '非实测数据，仅用于趋势观察，不可作考核或对外口径引用；优先使用上方的「实测活跃时长」。',
+      },
+      {
+        term: '次日 / 7 日 / 30 日留存率',
+        definition: '基准日活跃用户在后续第 1/7/30 天仍活跃的比例。',
+        unit: '%',
+        scope: '基准日 + 30 天',
+        source: '用户活跃接口',
+      },
+    ],
+  },
+  {
+    title: '家长参与度',
+    entries: [
+      {
+        term: '家长绑定率',
+        definition: '已绑定家长的学生数占学生总数的比例。',
+        formula: '已绑定学生数 ÷ 学生总数 × 100',
+        unit: '%',
+        scope: '所选周期 · 园所口径',
+        source: '园所主数据',
+      },
+      {
+        term: '家长端激活登录',
+        definition: '周期内家长月活占已绑定家长账号数的比例。',
+        formula: '家长 MAU ÷ 已绑定家长账号数 × 100',
+        unit: '%',
+        scope: '所选周期 · 园所口径',
+        source: '家长端埋点（待接入）',
+        note: '家长账号数缺失时显示「家长账号数待接入」，不会用学生数凑分母。',
+      },
+      {
+        term: '在家分享篇数',
+        definition: '每百名学生在家的分享篇数，可大于 100。',
+        formula: '分享篇数 ÷ 学生数 × 100',
+        unit: '篇/百生',
+        scope: '所选周期 · 园所口径',
+        source: '童影拾光分享记录',
+        note: '进度条上限展示 100，文字保留真实值。',
+      },
+      {
+        term: '家长行为指标状态',
+        definition: '内容浏览、互动等家长行为指标当前依赖埋点。',
+        unit: '状态',
+        scope: '全站',
+        source: 'dataStatus',
+        note: 'PENDING_TRACKING 时相关指标恒为 0，表示「数据待接入」，不代表家长不参与。',
+      },
+    ],
+  },
+  {
+    title: '数据时效',
+    entries: [
+      {
+        term: '经营指标（宽表）',
+        definition: '机构/园所的产出、健康分、漏斗等核心指标。',
+        unit: 'T-1',
+        scope: '每日',
+        source: 'sys_organ_module_daily_stat',
+        note: '由定时任务每日同步 T-7 至 T-1，不含当天。',
+      },
+      {
+        term: '明细与用户活跃',
+        definition: '园所明细、教师行为、家长参与度、DAU 等。',
+        unit: '实时/当日',
+        scope: '按所选周期',
+        source: '业务表实时查询',
+        note: '与顶部 T-1 宽表来自不同数据源，同屏对比时需注意口径差异。',
+      },
+      {
+        term: '顶栏「刷新于」',
+        definition: '当前页面拉取数据的完成时间。',
+        unit: '时间',
+        scope: '本次会话',
+        source: '前端',
+        note: '是页面刷新时间，不是数据本身的更新时间。',
+      },
+    ],
+  },
+]

@@ -1,0 +1,32 @@
+# 依赖与构建产物
+node_modules/
+dist/
+.tmp-build/
+.tmp/
+.vite/
+*.tsbuildinfo
+__pycache__/
+.pytest_cache/
+*.py[cod]
+
+# 本地环境与密钥（不进仓库）
+.env
+.env.local
+.env.*.local
+**/.workbuddy/deploy_ssh/
+**/.workbuddy/pytools/
+**/.workbuddy/tmp/
+*.pem
+*.key
+id_ed25519
+id_rsa
+
+# 部署拓扑（含服务器敏感信息）
+.deploy.json
+.deploy.pipeline.json
+.deploy-backup/
+scripts/acceptance-result.json
+
+# 内部过程文档与临时文件
+issues/
+*.log

@@ -1,0 +1,420 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as statsApi from '../api/statistics'
+import * as httpModule from '../api/http'
+import type { OrganMatrixRowVO } from '../types/statistics'
+import DetailMatrixView from './DetailMatrixView'
+import OrganDetailDrawer from './OrganDetailDrawer'
+import { PrincipalDashboardView } from './PrincipalDashboardView'
+import ScreenView from './ScreenView'
+import OverviewView from './views/OverviewView'
+import OpsView from './views/OpsView'
+import RiskAlertPanel from './RiskAlertPanel'
+
+vi.mock('./dashboard/echarts', () => ({
+  init: () => ({
+    setOption: vi.fn(),
+    resize: vi.fn(),
+    dispose: vi.fn(),
+    isDisposed: () => false,
+    on: vi.fn(),
+    off: vi.fn(),
+  }),
+  useEChart: () => ({ current: null }),
+  withMotionPreference: (opt: unknown) => opt,
+}))
+
+const sampleOrgan: OrganMatrixRowVO = {
+  organId: 1001,
+  gardenId: 2001,
+  organName: '示范幼教集团',
+  gardenName: '第一分园',
+  provinceName: '浙江省',
+  cityName: '杭州市',
+  areaName: '西湖区',
+  createByName: '管理员',
+  branchGardenQuantity: 2,
+  salesperson: '张三',
+  healthScore: 82,
+  healthTier: 'A',
+  teacherCount: 20,
+  activeTeachers: 16,
+  studentCount: 150,
+  boundStudentCount: 120,
+  loginCount: 80,
+  zhjxCount: 40,
+  tysgRecordCount: 15,
+  tysgPhotoCount: 30,
+  tysgVideoCount: 5,
+  jncPageCount: 25,
+  jncAiCount: 6,
+  gcjlCount: 18,
+}
+
+beforeEach(() => {
+  vi.spyOn(statsApi, 'fetchCockpitInsights').mockResolvedValue({
+    sampleCount: 100,
+    activeOrgans: 60,
+    globalHealthAvg: 65,
+    activeHealthAvg: 72,
+    totalTysgPhoto: 300,
+    totalTysgVideo: 40,
+    healthySampleSize: 40,
+    riskSampleSize: 20,
+    healthyLoginAvg: 50,
+    riskLoginAvg: 5,
+    healthyZhjxAvg: 30,
+    riskZhjxAvg: 2,
+    healthyTysgAvg: 12,
+    riskTysgAvg: 1,
+    healthyJncAvg: 20,
+    riskJncAvg: 1,
+    healthyGcjlAvg: 15,
+    riskGcjlAvg: 1,
+    healthyAiAvg: 8,
+    riskAiAvg: 0,
+    cities: [
+      {
+        province: '浙江省',
+        city: '杭州市',
+        total: 10,
+        healthyCount: 8,
+        riskCount: 2,
+        activeCount: 9,
+        totalDeliverables: 300,
+        avgHealth: 78,
+      },
+    ],
+    riskOrgans: [sampleOrgan],
+    benchmarkOrgans: [sampleOrgan],
+    scatterPoints: [],
+  })
+  vi.spyOn(statsApi, 'fetchHealthDelta').mockResolvedValue([])
+  vi.spyOn(statsApi, 'fetchZhjxActivities').mockResolvedValue([])
+  vi.spyOn(statsApi, 'fetchZhjxCourses').mockResolvedValue([])
+  vi.spyOn(statsApi, 'fetchParentEngagement').mockResolvedValue({ dataStatus: 'READY', bindRate: 80 })
+  vi.spyOn(statsApi, 'fetchParentEngagementTrend').mockResolvedValue([])
+  vi.spyOn(statsApi, 'fetchUserActivitySummary').mockResolvedValue({
+    statDate: '2026-12-10',
+    dau: 20,
+    wau: 50,
+    mau: 100,
+    activeTeachers: 15,
+    totalTeachers: 20,
+    teacherActiveRate: 75,
+    activeParents: 30,
+    totalParents: 100,
+    parentActiveRate: 30,
+  })
+  vi.spyOn(statsApi, 'fetchUserActivityRetention').mockResolvedValue({
+    baseDate: '2026-12-09',
+    baseUsers: 20,
+    nextDayRetained: 10,
+    nextDayRate: 50,
+    day7Retained: 8,
+    day7Rate: 40,
+    day30Retained: 5,
+    day30Rate: 25,
+  })
+  vi.spyOn(statsApi, 'fetchModuleBehaviorHot').mockResolvedValue([])
+  vi.spyOn(statsApi, 'fetchPageBehaviorHot').mockResolvedValue([])
+  vi.spyOn(statsApi, 'fetchUserActivityTrend').mockResolvedValue([])
+  vi.spyOn(statsApi, 'fetchHourlyActivity').mockResolvedValue([])
+  vi.spyOn(statsApi, 'fetchMinuteOnlineTrend').mockResolvedValue([])
+  vi.spyOn(statsApi, 'fetchSdkHealthStats').mockResolvedValue([])
+  vi.spyOn(statsApi, 'fetchGardenLoginSummary').mockResolvedValue([])
+  vi.spyOn(statsApi, 'fetchGardenLoginUsersPage').mockResolvedValue({ rows: [], total: 0 })
+})
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+})
+
+describe('五大核心视图集成测试', () => {
+  it('DetailMatrixView 展示核心 KPI、负责人行点击与筛选回调', () => {
+    const onToggleSalesperson = vi.fn()
+    const onOnlyUnfollowedChange = vi.fn()
+    const onSelectOrgan = vi.fn()
+    render(
+      <DetailMatrixView
+        spList={[
+          {
+            salesperson: '张三',
+            totalOrgans: 10,
+            activeOrgans: 8,
+            tierA: 5,
+            tierB: 3,
+            tierC: 1,
+            tierD: 1,
+            loginCount: 100,
+            zhjxCount: 50,
+            tysgCount: 20,
+            jncCount: 30,
+            gcjlCount: 40,
+          },
+        ]}
+        trend={[]}
+        matrix={[sampleOrgan]}
+        matrixTotal={1}
+        summaryLoading={false}
+        matrixLoading={false}
+        isSmallScreen={false}
+        cityName=""
+        gardenName=""
+        onlyUnfollowed={false}
+        onlyMultiGarden={false}
+        onlyStarred={false}
+        starredOrgans={[]}
+        sortBy="healthAsc"
+        pageNum={1}
+        pageSize={20}
+        queryParams={{}}
+        onToggleStar={vi.fn()}
+        onSelectOrgan={onSelectOrgan}
+        onToggleSalesperson={onToggleSalesperson}
+        onOnlyUnfollowedChange={onOnlyUnfollowedChange}
+        onOnlyMultiGardenChange={vi.fn()}
+        onOnlyStarredChange={vi.fn()}
+        onHealthTierChange={vi.fn()}
+        onSortByChange={vi.fn()}
+        onPageChange={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('管辖机构总数')).toBeTruthy()
+    fireEvent.click(screen.getByText('查看模块明细'))
+    expect(onSelectOrgan).toHaveBeenCalledWith(sampleOrgan)
+  })
+
+  it('OverviewView 部分接口失败时局部降级不白屏', async () => {
+    vi.spyOn(statsApi, 'fetchUserActivityTrend').mockRejectedValue(new Error('活跃趋势接口超时'))
+    render(
+      <OverviewView
+        active
+        trend={[]}
+        funnel={null}
+        spList={[]}
+        matrix={[sampleOrgan]}
+        matrixTotal={1}
+        loading={false}
+        timeUnit="DAY"
+        queryParams={{ startDate: '2026-12-01', endDate: '2026-12-10', timeUnit: 'DAY' }}
+      />,
+    )
+    await waitFor(() => {
+      expect(screen.getByText(/部分概览数据加载异常/)).toBeTruthy()
+    })
+  })
+
+  it('OpsView 基于同步历史计算 T-1 时效状态灯并提供未登录引导', async () => {
+    vi.spyOn(statsApi, 'fetchSyncHistory').mockResolvedValue([
+      {
+        syncTime: '2020-01-01 02:00:00',
+        days: 7,
+        durationMs: 1200,
+        status: 'SUCCESS',
+        operator: '定时任务',
+      },
+    ])
+    render(<OpsView active isLoggedIn={false} />)
+    await waitFor(() => {
+      expect(screen.getByText(/延迟告警/)).toBeTruthy()
+      expect(screen.getByText('去登录')).toBeTruthy()
+    })
+  })
+
+  it('RiskAlertPanel 零命中时保留阈值配置入口（issues/125 B-01）', () => {
+    render(
+      <RiskAlertPanel
+        matrix={[sampleOrgan]}
+        loading={false}
+        queryParams={{}}
+        isLoggedIn
+        onSelectOrgan={vi.fn()}
+        onPriorityView={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('当前页没有触发预警的机构')).toBeTruthy()
+    fireEvent.click(screen.getByText('配置与分派'))
+    expect(screen.getByLabelText('预警健康分阈值')).toBeTruthy()
+  })
+
+  it('OrganDetailDrawer 展示同城同规模对标基线并支持跟进回写', async () => {
+    vi.spyOn(httpModule, 'getAuthToken').mockReturnValue('mock-token')
+    vi.spyOn(statsApi, 'fetchModuleDetail').mockResolvedValue([])
+    vi.spyOn(statsApi, 'fetchZhjxActivities').mockResolvedValue([])
+    vi.spyOn(statsApi, 'fetchOnlineUserCount').mockResolvedValue(3)
+    vi.spyOn(statsApi, 'fetchOrganMatrix').mockResolvedValue({ rows: [sampleOrgan], total: 1 })
+    vi.spyOn(statsApi, 'fetchOrganFollowUps').mockResolvedValue([])
+    vi.spyOn(statsApi, 'fetchOrganBenchmark').mockResolvedValue({
+      organId: 1001,
+      cityName: '杭州市',
+      cityAvgHealth: 71.5,
+      citySampleSize: 12,
+      scaleLabel: '10-29名教师',
+      scaleAvgHealth: 66.2,
+      scaleSampleSize: 45,
+    })
+    const addSpy = vi.spyOn(statsApi, 'addOrganFollowUp').mockResolvedValue({
+      id: 'f-1',
+      organId: 1001,
+      gardenId: 2001,
+      status: 'ACTIVATED',
+      operator: '运营A',
+      remark: '已完成培训',
+      createTime: '2026-12-11 10:00:00',
+    })
+    const onFollowUpSubmitted = vi.fn()
+
+    render(
+      <OrganDetailDrawer
+        organ={sampleOrgan}
+        timeUnit="DAY"
+        startDate="2026-12-01"
+        endDate="2026-12-10"
+        onClose={vi.fn()}
+        onFollowUpSubmitted={onFollowUpSubmitted}
+      />,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText(/同城均分 71.5/)).toBeTruthy()
+    })
+    fireEvent.click(screen.getByText('跟进记录'))
+    await waitFor(() => {
+      expect(screen.getByText('提交跟进记录')).toBeTruthy()
+    })
+    fireEvent.click(screen.getByText('提交跟进记录'))
+    await waitFor(() => {
+      expect(addSpy).toHaveBeenCalled()
+      expect(onFollowUpSubmitted).toHaveBeenCalled()
+    })
+  })
+
+  it('PrincipalDashboardView 展示多园横向对比卡片', async () => {
+    vi.spyOn(statsApi, 'fetchPrincipalScope').mockResolvedValue({
+      organId: 1001,
+      organName: '示范幼教集团',
+      roleLabel: '机构管理者',
+      canSwitchGarden: true,
+      defaultGardenId: 2001,
+      defaultGardenName: '第一分园',
+      gardens: [
+        { gardenId: 2001, gardenName: '第一分园', cityName: '杭州市' },
+        { gardenId: 2002, gardenName: '第二分园', cityName: '宁波市' },
+      ],
+    })
+    vi.spyOn(statsApi, 'fetchPrincipalGardenCompare').mockResolvedValue([
+      { gardenId: 2001, gardenName: '第一分园', cityName: '杭州市', classCount: 6, healthScore: 82 },
+      { gardenId: 2002, gardenName: '第二分园', cityName: '宁波市', classCount: 4, healthScore: 68 },
+    ])
+    vi.spyOn(statsApi, 'fetchOrganMatrixRow').mockResolvedValue(sampleOrgan)
+    vi.spyOn(statsApi, 'fetchModuleTrend').mockResolvedValue([])
+    vi.spyOn(statsApi, 'fetchOnlineUserCount').mockResolvedValue(2)
+    vi.spyOn(statsApi, 'fetchClassSummary').mockResolvedValue([])
+    vi.spyOn(statsApi, 'fetchPrincipalModuleBoard').mockResolvedValue({
+      tysgTrend: [],
+      gcjlTrend: [],
+      jncTrend: [],
+    })
+    vi.spyOn(statsApi, 'fetchTeacherDailyStats').mockResolvedValue({ rows: [], total: 0 })
+
+    render(<PrincipalDashboardView onLogout={vi.fn()} />)
+    await waitFor(() => {
+      expect(screen.getByText('旗下分园横向对比')).toBeTruthy()
+      expect(screen.getByText('第二分园')).toBeTruthy()
+    })
+  })
+
+  it('OverviewView 切换筛选条件时重新拉取洞察数据（issues/77 1.1）', async () => {
+    const insightsSpy = vi.spyOn(statsApi, 'fetchCockpitInsights')
+    const props = {
+      active: true,
+      trend: [],
+      funnel: null,
+      spList: [],
+      matrix: [sampleOrgan],
+      matrixTotal: 1,
+      loading: false,
+      timeUnit: 'DAY' as const,
+    }
+    const { rerender } = render(
+      <OverviewView
+        {...props}
+        queryParams={{ salesperson: '张三', endDate: '2026-12-10', timeUnit: 'DAY' }}
+      />,
+    )
+    await waitFor(() => {
+      expect(insightsSpy).toHaveBeenCalled()
+    })
+    const callsAfterFirst = insightsSpy.mock.calls.length
+
+    rerender(
+      <OverviewView
+        {...props}
+        queryParams={{ salesperson: '李四', endDate: '2026-12-10', timeUnit: 'DAY' }}
+      />,
+    )
+    await waitFor(() => {
+      expect(insightsSpy.mock.calls.length).toBeGreaterThan(callsAfterFirst)
+    })
+    const lastCallArg = insightsSpy.mock.calls[insightsSpy.mock.calls.length - 1][0]
+    expect(lastCallArg.salesperson).toBe('李四')
+  })
+
+  it('PrincipalDashboardView 家长埋点待接入时按真实活跃家长数展示（issues/77 1.2）', async () => {
+    vi.spyOn(statsApi, 'fetchPrincipalScope').mockResolvedValue({
+      organId: 1001,
+      organName: '示范幼教集团',
+      roleLabel: '园长',
+      canSwitchGarden: false,
+      defaultGardenId: 2001,
+      defaultGardenName: '第一分园',
+      gardens: [{ gardenId: 2001, gardenName: '第一分园' }],
+    })
+    vi.spyOn(statsApi, 'fetchOrganMatrixRow').mockResolvedValue(sampleOrgan)
+    vi.spyOn(statsApi, 'fetchModuleTrend').mockResolvedValue([])
+    vi.spyOn(statsApi, 'fetchOnlineUserCount').mockResolvedValue(2)
+    vi.spyOn(statsApi, 'fetchClassSummary').mockResolvedValue([])
+    vi.spyOn(statsApi, 'fetchPrincipalModuleBoard').mockResolvedValue({
+      tysgTrend: [],
+      gcjlTrend: [],
+      jncTrend: [],
+    })
+    vi.spyOn(statsApi, 'fetchTeacherDailyStats').mockResolvedValue({ rows: [], total: 0 })
+    // 家长埋点待接入，但用户活跃汇总里有真实家长活跃数 30（beforeEach 已 mock activeParents=30）
+    vi.spyOn(statsApi, 'fetchParentEngagement').mockResolvedValue({
+      dataStatus: 'PENDING_TRACKING',
+      bindRate: 80,
+    })
+
+    render(<PrincipalDashboardView onLogout={vi.fn()} />)
+    await waitFor(() => {
+      // 有 fallbackActiveParents=30 时不应显示"数据积累中"
+      expect(screen.queryByText(/数据积累中/)).toBeNull()
+    })
+  })
+
+  it('ScreenView 支持退出城市下钻快捷入口', async () => {
+    const onCityChange = vi.fn()
+    await act(async () => {
+      render(
+        <ScreenView
+          trend={[]}
+          funnel={null}
+          spList={[]}
+          matrix={[sampleOrgan]}
+          matrixTotal={1}
+          timeUnit="DAY"
+          queryParams={{ cityName: '杭州市', timeUnit: 'DAY' }}
+          onSelectOrgan={vi.fn()}
+          onCityChange={onCityChange}
+        />,
+      )
+    })
+    const exitBtn = screen.getByText(/退出城市下钻（杭州市）/)
+    fireEvent.click(exitBtn)
+    expect(onCityChange).toHaveBeenCalledWith('', true)
+  })
+})

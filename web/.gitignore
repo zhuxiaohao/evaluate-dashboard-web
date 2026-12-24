@@ -1,0 +1,23 @@
+node_modules
+dist
+*.tsbuildinfo
+.tmp-build
+.tmp
+.env.local
+.vite
+
+# 原型快照与构建中间产物（体积大，按需本地重建）
+prototype/capture/
+prototype/dist/
+prototype/fixtures.json
+prototype/index.html
+
+# 部署私钥与本地 Python 依赖（不进仓库）
+.workbuddy/deploy_ssh/
+.workbuddy/pytools/
+.workbuddy/tmp/
+
+# 部署拓扑与验收结果（含服务器敏感信息，issues/125 Q-02）
+.deploy.json
+.deploy.pipeline.json
+scripts/acceptance-result.json

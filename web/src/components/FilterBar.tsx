@@ -1,0 +1,397 @@
+import { useState } from 'react'
+import { Badge, Button, DatePicker, Drawer, Input, Segmented, Select, Space, Tag, Tooltip } from 'antd'
+import { FilterOutlined, ReloadOutlined } from '@ant-design/icons'
+import dayjs from 'dayjs'
+import { TIER_LABELS } from '../constants/copy'
+import type { TimeUnit } from '../types/statistics'
+import { getPresetDateRange } from '../utils/format'
+
+const DESKTOP_RANGE_PRESETS = [
+  {
+    label: '今日',
+    value: () => {
+      const [s, e] = getPresetDateRange('today')
+      return [dayjs(s), dayjs(e)] as [dayjs.Dayjs, dayjs.Dayjs]
+    },
+  },
+  {
+    label: '近 7 天',
+    value: () => {
+      const [s, e] = getPresetDateRange('7d')
+      return [dayjs(s), dayjs(e)] as [dayjs.Dayjs, dayjs.Dayjs]
+    },
+  },
+  {
+    label: '近 30 天',
+    value: () => {
+      const [s, e] = getPresetDateRange('30d')
+      return [dayjs(s), dayjs(e)] as [dayjs.Dayjs, dayjs.Dayjs]
+    },
+  },
+  {
+    label: '本月',
+    value: () => {
+      const [s, e] = getPresetDateRange('month')
+      return [dayjs(s), dayjs(e)] as [dayjs.Dayjs, dayjs.Dayjs]
+    },
+  },
+]
+
+export interface ActiveFilter {
+  key: string
+  label: string
+  onClear: () => void
+}
+
+interface FilterBarProps {
+  salesperson?: string
+  salespersonOptions: { label: string; value: string }[]
+  onSalespersonChange: (value?: string) => void
+
+  cityInput: string
+  onCityChange: (value: string, commit: boolean) => void
+
+  dateRange: [string, string] | null
+  onDateRangeChange: (range: [string, string] | null) => void
+  resetKey: number
+
+  timeUnit: TimeUnit
+  onTimeUnitChange: (value: TimeUnit) => void
+
+  organInput: string
+  onOrganChange: (value: string, commit: boolean) => void
+
+  gardenInput: string
+  onGardenChange: (value: string, commit: boolean) => void
+
+  healthTier?: 'A' | 'B' | 'C' | 'D'
+  onHealthTierChange?: (tier: 'A' | 'B' | 'C' | 'D' | undefined) => void
+
+  activeFilters: ActiveFilter[]
+  onReset: () => void
+  loading: boolean
+  /** 紧凑模式：只保留高频筛选，其余收进「更多筛选」抽屉 */
+  compact?: boolean
+}
+
+export default function FilterBar({
+  salesperson,
+  salespersonOptions,
+  onSalespersonChange,
+  cityInput,
+  onCityChange,
+  dateRange,
+  onDateRangeChange,
+  resetKey,
+  timeUnit,
+  onTimeUnitChange,
+  organInput,
+  onOrganChange,
+  gardenInput,
+  onGardenChange,
+  healthTier,
+  onHealthTierChange,
+  activeFilters,
+  onReset,
+  loading: _loading,
+  compact = false,
+}: FilterBarProps) {
+  const [advancedOpen, setAdvancedOpen] = useState(false)
+
+  const resetButton = (
+    <Tooltip title="清空全部筛选条件">
+      <Button type="text" size="small" icon={<ReloadOutlined />} onClick={onReset} aria-label="清空筛选">
+        清空筛选
+      </Button>
+    </Tooltip>
+  )
+
+  if (compact) {
+    return (
+      <>
+        <div className="filter-inline">
+          <Tooltip title="统计粒度：切换按日 / 按月 / 按年查看趋势、家长参与趋势及抽屉模块明细（汇总与健康分不受粒度影响）">
+            <Segmented
+              className="filter-inline__unit"
+              aria-label="统计粒度"
+              value={timeUnit}
+              onChange={(value) => onTimeUnitChange(value as TimeUnit)}
+              options={[
+                { label: '日', value: 'DAY' },
+                { label: '月', value: 'MONTH' },
+                { label: '年', value: 'YEAR' },
+              ]}
+            />
+          </Tooltip>
+          <Input.Search
+            className="filter-inline__search"
+            id="filter-garden-name"
+            name="gardenName"
+            aria-label="搜索园所名称"
+            allowClear
+            placeholder="搜索园所"
+            value={gardenInput}
+            onSearch={(value) => onGardenChange(value, true)}
+            onChange={(event) => onGardenChange(event.target.value, !event.target.value)}
+            onBlur={(event) => onGardenChange(event.target.value, true)}
+          />
+          <Badge count={activeFilters.length} size="small" offset={[-2, 2]}>
+            <Button icon={<FilterOutlined aria-hidden="true" />} onClick={() => setAdvancedOpen(true)}>
+              展开筛选
+            </Button>
+          </Badge>
+          {resetButton}
+        </div>
+
+        <Drawer
+          title="筛选条件"
+          width="min(420px, 100%)"
+          open={advancedOpen}
+          onClose={() => setAdvancedOpen(false)}
+          extra={
+            <Button type="link" size="small" onClick={onReset}>
+              清空筛选
+            </Button>
+          }
+        >
+          <div className="filter-drawer">
+            <label className="filter-field" htmlFor="filter-salesperson">
+              <span className="filter-field__label">负责人</span>
+              <Select
+                id="filter-salesperson"
+                allowClear
+                showSearch
+                optionFilterProp="label"
+                placeholder="全部负责人"
+                value={salesperson}
+                onChange={onSalespersonChange}
+                options={salespersonOptions}
+              />
+            </label>
+
+            <label className="filter-field" htmlFor="filter-city-name">
+              <span className="filter-field__label">城市</span>
+              <Input.Search
+                id="filter-city-name"
+                name="cityName"
+                allowClear
+                placeholder="如：温州市"
+                value={cityInput}
+                onSearch={(value) => onCityChange(value, true)}
+                onBlur={(event) => onCityChange(event.target.value, true)}
+                onChange={(event) => onCityChange(event.target.value, !event.target.value)}
+              />
+            </label>
+
+            <div className="filter-field">
+              <span className="filter-field__label">统计周期</span>
+              <DatePicker.RangePicker
+                key={resetKey}
+                id={{ start: 'filter-start-date', end: 'filter-end-date' }}
+                value={dateRange?.[0] && dateRange?.[1] ? [dayjs(dateRange[0]), dayjs(dateRange[1])] : null}
+                onChange={(_, dateStrings) => {
+                  onDateRangeChange(
+                    dateStrings[0] && dateStrings[1] ? [dateStrings[0], dateStrings[1]] : null,
+                  )
+                }}
+                placeholder={['开始日期', '结束日期']}
+              />
+              <Space size={6} wrap style={{ marginTop: 6 }}>
+                {(
+                  [
+                    { key: 'today', label: '今日' },
+                    { key: '7d', label: '近 7 天' },
+                    { key: '30d', label: '近 30 天' },
+                    { key: 'month', label: '本月' },
+                  ] as const
+                ).map((preset) => {
+                  const range = getPresetDateRange(preset.key)
+                  const active = Boolean(dateRange && dateRange[0] === range[0] && dateRange[1] === range[1])
+                  return (
+                    <Button
+                      key={preset.key}
+                      size="small"
+                      type={active ? 'primary' : 'default'}
+                      onClick={() => onDateRangeChange(range)}
+                    >
+                      {preset.label}
+                    </Button>
+                  )
+                })}
+              </Space>
+            </div>
+
+            <label className="filter-field" htmlFor="filter-organ-name">
+              <span className="filter-field__label">机构名称</span>
+              <Input.Search
+                id="filter-organ-name"
+                name="organName"
+                allowClear
+                placeholder="搜索机构"
+                value={organInput}
+                onSearch={(value) => onOrganChange(value, true)}
+                onBlur={(event) => onOrganChange(event.target.value, true)}
+                onChange={(event) => onOrganChange(event.target.value, !event.target.value)}
+              />
+            </label>
+
+            <label className="filter-field" htmlFor="filter-health-tier">
+              <span className="filter-field__label">健康等级</span>
+              <Select
+                id="filter-health-tier"
+                allowClear
+                placeholder="全部等级"
+                value={healthTier}
+                onChange={onHealthTierChange}
+                options={[
+                  { label: TIER_LABELS.A, value: 'A' },
+                  { label: TIER_LABELS.B, value: 'B' },
+                  { label: TIER_LABELS.C, value: 'C' },
+                  { label: TIER_LABELS.D, value: 'D' },
+                ]}
+              />
+            </label>
+
+            {activeFilters.length > 0 && (
+              <div className="filter-drawer__active">
+                <span className="filter-field__label">已生效条件</span>
+                <div className="filter-drawer__tags">
+                  {activeFilters.map((filter) => (
+                    <Tag key={filter.key} closable onClose={filter.onClear}>
+                      {filter.label}
+                    </Tag>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </Drawer>
+      </>
+    )
+  }
+
+  return (
+    <section className="filter-panel">
+      <div className="filter-panel__head">
+        <div className="filter-panel__title">
+          <FilterOutlined />
+          <span>分析范围</span>
+          {activeFilters.length > 0 && <Tag className="filter-count">{activeFilters.length} 项生效</Tag>}
+        </div>
+        {resetButton}
+      </div>
+
+      <div className="filter-grid">
+        <label className="filter-field" htmlFor="filter-salesperson">
+          <span className="filter-field__label">负责人</span>
+          <Select
+            id="filter-salesperson"
+            allowClear
+            showSearch
+            optionFilterProp="label"
+            placeholder="全部负责人"
+            value={salesperson}
+            onChange={onSalespersonChange}
+            options={salespersonOptions}
+          />
+        </label>
+
+        <label className="filter-field" htmlFor="filter-city-name">
+          <span className="filter-field__label">城市</span>
+          <Input.Search
+            id="filter-city-name"
+            name="cityName"
+            allowClear
+            placeholder="如：温州市"
+            value={cityInput}
+            onSearch={(value) => onCityChange(value, true)}
+            onChange={(event) => onCityChange(event.target.value, !event.target.value)}
+            onBlur={(event) => onCityChange(event.target.value, true)}
+          />
+        </label>
+
+        <div className="filter-field filter-field--date">
+          <span className="filter-field__label">统计周期</span>
+          <DatePicker.RangePicker
+            key={resetKey}
+            aria-label="统计周期"
+            id={{ start: 'filter-start-date', end: 'filter-end-date' }}
+            presets={DESKTOP_RANGE_PRESETS}
+            value={dateRange?.[0] && dateRange?.[1] ? [dayjs(dateRange[0]), dayjs(dateRange[1])] : null}
+            onChange={(_, dateStrings) => {
+              onDateRangeChange(dateStrings[0] && dateStrings[1] ? [dateStrings[0], dateStrings[1]] : null)
+            }}
+            placeholder={['开始日期', '结束日期']}
+          />
+        </div>
+
+        <div className="filter-field filter-field--unit">
+          <Tooltip title="仅控制趋势图与单园明细按日/月/年切片展示，汇总指标始终统计所选周期内的累计值">
+            <button
+              type="button"
+              className="filter-field__label"
+              style={{ border: 0, background: 'transparent', padding: 0, textAlign: 'left', cursor: 'help' }}
+            >
+              统计粒度 ⓘ
+            </button>
+          </Tooltip>
+          <Segmented
+            aria-label="统计粒度"
+            value={timeUnit}
+            onChange={(value) => onTimeUnitChange(value as TimeUnit)}
+            options={[
+              { label: '日', value: 'DAY' },
+              { label: '月', value: 'MONTH' },
+              { label: '年', value: 'YEAR' },
+            ]}
+          />
+        </div>
+
+        <label className="filter-field" htmlFor="filter-organ-name">
+          <span className="filter-field__label">机构名称</span>
+          <Input.Search
+            id="filter-organ-name"
+            name="organName"
+            allowClear
+            placeholder="搜索机构"
+            value={organInput}
+            onSearch={(value) => onOrganChange(value, true)}
+            onChange={(event) => onOrganChange(event.target.value, !event.target.value)}
+            onBlur={(event) => onOrganChange(event.target.value, true)}
+          />
+        </label>
+
+        <label className="filter-field" htmlFor="filter-garden-name">
+          <span className="filter-field__label">园所名称</span>
+          <Input.Search
+            id="filter-garden-name"
+            name="gardenName"
+            allowClear
+            placeholder="搜索园所"
+            value={gardenInput}
+            onSearch={(value) => onGardenChange(value, true)}
+            onChange={(event) => onGardenChange(event.target.value, !event.target.value)}
+            onBlur={(event) => onGardenChange(event.target.value, true)}
+          />
+        </label>
+
+        <label className="filter-field" htmlFor="filter-health-tier-desktop">
+          <span className="filter-field__label">健康等级</span>
+          <Select
+            id="filter-health-tier-desktop"
+            allowClear
+            placeholder="全部等级"
+            value={healthTier}
+            onChange={onHealthTierChange}
+            options={[
+              { label: TIER_LABELS.A, value: 'A' },
+              { label: TIER_LABELS.B, value: 'B' },
+              { label: TIER_LABELS.C, value: 'C' },
+              { label: TIER_LABELS.D, value: 'D' },
+            ]}
+          />
+        </label>
+      </div>
+    </section>
+  )
+}

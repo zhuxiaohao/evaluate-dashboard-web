@@ -1,0 +1,273 @@
+# -*- coding: utf-8 -*-
+"""只读 Redis 校验 Sa-Token + Jackson DefaultTyping 解包 + applyDataScope + 游客/写接口拦截。"""
+from __future__ import annotations
+
+import json
+import threading
+import time
+from typing import Any
+from urllib.parse import urlparse
+
+import redis
+
+from .config import settings
+
+# 角色 ID 与 RoleEnum 保持一致
+ROLE_ADMIN = 1
+ROLE_ORGANIZATION = 2
+ROLE_PLATFORM_OPERATION = 10
+WRITE_ALLOWED_ROLES = {ROLE_ADMIN, ROLE_PLATFORM_OPERATION}
+WEBHOOK_ALLOWED_HOSTS = {"qyapi.weixin.qq.com", "oapi.dingtalk.com"}
+
+_redis_client: redis.Redis | None = None
+_redis_lock = threading.Lock()
+_session_cache: dict[str, tuple[float, dict | None]] = {}
+_session_lock = threading.Lock()
+SESSION_CACHE_TTL = 60
+
+
+def get_redis() -> redis.Redis:
+    global _redis_client
+    if _redis_client is None:
+        with _redis_lock:
+            if _redis_client is None:
+                _redis_client = redis.Redis(
+                    host=settings.redis_host,
+                    port=settings.redis_port,
+                    password=settings.redis_password or None,
+                    db=settings.redis_db,
+                    decode_responses=True,
+                    protocol=2,
+                    socket_timeout=5,
+                    socket_connect_timeout=5,
+                )
+    return _redis_client
+
+
+def map_redis_key(name: str) -> str:
+    """复刻 Redisson KeyPrefixHandler.map：空前缀直通，规整 :: 与开头冒号。"""
+    if not name:
+        return ""
+    prefix = settings.redis_key_prefix
+    if not prefix:
+        return name
+    prefix = prefix + ":"
+    if name.startswith(prefix):
+        return name
+    if name.startswith(":"):
+        trimmed = name[1:]
+        return trimmed if trimmed.startswith(prefix) else prefix + trimmed
+    if "::" in name:
+        fixed = name.replace("::", ":")
+        return fixed if fixed.startswith(prefix) else prefix + fixed
+    return prefix + name
+
+
+def unwrap_jackson_typing(obj: Any) -> Any:
+    """递归解包 Jackson DefaultTyping 的两种形态：
+    1) {"@class": "com.weixiao...", "field": ...}（SaSession 实测形态）
+    2) ["java.lang.Long", 4] / ["java.util.ArrayList", [...]]（二元数组包装）
+    """
+    if isinstance(obj, dict):
+        if "@class" in obj:
+            obj = {k: v for k, v in obj.items() if k != "@class"}
+        return {k: unwrap_jackson_typing(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        if (
+            len(obj) == 2
+            and isinstance(obj[0], str)
+            and ("." in obj[0] or obj[0].startswith("java"))
+        ):
+            return unwrap_jackson_typing(obj[1])
+        return [unwrap_jackson_typing(v) for v in obj]
+    return obj
+
+
+def extract_token(headers: Any) -> str | None:
+    """与网关 GuestReadOnlyGlobalFilter.extractToken 完全一致的提取顺序。"""
+    token = headers.get("satoken")
+    if token and token.strip():
+        return token.strip()
+    auth = headers.get("authorization")
+    if not auth or not auth.strip():
+        return None
+    auth = auth.strip()
+    for prefix in ("Bearer ", "Token ", "Satoken "):
+        if auth[: len(prefix)].lower() == prefix.lower():
+            return auth[len(prefix) :].strip()
+    return auth
+
+
+def _read_cached_session(token: str) -> dict | None:
+    now = time.monotonic()
+    with _session_lock:
+        item = _session_cache.get(token)
+        if item and item[0] > now:
+            return item[1]
+    key = map_redis_key(f"Authorization:login:token-session:{token}")
+    raw = get_redis().get(key)
+    user: dict | None = None
+    if raw:
+        try:
+            unwrapped = unwrap_jackson_typing(json.loads(raw))
+            data_map = unwrapped.get("dataMap") if isinstance(unwrapped, dict) else None
+            candidate = data_map.get("loginUser") if isinstance(data_map, dict) else None
+            if isinstance(candidate, dict) and isinstance(candidate.get("userInfo"), dict):
+                user = candidate
+        except (ValueError, TypeError, AttributeError):
+            user = None
+    with _session_lock:
+        _session_cache[token] = (now + SESSION_CACHE_TTL, user)
+        if len(_session_cache) > 2048:
+            for k in [k for k, (exp, _) in _session_cache.items() if exp <= now]:
+                del _session_cache[k]
+    return user
+
+
+def resolve_login_user(token: str | None) -> dict | None:
+    """校验 token 有效性并返回 LoginUser；退出/Sa-Token 冻结后 Redis token 键消失立即生效。"""
+    if not token:
+        return None
+    try:
+        token_key = map_redis_key(f"Authorization:login:token:{token}")
+        if not get_redis().exists(token_key):
+            with _session_lock:
+                _session_cache.pop(token, None)
+            return None
+        return _read_cached_session(token)
+    except Exception:
+        return None
+
+
+def fallback_auth_callback(token: str) -> dict | None:
+    """解析失败兜底回调 evaluate-auth（如配置了 AUTH_CALLBACK_URL）。"""
+    if not settings.auth_callback_url or not token:
+        return None
+    try:
+        import requests
+
+        resp = requests.get(
+            settings.auth_callback_url.rstrip("/") + "/auth/resolveToken",
+            headers={"satoken": token},
+            timeout=3,
+        )
+        if resp.status_code == 200:
+            data = resp.json()
+            return data.get("data") if isinstance(data, dict) else None
+    except Exception:
+        return None
+    return None
+
+
+def current_user(headers: Any) -> dict | None:
+    token = extract_token(headers)
+    user = resolve_login_user(token)
+    if user is None and token:
+        user = fallback_auth_callback(token)
+    return user
+
+
+def role_id(user: dict | None) -> int | None:
+    if not user:
+        return None
+    role = user.get("currentUseRole") or {}
+    rid = role.get("roleId")
+    try:
+        return int(rid) if rid is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def is_guest(user: dict | None) -> bool:
+    return bool(user and user.get("guest") is True)
+
+
+def apply_data_scope(query: dict, user: dict | None) -> dict:
+    """严格复刻 SysOrganStatisticsFacadeImpl.applyDataScope。
+
+    无登录态 / /open 路径 → 返回原 query（全量）。
+    """
+    q = dict(query or {})
+    rid = role_id(user)
+    if rid is None:
+        return q
+    if rid in (ROLE_ADMIN, ROLE_PLATFORM_OPERATION):
+        return q
+    if rid == ROLE_ORGANIZATION:
+        organ_info = (user or {}).get("organInfo") or {}
+        try:
+            organ_id = int(organ_info.get("organId") or -1)
+        except (TypeError, ValueError):
+            organ_id = -1
+        q["organId"] = organ_id
+        if q.get("gardenId") is not None:
+            # 机构管理员请求指定园所时，校验园所归属；无法确认归属时收口为 -1
+            from .db import query as db_query
+
+            rows = db_query(
+                "SELECT garden_id FROM sys_garden WHERE organ_id = %s AND del_flag = 0",
+                (organ_id,),
+            )
+            owned = {str(r.get("garden_id")) for r in rows}
+            if str(q["gardenId"]) not in owned:
+                q["gardenId"] = -1
+        return q
+    gardens = (user or {}).get("gardenInfoList") or []
+    if gardens:
+        requested = q.get("gardenId")
+        allowed = requested is not None and any(
+            str(g.get("gardenId")) == str(requested) for g in gardens
+        )
+        q["gardenId"] = requested if allowed else gardens[0].get("gardenId")
+    organ_info = (user or {}).get("organInfo") or {}
+    if organ_info.get("organId") is not None:
+        q["organId"] = organ_info.get("organId")
+    elif q.get("gardenId") is None:
+        q["organId"] = -1
+    return q
+
+
+def require_write_auth(user: dict | None) -> None:
+    """写接口统一校验：非游客 + 角色白名单（ADMIN / PLATFORM_OPERATION）。"""
+    from fastapi import HTTPException
+
+    if user is None or is_guest(user) or role_id(user) not in WRITE_ALLOWED_ROLES:
+        raise HTTPException(status_code=403, detail="无权限执行该操作")
+
+
+def validate_webhook_url(raw_url: str | None) -> None:
+    if not raw_url or not raw_url.strip():
+        return
+    from fastapi import HTTPException
+
+    url = raw_url.strip()
+    try:
+        p = urlparse(url)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Webhook 地址格式不正确")
+    if (
+        p.scheme.lower() != "https"
+        or p.username is not None
+        or p.password is not None
+        or p.fragment
+        or (p.port not in (None, 443))
+    ):
+        raise HTTPException(status_code=400, detail="Webhook 必须是企业微信/钉钉官方域名的 HTTPS 地址（443 端口）")
+    host = (p.hostname or "").lower()
+    if not host:
+        raise HTTPException(status_code=400, detail="Webhook 地址缺少有效域名")
+    allowed = any(host == h or host.endswith("." + h) for h in WEBHOOK_ALLOWED_HOSTS)
+    if not allowed:
+        raise HTTPException(status_code=400, detail="Webhook 域名不在白名单内，仅支持企业微信/钉钉官方域名")
+
+
+def mask_webhook_url(url: str | None) -> str:
+    if not url or not url.strip():
+        return ""
+    try:
+        p = urlparse(url.strip())
+        path = p.path or ""
+        tail = path[-4:] if len(path) >= 4 else ""
+        return f"https://{p.hostname or ''}/…{tail}"
+    except ValueError:
+        return "已配置（地址已脱敏）"
