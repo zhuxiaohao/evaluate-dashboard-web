@@ -15,7 +15,7 @@ from ..auth import apply_data_scope, get_redis, map_redis_key, role_id
 from ..cache import cache
 from ..config import settings
 from ..repositories import q, q1, scalar, stats_wide_repo
-from .common import cached, mask_person_name, mask_phone, normalize_query, page_params, resolve_date_format, skip_scope_cache, today_str
+from .common import cached, mask_person_name, mask_phone, normalize_query, page_params, resolve_date_format, scope_cache_dict, skip_scope_cache, today_str
 
 USERS_KEY_PREFIX = "stats:online:users:v2:"
 MINUTE_KEY_PREFIX = "stats:online:minute:v2:"
@@ -143,11 +143,12 @@ def _resolve_scoped_garden_id(scoped: dict, requested: Any, user: dict | None) -
 def activity_summary(stat_date: str | None, query: dict, user: dict | None) -> dict | None:
     scoped = apply_data_scope(query, user)
     d = stat_date or today_str()
-    key = "activity:summary:v2:" + json.dumps([d, scoped], sort_keys=True, ensure_ascii=False, default=str)
+    ck_scope = scope_cache_dict(scoped, keep_dates=False)
+    key = "activity:summary:v2:" + json.dumps([d, ck_scope], sort_keys=True, ensure_ascii=False, default=str)
     historical = d < today_str()
     def load():
         return q1("selectActivitySummary", {"statDate": d, "q": scoped})
-    result = cached(key, load, ttl=7200 if historical else 180)
+    result = cached(key, load, ttl=7200 if historical else 600)
     if result is None:
         return None
     has_text_scope = any(scoped.get(k) for k in ("salesperson", "cityName", "organName", "gardenName")) or scoped.get("organId") is not None
@@ -165,7 +166,8 @@ def retention(base_date: str | None, query: dict, role_type: str | None, user: d
     scoped = apply_data_scope(query, user)
     role = _normalize_role_filter(role_type)
     d = base_date or (date.today() - timedelta(days=30)).isoformat()
-    key = "activity:retention:v3:" + json.dumps([d, role, scoped], sort_keys=True, ensure_ascii=False, default=str)
+    ck_scope = scope_cache_dict(scoped, keep_dates=False)
+    key = "activity:retention:v3:" + json.dumps([d, role, ck_scope], sort_keys=True, ensure_ascii=False, default=str)
     def load():
         wide = stats_wide_repo.select_retention_from_wide(d, role, scoped)
         if wide is not None:
@@ -191,40 +193,44 @@ def _fill_hot_fields(rows: list[dict], fields: tuple[str, ...]) -> list[dict]:
 
 def module_hot(query: dict, user: dict | None) -> list[dict]:
     scoped = apply_data_scope(query, user)
-    key = "activity:modhot:" + json.dumps(scoped, sort_keys=True, ensure_ascii=False, default=str)
+    ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit",))
+    key = "activity:modhot:" + json.dumps(ck_q, sort_keys=True, ensure_ascii=False, default=str)
     historical = scoped.get("endDate") and str(scoped["endDate"]) < today_str()
     def load():
         wide = stats_wide_repo.select_module_hot_from_wide(scoped)
         return wide if wide is not None else q("selectModuleBehaviorHot", {"q": scoped})
     return _fill_hot_fields(cached(key, load,
-                                   ttl=1800 if historical else 180), ("bizType", "bizName"))
+                                   ttl=1800 if historical else 600), ("bizType", "bizName"))
 
 
 def activity_trend(query: dict, user: dict | None) -> list[dict]:
     scoped = apply_data_scope(query, user)
     date_format = resolve_date_format(scoped.get("timeUnit"))
-    key = "activity:trend:" + json.dumps([date_format, scoped], sort_keys=True, ensure_ascii=False, default=str)
+    ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit",))
+    key = "activity:trend:" + json.dumps([date_format, ck_q], sort_keys=True, ensure_ascii=False, default=str)
     historical = scoped.get("endDate") and str(scoped["endDate"]) < today_str()
     return cached(key, lambda: q("selectActivityTrend", {"q": scoped, "dateFormat": date_format}),
-                  ttl=7200 if historical else 180) if not skip_scope_cache(scoped) \
+                  ttl=7200 if historical else 600) if not skip_scope_cache(scoped) \
         else q("selectActivityTrend", {"q": scoped, "dateFormat": date_format})
 
 
 def page_hot(query: dict, user: dict | None) -> list[dict]:
     scoped = apply_data_scope(query, user)
-    key = "activity:pagehot:" + json.dumps(scoped, sort_keys=True, ensure_ascii=False, default=str)
+    ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit",))
+    key = "activity:pagehot:" + json.dumps(ck_q, sort_keys=True, ensure_ascii=False, default=str)
     historical = scoped.get("endDate") and str(scoped["endDate"]) < today_str()
     def load():
         wide = stats_wide_repo.select_page_hot_from_wide(scoped)
         return wide if wide is not None else q("selectPageBehaviorHot", {"q": scoped})
     return _fill_hot_fields(cached(key, load,
-                                   ttl=1800 if historical else 180), ("bizType", "bizName"))
+                                   ttl=1800 if historical else 600), ("bizType", "bizName"))
 
 
 def hourly_activity(stat_date: str | None, query: dict, user: dict | None) -> list[dict]:
     d = stat_date or today_str()
     scoped = apply_data_scope(query, user)
-    key = "activity:hourly:" + json.dumps([d, scoped], sort_keys=True, ensure_ascii=False, default=str)
+    ck_scope = scope_cache_dict(scoped, keep_dates=False)
+    key = "activity:hourly:" + json.dumps([d, ck_scope], sort_keys=True, ensure_ascii=False, default=str)
     def load():
         behavior = {str(r.get("hour")): r for r in q("selectHourlyBehavior", {"statDate": d, "q": scoped})}
         login = {str(r.get("hour")): r for r in q("selectHourlyLogin", {"statDate": d, "q": scoped})}
@@ -245,7 +251,7 @@ def hourly_activity(stat_date: str | None, query: dict, user: dict | None) -> li
                 "loginUsers": t_lu + p_lu, "loginCount": t_lc + p_lc,
             })
         return out
-    return cached(key, load, ttl=7200 if d < today_str() else 120)
+    return cached(key, load, ttl=7200 if d < today_str() else 300)
 
 
 def minute_online(garden_id: Any, minutes: int, query: dict, user: dict | None) -> list[dict]:
@@ -340,25 +346,28 @@ def online_users_page(garden_id: Any, role_type: str | None, keyword: str | None
 
 def sdk_health(stat_date: str | None) -> list[dict]:
     d = stat_date or today_str()
-    merged: dict[int, dict] = {}
-    for r in q("selectSdkHealthDaily", {"statDate": d}):
-        if r.get("appCode") is not None:
-            merged[int(r["appCode"])] = dict(r)
-    for p in q("selectSdkHealthPage", {"statDate": d}):
-        if p.get("appCode") is None:
-            continue
-        code = int(p["appCode"])
-        target = merged.setdefault(code, {"appCode": code, "activeUsers": 0, "durationMinutes": 0})
-        target["pageViewCount"] = p.get("pageViewCount")
-        target["pageViewUsers"] = p.get("pageViewUsers")
-    for v in merged.values():
-        for k in ("activeUsers", "durationMinutes", "pageViewCount", "pageViewUsers"):
-            v[k] = int(v.get(k) or 0)
-        v.setdefault("lastActiveTime", None)
-    from .organ_content import _java_hashmap_order
-    ordered = [merged[k] for k in _java_hashmap_order(list(merged.keys()), hash_fn=lambda k: int(k))]
-    return sorted(ordered,
-                  key=lambda v: int(v["activeUsers"]) + int(v["pageViewUsers"]), reverse=True)
+    key = "activity:sdkHealth:" + d
+    def load():
+        merged: dict[int, dict] = {}
+        for r in q("selectSdkHealthDaily", {"statDate": d}):
+            if r.get("appCode") is not None:
+                merged[int(r["appCode"])] = dict(r)
+        for p in q("selectSdkHealthPage", {"statDate": d}):
+            if p.get("appCode") is None:
+                continue
+            code = int(p["appCode"])
+            target = merged.setdefault(code, {"appCode": code, "activeUsers": 0, "durationMinutes": 0})
+            target["pageViewCount"] = p.get("pageViewCount")
+            target["pageViewUsers"] = p.get("pageViewUsers")
+        for v in merged.values():
+            for k in ("activeUsers", "durationMinutes", "pageViewCount", "pageViewUsers"):
+                v[k] = int(v.get(k) or 0)
+            v.setdefault("lastActiveTime", None)
+        from .organ_content import _java_hashmap_order
+        ordered = [merged[k] for k in _java_hashmap_order(list(merged.keys()), hash_fn=lambda k: int(k))]
+        return sorted(ordered,
+                      key=lambda v: int(v["activeUsers"]) + int(v["pageViewUsers"]), reverse=True)
+    return cached(key, load, ttl=7200 if d < today_str() else 300)
 
 
 def _default_date_range(start_date: str | None, end_date: str | None) -> tuple[str, str]:
@@ -369,9 +378,10 @@ def _default_date_range(start_date: str | None, end_date: str | None) -> tuple[s
 
 def garden_login_summary(query: dict, user: dict | None) -> list[dict]:
     scoped = apply_data_scope(query, user)
-    key = "activity:gardenLoginSummary:" + json.dumps(scoped, sort_keys=True, ensure_ascii=False, default=str)
+    ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit",))
+    key = "activity:gardenLoginSummary:" + json.dumps(ck_q, sort_keys=True, ensure_ascii=False, default=str)
     return cached(key, lambda: q("selectGardenLoginSummary", {"q": scoped}),
-                  ttl=7200 if (scoped.get("endDate") and str(scoped["endDate"]) < today_str()) else 180) \
+                  ttl=7200 if (scoped.get("endDate") and str(scoped["endDate"]) < today_str()) else 600) \
         if not skip_scope_cache(scoped) else q("selectGardenLoginSummary", {"q": scoped})
 
 

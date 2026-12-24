@@ -236,6 +236,70 @@ FRAGMENTS = {'classScopeFilter': ['\n        ',
                             '              AND ag_rec.semester_type = rec.semester_type\n'
                             '        )\n'
                             '    '],
+ 'gcjlActiveSemesterJoin': ['\n'
+                            '        INNER JOIN (\n'
+                            '            SELECT ar.school_year_id AS sy, ar.semester_type AS st\n'
+                            '            FROM gcjl_record ar\n'
+                            '            INNER JOIN gcjl_record_detail ad ON ad.record_id = ar.record_id AND '
+                            'ad.del_flag = 0\n'
+                            '            INNER JOIN sys_garden ag ON ag.garden_id = ar.garden_id AND ag.del_flag = 0\n'
+                            '            INNER JOIN sys_organ ao ON ao.organ_id = ag.organ_id AND ao.del_flag = 0 AND '
+                            'ao.organ_id != 1\n'
+                            '            WHERE ar.del_flag = 0\n'
+                            '            ',
+                            ('if',
+                             'q.organId != null',
+                             ['\n                AND ao.organ_id = #{q.organId}\n            ']),
+                            '\n            ',
+                            ('if',
+                             'q.gardenId != null',
+                             ['\n                AND ar.garden_id = #{q.gardenId}\n            ']),
+                            '\n            ',
+                            ('if',
+                             'q.classId != null',
+                             ['\n                AND ar.class_id = #{q.classId}\n            ']),
+                            '\n            ',
+                            ('if',
+                             "q.salesperson != null and q.salesperson != ''",
+                             ['\n                ',
+                              ('choose',
+                               [('when',
+                                 "q.salesperson == '未分配'",
+                                 ['\n'
+                                  '                        AND (ao.salesperson IS NULL OR TRIM(ao.salesperson) = '
+                                  "'')\n"
+                                  '                    ']),
+                                ('otherwise',
+                                 None,
+                                 ['\n'
+                                  '                        AND ao.salesperson = #{q.salesperson}\n'
+                                  '                    '])]),
+                              '\n            ']),
+                            '\n            ',
+                            ('if',
+                             "q.cityName != null and q.cityName != ''",
+                             ['\n'
+                              "                AND COALESCE(NULLIF(TRIM(ag.city_name), ''), ao.city_name) = "
+                              '#{q.cityName}\n'
+                              '            ']),
+                            '\n            ',
+                            ('if',
+                             "q.organName != null and q.organName != ''",
+                             ['\n'
+                              "                AND (ao.organ_name LIKE CONCAT('%', #{q.organName}, '%') OR "
+                              "ag.garden_name LIKE CONCAT('%', #{q.organName}, '%'))\n"
+                              '            ']),
+                            '\n            ',
+                            ('if',
+                             "q.gardenName != null and q.gardenName != ''",
+                             ['\n'
+                              "                AND ag.garden_name LIKE CONCAT('%', #{q.gardenName}, '%')\n"
+                              '            ']),
+                            '\n'
+                            '            GROUP BY ar.school_year_id, ar.semester_type\n'
+                            '            HAVING COUNT(DISTINCT ad.record_detail_id) > 1\n'
+                            '        ) active ON active.sy = rec.school_year_id AND active.st = rec.semester_type\n'
+                            '    '],
  'gcjlActiveSemesterFilter': ['\n'
                               '        AND EXISTS (\n'
                               '            SELECT 1 FROM (\n'
@@ -958,8 +1022,9 @@ STATEMENTS = {'batchUpdateDailyMediaCounts': ['\n'
                              '        INNER JOIN sys_garden sg ON sg.garden_id = rec.garden_id AND sg.del_flag = 0\n'
                              '        INNER JOIN sys_organ so ON so.organ_id = sg.organ_id AND so.del_flag = 0 AND '
                              'so.organ_id != 1\n'
-                             '        WHERE rec.del_flag = 0\n'
                              '        ',
+                             ('include', 'gcjlActiveSemesterJoin', {}),
+                             '\n        WHERE rec.del_flag = 0\n        ',
                              ('if',
                               'schoolYearId != null',
                               ['\n            AND rec.school_year_id = #{schoolYearId}\n        ']),
@@ -969,10 +1034,6 @@ STATEMENTS = {'batchUpdateDailyMediaCounts': ['\n'
                               ['\n            AND rec.semester_type = #{semesterType}\n        ']),
                              '\n        ',
                              ('include', 'moduleCoverageFilter', {}),
-                             '\n        ',
-                             ('include', 'gcjlActiveSemesterFilter', {}),
-                             '\n        ',
-                             ('include', 'gcjlActiveGardenFilter', {}),
                              '\n        ',
                              ('include', 'coveredGardenKeywordFilter', {}),
                              '\n    '],
@@ -1633,13 +1694,10 @@ STATEMENTS = {'batchUpdateDailyMediaCounts': ['\n'
                                   '0\n'
                                   '        INNER JOIN sys_organ so ON so.organ_id = sg.organ_id AND so.del_flag = 0 '
                                   'AND so.organ_id != 1\n'
-                                  '        WHERE rec.del_flag = 0\n'
                                   '        ',
+                                  ('include', 'gcjlActiveSemesterJoin', {}),
+                                  '\n        WHERE rec.del_flag = 0\n        ',
                                   ('include', 'moduleCoverageFilter', {}),
-                                  '\n        ',
-                                  ('include', 'gcjlActiveSemesterFilter', {}),
-                                  '\n        ',
-                                  ('include', 'gcjlActiveGardenFilter', {}),
                                   '\n'
                                   '        GROUP BY rec.school_year_id, rec.semester_type\n'
                                   '        ORDER BY schoolYearId DESC, semesterType ASC\n'
@@ -1657,13 +1715,10 @@ STATEMENTS = {'batchUpdateDailyMediaCounts': ['\n'
                              '        INNER JOIN sys_garden sg ON sg.garden_id = rec.garden_id AND sg.del_flag = 0\n'
                              '        INNER JOIN sys_organ so ON so.organ_id = sg.organ_id AND so.del_flag = 0 AND '
                              'so.organ_id != 1\n'
-                             '        WHERE rec.del_flag = 0\n'
                              '        ',
+                             ('include', 'gcjlActiveSemesterJoin', {}),
+                             '\n        WHERE rec.del_flag = 0\n        ',
                              ('include', 'moduleCoverageFilter', {}),
-                             '\n        ',
-                             ('include', 'gcjlActiveSemesterFilter', {}),
-                             '\n        ',
-                             ('include', 'gcjlActiveGardenFilter', {}),
                              '\n    '],
  'selectGcjlCoveredGardenClasses': ['\n'
                                     '        SELECT rec.class_id AS classId,\n'
@@ -1738,6 +1793,8 @@ STATEMENTS = {'batchUpdateDailyMediaCounts': ['\n'
                                  '        INNER JOIN sys_organ so ON so.organ_id = sg.organ_id AND so.del_flag = 0 AND '
                                  'so.organ_id != 1\n'
                                  '        ',
+                                 ('include', 'gcjlActiveSemesterJoin', {}),
+                                 '\n        ',
                                  ('if',
                                   "sortBy == 'studentCount'",
                                   ['\n'
@@ -1760,10 +1817,6 @@ STATEMENTS = {'batchUpdateDailyMediaCounts': ['\n'
                                   ['\n            AND rec.semester_type = #{semesterType}\n        ']),
                                  '\n        ',
                                  ('include', 'moduleCoverageFilter', {}),
-                                 '\n        ',
-                                 ('include', 'gcjlActiveSemesterFilter', {}),
-                                 '\n        ',
-                                 ('include', 'gcjlActiveGardenFilter', {}),
                                  '\n        ',
                                  ('include', 'coveredGardenKeywordFilter', {}),
                                  '\n        GROUP BY rec.garden_id\n        ',
@@ -1826,13 +1879,10 @@ STATEMENTS = {'batchUpdateDailyMediaCounts': ['\n'
                                 '        INNER JOIN sys_garden sg ON sg.garden_id = rec.garden_id AND sg.del_flag = 0\n'
                                 '        INNER JOIN sys_organ so ON so.organ_id = sg.organ_id AND so.del_flag = 0 AND '
                                 'so.organ_id != 1\n'
-                                '        WHERE rec.del_flag = 0\n'
                                 '        ',
+                                ('include', 'gcjlActiveSemesterJoin', {}),
+                                '\n        WHERE rec.del_flag = 0\n        ',
                                 ('include', 'moduleCoverageFilter', {}),
-                                '\n        ',
-                                ('include', 'gcjlActiveSemesterFilter', {}),
-                                '\n        ',
-                                ('include', 'gcjlActiveGardenFilter', {}),
                                 '\n        GROUP BY rec.school_year_id, rec.semester_type\n    '],
  'selectGcjlEditDataRows': ['\n'
                             '        SELECT\n'
@@ -1867,16 +1917,14 @@ STATEMENTS = {'batchUpdateDailyMediaCounts': ['\n'
                                '            rec.semester_type AS semesterType,\n'
                                '            rec.garden_id AS gardenId\n'
                                '        FROM gcjl_record rec\n'
+                               '        INNER JOIN gcjl_record_detail d ON d.record_id = rec.record_id AND d.del_flag = 0\n'
                                '        INNER JOIN sys_garden sg ON sg.garden_id = rec.garden_id AND sg.del_flag = 0\n'
                                '        INNER JOIN sys_organ so ON so.organ_id = sg.organ_id AND so.del_flag = 0 AND '
                                'so.organ_id != 1\n'
-                               '        WHERE rec.del_flag = 0 AND rec.garden_id IS NOT NULL\n'
                                '        ',
+                               ('include', 'gcjlActiveSemesterJoin', {}),
+                               '\n        WHERE rec.del_flag = 0 AND rec.garden_id IS NOT NULL\n        ',
                                ('include', 'moduleCoverageFilter', {}),
-                               '\n        ',
-                               ('include', 'gcjlActiveSemesterFilter', {}),
-                               '\n        ',
-                               ('include', 'gcjlActiveGardenFilter', {}),
                                '\n'
                                '        GROUP BY rec.school_year_id, rec.semester_type, rec.garden_id\n'
                                '        LIMIT 20000\n'
@@ -1962,13 +2010,10 @@ STATEMENTS = {'batchUpdateDailyMediaCounts': ['\n'
                                  '0\n'
                                  '        INNER JOIN sys_organ so ON so.organ_id = sg.organ_id AND so.del_flag = 0 AND '
                                  'so.organ_id != 1\n'
-                                 '        WHERE rec.del_flag = 0 AND rs.student_id IS NOT NULL\n'
                                  '        ',
+                                 ('include', 'gcjlActiveSemesterJoin', {}),
+                                 '\n        WHERE rec.del_flag = 0 AND rs.student_id IS NOT NULL\n        ',
                                  ('include', 'moduleCoverageFilter', {}),
-                                 '\n        ',
-                                 ('include', 'gcjlActiveSemesterFilter', {}),
-                                 '\n        ',
-                                 ('include', 'gcjlActiveGardenFilter', {}),
                                  '\n        GROUP BY rec.school_year_id, rec.semester_type\n    '],
  'selectGcjlStudentTotal': ['\n        SELECT\n            ',
                             ('include', 'rosterStudentCount', {'studentAlias': 'rs'}),
@@ -1983,13 +2028,10 @@ STATEMENTS = {'batchUpdateDailyMediaCounts': ['\n'
                             '        INNER JOIN sys_garden sg ON sg.garden_id = rec.garden_id AND sg.del_flag = 0\n'
                             '        INNER JOIN sys_organ so ON so.organ_id = sg.organ_id AND so.del_flag = 0 AND '
                             'so.organ_id != 1\n'
-                            '        WHERE rec.del_flag = 0 AND rs.student_id IS NOT NULL\n'
                             '        ',
+                            ('include', 'gcjlActiveSemesterJoin', {}),
+                            '\n        WHERE rec.del_flag = 0 AND rs.student_id IS NOT NULL\n        ',
                             ('include', 'moduleCoverageFilter', {}),
-                            '\n        ',
-                            ('include', 'gcjlActiveSemesterFilter', {}),
-                            '\n        ',
-                            ('include', 'gcjlActiveGardenFilter', {}),
                             '\n    '],
  'selectGcjlWeeklyBySemester': ['\n'
                                 '        SELECT\n'
@@ -2007,15 +2049,14 @@ STATEMENTS = {'batchUpdateDailyMediaCounts': ['\n'
                                 '        INNER JOIN sys_garden sg ON sg.garden_id = rec.garden_id AND sg.del_flag = 0\n'
                                 '        INNER JOIN sys_organ so ON so.organ_id = sg.organ_id AND so.del_flag = 0 AND '
                                 'so.organ_id != 1\n'
+                                '        ',
+                                ('include', 'gcjlActiveSemesterJoin', {}),
+                                '\n'
                                 '        WHERE rec.del_flag = 0\n'
                                 '          AND rec.school_year_id IS NOT NULL\n'
                                 '          AND rec.semester_type IN (1, 2)\n'
                                 '        ',
                                 ('include', 'moduleCoverageFilter', {}),
-                                '\n        ',
-                                ('include', 'gcjlActiveSemesterFilter', {}),
-                                '\n        ',
-                                ('include', 'gcjlActiveGardenFilter', {}),
                                 '\n'
                                 '        GROUP BY rec.school_year_id, rec.semester_type, weekIndex\n'
                                 '        ORDER BY schoolYearId DESC, semesterType ASC, weekIndex ASC\n'
@@ -2678,159 +2719,277 @@ STATEMENTS = {'batchUpdateDailyMediaCounts': ['\n'
                          '            )\n'
                          '        ']),
                        '\n    '],
+ 'countOrganMatrixFast': ['\n'
+                          '        SELECT COUNT(*)\n'
+                          '        FROM sys_organ so\n'
+                          '        LEFT JOIN sys_garden sg ON sg.organ_id = so.organ_id AND sg.del_flag = 0\n'
+                          '        WHERE so.del_flag = 0 AND so.organ_id != 1\n'
+                          "          AND so.organ_name NOT LIKE '%测试%'\n"
+                          "          AND so.organ_name NOT LIKE '%演示%'\n"
+                          "          AND (sg.garden_name IS NULL OR (sg.garden_name NOT LIKE '%测试%' AND "
+                          "sg.garden_name NOT LIKE '%演示%'))\n"
+                          '        ',
+                          ('if',
+                           "q.salesperson != null and q.salesperson != ''",
+                           ['\n            ',
+                            ('choose',
+                             [('when',
+                               "q.salesperson == '未分配'",
+                               ['\n'
+                                "                    AND (so.salesperson IS NULL OR TRIM(so.salesperson) = '')\n"
+                                '                ']),
+                              ('otherwise',
+                               None,
+                               ['\n                    AND so.salesperson = #{q.salesperson}\n                '])]),
+                            '\n        ']),
+                          '\n        ',
+                          ('if', 'q.organId != null', ['\n            AND so.organ_id = #{q.organId}\n        ']),
+                          '\n        ',
+                          ('if', 'q.gardenId != null', ['\n            AND sg.garden_id = #{q.gardenId}\n        ']),
+                          '\n        ',
+                          ('if',
+                           "q.organName != null and q.organName != ''",
+                           ['\n'
+                            "            AND (so.organ_name LIKE CONCAT('%', #{q.organName}, '%') OR sg.garden_name "
+                            "LIKE CONCAT('%', #{q.organName}, '%'))\n"
+                            '        ']),
+                          '\n        ',
+                          ('if',
+                           "q.gardenName != null and q.gardenName != ''",
+                           ["\n            AND sg.garden_name LIKE CONCAT('%', #{q.gardenName}, '%')\n        "]),
+                          '\n        ',
+                          ('if',
+                           "q.cityName != null and q.cityName != ''",
+                           ['\n'
+                            "            AND COALESCE(NULLIF(TRIM(sg.city_name), ''), so.city_name) = #{q.cityName}\n"
+                            '        ']),
+                          '\n        ',
+                          ('if',
+                           "q.provinceName != null and q.provinceName != ''",
+                           ['\n'
+                            "            AND COALESCE(NULLIF(TRIM(sg.province_name), ''), so.province_name) = "
+                            '#{q.provinceName}\n'
+                            '        ']),
+                          '\n        ',
+                          ('if',
+                           'q.onlyMultiGarden != null and q.onlyMultiGarden',
+                           ['\n            AND COALESCE(so.branch_garden_quantity, 1) > 1\n        ']),
+                          '\n        ',
+                          ('if',
+                           'q.organGardenKeys != null and q.organGardenKeys.size() > 0',
+                           ["\n            AND CONCAT(so.organ_id, '-', COALESCE(sg.garden_id, 0)) IN\n            ",
+                            ('foreach',
+                             {'close': ')',
+                              'collection': 'q.organGardenKeys',
+                              'index': None,
+                              'item': 'k',
+                              'open': '(',
+                              'separator': ','},
+                             ['\n                #{k}\n            ']),
+                            '\n        ']),
+                          '\n        ',
+                          ('if',
+                           'q.excludeOrganGardenKeys != null and q.excludeOrganGardenKeys.size() > 0',
+                           ['\n'
+                            "            AND CONCAT(so.organ_id, '-', COALESCE(sg.garden_id, 0)) NOT IN\n"
+                            '            ',
+                            ('foreach',
+                             {'close': ')',
+                              'collection': 'q.excludeOrganGardenKeys',
+                              'index': None,
+                              'item': 'k',
+                              'open': '(',
+                              'separator': ','},
+                             ['\n                #{k}\n            ']),
+                            '\n        ']),
+                          '\n    '],
  'selectOrganMatrixPage': ['\n'
                            '        SELECT\n'
-                           '            so.organ_id AS organId,\n'
-                           '            so.organ_name AS organName,\n'
-                           '            sg.garden_id AS gardenId,\n'
-                           "            CONVERT(COALESCE(NULLIF(TRIM(sg.garden_name), ''), '') USING utf8) AS "
-                           'gardenName,\n'
-                           "            CONVERT(COALESCE(NULLIF(TRIM(sg.garden_name), ''), '') USING utf8) AS "
-                           'gardenNames,\n'
-                           "            CONVERT(COALESCE(NULLIF(TRIM(sg.province_name), ''), so.province_name) USING "
-                           'utf8) AS provinceName,\n'
-                           "            CONVERT(COALESCE(NULLIF(TRIM(sg.city_name), ''), so.city_name) USING utf8) AS "
-                           'cityName,\n'
-                           "            CONVERT(COALESCE(NULLIF(TRIM(sg.area_name), ''), so.area_name) USING utf8) AS "
-                           'areaName,\n'
-                           '            so.create_by_name AS createByName,\n'
-                           "            COALESCE(NULLIF(TRIM(so.salesperson), ''), '未分配') AS salesperson,\n"
-                           '            COALESCE(so.branch_garden_quantity, 1) AS branchGardenQuantity,\n'
-                           '            COALESCE(MAX(tc.teacherCount), 0) AS teacherCount,\n'
-                           '            COALESCE(MAX(sc.studentCount), 0) AS studentCount,\n'
-                           '            COALESCE(MAX(bc.boundStudentCount), 0) AS boundStudentCount,\n'
-                           '            COALESCE(MAX(CASE WHEN agg.app_code = 0 THEN agg.active_teachers ELSE 0 END), '
-                           '0) AS activeTeachers,\n'
-                           '            COALESCE(SUM(agg.ai_use_count), 0) AS aiUseCount,\n'
-                           '            COALESCE(SUM(agg.login_count), 0) AS loginCount,\n'
-                           '            COALESCE(SUM(CASE WHEN agg.app_code = 10005 THEN agg.record_count ELSE 0 END), '
-                           '0) AS zhjxCount,\n'
-                           '            COALESCE(SUM(CASE WHEN agg.app_code = 10012 THEN agg.record_count ELSE 0 END), '
-                           '0) AS tysgRecordCount,\n'
-                           '            COALESCE(SUM(CASE WHEN agg.app_code = 10012 THEN agg.photo_count ELSE 0 END), '
-                           '0) AS tysgPhotoCount,\n'
-                           '            COALESCE(SUM(CASE WHEN agg.app_code = 10012 THEN agg.video_count ELSE 0 END), '
-                           '0) AS tysgVideoCount,\n'
-                           '            COALESCE(SUM(CASE WHEN agg.app_code = 10003 THEN agg.record_count ELSE 0 END), '
-                           '0) AS jncPageCount,\n'
-                           '            COALESCE(SUM(CASE WHEN agg.app_code = 10003 THEN agg.ai_use_count ELSE 0 END), '
-                           '0) AS jncAiCount,\n'
-                           '            COALESCE(SUM(CASE WHEN agg.app_code = 10010 THEN agg.record_count ELSE 0 END), '
-                           '0) AS gcjlCount,\n'
-                           '            COALESCE(MAX(hsv.healthScore), 0) AS healthScore,\n'
+                           '            OHF.organId,\n'
+                           '            OHF.organName,\n'
+                           '            OHF.gardenId,\n'
+                           '            OHF.gardenName,\n'
+                           '            OHF.gardenNames,\n'
+                           '            OHF.provinceName,\n'
+                           '            OHF.cityName,\n'
+                           '            OHF.areaName,\n'
+                           '            OHF.createByName,\n'
+                           '            OHF.salesperson,\n'
+                           '            OHF.branchGardenQuantity,\n'
+                           '            OHF.teacherCount,\n'
+                           '            0 AS studentCount,\n'
+                           '            0 AS boundStudentCount,\n'
+                           '            OHF.activeTeachers,\n'
+                           '            OHF.aiUseCount,\n'
+                           '            OHF.loginCount,\n'
+                           '            OHF.zhjxCount,\n'
+                           '            OHF.tysgRecordCount,\n'
+                           '            OHF.tysgPhotoCount,\n'
+                           '            OHF.tysgVideoCount,\n'
+                           '            OHF.jncPageCount,\n'
+                           '            OHF.jncAiCount,\n'
+                           '            OHF.gcjlCount,\n'
+                           '            ',
+                           ('include', 'healthScoreExpr', {}),
+                           ' AS healthScore,\n'
                            '            CASE\n'
-                           "                WHEN COALESCE(MAX(hsv.healthScore), 0) >= 80 THEN 'A'\n"
-                           "                WHEN COALESCE(MAX(hsv.healthScore), 0) >= 60 THEN 'B'\n"
-                           "                WHEN COALESCE(MAX(hsv.healthScore), 0) >= 30 THEN 'C'\n"
+                           '                WHEN ',
+                           ('include', 'healthScoreExpr', {}),
+                           " >= 80 THEN 'A'\n"
+                           '                WHEN ',
+                           ('include', 'healthScoreExpr', {}),
+                           " >= 60 THEN 'B'\n"
+                           '                WHEN ',
+                           ('include', 'healthScoreExpr', {}),
+                           " >= 30 THEN 'C'\n"
                            "                ELSE 'D'\n"
                            '            END AS healthTier\n'
-                           '        FROM sys_organ so\n'
-                           '        LEFT JOIN sys_garden sg ON sg.organ_id = so.organ_id AND sg.del_flag = 0\n'
-                           '        LEFT JOIN (',
-                           ('include', 'gardenHealthScoreView', {}),
-                           ') hsv ON hsv.organ_id = so.organ_id AND hsv.garden_id = COALESCE(sg.garden_id, 0)\n'
-                           '        LEFT JOIN (\n'
-                           '            SELECT sgt.garden_id, COUNT(DISTINCT sgt.teacher_id) AS teacherCount\n'
-                           '            FROM sys_garden_teacher sgt\n'
-                           '            INNER JOIN sys_teacher st ON st.teacher_id = sgt.teacher_id AND st.del_flag = '
-                           '0\n'
-                           '            WHERE sgt.teacher_status = 0\n'
-                           '            ',
+                           '        FROM (\n'
+                           '            SELECT\n'
+                           '                so.organ_id AS organId,\n'
+                           '                so.organ_name AS organName,\n'
+                           '                sg.garden_id AS gardenId,\n'
+                           "                CONVERT(COALESCE(NULLIF(TRIM(sg.garden_name), ''), '') USING utf8) AS "
+                           'gardenName,\n'
+                           "                CONVERT(COALESCE(NULLIF(TRIM(sg.garden_name), ''), '') USING utf8) AS "
+                           'gardenNames,\n'
+                           "                CONVERT(COALESCE(NULLIF(TRIM(sg.province_name), ''), so.province_name) "
+                           'USING utf8) AS provinceName,\n'
+                           "                CONVERT(COALESCE(NULLIF(TRIM(sg.city_name), ''), so.city_name) USING "
+                           'utf8) AS cityName,\n'
+                           "                CONVERT(COALESCE(NULLIF(TRIM(sg.area_name), ''), so.area_name) USING "
+                           'utf8) AS areaName,\n'
+                           '                so.create_by_name AS createByName,\n'
+                           "                COALESCE(NULLIF(TRIM(so.salesperson), ''), '未分配') AS salesperson,\n"
+                           '                COALESCE(so.branch_garden_quantity, 1) AS branchGardenQuantity,\n'
+                           '                COALESCE(tc.teacherCount, 0) AS teacherCount,\n'
+                           '                COALESCE(agg.activeTeachers, 0) AS activeTeachers,\n'
+                           '                COALESCE(agg.activeModules, 0) AS activeModules,\n'
+                           '                COALESCE(agg.aiUseCount, 0) AS aiCount,\n'
+                           '                COALESCE(agg.jncPageCount, 0) AS jncCount,\n'
+                           '                COALESCE(agg.aiUseCount, 0) AS aiUseCount,\n'
+                           '                COALESCE(agg.loginCount, 0) AS loginCount,\n'
+                           '                COALESCE(agg.zhjxCount, 0) AS zhjxCount,\n'
+                           '                COALESCE(agg.tysgRecordCount, 0) AS tysgRecordCount,\n'
+                           '                COALESCE(agg.tysgPhotoCount, 0) AS tysgPhotoCount,\n'
+                           '                COALESCE(agg.tysgVideoCount, 0) AS tysgVideoCount,\n'
+                           '                COALESCE(agg.jncPageCount, 0) AS jncPageCount,\n'
+                           '                COALESCE(agg.jncAiCount, 0) AS jncAiCount,\n'
+                           '                COALESCE(agg.gcjlCount, 0) AS gcjlCount,\n'
+                           '                COALESCE(agg.prodCount, 0) AS prodCount\n'
+                           '            FROM sys_organ so\n'
+                           '            LEFT JOIN sys_garden sg ON sg.organ_id = so.organ_id AND sg.del_flag = 0\n'
+                           '            LEFT JOIN (\n'
+                           '                SELECT sgt.garden_id, COUNT(DISTINCT sgt.teacher_id) AS teacherCount\n'
+                           '                FROM sys_garden_teacher sgt\n'
+                           '                INNER JOIN sys_teacher st ON st.teacher_id = sgt.teacher_id AND '
+                           'st.del_flag = 0\n'
+                           '                WHERE sgt.teacher_status = 0\n'
+                           '                ',
                            ('if',
                             'q.gardenId != null',
-                            ['\n                AND sgt.garden_id = #{q.gardenId}\n            ']),
+                            ['\n                    AND sgt.garden_id = #{q.gardenId}\n                ']),
                            '\n'
-                           '            GROUP BY sgt.garden_id\n'
-                           '        ) tc ON tc.garden_id = sg.garden_id\n'
-                           '        LEFT JOIN (\n'
-                           '            SELECT garden_id, COUNT(DISTINCT student_id) AS studentCount\n'
-                           '            FROM sys_student\n'
-                           '            WHERE del_flag = 0 AND garden_id IS NOT NULL\n'
-                           '            ',
-                           ('if',
-                            'q.gardenId != null',
-                            ['\n                AND garden_id = #{q.gardenId}\n            ']),
-                           '\n'
-                           '            GROUP BY garden_id\n'
-                           '        ) sc ON sc.garden_id = sg.garden_id\n'
-                           '        LEFT JOIN (\n'
-                           '            SELECT ss.garden_id, COUNT(DISTINCT ssu.student_id) AS boundStudentCount\n'
-                           '            FROM sys_student ss\n'
-                           '            INNER JOIN sys_student_user ssu ON ssu.student_id = ss.student_id\n'
-                           '            WHERE ss.del_flag = 0\n'
-                           '            ',
-                           ('if',
-                            'q.gardenId != null',
-                            ['\n                AND ss.garden_id = #{q.gardenId}\n            ']),
-                           '\n'
-                           '            GROUP BY ss.garden_id\n'
-                           '        ) bc ON bc.garden_id = sg.garden_id\n'
-                           '        LEFT JOIN sys_organ_module_daily_stat agg ON agg.organ_id = so.organ_id AND '
-                           '((sg.garden_id IS NULL AND agg.garden_id = 0) OR agg.garden_id = sg.garden_id)\n'
-                           '        ',
+                           '                GROUP BY sgt.garden_id\n'
+                           '            ) tc ON tc.garden_id = sg.garden_id\n'
+                           '            LEFT JOIN (\n'
+                           '                SELECT\n'
+                           '                    organ_id,\n'
+                           '                    garden_id,\n'
+                           '                    MAX(CASE WHEN app_code = 0 THEN active_teachers ELSE 0 END) AS '
+                           'activeTeachers,\n'
+                           '                    COUNT(DISTINCT CASE WHEN app_code IN (10005, 10012, 10003, 10010) AND '
+                           'record_count > 0 THEN app_code END) AS activeModules,\n'
+                           '                    SUM(login_count) AS loginCount,\n'
+                           '                    SUM(ai_use_count) AS aiUseCount,\n'
+                           '                    SUM(CASE WHEN app_code = 10005 THEN record_count ELSE 0 END) AS '
+                           'zhjxCount,\n'
+                           '                    SUM(CASE WHEN app_code = 10012 THEN record_count ELSE 0 END) AS '
+                           'tysgRecordCount,\n'
+                           '                    SUM(CASE WHEN app_code = 10012 THEN photo_count ELSE 0 END) AS '
+                           'tysgPhotoCount,\n'
+                           '                    SUM(CASE WHEN app_code = 10012 THEN video_count ELSE 0 END) AS '
+                           'tysgVideoCount,\n'
+                           '                    SUM(CASE WHEN app_code = 10003 THEN record_count ELSE 0 END) AS '
+                           'jncPageCount,\n'
+                           '                    SUM(CASE WHEN app_code = 10003 THEN ai_use_count ELSE 0 END) AS '
+                           'jncAiCount,\n'
+                           '                    SUM(CASE WHEN app_code = 10010 THEN record_count ELSE 0 END) AS '
+                           'gcjlCount,\n'
+                           '                    SUM(CASE WHEN app_code IN (10005, 10012, 10003, 10010) THEN '
+                           'record_count ELSE 0 END) AS prodCount\n'
+                           '                FROM sys_organ_module_daily_stat\n'
+                           '                WHERE 1=1\n'
+                           '                ',
                            ('if',
                             "q.startDate != null and q.startDate != ''",
-                            ['\n            AND agg.stat_date >= #{q.startDate}\n        ']),
-                           '\n        ',
+                            ['\n                    AND stat_date >= #{q.startDate}\n                ']),
+                           '\n                ',
                            ('if',
                             "q.endDate != null and q.endDate != ''",
-                            ['\n            AND agg.stat_date <= #{q.endDate}\n        ']),
+                            ['\n                    AND stat_date <= #{q.endDate}\n                ']),
                            '\n'
-                           '        WHERE so.del_flag = 0 AND so.organ_id != 1\n'
-                           "          AND so.organ_name NOT LIKE '%测试%'\n"
-                           "          AND so.organ_name NOT LIKE '%演示%'\n"
-                           "          AND (sg.garden_name IS NULL OR (sg.garden_name NOT LIKE '%测试%' AND "
+                           '                GROUP BY organ_id, garden_id\n'
+                           '            ) agg ON agg.organ_id = so.organ_id AND ((sg.garden_id IS NULL AND '
+                           'agg.garden_id = 0) OR agg.garden_id = sg.garden_id)\n'
+                           '            WHERE so.del_flag = 0 AND so.organ_id != 1\n'
+                           "              AND so.organ_name NOT LIKE '%测试%'\n"
+                           "              AND so.organ_name NOT LIKE '%演示%'\n"
+                           "              AND (sg.garden_name IS NULL OR (sg.garden_name NOT LIKE '%测试%' AND "
                            "sg.garden_name NOT LIKE '%演示%'))\n"
-                           '        ',
+                           '            ',
                            ('if',
                             "q.salesperson != null and q.salesperson != ''",
-                            ['\n            ',
+                            ['\n                ',
                              ('choose',
                               [('when',
                                 "q.salesperson == '未分配'",
                                 ['\n'
-                                 "                    AND (so.salesperson IS NULL OR TRIM(so.salesperson) = '')\n"
-                                 '                ']),
+                                 "                        AND (so.salesperson IS NULL OR TRIM(so.salesperson) = '')\n"
+                                 '                    ']),
                                ('otherwise',
                                 None,
-                                ['\n                    AND so.salesperson = #{q.salesperson}\n                '])]),
-                             '\n        ']),
-                           '\n        ',
-                           ('if', 'q.organId != null', ['\n            AND so.organ_id = #{q.organId}\n        ']),
-                           '\n        ',
-                           ('if', 'q.gardenId != null', ['\n            AND sg.garden_id = #{q.gardenId}\n        ']),
-                           '\n        ',
+                                ['\n'
+                                 '                        AND so.salesperson = #{q.salesperson}\n'
+                                 '                    '])]),
+                             '\n            ']),
+                           '\n            ',
+                           ('if', 'q.organId != null', ['\n                AND so.organ_id = #{q.organId}\n            ']),
+                           '\n            ',
+                           ('if', 'q.gardenId != null', ['\n                AND sg.garden_id = #{q.gardenId}\n            ']),
+                           '\n            ',
                            ('if',
                             "q.organName != null and q.organName != ''",
                             ['\n'
-                             "            AND (so.organ_name LIKE CONCAT('%', #{q.organName}, '%') OR sg.garden_name "
-                             "LIKE CONCAT('%', #{q.organName}, '%'))\n"
-                             '        ']),
-                           '\n        ',
+                             "                AND (so.organ_name LIKE CONCAT('%', #{q.organName}, '%') OR "
+                             "sg.garden_name LIKE CONCAT('%', #{q.organName}, '%'))\n"
+                             '            ']),
+                           '\n            ',
                            ('if',
                             "q.gardenName != null and q.gardenName != ''",
-                            ["\n            AND sg.garden_name LIKE CONCAT('%', #{q.gardenName}, '%')\n        "]),
-                           '\n        ',
+                            ["\n                AND sg.garden_name LIKE CONCAT('%', #{q.gardenName}, '%')\n            "]),
+                           '\n            ',
                            ('if',
                             "q.cityName != null and q.cityName != ''",
                             ['\n'
-                             "            AND COALESCE(NULLIF(TRIM(sg.city_name), ''), so.city_name) = #{q.cityName}\n"
-                             '        ']),
-                           '\n        ',
+                             "                AND COALESCE(NULLIF(TRIM(sg.city_name), ''), so.city_name) = "
+                             '#{q.cityName}\n'
+                             '            ']),
+                           '\n            ',
                            ('if',
                             "q.provinceName != null and q.provinceName != ''",
                             ['\n'
-                             "            AND COALESCE(NULLIF(TRIM(sg.province_name), ''), so.province_name) = "
+                             "                AND COALESCE(NULLIF(TRIM(sg.province_name), ''), so.province_name) = "
                              '#{q.provinceName}\n'
-                             '        ']),
-                           '\n        ',
+                             '            ']),
+                           '\n            ',
                            ('if',
                             'q.onlyMultiGarden != null and q.onlyMultiGarden',
-                            ['\n            AND COALESCE(so.branch_garden_quantity, 1) > 1\n        ']),
-                           '\n        ',
+                            ['\n                AND COALESCE(so.branch_garden_quantity, 1) > 1\n            ']),
+                           '\n            ',
                            ('if',
                             'q.organGardenKeys != null and q.organGardenKeys.size() > 0',
-                            ["\n            AND CONCAT(so.organ_id, '-', COALESCE(sg.garden_id, 0)) IN\n            ",
+                            ["\n                AND CONCAT(so.organ_id, '-', COALESCE(sg.garden_id, 0)) IN\n                ",
                              ('foreach',
                               {'close': ')',
                                'collection': 'q.organGardenKeys',
@@ -2838,14 +2997,14 @@ STATEMENTS = {'batchUpdateDailyMediaCounts': ['\n'
                                'item': 'k',
                                'open': '(',
                                'separator': ','},
-                              ['\n                #{k}\n            ']),
-                             '\n        ']),
-                           '\n        ',
+                              ['\n                    #{k}\n                ']),
+                             '\n            ']),
+                           '\n            ',
                            ('if',
                             'q.excludeOrganGardenKeys != null and q.excludeOrganGardenKeys.size() > 0',
                             ['\n'
-                             "            AND CONCAT(so.organ_id, '-', COALESCE(sg.garden_id, 0)) NOT IN\n"
-                             '            ',
+                             "                AND CONCAT(so.organ_id, '-', COALESCE(sg.garden_id, 0)) NOT IN\n"
+                             '                ',
                              ('foreach',
                               {'close': ')',
                                'collection': 'q.excludeOrganGardenKeys',
@@ -2853,94 +3012,58 @@ STATEMENTS = {'batchUpdateDailyMediaCounts': ['\n'
                                'item': 'k',
                                'open': '(',
                                'separator': ','},
-                              ['\n                #{k}\n            ']),
-                             '\n        ']),
-                           '\n'
-                           '        GROUP BY so.organ_id, sg.garden_id, so.organ_name, sg.garden_name, '
-                           'so.province_name, sg.province_name, so.city_name, sg.city_name, so.area_name, '
-                           'sg.area_name, so.create_by_name, so.salesperson, so.branch_garden_quantity\n'
-                           '        ',
+                              ['\n                    #{k}\n                ']),
+                             '\n            ']),
+                           '\n        ) OHF\n        ',
                            ('if',
                             "q.healthTier != null and q.healthTier != ''",
-                            ['\n            ',
+                            ['\n            WHERE ',
                              ('choose',
                               [('when',
                                 'q.healthTier == "A"',
-                                ['\n'
-                                 '                    HAVING COALESCE(MAX(hsv.healthScore), 0) >= 80\n'
-                                 '                ']),
+                                ['(', ('include', 'healthScoreExpr', {}), ') >= 80']),
                                ('when',
                                 'q.healthTier == "B"',
-                                ['\n'
-                                 '                    HAVING COALESCE(MAX(hsv.healthScore), 0) >= 60 AND '
-                                 'COALESCE(MAX(hsv.healthScore), 0) < 80\n'
-                                 '                ']),
+                                ['(', ('include', 'healthScoreExpr', {}), ') >= 60 AND (', ('include', 'healthScoreExpr', {}), ') < 80']),
                                ('when',
                                 'q.healthTier == "C"',
-                                ['\n'
-                                 '                    HAVING COALESCE(MAX(hsv.healthScore), 0) >= 30 AND '
-                                 'COALESCE(MAX(hsv.healthScore), 0) < 60\n'
-                                 '                ']),
+                                ['(', ('include', 'healthScoreExpr', {}), ') >= 30 AND (', ('include', 'healthScoreExpr', {}), ') < 60']),
                                ('when',
                                 'q.healthTier == "D"',
-                                ['\n'
-                                 '                    HAVING COALESCE(MAX(hsv.healthScore), 0) < 30\n'
-                                 '                '])]),
+                                ['(', ('include', 'healthScoreExpr', {}), ') < 30'])]),
                              '\n        ']),
                            '\n        ',
                            ('choose',
                             [('when',
                               "q.sortBy == 'healthAsc'",
-                              ['\n'
-                               '                ORDER BY healthScore ASC, so.organ_id DESC, sg.garden_id ASC\n'
-                               '            ']),
+                              ['\n                ORDER BY healthScore ASC, OHF.organId DESC, OHF.gardenId ASC\n            ']),
                              ('when',
                               "q.sortBy == 'healthDesc'",
-                              ['\n'
-                               '                ORDER BY healthScore DESC, so.organ_id DESC, sg.garden_id ASC\n'
-                               '            ']),
+                              ['\n                ORDER BY healthScore DESC, OHF.organId DESC, OHF.gardenId ASC\n            ']),
                              ('when',
                               "q.sortBy == 'activeDesc'",
-                              ['\n'
-                               '                ORDER BY (COALESCE(SUM(agg.login_count), 0) + COALESCE(SUM(CASE WHEN '
-                               'agg.app_code IN (10005, 10012, 10003, 10010) THEN agg.record_count ELSE 0 END), 0)) '
-                               'DESC, so.organ_id DESC, sg.garden_id ASC\n'
-                               '            ']),
+                              ['\n                ORDER BY (OHF.loginCount + OHF.prodCount) DESC, OHF.organId DESC, OHF.gardenId ASC\n            ']),
                              ('when',
                               "q.sortBy == 'loginDesc'",
-                              ['\n'
-                               '                ORDER BY loginCount DESC, so.organ_id DESC, sg.garden_id ASC\n'
-                               '            ']),
+                              ['\n                ORDER BY OHF.loginCount DESC, OHF.organId DESC, OHF.gardenId ASC\n            ']),
                              ('when',
                               "q.sortBy == 'zhjxDesc'",
-                              ['\n'
-                               '                ORDER BY zhjxCount DESC, so.organ_id DESC, sg.garden_id ASC\n'
-                               '            ']),
+                              ['\n                ORDER BY OHF.zhjxCount DESC, OHF.organId DESC, OHF.gardenId ASC\n            ']),
                              ('when',
                               "q.sortBy == 'tysgDesc'",
-                              ['\n'
-                               '                ORDER BY tysgRecordCount DESC, so.organ_id DESC, sg.garden_id ASC\n'
-                               '            ']),
+                              ['\n                ORDER BY OHF.tysgRecordCount DESC, OHF.organId DESC, OHF.gardenId ASC\n            ']),
                              ('when',
                               "q.sortBy == 'jncDesc'",
-                              ['\n'
-                               '                ORDER BY jncPageCount DESC, so.organ_id DESC, sg.garden_id ASC\n'
-                               '            ']),
+                              ['\n                ORDER BY OHF.jncPageCount DESC, OHF.organId DESC, OHF.gardenId ASC\n            ']),
                              ('when',
                               "q.sortBy == 'gcjlDesc'",
-                              ['\n'
-                               '                ORDER BY gcjlCount DESC, so.organ_id DESC, sg.garden_id ASC\n'
-                               '            ']),
+                              ['\n                ORDER BY OHF.gcjlCount DESC, OHF.organId DESC, OHF.gardenId ASC\n            ']),
                              ('when',
                               "q.sortBy == 'activeAsc'",
-                              ['\n'
-                               '                ORDER BY (COALESCE(SUM(agg.login_count), 0) + COALESCE(SUM(CASE WHEN '
-                               'agg.app_code IN (10005, 10012, 10003, 10010) THEN agg.record_count ELSE 0 END), 0)) '
-                               'ASC, so.organ_id DESC, sg.garden_id ASC\n'
-                               '            ']),
+                              ['\n                ORDER BY (OHF.loginCount + OHF.prodCount) ASC, OHF.organId DESC, OHF.gardenId ASC\n            ']),
                              ('otherwise',
                               None,
-                              ['\n                ORDER BY so.organ_id DESC, sg.garden_id ASC\n            '])]),
+                              ['\n                ORDER BY OHF.organId DESC, OHF.gardenId ASC\n            '])]),
                            '\n    '],
  'selectOrganMatrixRow': ['\n'
                           '        SELECT\n'
@@ -3402,6 +3525,87 @@ STATEMENTS = {'batchUpdateDailyMediaCounts': ['\n'
                                          '\n        ',
                                          ('include', 'organNameGardenNameFilter', {}),
                                          '\n    '],
+ 'selectParentEngagementTrendFromWide': ['\n'
+                                         '        SELECT\n'
+                                         '            DATE_FORMAT(p.stat_date, #{dateFormat}) AS statPeriod,\n'
+                                         '            COALESCE(SUM(p.parent_visible_record_count), 0) AS '
+                                         'parentVisibleRecordCount,\n'
+                                         '            COALESCE(SUM(p.published_page_count), 0) AS publishedPageCount,\n'
+                                         '            COALESCE(SUM(p.home_share_count), 0) AS homeShareCount,\n'
+                                         '            COALESCE(SUM(p.content_view_count), 0) AS contentViewCount\n'
+                                         '        FROM stats_parent_engagement_daily p\n'
+                                         '        LEFT JOIN sys_garden sg ON sg.garden_id = p.garden_id AND '
+                                         'sg.del_flag = 0\n'
+                                         '        LEFT JOIN sys_organ so ON so.organ_id = p.organ_id AND so.del_flag = '
+                                         '0\n'
+                                         '        WHERE (p.organ_id = 0 OR p.organ_id != 1)\n'
+                                         '        ',
+                                         ('if',
+                                          "q.startDate != null and q.startDate != ''",
+                                          ['\n            AND p.stat_date >= #{q.startDate}\n        ']),
+                                         '\n        ',
+                                         ('if',
+                                          "q.endDate != null and q.endDate != ''",
+                                          ['\n            AND p.stat_date <= #{q.endDate}\n        ']),
+                                         '\n        ',
+                                         ('include', 'salespersonFilter', {}),
+                                         '\n        ',
+                                         ('if',
+                                          "q.cityName != null and q.cityName != ''",
+                                          ['\n'
+                                           "            AND COALESCE(NULLIF(TRIM(sg.city_name), ''), so.city_name) = "
+                                           '#{q.cityName}\n'
+                                           '        ']),
+                                         '\n        ',
+                                         ('if',
+                                          'q.organId != null',
+                                          ['\n            AND p.organ_id = #{q.organId}\n        ']),
+                                         '\n        ',
+                                         ('if',
+                                          'q.gardenId != null',
+                                          ['\n            AND p.garden_id = #{q.gardenId}\n        ']),
+                                         '\n        ',
+                                         ('include', 'organNameGardenNameFilter', {}),
+                                         '\n        GROUP BY DATE_FORMAT(p.stat_date, #{dateFormat})\n'
+                                         '        ORDER BY statPeriod ASC\n'
+                                         '    '],
+ 'selectParentActiveTrend': ['\n'
+                             '        SELECT\n'
+                             '            DATE_FORMAT(uda.active_date, #{dateFormat}) AS statPeriod,\n'
+                             '            COUNT(DISTINCT uda.user_id) AS parentActiveCount\n'
+                             '        FROM sys_user_daily_active uda\n'
+                             '        LEFT JOIN sys_garden sg ON sg.garden_id = uda.garden_id AND sg.del_flag = 0\n'
+                             '        LEFT JOIN sys_organ so ON so.organ_id = uda.organ_id AND so.del_flag = 0\n'
+                             "        WHERE uda.role_type = 'PARENT'\n"
+                             '          AND (uda.organ_id IS NULL OR uda.organ_id != 1)\n'
+                             '        ',
+                             ('if',
+                              "q.startDate != null and q.startDate != ''",
+                              ['\n            AND uda.active_date >= #{q.startDate}\n        ']),
+                             '\n        ',
+                             ('if',
+                              "q.endDate != null and q.endDate != ''",
+                              ['\n            AND uda.active_date <= #{q.endDate}\n        ']),
+                             '\n        ',
+                             ('include', 'salespersonFilter', {}),
+                             '\n        ',
+                             ('if',
+                              "q.cityName != null and q.cityName != ''",
+                              ['\n'
+                               "            AND COALESCE(NULLIF(TRIM(sg.city_name), ''), so.city_name) = "
+                               '#{q.cityName}\n'
+                               '        ']),
+                             '\n        ',
+                             ('if', 'q.organId != null', ['\n            AND uda.organ_id = #{q.organId}\n        ']),
+                             '\n        ',
+                             ('if',
+                              'q.gardenId != null',
+                              ['\n            AND uda.garden_id = #{q.gardenId}\n        ']),
+                             '\n        ',
+                             ('include', 'organNameGardenNameFilter', {}),
+                             '\n        GROUP BY DATE_FORMAT(uda.active_date, #{dateFormat})\n'
+                             '        ORDER BY statPeriod ASC\n'
+                             '    '],
  'selectParentEngagementTrend': ['\n'
                                  '        SELECT\n'
                                  '            statPeriod,\n'
@@ -4237,31 +4441,30 @@ STATEMENTS = {'batchUpdateDailyMediaCounts': ['\n'
                                 '        ) log_stat ON log_stat.teacher_id = sgt.teacher_id\n'
                                 '        LEFT JOIN (\n'
                                 '            SELECT\n'
-                                '                stu3.teacher_id,\n'
-                                '                ubl.garden_id,\n'
-                                '                COUNT(*) AS zhjx_count\n'
-                                '            FROM sys_user_behavior_log ubl\n'
-                                '            INNER JOIN sys_teacher_user stu3 ON stu3.user_id = ubl.user_id\n'
-                                '            WHERE ubl.app_code = 10005\n'
+                                '                tmd.teacher_id AS user_id,\n'
+                                '                tmd.garden_id,\n'
+                                '                SUM(tmd.action_count) AS zhjx_count\n'
+                                '            FROM stats_teacher_module_daily tmd\n'
+                                '            WHERE tmd.app_code = 10005\n'
                                 '            ',
                                 ('if',
                                  'q.gardenId != null',
-                                 ['\n                AND ubl.garden_id = #{q.gardenId}\n            ']),
+                                 ['\n                AND tmd.garden_id = #{q.gardenId}\n            ']),
                                 '\n            ',
                                 ('if',
                                  'q.organId != null and q.gardenId == null',
-                                 ['\n                AND ubl.organ_id = #{q.organId}\n            ']),
+                                 ['\n                AND tmd.organ_id = #{q.organId}\n            ']),
                                 '\n            ',
                                 ('if',
                                  "q.startDate != null and q.startDate != ''",
-                                 ['\n                AND ubl.behavior_date >= #{q.startDate}\n            ']),
+                                 ['\n                AND tmd.stat_date >= #{q.startDate}\n            ']),
                                 '\n            ',
                                 ('if',
                                  "q.endDate != null and q.endDate != ''",
-                                 ['\n                AND ubl.behavior_date <= #{q.endDate}\n            ']),
+                                 ['\n                AND tmd.stat_date <= #{q.endDate}\n            ']),
                                 '\n'
-                                '            GROUP BY stu3.teacher_id, ubl.garden_id\n'
-                                '        ) zhjx_stat ON zhjx_stat.teacher_id = sgt.teacher_id AND zhjx_stat.garden_id '
+                                '            GROUP BY tmd.teacher_id, tmd.garden_id\n'
+                                '        ) zhjx_stat ON zhjx_stat.user_id = stu.user_id AND zhjx_stat.garden_id '
                                 '= sgt.garden_id\n'
                                 '        LEFT JOIN (\n'
                                 '            SELECT\n'

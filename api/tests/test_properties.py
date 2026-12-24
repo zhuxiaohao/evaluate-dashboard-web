@@ -141,3 +141,62 @@ def test_strip_trailing_order_by():
     from app.services.common import _strip_trailing_order_by
     assert _strip_trailing_order_by("SELECT a FROM t ORDER BY a DESC") == "SELECT a FROM t"
     assert "ORDER BY" in _strip_trailing_order_by("SELECT a FROM t ORDER BY a DESC LIMIT 10")
+
+
+def test_cache_refresh_mode():
+    c = SingleFlightCache(maxsize=4, ttl=60)
+    assert c.get_or_load("k", lambda: {"n": 1}) == {"n": 1}
+    assert c.get_or_load("k", lambda: {"n": 2}) == {"n": 1}
+    with c.refresh_mode():
+        assert c.get_or_load("k", lambda: {"n": 2}) == {"n": 2}
+    assert c.get("k") == {"n": 2}
+
+
+def test_scope_cache_dict_canonical():
+    from app.services.common import scope_cache_dict
+    assert scope_cache_dict({"statDate": "2026-12-24", "organId": 10}, keep_dates=False) == {"organId": 10}
+    assert scope_cache_dict({"startDate": "2026-11-25", "endDate": "2026-12-24", "timeUnit": "DAY"},
+                            keep_dates=True, strip_keys=("timeUnit",)) == {"startDate": "2026-11-25", "endDate": "2026-12-24"}
+
+
+def test_zhjx_wide_can_use_and_resolve():
+    from app.repositories import zhjx_wide_repo
+    assert zhjx_wide_repo.can_use_wide({"startDate": "2026-11-25", "endDate": "2026-12-24"})
+    assert not zhjx_wide_repo.can_use_wide({"startDate": "2026-11-25", "courseId": 64})
+    dims = {
+        "edu_courses": {64: "科学探索"},
+        "kc_textbooks": {12: "绘本课程"},
+        "edu_themes": {100: {"name": "水世界", "course_id": 64, "grade": 2}},
+        "kc_themes": {200: {"name": "春天来了", "textbook_id": 12}},
+        "edu_acts": {300: {"name": "沉与浮", "course_id": 64, "theme_id": 100, "grade_code": 2}},
+        "kc_acts": {400: "小雨滴"},
+        "kc_act_link": {400: (12, 200)},
+        "kc_grades": {12: (1, 2)},
+    }
+    r1 = zhjx_wide_repo._resolve_course_theme_act(dims, 0, 0, 300)
+    assert r1[:6] == (64, "科学探索", "STANDARD", 100, "水世界", 300)
+    r2 = zhjx_wide_repo._resolve_course_theme_act(dims, 0, 0, -400)
+    assert r2 == (-12, "绘本课程", "KC", 200, "春天来了", -400, "小雨滴", 1, 2)
+
+
+def test_rewritten_sql_build():
+    q30 = {"startDate": "2026-11-25", "endDate": "2026-12-24", "sortBy": "activeDesc"}
+    for sid, params in (
+        ("countOrganMatrixFast", {"q": q30}),
+        ("selectOrganMatrixPage", {"q": q30}),
+        ("selectOrganMatrixPage", {"q": {**q30, "healthTier": "D", "sortBy": "healthAsc"}}),
+        ("selectGcjlCoverageTotal", {"q": {}}),
+        ("selectGcjlCoverageBySemester", {"q": {}}),
+        ("selectGcjlCoveredGardenPage", {"q": {}, "schoolYearId": None, "semesterType": None, "keyword": None, "offset": 0, "limit": 20, "sortBy": None, "sortDir": "DESC"}),
+        ("countGcjlCoveredGardens", {"q": {}, "schoolYearId": None, "semesterType": None, "keyword": None}),
+        ("selectGcjlGardenSemesters", {"q": {}}),
+        ("selectGcjlWeeklyBySemester", {"q": {}}),
+        ("selectParentEngagementTrendFromWide", {"q": q30, "dateFormat": "%Y-%m-%d"}),
+        ("selectParentActiveTrend", {"q": q30, "dateFormat": "%Y-%m-%d"}),
+        ("selectGardenLoginSummary", {"q": q30}),
+        ("selectActivitySummary", {"statDate": "2026-12-24", "q": {}}),
+        ("selectPageBehaviorHot", {"q": q30}),
+        ("selectTeacherDailyStatPage", {"q": q30}),
+    ):
+        sql, _ = mappers.build(sid, params)
+        assert sql and "SELECT" in sql.upper(), f"{sid} build failed"

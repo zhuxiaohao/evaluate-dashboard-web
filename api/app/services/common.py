@@ -171,6 +171,19 @@ def cache_key(prefix: str, *parts: Any) -> str:
     return f"{prefix}{payload}"
 
 
+_SCOPE_ONLY_KEYS = ("organId", "gardenId", "classId", "salesperson", "cityName", "provinceName", "organName", "gardenName")
+
+
+def scope_cache_dict(scoped: dict[str, Any] | None, *, keep_dates: bool = False,
+                     strip_keys: tuple[str, ...] = ()) -> dict[str, Any]:
+    """规整缓存键字典，剥离不影响 SQL 结果的冗余参数（如 timeUnit/statDate/pageNum），避免缓存碎片化。"""
+    src = scoped or {}
+    if not keep_dates:
+        return {k: src[k] for k in _SCOPE_ONLY_KEYS if src.get(k) not in (None, "")}
+    drop = set(strip_keys)
+    return {k: v for k, v in src.items() if k not in drop and v not in (None, "")}
+
+
 def cached(key: str, loader, ttl: int | None = None):
     return cache.get_or_load(key, loader, ttl=ttl)
 

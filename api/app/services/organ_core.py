@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -15,7 +16,7 @@ from ..repositories import q, q1, scalar
 from .common import (
     cached, compare_cache_ttl, delta_pct, ignore_date_range, mask_person_name,
     normalize_query, page_params, paged_query, resolve_date_format,
-    round1, shift_date, skip_scope_cache, today_str,
+    round1, scope_cache_dict, shift_date, skip_scope_cache, today_str,
 )
 
 WEBHOOK_KEY = "stats:risk:webhook:config"
@@ -85,9 +86,10 @@ def _fill_salesperson_fields(rows: list[dict]) -> list[dict]:
 def salesperson_summary(query: dict, user: dict | None) -> list[dict]:
     scoped = apply_data_scope(query, user)
     if not skip_scope_cache(scoped):
-        key = "stats:organ:salesperson:" + json.dumps(scoped, sort_keys=True, ensure_ascii=False, default=str)
+        ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit",))
+        key = "stats:organ:salesperson:" + json.dumps(ck_q, sort_keys=True, ensure_ascii=False, default=str)
         return _fill_salesperson_fields(cached(key, lambda: q("selectSalespersonSummary", {"q": scoped}),
-                                               ttl=compare_cache_ttl(scoped, 300)))
+                                               ttl=compare_cache_ttl(scoped, 600)))
     return _fill_salesperson_fields(q("selectSalespersonSummary", {"q": scoped}))
 
 
@@ -147,6 +149,39 @@ def _attach_latest_follow_up(rows: list[dict]) -> None:
             r["latestFollowUpOperator"] = latest.get("operator")
 
 
+def _hydrate_matrix_students(rows: list[dict]) -> None:
+    """按当前页园所 ID 批量补全幼儿数与绑定家长幼儿数，避免全表扫描 sys_student。"""
+    if not rows:
+        return
+    gids = sorted({int(r["gardenId"]) for r in rows if r.get("gardenId") is not None})
+    if not gids:
+        return
+    sc_map: dict[int, int] = {}
+    bc_map: dict[int, int] = {}
+    for i in range(0, len(gids), 500):
+        batch = gids[i : i + 500]
+        ph = ",".join(["%s"] * len(batch))
+        for r in db.query(
+            f"SELECT garden_id, COUNT(DISTINCT student_id) AS c FROM sys_student "
+            f"WHERE del_flag = 0 AND garden_id IN ({ph}) GROUP BY garden_id",
+            tuple(batch), pool="ro",
+        ):
+            sc_map[int(r["garden_id"])] = int(r["c"] or 0)
+        for r in db.query(
+            f"SELECT ss.garden_id, COUNT(DISTINCT ssu.student_id) AS c "
+            f"FROM sys_student ss INNER JOIN sys_student_user ssu ON ssu.student_id = ss.student_id "
+            f"WHERE ss.del_flag = 0 AND ss.garden_id IN ({ph}) GROUP BY ss.garden_id",
+            tuple(batch), pool="ro",
+        ):
+            bc_map[int(r["garden_id"])] = int(r["c"] or 0)
+    for r in rows:
+        gid = r.get("gardenId")
+        if gid is not None:
+            ig = int(gid)
+            r["studentCount"] = sc_map.get(ig, 0)
+            r["boundStudentCount"] = bc_map.get(ig, 0)
+
+
 def _matrix_query(query: dict, user: dict | None, page_num: int, page_size: int,
                   skip_cache: bool = True) -> dict:
     scoped = apply_data_scope(query, user)
@@ -157,17 +192,19 @@ def _matrix_query(query: dict, user: dict | None, page_num: int, page_size: int,
             keys = []
         if keys:
             scoped["excludeOrganGardenKeys"] = keys
-    key = None
+
+    def _load() -> dict:
+        count_stmt = None if scoped.get("healthTier") else "countOrganMatrixFast"
+        res = paged_query("selectOrganMatrixPage", {"q": scoped}, page_num, page_size, count_statement=count_stmt)
+        _hydrate_matrix_students(res["rows"])
+        _attach_latest_follow_up(res["rows"])
+        return res
+
     if not skip_cache and not skip_scope_cache(scoped) and not scoped.get("excludeOrganGardenKeys"):
-        key = "stats:organ:matrix:page:" + json.dumps([page_num, page_size, scoped], sort_keys=True, ensure_ascii=False, default=str)
-        hit = _redis_json_get(key)
-        if hit:
-            return hit
-    res = paged_query("selectOrganMatrixPage", {"q": scoped}, page_num, page_size)
-    _attach_latest_follow_up(res["rows"])
-    if key:
-        _redis_json_set(key, res, ttl=compare_cache_ttl(scoped, 120))
-    return res
+        ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit", "pageNum", "pageSize"))
+        key = "stats:organ:matrix:page:" + json.dumps([page_num, page_size, ck_q], sort_keys=True, ensure_ascii=False, default=str)
+        return cached(key, _load, ttl=compare_cache_ttl(scoped, 300))
+    return _load()
 
 
 def organ_matrix(query: dict, user: dict | None) -> dict:
@@ -192,8 +229,9 @@ def export_organ_matrix(query: dict, user: dict | None) -> list[dict]:
 def funnel(query: dict, user: dict | None) -> dict | None:
     scoped = apply_data_scope(query, user)
     if not skip_scope_cache(scoped):
-        key = "stats:organ:funnel:" + json.dumps(scoped, sort_keys=True, ensure_ascii=False, default=str)
-        return cached(key, lambda: q1("selectOrganFunnel", {"q": scoped}), ttl=compare_cache_ttl(scoped, 300))
+        ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit",))
+        key = "stats:organ:funnel:" + json.dumps(ck_q, sort_keys=True, ensure_ascii=False, default=str)
+        return cached(key, lambda: q1("selectOrganFunnel", {"q": scoped}), ttl=compare_cache_ttl(scoped, 600))
     return q1("selectOrganFunnel", {"q": scoped})
 
 
@@ -201,9 +239,10 @@ def module_trend(query: dict, user: dict | None) -> list[dict]:
     scoped = apply_data_scope(query, user)
     date_format = resolve_date_format(scoped.get("timeUnit"))
     if not skip_scope_cache(scoped):
-        key = "stats:organ:moduleTrend:" + json.dumps([date_format, scoped], sort_keys=True, ensure_ascii=False, default=str)
+        ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit",))
+        key = "stats:organ:moduleTrend:" + json.dumps([date_format, ck_q], sort_keys=True, ensure_ascii=False, default=str)
         return cached(key, lambda: q("selectModuleTrend", {"q": scoped, "dateFormat": date_format}),
-                      ttl=compare_cache_ttl(scoped, 300))
+                      ttl=compare_cache_ttl(scoped, 600))
     return q("selectModuleTrend", {"q": scoped, "dateFormat": date_format})
 
 
@@ -266,36 +305,38 @@ def health_delta(query: dict, user: dict | None) -> list[dict]:
     prev_end = start - timedelta(days=1)
     prev_start = prev_end - timedelta(days=days - 1)
     curr["startDate"], curr["endDate"] = start.isoformat(), end.isoformat()
-    key = "stats:organ:healthDelta:" + json.dumps(curr, sort_keys=True, ensure_ascii=False, default=str)
-    hit = _redis_json_get(key)
-    if hit is not None:
-        return hit
-    prev = dict(curr, startDate=prev_start.isoformat(), endDate=prev_end.isoformat())
-    curr_rows = q("selectGardenHealthScores", {"q": curr})
-    prev_rows = q("selectGardenHealthScores", {"q": prev})
-    prev_map = {f"{r.get('organId')}-{r.get('gardenId') or 0}": r for r in prev_rows if r.get("organId") is not None}
-    deltas = []
-    for c in curr_rows:
-        if c.get("organId") is None:
-            continue
-        p = prev_map.get(f"{c.get('organId')}-{c.get('gardenId') or 0}")
-        cs = int(c.get("healthScore") or 0)
-        ps = int((p or {}).get("healthScore") or 0)
-        diff = cs - ps
-        if abs(diff) < 10:
-            continue
-        deltas.append({
-            "organId": c.get("organId"), "gardenId": c.get("gardenId"),
-            "organName": c.get("organName"), "gardenName": c.get("gardenName"),
-            "cityName": c.get("cityName"), "salesperson": c.get("salesperson"),
-            "currentScore": cs, "prevScore": ps, "deltaScore": diff,
-            "currentTier": c.get("healthTier"), "prevTier": (p or {}).get("healthTier") or "D",
-            "trendType": "SLIDE" if diff < 0 else "ACTIVATE",
-        })
-    deltas.sort(key=lambda v: abs(v["deltaScore"]), reverse=True)
-    result = deltas[:60]
-    _redis_json_set(key, result, ttl=1800 if end < today else 300)
-    return result
+    ck_q = scope_cache_dict(curr, keep_dates=True, strip_keys=("timeUnit",))
+    key = "stats:organ:healthDelta:" + json.dumps(ck_q, sort_keys=True, ensure_ascii=False, default=str)
+
+    def _load() -> list[dict]:
+        prev = dict(curr, startDate=prev_start.isoformat(), endDate=prev_end.isoformat())
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f_c = pool.submit(q, "selectGardenHealthScores", {"q": curr})
+            f_p = pool.submit(q, "selectGardenHealthScores", {"q": prev})
+            curr_rows, prev_rows = f_c.result(), f_p.result()
+        prev_map = {f"{r.get('organId')}-{r.get('gardenId') or 0}": r for r in prev_rows if r.get("organId") is not None}
+        deltas = []
+        for c in curr_rows:
+            if c.get("organId") is None:
+                continue
+            p = prev_map.get(f"{c.get('organId')}-{c.get('gardenId') or 0}")
+            cs = int(c.get("healthScore") or 0)
+            ps = int((p or {}).get("healthScore") or 0)
+            diff = cs - ps
+            if abs(diff) < 10:
+                continue
+            deltas.append({
+                "organId": c.get("organId"), "gardenId": c.get("gardenId"),
+                "organName": c.get("organName"), "gardenName": c.get("gardenName"),
+                "cityName": c.get("cityName"), "salesperson": c.get("salesperson"),
+                "currentScore": cs, "prevScore": ps, "deltaScore": diff,
+                "currentTier": c.get("healthTier"), "prevTier": (p or {}).get("healthTier") or "D",
+                "trendType": "SLIDE" if diff < 0 else "ACTIVATE",
+            })
+        deltas.sort(key=lambda v: abs(v["deltaScore"]), reverse=True)
+        return deltas[:60]
+
+    return cached(key, _load, ttl=1800 if end < today else 600)
 
 
 def organ_benchmark(query: dict, user: dict | None) -> dict:
@@ -348,9 +389,10 @@ def organ_benchmark(query: dict, user: dict | None) -> dict:
 def risk_digest(query: dict, user: dict | None) -> list[dict]:
     risky = dict(apply_data_scope(query, user), healthTier="D", sortBy="healthAsc")
     if not skip_scope_cache(risky):
-        key = "stats:organ:riskDigest:" + json.dumps(risky, sort_keys=True, ensure_ascii=False, default=str)
+        ck_q = scope_cache_dict(risky, keep_dates=True, strip_keys=("timeUnit",))
+        key = "stats:organ:riskDigest:" + json.dumps(ck_q, sort_keys=True, ensure_ascii=False, default=str)
         return cached(key, lambda: _matrix_query(risky, user, 1, 20, skip_cache=True)["rows"],
-                      ttl=compare_cache_ttl(risky, 300))
+                      ttl=compare_cache_ttl(risky, 600))
     return _matrix_query(risky, user, 1, 20, skip_cache=True)["rows"]
 
 

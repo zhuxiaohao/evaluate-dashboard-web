@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from typing import Any
 
@@ -24,6 +25,12 @@ def _parse_date(raw: str | None, fallback: date) -> date:
         return fallback
 
 
+_COMPARE_STRIP_KEYS = (
+    "currStartDate", "currEndDate", "prevStartDate", "prevEndDate",
+    "sortBy", "pageNum", "pageSize", "keyword",
+)
+
+
 def build_period_compare_pair(scoped: dict, raw: dict) -> tuple[dict, dict]:
     today = date.today()
     curr_end = _parse_date(raw.get("currEndDate") or scoped.get("endDate"), today - timedelta(days=1))
@@ -37,8 +44,9 @@ def build_period_compare_pair(scoped: dict, raw: dict) -> tuple[dict, dict]:
     prev_start = _parse_date(raw.get("prevStartDate"), default_prev_start)
     if prev_start > prev_end:
         prev_start, prev_end = prev_end, prev_start
-    curr = dict(scoped, startDate=curr_start.isoformat(), endDate=curr_end.isoformat())
-    prev = dict(scoped, startDate=prev_start.isoformat(), endDate=prev_end.isoformat())
+    base = {k: v for k, v in scoped.items() if k not in _COMPARE_STRIP_KEYS}
+    curr = dict(base, startDate=curr_start.isoformat(), endDate=curr_end.isoformat())
+    prev = dict(base, startDate=prev_start.isoformat(), endDate=prev_end.isoformat())
     return curr, prev
 
 
@@ -53,30 +61,35 @@ def period_compare(query: dict, user: dict | None) -> dict:
     date_format = resolve_date_format(curr.get("timeUnit"))
     key = "organ:periodCompare:" + json.dumps([curr, prev, date_format], sort_keys=True, ensure_ascii=False, default=str)
     def load():
-        return {
-            "currFunnel": funnel(curr, user),
-            "prevFunnel": funnel(prev, user),
-            "currInsights": slim_cockpit_insights(cockpit_insights(curr, user)),
-            "prevInsights": slim_cockpit_insights(cockpit_insights(prev, user)),
-            "currParent": parent_engagement(curr, user),
-            "prevParent": parent_engagement(prev, user),
-            "currSalespersons": salesperson_summary(curr, user),
-            "prevSalespersons": salesperson_summary(prev, user),
-            "currTrend": module_trend(curr, user),
-            "prevTrend": module_trend(prev, user),
-            "currActTrend": activity_trend(curr, user),
-            "prevActTrend": activity_trend(prev, user),
-            "currActSummary": activity_summary(curr.get("endDate"), curr, user),
-            "prevActSummary": activity_summary(prev.get("endDate"), prev, user),
-            "currRetention": retention(curr.get("endDate"), curr, None, user),
-            "prevRetention": retention(prev.get("endDate"), prev, None, user),
+        tasks = {
+            "currFunnel": lambda: funnel(curr, user),
+            "prevFunnel": lambda: funnel(prev, user),
+            "currInsights": lambda: slim_cockpit_insights(cockpit_insights(curr, user)),
+            "prevInsights": lambda: slim_cockpit_insights(cockpit_insights(prev, user)),
+            "currParent": lambda: parent_engagement(curr, user),
+            "prevParent": lambda: parent_engagement(prev, user),
+            "currSalespersons": lambda: salesperson_summary(curr, user),
+            "prevSalespersons": lambda: salesperson_summary(prev, user),
+            "currTrend": lambda: module_trend(curr, user),
+            "prevTrend": lambda: module_trend(prev, user),
+            "currActTrend": lambda: activity_trend(curr, user),
+            "prevActTrend": lambda: activity_trend(prev, user),
+            "currActSummary": lambda: activity_summary(curr.get("endDate"), curr, user),
+            "prevActSummary": lambda: activity_summary(prev.get("endDate"), prev, user),
+            "currRetention": lambda: retention(curr.get("endDate"), curr, None, user),
+            "prevRetention": lambda: retention(prev.get("endDate"), prev, None, user),
         }
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            futs = {k: pool.submit(fn) for k, fn in tasks.items()}
+            return {k: f.result() for k, f in futs.items()}
     return cached(key, load, ttl=compare_cache_ttl(curr, 300) if not skip_scope_cache(curr) else 0)
 
 
 def _build_compare_rows(curr: dict, prev: dict, user: dict | None) -> list[dict]:
-    c_ins = cockpit_insights(curr, user)
-    p_ins = cockpit_insights(prev, user)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_c = pool.submit(cockpit_insights, curr, user)
+        f_p = pool.submit(cockpit_insights, prev, user)
+        c_ins, p_ins = f_c.result(), f_p.result()
     c_points = (c_ins or {}).get("scatterPoints") or []
     p_points = (p_ins or {}).get("scatterPoints") or []
     p_map = {f"{p.get('organId')}-{p.get('gardenId') or 0}": p for p in p_points if p.get("organId") is not None}

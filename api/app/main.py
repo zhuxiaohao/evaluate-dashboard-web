@@ -42,6 +42,7 @@ if settings.cors_origins:
         allow_methods=["*"],
         allow_headers=["*"],
         expose_headers=["Content-Disposition", "download-filename"],
+        max_age=86400,
     )
 else:
     app.add_middleware(
@@ -51,6 +52,7 @@ else:
         allow_methods=["*"],
         allow_headers=["*"],
         expose_headers=["Content-Disposition", "download-filename"],
+        max_age=86400,
     )
 
 
@@ -93,57 +95,100 @@ if settings.run_scheduler:
 
 
 def _warm_up_api_cache() -> None:
-    """API 启动后后台异步预热默认 30 天高频视图，避免首个用户命中冷查询。"""
+    """API 启动预热 + 每 4 分钟后台原子保活刷新，确保全站真实默认视图 24 小时零冷启动。"""
     import threading
+    import time as _time
+    from concurrent.futures import ThreadPoolExecutor
     from datetime import date, timedelta
 
-    def _run():
+    def _run_once(refresh: bool = False):
         try:
-            from .services import activity, organ_content, organ_core
-            end = (date.today() - timedelta(days=1)).isoformat()
-            start = (date.today() - timedelta(days=30)).isoformat()
-            today = date.today().isoformat()
-            q30 = {"startDate": start, "endDate": end}
-            q30d = {"startDate": start, "endDate": end, "timeUnit": "DAY"}
-            q30p = {"startDate": start, "endDate": end, "pageNum": 1, "pageSize": 20}
-            jobs = [
+            from .cache import cache
+            from .repositories import zhjx_wide_repo
+            from .services import activity, organ_compare, organ_content, organ_core
+            zhjx_wide_repo._load_dims()
+            today = date.today()
+            today_s = today.isoformat()
+            s30 = (today - timedelta(days=29)).isoformat()
+            prev30_s = (today - timedelta(days=59)).isoformat()
+            prev30_e = (today - timedelta(days=30)).isoformat()
+            s7 = (today - timedelta(days=6)).isoformat()
+            q30 = {"startDate": s30, "endDate": today_s, "timeUnit": "DAY"}
+            q30_nod = {"startDate": s30, "endDate": today_s}
+            q30_mat = {"startDate": s30, "endDate": today_s, "timeUnit": "DAY", "pageNum": "1", "pageSize": "20", "sortBy": "activeDesc"}
+            q30_p10 = {"startDate": s30, "endDate": today_s, "timeUnit": "DAY", "pageNum": "1", "pageSize": "10"}
+            q30_p200 = {"startDate": s30, "endDate": today_s, "timeUnit": "DAY", "pageNum": "1", "pageSize": "200"}
+            q_cmp = {"currStartDate": s30, "currEndDate": today_s, "prevStartDate": prev30_s, "prevEndDate": prev30_e, "timeUnit": "DAY"}
+            q_cmp_pg = {"currStartDate": s30, "currEndDate": today_s, "prevStartDate": prev30_s, "prevEndDate": prev30_e, "sortBy": "deltaProdDesc", "pageNum": "1", "pageSize": "10"}
+            q7 = {"startDate": s7, "endDate": today_s, "timeUnit": "DAY"}
+
+            # 第一阶段：基础共享数据（先落缓存，供 compare/records 复用）
+            stage1 = [
                 lambda: organ_core.funnel(q30, None),
+                lambda: organ_core.module_trend(q30, None),
                 lambda: organ_core.salesperson_summary(q30, None),
-                lambda: organ_core.organ_matrix(q30p, None),
-                lambda: organ_core.risk_digest(q30, None),
+                lambda: organ_core.organ_matrix(q30_mat, None),
+                lambda: organ_content.cockpit_insights(q30, None),
+                lambda: activity.activity_trend(q30, None),
+                lambda: activity.activity_summary(today_s, {}, None),
+                lambda: activity.hourly_activity(today_s, {}, None),
+                lambda: activity.sdk_health(today_s),
+                lambda: activity.retention((today - timedelta(days=30)).isoformat(), {}, None, None),
                 lambda: organ_content.parent_engagement(q30, None),
-                lambda: organ_content.jnc_style_usage({}, None),
-                lambda: organ_content.covered_gardens({}, None, "GCJL", None, None, None, {"pageNum": 1, "pageSize": 20}),
-                lambda: organ_content.zhjx_overview(q30, None),
+                lambda: organ_content.parent_engagement_trend(q30, None),
                 lambda: organ_content.zhjx_tab_counts(q30, None),
+            ]
+            # 第二阶段：模块内容、双期对比、智慧教学、活跃度明细
+            stage2 = [
+                lambda: organ_compare.period_compare(q_cmp, None),
+                lambda: organ_compare.organ_compare_page(q_cmp_pg, None, q_cmp_pg),
+                lambda: organ_content.jnc_style_usage({"studentPageCountGt": "6"}, None),
+                lambda: organ_content.jnc_style_usage({}, None),
+                lambda: organ_content.module_semester_coverage({}, None, "GCJL"),
+                lambda: organ_content.module_semester_coverage({}, None, "TYSG"),
+                lambda: organ_content.zhjx_overview(q30, None),
                 lambda: organ_content.zhjx_course_stats(q30, None),
-                lambda: organ_content.zhjx_activity_stats(q30, None),
+                lambda: organ_content.zhjx_activity_stats(q30_p200, None),
+                lambda: organ_content.zhjx_course_gardens(q30_p10, None),
+                lambda: organ_content.zhjx_course_teachers(q30_p10, None, masked=False),
+                lambda: organ_content.zhjx_course_teachers(q30_p10, None, masked=True),
+                lambda: organ_content.zhjx_usage_records(q30_p10, None, masked=False),
+                lambda: organ_content.zhjx_content_tree(q30, None),
                 lambda: organ_content.zhjx_hourly(q30, None),
                 lambda: organ_content.zhjx_hourly_heatmap(q30, None),
-                lambda: organ_content.zhjx_course_gardens(q30p, None),
-                lambda: organ_content.zhjx_course_teachers(q30p, None, masked=True),
-                lambda: organ_content.zhjx_usage_records(q30p, None, masked=True),
-                lambda: organ_content.tysg_stats(q30d, None),
-                lambda: organ_content.gcjl_stats(q30d, None),
-                lambda: organ_content.jnc_stats(q30d, None),
-                lambda: organ_core.teacher_daily_stats(q30p, None, masked=True),
-                lambda: activity.activity_summary(today, {}, None),
-                lambda: activity.module_hot(q30, None),
-                lambda: activity.page_hot(q30, None),
-                lambda: activity.activity_trend(q30d, None),
-                lambda: activity.active_users(today, "MONTH", None, None, {"pageNum": 1, "pageSize": 20}, None, masked=True),
-                lambda: organ_content.zhjx_content_tree(q30, None),
-                lambda: organ_content.zhjx_stats(q30d, None),
+                lambda: activity.module_hot(q30_nod, None),
+                lambda: activity.page_hot(q30_nod, None),
+                lambda: activity.garden_login_summary(q30, None),
+                lambda: organ_core.health_delta(q30, None),
+                lambda: organ_core.risk_digest(q30, None),
+                lambda: organ_core.funnel(q7, None),
+                lambda: organ_core.module_trend(q7, None),
+                lambda: organ_content.cockpit_insights(q7, None),
             ]
-            for fn in jobs:
-                try:
-                    fn()
-                except Exception:
-                    pass
+
+            def _exec(fn):
+                if refresh:
+                    with cache.refresh_mode():
+                        return fn()
+                return fn()
+
+            for batch in (stage1, stage2):
+                with ThreadPoolExecutor(max_workers=4) as pool:
+                    for f in [pool.submit(_exec, fn) for fn in batch]:
+                        try:
+                            f.result()
+                        except Exception:
+                            pass
         except Exception:
             pass
 
-    threading.Thread(target=_run, name="api-cache-warmup", daemon=True).start()
+    def _loop():
+        _run_once(refresh=False)
+        while True:
+            _time.sleep(240)
+            _run_once(refresh=True)
+
+    threading.Thread(target=_loop, name="api-cache-warmup", daemon=True).start()
 
 
 @app.on_event("startup")

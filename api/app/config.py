@@ -28,7 +28,7 @@ class DBConfig:
     user: str
     password: str
     database: str
-    pool_size: int = 8
+    pool_size: int = 24
     charset: str = "utf8mb4"
     connect_timeout: int = 10
     read_timeout: int = 60
@@ -61,7 +61,7 @@ class Settings:
     run_scheduler: bool
     bind: str
     port: int
-    cache_maxsize: int = 256
+    cache_maxsize: int = 512
     cache_ttl_seconds: int = 60
     # 在线集合窗口（与 OnlinePresenceKeys.WINDOW_SECONDS 一致）
     online_window_seconds: int = 90
@@ -86,7 +86,7 @@ def load_settings() -> Settings:
             user=_env("RO_DB_USER", _env("DB_USER")),
             password=_env("RO_DB_PASSWORD", _env("DB_PASSWORD")),
             database=db_name,
-            pool_size=_env_int("RO_DB_POOL_SIZE", 8),
+            pool_size=_env_int("RO_DB_POOL_SIZE", 24),
             charset=_env("RO_DB_CHARSET", _env("DB_CHARSET", "utf8mb4")),
         ),
         rw_db=DBConfig(
@@ -108,7 +108,7 @@ def load_settings() -> Settings:
         run_scheduler=_env_bool("RUN_SCHEDULER", False),
         bind=_env("BIND", "127.0.0.1"),
         port=_env_int("PORT", 8100),
-        cache_maxsize=_env_int("CACHE_MAXSIZE", 256),
+        cache_maxsize=_env_int("CACHE_MAXSIZE", 512),
         cache_ttl_seconds=_env_int("CACHE_TTL_SECONDS", 60),
         online_window_seconds=_env_int("ONLINE_WINDOW_SECONDS", 90),
     )

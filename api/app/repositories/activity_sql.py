@@ -349,9 +349,16 @@ STATEMENTS = {'countActiveUsers': ['\n        SELECT COUNT(DISTINCT uda.user_id)
                            "                SUM(CASE WHEN uda.active_date = #{statDate} AND uda.role_type = 'PARENT' "
                            'THEN COALESCE(uda.active_duration_seconds, 0) ELSE 0 END) AS parentDurationSeconds\n'
                            '            FROM sys_user_daily_active uda\n'
-                           '            LEFT JOIN sys_organ so ON so.organ_id = uda.organ_id AND so.del_flag = 0\n'
-                           '            LEFT JOIN sys_garden sg ON sg.garden_id = uda.garden_id AND sg.del_flag = 0\n'
-                           '            WHERE uda.active_date >= DATE_SUB(#{statDate}, INTERVAL 29 DAY)\n'
+                           '            ',
+                           ('if',
+                            "q != null and ((q.salesperson != null and q.salesperson != '') or (q.cityName != null "
+                            "and q.cityName != '') or (q.organName != null and q.organName != '') or (q.gardenName "
+                            "!= null and q.gardenName != ''))",
+                            ['\n'
+                             '                LEFT JOIN sys_organ so ON so.organ_id = uda.organ_id AND so.del_flag = 0\n'
+                             '                LEFT JOIN sys_garden sg ON sg.garden_id = uda.garden_id AND sg.del_flag = 0\n'
+                             '            ']),
+                           '\n            WHERE uda.active_date >= DATE_SUB(#{statDate}, INTERVAL 29 DAY)\n'
                            '              AND uda.active_date <= #{statDate}\n'
                            '              AND (uda.organ_id IS NULL OR uda.organ_id != 1)\n'
                            '            ',
@@ -415,9 +422,16 @@ STATEMENTS = {'countActiveUsers': ['\n        SELECT COUNT(DISTINCT uda.user_id)
                            "                COUNT(DISTINCT CASE WHEN l.biz_type = 'PARENT_LOGIN' THEN l.user_id END) "
                            'AS dailyParentLoginUsers\n'
                            '            FROM sys_user_behavior_log l\n'
-                           '            LEFT JOIN sys_organ so ON so.organ_id = l.organ_id AND so.del_flag = 0\n'
-                           '            LEFT JOIN sys_garden sg ON sg.garden_id = l.garden_id AND sg.del_flag = 0\n'
-                           '            WHERE l.behavior_date = #{statDate}\n'
+                           '            ',
+                           ('if',
+                            "q != null and ((q.salesperson != null and q.salesperson != '') or (q.cityName != null "
+                            "and q.cityName != '') or (q.organName != null and q.organName != '') or (q.gardenName "
+                            "!= null and q.gardenName != ''))",
+                            ['\n'
+                             '                LEFT JOIN sys_organ so ON so.organ_id = l.organ_id AND so.del_flag = 0\n'
+                             '                LEFT JOIN sys_garden sg ON sg.garden_id = l.garden_id AND sg.del_flag = 0\n'
+                             '            ']),
+                           '\n            WHERE l.behavior_date = #{statDate}\n'
                            '              AND (l.organ_id IS NULL OR l.organ_id != 1)\n'
                            '            ',
                            ('if',
@@ -491,9 +505,16 @@ STATEMENTS = {'countActiveUsers': ['\n        SELECT COUNT(DISTINCT uda.user_id)
                          'COUNT(DISTINCT uda.user_id), 1)\n'
                          '                ELSE 0 END AS avgDurationMinutes\n'
                          '        FROM sys_user_daily_active uda\n'
-                         '        LEFT JOIN sys_organ so ON so.organ_id = uda.organ_id AND so.del_flag = 0\n'
-                         '        LEFT JOIN sys_garden sg ON sg.garden_id = uda.garden_id AND sg.del_flag = 0\n'
-                         '        WHERE (uda.organ_id IS NULL OR uda.organ_id != 1)\n'
+                         '        ',
+                         ('if',
+                          "q != null and ((q.salesperson != null and q.salesperson != '') or (q.cityName != null "
+                          "and q.cityName != '') or (q.organName != null and q.organName != '') or (q.gardenName "
+                          "!= null and q.gardenName != ''))",
+                          ['\n'
+                           '            LEFT JOIN sys_organ so ON so.organ_id = uda.organ_id AND so.del_flag = 0\n'
+                           '            LEFT JOIN sys_garden sg ON sg.garden_id = uda.garden_id AND sg.del_flag = 0\n'
+                           '        ']),
+                         '\n        WHERE (uda.organ_id IS NULL OR uda.organ_id != 1)\n'
                          '        ',
                          ('if',
                           "q != null and q.startDate != null and q.startDate != ''",
@@ -540,47 +561,42 @@ STATEMENTS = {'countActiveUsers': ['\n        SELECT COUNT(DISTINCT uda.user_id)
                               ('include', 'activityOrganGardenFilter', {}),
                               '\n    '],
  'selectGardenLoginSummary': ['\n'
-                              '        SELECT d.garden_id AS gardenId,\n'
+                              '        SELECT uda.garden_id AS gardenId,\n'
                               '               CONVERT(MAX(sg.garden_name) USING utf8) AS gardenName,\n'
                               '               CONVERT(MAX(so.salesperson) USING utf8) AS salesperson,\n'
-                              "               COUNT(DISTINCT CASE WHEN d.role_type = 'TEACHER' THEN d.user_id END) AS "
+                              "               COUNT(DISTINCT CASE WHEN uda.role_type = 'TEACHER' THEN uda.user_id END) AS "
                               'teacherLoginCount,\n'
-                              "               COUNT(DISTINCT CASE WHEN d.role_type = 'PARENT' THEN d.user_id END) AS "
+                              "               COUNT(DISTINCT CASE WHEN uda.role_type = 'PARENT' THEN uda.user_id END) AS "
                               'parentLoginCount,\n'
-                              "               COUNT(DISTINCT CASE WHEN d.role_type IS NULL OR d.role_type = '' OR "
-                              "d.role_type NOT IN ('TEACHER', 'PARENT') THEN d.user_id END) AS unknownLoginCount,\n"
-                              "               SUM(CASE WHEN d.role_type = 'TEACHER' THEN 1 ELSE 0 END) AS "
+                              "               COUNT(DISTINCT CASE WHEN uda.role_type IS NULL OR uda.role_type = '' OR "
+                              "uda.role_type NOT IN ('TEACHER', 'PARENT') THEN uda.user_id END) AS unknownLoginCount,\n"
+                              "               COUNT(DISTINCT CASE WHEN uda.role_type = 'TEACHER' THEN CONCAT(uda.user_id, '_', uda.active_date) END) AS "
                               'teacherLoginDays,\n'
-                              "               SUM(CASE WHEN d.role_type = 'PARENT' THEN 1 ELSE 0 END) AS "
+                              "               COUNT(DISTINCT CASE WHEN uda.role_type = 'PARENT' THEN CONCAT(uda.user_id, '_', uda.active_date) END) AS "
                               'parentLoginDays,\n'
-                              "               DATE_FORMAT(MIN(d.active_date), '%Y-%m-%d') AS firstLoginDate,\n"
-                              "               DATE_FORMAT(MAX(d.active_date), '%Y-%m-%d') AS lastLoginDate\n"
-                              '        FROM (\n'
-                              '            SELECT garden_id, organ_id, user_id, role_type, active_date\n'
-                              '            FROM sys_user_daily_active\n'
-                              '            WHERE active_date >= #{q.startDate}\n'
-                              '              AND active_date <= #{q.endDate}\n'
-                              '              AND (organ_id IS NULL OR organ_id != 1)\n'
-                              '            GROUP BY garden_id, organ_id, user_id, role_type, active_date\n'
-                              '        ) d\n'
-                              '        LEFT JOIN sys_garden sg ON sg.garden_id = d.garden_id AND sg.del_flag = 0\n'
-                              '        LEFT JOIN sys_organ so ON so.organ_id = d.organ_id AND so.del_flag = 0\n'
-                              '        WHERE 1 = 1\n'
+                              "               DATE_FORMAT(MIN(uda.active_date), '%Y-%m-%d') AS firstLoginDate,\n"
+                              "               DATE_FORMAT(MAX(uda.active_date), '%Y-%m-%d') AS lastLoginDate\n"
+                              '        FROM sys_user_daily_active uda\n'
+                              '        LEFT JOIN sys_garden sg ON sg.garden_id = uda.garden_id AND sg.del_flag = 0\n'
+                              '        LEFT JOIN sys_organ so ON so.organ_id = uda.organ_id AND so.del_flag = 0\n'
+                              '        WHERE uda.active_date >= #{q.startDate}\n'
+                              '          AND uda.active_date <= #{q.endDate}\n'
+                              '          AND (uda.organ_id IS NULL OR uda.organ_id != 1)\n'
                               '        ',
                               ('if',
                                'q != null and q.organId != null',
-                               ['\n            AND d.organ_id = #{q.organId}\n        ']),
+                               ['\n            AND uda.organ_id = #{q.organId}\n        ']),
                               '\n        ',
                               ('if',
                                'q != null and q.gardenId != null',
-                               ['\n            AND d.garden_id = #{q.gardenId}\n        ']),
+                               ['\n            AND uda.garden_id = #{q.gardenId}\n        ']),
                               '\n        ',
                               ('include', 'activityOrganGardenFilter', {}),
                               '\n'
-                              '        GROUP BY d.garden_id\n'
-                              "        ORDER BY (COUNT(DISTINCT CASE WHEN d.role_type = 'TEACHER' THEN d.user_id END)\n"
-                              "               + COUNT(DISTINCT CASE WHEN d.role_type = 'PARENT' THEN d.user_id END)) "
-                              'DESC, d.garden_id\n'
+                              '        GROUP BY uda.garden_id\n'
+                              "        ORDER BY (COUNT(DISTINCT CASE WHEN uda.role_type = 'TEACHER' THEN uda.user_id END)\n"
+                              "               + COUNT(DISTINCT CASE WHEN uda.role_type = 'PARENT' THEN uda.user_id END)) "
+                              'DESC, uda.garden_id\n'
                               '    '],
  'selectGardenLoginUsers': ['\n'
                             '        SELECT d.user_id AS userId,\n'
@@ -819,9 +835,16 @@ STATEMENTS = {'countActiveUsers': ['\n        SELECT COUNT(DISTINCT uda.user_id)
                            '            COUNT(*) AS pv,\n'
                            '            COUNT(DISTINCT l.user_id) AS uv\n'
                            '        FROM sys_user_behavior_log l\n'
-                           '        LEFT JOIN sys_organ so ON so.organ_id = l.organ_id AND so.del_flag = 0\n'
-                           '        LEFT JOIN sys_garden sg ON sg.garden_id = l.garden_id AND sg.del_flag = 0\n'
-                           "        WHERE l.biz_type = 'PAGE_VIEW'\n"
+                           '        ',
+                           ('if',
+                            "q != null and ((q.salesperson != null and q.salesperson != '') or (q.cityName != null "
+                            "and q.cityName != '') or (q.organName != null and q.organName != '') or (q.gardenName "
+                            "!= null and q.gardenName != ''))",
+                            ['\n'
+                             '            LEFT JOIN sys_organ so ON so.organ_id = l.organ_id AND so.del_flag = 0\n'
+                             '            LEFT JOIN sys_garden sg ON sg.garden_id = l.garden_id AND sg.del_flag = 0\n'
+                             '        ']),
+                           "\n        WHERE l.biz_type = 'PAGE_VIEW'\n"
                            '          AND (l.organ_id IS NULL OR l.organ_id != 1)\n'
                            '        ',
                            ('if',
