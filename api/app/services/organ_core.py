@@ -219,12 +219,17 @@ def login_trend(query: dict, user: dict | None) -> list[dict]:
 def teacher_daily_stats(query: dict, user: dict | None, masked: bool = False) -> dict:
     num, size = page_params(query.get("pageQuery") or query)
     scoped = apply_data_scope(query, user)
-    res = paged_query("selectTeacherDailyStatPage", {"q": scoped}, num, size,
-                      count_statement="selectTeacherDailyStatCount")
-    if masked:
-        for r in res["rows"]:
-            r["teacherName"] = mask_person_name(r.get("teacherName"))
-    return res
+    def _load() -> dict:
+        res = paged_query("selectTeacherDailyStatPage", {"q": scoped}, num, size,
+                          count_statement="selectTeacherDailyStatCount")
+        if masked:
+            for r in res["rows"]:
+                r["teacherName"] = mask_person_name(r.get("teacherName"))
+        return res
+    if skip_scope_cache(scoped):
+        return _load()
+    key = "stats:teachers:page:" + json.dumps([num, size, masked, scoped], sort_keys=True, ensure_ascii=False, default=str)
+    return cached(key, _load, ttl=600)
 
 
 def export_teacher_daily_stats(query: dict, user: dict | None) -> list[dict]:

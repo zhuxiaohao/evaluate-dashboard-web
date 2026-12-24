@@ -406,7 +406,7 @@ def garden_login_users_page(garden_id: Any, start_date: str | None, end_date: st
     num, size = page_params(query.get("pageQuery") or query)
     size = min(size, 100)
     params = {"gardenId": eff, "startDate": start, "endDate": end,
-              "roleType": _normalize_role_filter(role_type), "offset": (num - 1) * size, "pageSize": size}
+              "roleType": _normalize_role_filter(role_type), "offset": (num - 1) * size, "limit": size, "pageSize": size}
     total = int(scalar("countGardenLoginUsers", params, default=0) or 0)
     rows = q("selectGardenLoginUsersPage", params) if total else []
     staff = _is_staff(user)
@@ -467,17 +467,22 @@ def active_users(stat_date: str | None, range_type: str | None, role_type: str |
     params = {"q": scoped, "startDate": start, "endDate": end, "roleType": role,
               "keyword": search, "offset": (num - 1) * size, "limit": size,
               "sortBy": None, "sortDir": "DESC"}
-    total = int(scalar("countActiveUsers", params, default=0) or 0)
-    if total <= 0:
-        return {"total": 0, "rows": []}
-    rows = q("selectActiveUserPage", params)
-    _fill_login_stats(rows, start, end)
-    staff = _is_staff(user)
-    for r in rows:
-        if masked or not staff or r.get("roleType") in ("PARENT", "UNKNOWN"):
-            r["userName"] = mask_person_name(r.get("userName"))
-            r["userPhone"] = mask_phone(r.get("userPhone"))
-    return {"total": total, "rows": rows}
+    def _load() -> dict:
+        total = int(scalar("countActiveUsers", params, default=0) or 0)
+        if total <= 0:
+            return {"total": 0, "rows": []}
+        rows = q("selectActiveUserPage", params)
+        _fill_login_stats(rows, start, end)
+        staff = _is_staff(user)
+        for r in rows:
+            if masked or not staff or r.get("roleType") in ("PARENT", "UNKNOWN"):
+                r["userName"] = mask_person_name(r.get("userName"))
+                r["userPhone"] = mask_phone(r.get("userPhone"))
+        return {"total": total, "rows": rows}
+    if search or skip_scope_cache(scoped):
+        return _load()
+    ck = "act:activeUsers:" + json.dumps([start, end, role, num, size, masked, scoped], sort_keys=True, ensure_ascii=False, default=str)
+    return cached(ck, _load, ttl=300)
 
 
 def hourly_users(stat_date: str | None, hour: str | None, role_type: str | None,

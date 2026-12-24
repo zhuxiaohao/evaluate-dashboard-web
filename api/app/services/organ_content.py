@@ -98,13 +98,15 @@ def coverage_per_student(records: Any, students: Any) -> float | None:
 
 # ---------------- 智慧教学 ----------------
 
-def _zhjx_cache(key: str, loader, ttl: int = 300):
+def _zhjx_cache(key: str, loader, ttl: int = 1800):
     return cached(key, loader, ttl=ttl)
 
 
 def zhjx_stats(query: dict, user: dict | None) -> list[dict]:
     scoped = apply_data_scope(query, user)
-    return q("selectZhjxStats", {"q": scoped, "dateFormat": resolve_date_format(scoped.get("timeUnit"))})
+    date_format = resolve_date_format(scoped.get("timeUnit"))
+    key = "zhjxStats:" + json.dumps([date_format, scoped], sort_keys=True, ensure_ascii=False, default=str)
+    return _zhjx_cache(key, lambda: q("selectZhjxStats", {"q": scoped, "dateFormat": date_format}), ttl=1800)
 
 
 def zhjx_activity_stats(query: dict, user: dict | None) -> list[dict]:
@@ -420,23 +422,31 @@ def _merge_dynamic_media_counts(stats_rows: list[dict], edit_rows: list[dict]) -
 
 def tysg_stats(query: dict, user: dict | None) -> list[dict]:
     scoped = apply_data_scope(query, user)
-    return q("selectTysgClassStats", {"q": scoped, "dateFormat": resolve_date_format(scoped.get("timeUnit"))})
+    date_format = resolve_date_format(scoped.get("timeUnit"))
+    key = "tysgStats:" + json.dumps([date_format, scoped], sort_keys=True, ensure_ascii=False, default=str)
+    return cached(key, lambda: q("selectTysgClassStats", {"q": scoped, "dateFormat": date_format}), ttl=1800)
 
 
 def jnc_stats(query: dict, user: dict | None) -> list[dict]:
     scoped = apply_data_scope(query, user)
     date_format = resolve_date_format(scoped.get("timeUnit"))
-    rows = q("selectJncClassStats", {"q": scoped, "dateFormat": date_format})
-    _merge_dynamic_media_counts(rows, q("selectJncEditDataRows", {"q": scoped, "dateFormat": date_format}))
-    return rows
+    key = "jncStats:" + json.dumps([date_format, scoped], sort_keys=True, ensure_ascii=False, default=str)
+    def _load():
+        rows = q("selectJncClassStats", {"q": scoped, "dateFormat": date_format})
+        _merge_dynamic_media_counts(rows, q("selectJncEditDataRows", {"q": scoped, "dateFormat": date_format}))
+        return rows
+    return cached(key, _load, ttl=1800)
 
 
 def gcjl_stats(query: dict, user: dict | None) -> list[dict]:
     scoped = apply_data_scope(query, user)
     date_format = resolve_date_format(scoped.get("timeUnit"))
-    rows = q("selectGcjlClassStats", {"q": scoped, "dateFormat": date_format})
-    _merge_dynamic_media_counts(rows, q("selectGcjlEditDataRows", {"q": scoped, "dateFormat": date_format}))
-    return rows
+    key = "gcjlStats:" + json.dumps([date_format, scoped], sort_keys=True, ensure_ascii=False, default=str)
+    def _load():
+        rows = q("selectGcjlClassStats", {"q": scoped, "dateFormat": date_format})
+        _merge_dynamic_media_counts(rows, q("selectGcjlEditDataRows", {"q": scoped, "dateFormat": date_format}))
+        return rows
+    return cached(key, _load, ttl=1800)
 
 
 # ---------------- 成长档案风格使用率 ----------------
