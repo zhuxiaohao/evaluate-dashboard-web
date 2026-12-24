@@ -148,13 +148,14 @@ export default function QuadrantActionRow({
         },
       },
       legend: {
+        type: 'scroll',
         top: 0,
         right: 0,
         itemWidth: 10,
         itemHeight: 10,
         textStyle: { color: PALETTE.slate, fontSize: 12 },
       },
-      grid: { left: 48, right: 24, top: 38, bottom: 42 },
+      grid: { left: 14, right: 18, top: 38, bottom: 42, containLabel: true },
       dataZoom: [
         { type: 'inside', xAxisIndex: 0, filterMode: 'none' },
         { type: 'inside', yAxisIndex: 0, filterMode: 'none' },

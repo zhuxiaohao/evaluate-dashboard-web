@@ -62,7 +62,8 @@ const UNIT_LABEL: Record<TimeUnit, string> = {
   MONTH: '趋势粒度：按月',
   YEAR: '趋势粒度：按年',
 }
-const MIN_SCALE = 0.2
+const MAX_CANVAS_WIDTH = 2160
+const MIN_SCALE = 0.68
 const MAX_SCALE = 2
 
 export default function ScreenView({
@@ -161,29 +162,30 @@ export default function ScreenView({
   const [insights, setInsights] = useState<CockpitInsightsVO | null>(null)
   const [activitySummary, setActivitySummary] = useState<UserActivitySummaryVO | null>(null)
   const [screenError, setScreenError] = useState(false)
-  const isMobileScreen = useMediaQuery('(max-width: 960px)')
+  const isMobileScreen = useMediaQuery('(max-width: 1279px), (max-height: 719px)')
 
   const applyMetrics = useCallback(() => {
     const root = rootRef.current
-    if (!root || isMobileScreen) return
+    if (!root) return
     const bar = document.querySelector('.app-topbar') as HTMLElement | null
     const topH = bar ? Math.round(bar.getBoundingClientRect().height) : topRef.current
     if (topH !== topRef.current) {
       topRef.current = topH
       setViewportTop(topH)
     }
+    root.style.setProperty('--screen-top', `${topH}px`)
+    if (isMobileScreen) return
     const widthScale = window.innerWidth / 1600
-    const heightScale = (window.innerHeight - topH - 8) / 1080
+    const heightScale = Math.max(1, window.innerHeight - topH - 8) / 1080
     const scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, widthScale, heightScale))
-    const canvasWidth = Math.max(1600, Math.round(window.innerWidth / scale))
-    const stageWidth = Math.min(canvasWidth * scale, window.innerWidth)
-    const stageHeight = 1080 * scale
+    const canvasWidth = Math.min(MAX_CANVAS_WIDTH, Math.max(1600, Math.round(window.innerWidth / scale)))
+    const stageWidth = Math.min(Math.round(canvasWidth * scale), window.innerWidth)
+    const stageHeight = Math.round(1080 * scale)
     metricsRef.current = { scale, canvasWidth, stageWidth, stageHeight, top: topH }
     root.style.setProperty('--screen-scale', String(scale))
     root.style.setProperty('--screen-stage-width', `${stageWidth}px`)
     root.style.setProperty('--screen-stage-height', `${stageHeight}px`)
     root.style.setProperty('--screen-canvas-width', `${canvasWidth}px`)
-    root.style.setProperty('--screen-top', `${topH}px`)
   }, [isMobileScreen])
 
   useEffect(() => {

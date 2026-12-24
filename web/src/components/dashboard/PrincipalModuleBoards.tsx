@@ -603,6 +603,7 @@ export function PrincipalModuleBoards({
                 size="small"
                 columns={tab === 'tysg' ? tysgColumns : tab === 'gcjl' ? gcjlColumns : jncColumns}
                 dataSource={classRows}
+                scroll={{ x: 'max-content' }}
                 pagination={{ pageSize: 5, showSizeChanger: false }}
               />
             )}

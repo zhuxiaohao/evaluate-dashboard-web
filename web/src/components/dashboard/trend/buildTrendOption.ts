@@ -129,12 +129,12 @@ export function buildTrendChartOption(params: BuildTrendOptionParams): EChartOpt
       },
       legend: TREND_LEGEND,
       // 轴名画在网格顶端上方，grid.top 必须给图例留够高度，否则「人数」被图例盖住
-      grid: { left: 48, right: hasParent ? 104 : 48, top: 56, bottom: 52 },
+      grid: { left: 16, right: hasParent ? 24 : 16, top: 56, bottom: 48, containLabel: true },
       xAxis: {
         type: 'category',
         data: periods,
         axisLine: { lineStyle: { color: PALETTE.line } },
-        axisLabel: { color: PALETTE.muted, fontSize: 11 },
+        axisLabel: { color: PALETTE.muted, fontSize: 11, hideOverlap: true },
       },
       yAxis: [
         {
@@ -697,12 +697,12 @@ export function buildTrendChartOption(params: BuildTrendOptionParams): EChartOpt
         },
       },
       legend: TREND_LEGEND,
-      grid: { left: 48, right: hasParent ? 104 : 48, top: 62, bottom: 54 },
+      grid: { left: 16, right: hasParent ? 24 : 16, top: 62, bottom: 48, containLabel: true },
       xAxis: {
         type: 'category',
         data: periods,
         axisLine: { lineStyle: { color: PALETTE.line } },
-        axisLabel: { color: PALETTE.muted, fontSize: 11 },
+        axisLabel: { color: PALETTE.muted, fontSize: 11, hideOverlap: true },
       },
       yAxis: [
         {

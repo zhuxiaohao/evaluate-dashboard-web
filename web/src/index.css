@@ -4,6 +4,7 @@
    ========================================================================== */
 :root {
   --topbar-collapse-offset: 0px;
+  --screen-top: 56px;
   /* 放大弹窗打开时 body 的收窄量，起锁前由 usePanelZoom 量好并覆盖；默认 0 */
   --zoom-sb-comp: 0px;
   --brand: #4f46e5;
@@ -248,6 +249,16 @@ body {
   .ant-picker-input > input {
     font-size: 16px;
   }
+  .ant-select-sm .ant-select-selector,
+  .ant-input-sm,
+  .ant-input-affix-wrapper-sm,
+  .ant-picker-small {
+    min-height: 32px !important;
+  }
+  .ant-select-sm .ant-select-selection-item,
+  .ant-select-sm .ant-select-selection-placeholder {
+    line-height: 30px !important;
+  }
 }
 
 @media (pointer: coarse) {
@@ -331,6 +342,13 @@ html.zoom-scroll-locked body {
   overflow-x: clip;
   display: flex;
   flex-direction: column;
+  container-type: inline-size;
+  container-name: workspace;
+}
+
+.principal-shell > .app-main {
+  container-type: inline-size;
+  container-name: workspace;
 }
 
 .app-sidebar {
@@ -855,7 +873,7 @@ html.zoom-scroll-locked body {
   padding: 16px 24px calc(40px + env(safe-area-inset-bottom));
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .app-workspace .app-topbar__inner {
     padding: 8px 16px;
   }
@@ -865,6 +883,7 @@ html.zoom-scroll-locked body {
 }
 
 @media (max-width: 767px) {
+  .app-topbar__inner,
   .app-workspace .app-topbar__inner {
     min-height: 52px;
     padding: 8px 12px;
@@ -872,7 +891,15 @@ html.zoom-scroll-locked body {
     align-items: center;
     flex-wrap: nowrap;
   }
+  .app-topbar__left {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .app-main,
   .app-workspace .app-main {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
     padding: 12px 12px calc(32px + env(safe-area-inset-bottom));
     gap: 12px;
   }
@@ -880,29 +907,91 @@ html.zoom-scroll-locked body {
     font-size: 14px;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
+  .app-topbar__right,
   .app-workspace .app-topbar__right {
-    gap: 6px;
+    flex: 0 0 auto;
+    gap: 4px;
     flex-wrap: nowrap;
-    flex-shrink: 0;
+    min-width: 0;
+  }
+  .topbar-status {
+    display: none;
   }
   .page-head--compact {
-    padding: 8px 10px;
-    gap: 10px;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 10px 12px;
+    gap: 8px;
   }
   .page-head__main {
     flex: 1 1 auto;
     min-width: 0;
   }
+  .filter-inline {
+    margin-left: 0;
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+  }
+  .filter-inline__search {
+    width: 100%;
+    min-width: 0;
+  }
+  .filter-inline__actions {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .principal-filter-bar__group {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .principal-filter-bar__group .ant-segmented,
+  .principal-filter-bar__group .ant-picker,
+  .principal-filter-bar > .ant-segmented {
+    width: 100%;
+  }
+  .mini-stack {
+    min-width: 0;
+  }
 }
 
-@media (max-width: 480px) {
-  .app-workspace .topbar-status {
-    padding: 0 7px;
+@container workspace (max-width: 1120px) {
+  .filter-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .app-workspace .topbar-status__text {
-    display: none;
+}
+
+@container workspace (max-width: 1020px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+@container workspace (max-width: 720px) {
+  .filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container workspace (max-width: 479px) {
+  .filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+
+@media (max-width: 479px) {
   .sync-freshness__grid {
     grid-template-columns: 1fr;
   }

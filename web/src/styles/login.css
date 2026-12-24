@@ -1172,7 +1172,22 @@
 /* ==========================================================================
    响应式适配（平板 / 窄屏 / 手机 320px+）
    ========================================================================== */
-@media (max-width: 1040px) {
+@media (max-height: 740px) and (min-width: 1024px) {
+  .login-gateway {
+    padding: 16px 24px;
+  }
+
+  .login-orbital-ring {
+    height: 248px;
+  }
+
+  .login-orbital-svg {
+    width: 240px;
+    height: 240px;
+  }
+}
+
+@media (max-width: 1023px) {
   .login-stage {
     grid-template-columns: minmax(0, 1fr);
     max-width: 600px;
@@ -1198,7 +1213,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .login-gateway {
     align-items: flex-start;
     padding: 18px 14px calc(24px + env(safe-area-inset-bottom));
@@ -1252,7 +1267,7 @@
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 479px) {
   .login-gateway {
     padding: 14px 10px calc(20px + env(safe-area-inset-bottom));
   }

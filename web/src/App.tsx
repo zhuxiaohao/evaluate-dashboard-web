@@ -26,7 +26,7 @@ import { SORT_OPTIONS } from './constants/copy'
 import ChartErrorBoundary from './components/ui/ChartErrorBoundary'
 import EmptyDataGuide from './components/EmptyDataGuide'
 import SavedViewsMenu from './components/SavedViewsMenu'
-import { useIsSmallScreen, useMediaQuery } from './hooks/useMediaQuery'
+import { useIsCompactDesktop, useIsDrawerNav, useIsSmallScreen } from './hooks/useMediaQuery'
 import { trackFeatureView, useActivityTracker } from './hooks/useActivityTracker'
 
 // 图表与明细重组件从首屏剥离，按需懒加载：
@@ -163,12 +163,22 @@ export default function App() {
   const [leaving, setLeaving] = useState(false)
   const [pendingMode, setPendingMode] = useState<ViewMode | null>(null)
   const [errorHidden, setErrorHidden] = useState(false)
-  // 侧边栏始终默认展开（不再读取历史折叠记忆，避免上一版自动折叠写入的折叠态造成默认收起）
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const isSmallScreen = useIsSmallScreen()
-  const isDrawerNav = useMediaQuery('(max-width: 960px)')
+  const isDrawerNav = useIsDrawerNav()
+  const isCompactDesktop = useIsCompactDesktop()
+  const userToggledSidebarRef = useRef(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() =>
+    typeof window !== 'undefined' && window.innerWidth <= 1279 && window.innerWidth > 1023,
+  )
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  useEffect(() => {
+    if (isDrawerNav) return
+    if (!userToggledSidebarRef.current) {
+      setSidebarCollapsed(isCompactDesktop)
+    }
+  }, [isCompactDesktop, isDrawerNav])
   const toggleSidebarCollapse = useCallback(() => {
+    userToggledSidebarRef.current = true
     setSidebarCollapsed((prev) => !prev)
   }, [])
   useActivityTracker(10000, hasToken)

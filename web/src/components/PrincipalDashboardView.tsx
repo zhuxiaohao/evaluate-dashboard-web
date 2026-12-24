@@ -4,6 +4,7 @@ import {
   Button,
   DatePicker,
   Drawer,
+  Dropdown,
   Input,
   Modal,
   Progress,
@@ -16,6 +17,7 @@ import {
   Tooltip,
   Typography,
   message,
+  type MenuProps,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
@@ -25,6 +27,7 @@ import {
   ClockCircleOutlined,
   DashboardOutlined,
   LogoutOutlined,
+  MoreOutlined,
   ReloadOutlined,
   RiseOutlined,
   SwapOutlined,
@@ -72,6 +75,7 @@ import { PALETTE } from '../constants/theme'
 import { PRINCIPAL_GLOSSARY_ITEMS } from '../constants/principalGlossary'
 import { formatNumber, messageOf } from '../utils/format'
 import { captureElementAsPng } from '../utils/screenshot'
+import { useIsSmallScreen } from '../hooks/useMediaQuery'
 import { EmptyBlock, SkeletonRows } from './ui/StateBlocks'
 import KpiCard from './ui/KpiCard'
 import TrendWorkbenchCard from './dashboard/TrendWorkbenchCard'
@@ -115,6 +119,7 @@ export function PrincipalDashboardView({ onLogout, onSwitchPlatform }: Principal
   const [timeUnit, setTimeUnit] = useState<TimeUnit>('DAY')
   const [refreshKey, setRefreshKey] = useState(0)
   const [capturing, setCapturing] = useState(false)
+  const isSmallScreen = useIsSmallScreen()
   const [glossaryOpen, setGlossaryOpen] = useState(false)
 
   const [loading, setLoading] = useState(false)
@@ -616,29 +621,81 @@ export function PrincipalDashboardView({ onLogout, onSwitchPlatform }: Principal
                 }))}
               />
             )}
-            <Button
-              icon={<CameraOutlined />}
-              loading={capturing}
-              data-screenshot-ignore="true"
-              onClick={() => void handleSaveScreenshot()}
-            >
-              保存截图
-            </Button>
-            <Button icon={<ReloadOutlined />} onClick={() => setRefreshKey((k) => k + 1)}>
-              刷新
-            </Button>
-            <Button icon={<BookOutlined />} onClick={() => setGlossaryOpen(true)}>
-              指标口径
-            </Button>
-            {onSwitchPlatform && scope?.roleLabel === '平台预览' && (
-              <Button icon={<SwapOutlined />} onClick={onSwitchPlatform}>
-                返回运营中心
-              </Button>
+            {isSmallScreen ? (
+              <>
+                <Button
+                  icon={<ReloadOutlined />}
+                  onClick={() => setRefreshKey((k) => k + 1)}
+                  aria-label="刷新"
+                />
+                <Dropdown
+                  trigger={['click']}
+                  menu={{
+                    items: [
+                      {
+                        key: 'screenshot',
+                        icon: <CameraOutlined />,
+                        label: capturing ? '正在生成截图…' : '保存截图',
+                        disabled: capturing,
+                        onClick: () => void handleSaveScreenshot(),
+                      },
+                      {
+                        key: 'glossary',
+                        icon: <BookOutlined />,
+                        label: '指标口径',
+                        onClick: () => setGlossaryOpen(true),
+                      },
+                      ...(onSwitchPlatform && scope?.roleLabel === '平台预览'
+                        ? [
+                            {
+                              key: 'platform',
+                              icon: <SwapOutlined />,
+                              label: '返回运营中心',
+                              onClick: onSwitchPlatform,
+                            },
+                          ]
+                        : []),
+                      { type: 'divider' as const },
+                      {
+                        key: 'logout',
+                        icon: <LogoutOutlined />,
+                        label: '退出登录',
+                        danger: true,
+                        onClick: handleLogout,
+                      },
+                    ] satisfies MenuProps['items'],
+                  }}
+                >
+                  <Button icon={<MoreOutlined />} aria-label="更多操作" />
+                </Dropdown>
+              </>
+            ) : (
+              <>
+                <Button
+                  icon={<CameraOutlined />}
+                  loading={capturing}
+                  data-screenshot-ignore="true"
+                  onClick={() => void handleSaveScreenshot()}
+                >
+                  保存截图
+                </Button>
+                <Button icon={<ReloadOutlined />} onClick={() => setRefreshKey((k) => k + 1)}>
+                  刷新
+                </Button>
+                <Button icon={<BookOutlined />} onClick={() => setGlossaryOpen(true)}>
+                  指标口径
+                </Button>
+                {onSwitchPlatform && scope?.roleLabel === '平台预览' && (
+                  <Button icon={<SwapOutlined />} onClick={onSwitchPlatform}>
+                    返回运营中心
+                  </Button>
+                )}
+                <span className="principal-header__divider" aria-hidden="true" />
+                <Button danger icon={<LogoutOutlined />} onClick={handleLogout}>
+                  退出登录
+                </Button>
+              </>
             )}
-            <span className="principal-header__divider" aria-hidden="true" />
-            <Button danger icon={<LogoutOutlined />} onClick={handleLogout}>
-              退出登录
-            </Button>
           </div>
         </div>
       </header>

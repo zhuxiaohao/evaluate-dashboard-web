@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Button, Tooltip, message } from 'antd'
+import { Button, Dropdown, Tooltip, message, type MenuProps } from 'antd'
 import {
   ArrowLeftOutlined,
   CameraOutlined,
@@ -8,6 +8,7 @@ import {
   ExpandOutlined,
   LogoutOutlined,
   MenuOutlined,
+  MoreOutlined,
   ReloadOutlined,
   TeamOutlined,
 } from '@ant-design/icons'
@@ -136,7 +137,7 @@ export default function AppHeader({
           )}
           {isScreen ? (
             <span className="app-brand__text">
-              <span className="app-brand__name">智慧教育运营数据中心</span>
+              {!isSmallScreen && <span className="app-brand__name">智慧教育运营数据中心</span>}
               <span className="app-brand__sub">运营大屏</span>
             </span>
           ) : (
@@ -158,69 +159,131 @@ export default function AppHeader({
             </span>
           </div>
 
-          <MetricGlossaryDrawer />
-
-          {!isScreen && !isSmallScreen && (
-            <Tooltip title="同步与运维">
-              <Button
-                className="topbar-icon-btn"
-                icon={<CloudSyncOutlined />}
-                onClick={() => onViewModeChange('ops')}
-                aria-label="前往同步与运维"
-              />
-            </Tooltip>
-          )}
-
-          <Tooltip title={capturing ? '正在生成截图…' : '保存当前页面为图片'}>
-            <Button
-              className="topbar-icon-btn"
-              icon={<CameraOutlined />}
-              onClick={() => void handleSaveScreenshot()}
-              loading={capturing}
-              data-screenshot-ignore="true"
-              aria-label="保存当前页面为图片"
-            />
-          </Tooltip>
-          <Tooltip title={loading ? '正在刷新…' : '刷新当前筛选数据'}>
-            <Button
-              className="topbar-icon-btn"
-              icon={<ReloadOutlined spin={loading} />}
-              onClick={onRefresh}
-              disabled={loading}
-              aria-label="刷新"
-            />
-          </Tooltip>
-          {!isSmallScreen && (
-            <Tooltip title={fullscreen ? '退出全屏' : '全屏查看'}>
-              <Button
-                className="topbar-icon-btn"
-                icon={fullscreen ? <CompressOutlined /> : <ExpandOutlined />}
-                onClick={toggleFullscreen}
-                aria-label={fullscreen ? '退出全屏' : '全屏查看'}
-              />
-            </Tooltip>
-          )}
-          {onOpenPrincipal && (
-            <Tooltip title="切换至园长工作台">
-              <Button
-                className="topbar-icon-btn"
-                icon={<TeamOutlined />}
-                onClick={onOpenPrincipal}
-                aria-label="切换至园长工作台"
-              />
-            </Tooltip>
-          )}
-          {isLoggedIn && onLogout && (
+          {isSmallScreen ? (
             <>
-              <span className="topbar-tool-divider" aria-hidden="true" />
-              <Tooltip title="退出当前登录">
+              <Tooltip title={loading ? '正在刷新…' : '刷新当前筛选数据'}>
                 <Button
-                  className="topbar-icon-btn topbar-icon-btn--danger"
-                  icon={<LogoutOutlined />}
-                  onClick={onLogout}
-                  aria-label="退出登录"
+                  className="topbar-icon-btn"
+                  icon={<ReloadOutlined spin={loading} />}
+                  onClick={onRefresh}
+                  disabled={loading}
+                  aria-label="刷新"
                 />
               </Tooltip>
+              <Dropdown
+                trigger={['click']}
+                menu={{
+                  items: [
+                    {
+                      key: 'screenshot',
+                      icon: <CameraOutlined />,
+                      label: capturing ? '正在生成截图…' : '保存当前页面为图片',
+                      disabled: capturing,
+                      onClick: () => void handleSaveScreenshot(),
+                    },
+                    ...(!isScreen
+                      ? [
+                          {
+                            key: 'ops',
+                            icon: <CloudSyncOutlined />,
+                            label: '同步与运维',
+                            onClick: () => onViewModeChange('ops'),
+                          },
+                        ]
+                      : []),
+                    ...(onOpenPrincipal
+                      ? [
+                          {
+                            key: 'principal',
+                            icon: <TeamOutlined />,
+                            label: '切换至园长工作台',
+                            onClick: onOpenPrincipal,
+                          },
+                        ]
+                      : []),
+                    ...(isLoggedIn && onLogout
+                      ? [
+                          { type: 'divider' as const },
+                          {
+                            key: 'logout',
+                            icon: <LogoutOutlined />,
+                            label: '退出登录',
+                            danger: true,
+                            onClick: onLogout,
+                          },
+                        ]
+                      : []),
+                  ] satisfies MenuProps['items'],
+                }}
+              >
+                <Button className="topbar-icon-btn" icon={<MoreOutlined />} aria-label="更多操作" />
+              </Dropdown>
+            </>
+          ) : (
+            <>
+              <MetricGlossaryDrawer />
+
+              {!isScreen && (
+                <Tooltip title="同步与运维">
+                  <Button
+                    className="topbar-icon-btn"
+                    icon={<CloudSyncOutlined />}
+                    onClick={() => onViewModeChange('ops')}
+                    aria-label="前往同步与运维"
+                  />
+                </Tooltip>
+              )}
+
+              <Tooltip title={capturing ? '正在生成截图…' : '保存当前页面为图片'}>
+                <Button
+                  className="topbar-icon-btn"
+                  icon={<CameraOutlined />}
+                  onClick={() => void handleSaveScreenshot()}
+                  loading={capturing}
+                  data-screenshot-ignore="true"
+                  aria-label="保存当前页面为图片"
+                />
+              </Tooltip>
+              <Tooltip title={loading ? '正在刷新…' : '刷新当前筛选数据'}>
+                <Button
+                  className="topbar-icon-btn"
+                  icon={<ReloadOutlined spin={loading} />}
+                  onClick={onRefresh}
+                  disabled={loading}
+                  aria-label="刷新"
+                />
+              </Tooltip>
+              <Tooltip title={fullscreen ? '退出全屏' : '全屏查看'}>
+                <Button
+                  className="topbar-icon-btn"
+                  icon={fullscreen ? <CompressOutlined /> : <ExpandOutlined />}
+                  onClick={toggleFullscreen}
+                  aria-label={fullscreen ? '退出全屏' : '全屏查看'}
+                />
+              </Tooltip>
+              {onOpenPrincipal && (
+                <Tooltip title="切换至园长工作台">
+                  <Button
+                    className="topbar-icon-btn"
+                    icon={<TeamOutlined />}
+                    onClick={onOpenPrincipal}
+                    aria-label="切换至园长工作台"
+                  />
+                </Tooltip>
+              )}
+              {isLoggedIn && onLogout && (
+                <>
+                  <span className="topbar-tool-divider" aria-hidden="true" />
+                  <Tooltip title="退出当前登录">
+                    <Button
+                      className="topbar-icon-btn topbar-icon-btn--danger"
+                      icon={<LogoutOutlined />}
+                      onClick={onLogout}
+                      aria-label="退出登录"
+                    />
+                  </Tooltip>
+                </>
+              )}
             </>
           )}
         </div>

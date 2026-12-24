@@ -1113,6 +1113,13 @@
   .panel-zoom-modal .ant-modal-header {
     padding: 14px 48px 0 16px;
   }
+  .panel-zoom-modal--fill .ant-modal-body {
+    height: calc(100dvh - 88px);
+  }
+  .panel-zoom-modal--panel .ant-modal-body,
+  .panel-zoom-modal--card .ant-modal-body {
+    max-height: calc(100dvh - 88px);
+  }
   .panel-zoom-modal--card .ant-modal-body {
     padding: 12px 16px 18px;
   }
@@ -1244,68 +1251,20 @@
 /* ==========================================================================
    响应式
    ========================================================================== */
-/* 断点统一为 768 / 992 / 1200 / 1600；480 只做字号微调 */
-@media (max-width: 1199px) {
-  .filter-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .kpi-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  /* 1100px：图表与 antd xl 断点同步堆叠，遥测按 3+2 排列 */
+/* 断点统一为 1279 / 1023 / 767 / 479px（严格从大到小排列，避免层叠覆盖） */
+@media (max-width: 1279px) {
   .cockpit-telemetry-strip {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 991px) {
-  .filter-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+@media (max-width: 1023px) {
   .drawer-stat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  /* 平板与窄屏：面板头部操作区不换行，Segmented 允许压缩（自身横向滚动），
-     放大按钮固定在行尾，不再被整行 Segmented 挤到下一行单独飘在左下角 */
-  .cockpit-panel__actions {
-    flex-wrap: nowrap;
-    min-width: 0;
-  }
-  .cockpit-panel__actions > .ant-segmented {
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: 100%;
-    scrollbar-width: none;
-  }
-  .cockpit-panel__actions > .ant-segmented::-webkit-scrollbar {
-    display: none;
-  }
-  .cockpit-panel__actions > *:not(.ant-segmented) {
-    flex: 0 0 auto;
   }
 }
 
 @media (max-width: 767px) {
-  .app-topbar__inner {
-    padding: 10px 16px;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-  }
-  .app-topbar__right {
-    gap: 6px;
-    min-width: 0;
-    max-width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .app-topbar__right::-webkit-scrollbar {
-    display: none;
-  }
-  .topbar-status {
-    display: none;
-  }
   .view-switch__item {
     min-width: 76px;
     min-height: 44px;
@@ -1332,24 +1291,6 @@
     flex: 1 1 100%;
     width: 100%;
   }
-  .app-main {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: clip;
-    padding: 16px 14px 32px;
-    gap: 14px;
-  }
-  .page-head--compact {
-    align-items: stretch;
-  }
-  .filter-inline {
-    width: 100%;
-    margin-left: 0;
-  }
-  .filter-inline__search {
-    flex: 1 1 140px;
-    width: auto;
-  }
   .filter-field--date {
     grid-column: 1 / -1;
   }
@@ -1363,14 +1304,20 @@
     flex-wrap: wrap;
     gap: 8px;
   }
-  /* 手机：操作区独占一行，Segmented 压缩到剩余宽度，放大按钮仍在行尾 */
   .cockpit-panel__actions {
-    flex: 1 1 100%;
+    width: 100%;
     max-width: 100%;
+    flex-wrap: wrap;
+    gap: 6px 8px;
   }
   .cockpit-panel__actions > .ant-segmented {
-    flex: 1 1 auto;
-    max-width: none;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    scrollbar-width: none;
+  }
+  .cockpit-panel__actions > .ant-segmented::-webkit-scrollbar {
+    display: none;
   }
   /* 手机端可横向滚动表格顶部轻提示（无溢出时不显示） */
   .ant-table-wrapper:has(.ant-table-ping-right)::before,
@@ -1384,31 +1331,9 @@
   }
 }
 
-@media (max-width: 480px) {
-  .filter-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .kpi-grid {
-    gap: 10px;
-  }
-  .cockpit-hero-anchor {
-    padding: 14px;
-  }
-  .cockpit-hero-score-value {
-    font-size: 30px;
-  }
-  .insight-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .insight-metric:nth-child(3n + 2),
-  .insight-metric:nth-child(3n + 3) {
-    border-left: none;
-  }
-  .insight-metric:nth-child(2n) {
-    border-left: 1px solid var(--line-soft);
-  }
-  .insight-metric:nth-child(n + 3) {
-    border-top: 1px solid var(--line-soft);
+@media (max-width: 479px) {
+  .drawer-rank-name {
+    width: 84px;
   }
   .app-brand__sub {
     display: none;
@@ -1421,12 +1346,6 @@
   }
   .section-heading__title {
     font-size: 15px;
-  }
-}
-
-@media (max-width: 360px) {
-  .kpi-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -2154,7 +2073,7 @@
   align-items: stretch;
 }
 
-@media (max-width: 1199px) {
+@container workspace (max-width: 1080px) {
   .insight-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2164,7 +2083,7 @@
   }
 }
 
-@media (max-width: 991px) {
+@container workspace (max-width: 700px) {
   .insight-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2183,7 +2102,7 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 479px) {
   .insight-panel {
     padding: 12px 11px;
   }

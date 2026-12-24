@@ -111,7 +111,7 @@ export default function AppSidebar({
         open={mobileOpen}
         onClose={onMobileClose}
         placement="left"
-        width={248}
+        width="min(268px, 82vw)"
         closable={false}
         styles={{ body: { padding: 0 } }}
         className="app-sidebar-drawer"

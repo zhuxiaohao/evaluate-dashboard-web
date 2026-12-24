@@ -135,12 +135,14 @@ export default function FilterBar({
             onChange={(event) => onGardenChange(event.target.value, !event.target.value)}
             onBlur={(event) => onGardenChange(event.target.value, true)}
           />
-          <Badge count={activeFilters.length} size="small" offset={[-2, 2]}>
-            <Button icon={<FilterOutlined aria-hidden="true" />} onClick={() => setAdvancedOpen(true)}>
-              展开筛选
-            </Button>
-          </Badge>
-          {resetButton}
+          <div className="filter-inline__actions">
+            <Badge count={activeFilters.length} size="small" offset={[-2, 2]}>
+              <Button icon={<FilterOutlined aria-hidden="true" />} onClick={() => setAdvancedOpen(true)}>
+                展开筛选
+              </Button>
+            </Badge>
+            {resetButton}
+          </div>
         </div>
 
         <Drawer

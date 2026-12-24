@@ -330,6 +330,7 @@ export default function UserTrajectoryDrawer({
                       pagination={{ pageSize: 10, showSizeChanger: false }}
                       dataSource={dailyStats}
                       columns={dailyColumns}
+                      scroll={{ x: 560 }}
                       onRow={(record) => ({
                         style: { cursor: 'pointer' },
                         onClick: () => {

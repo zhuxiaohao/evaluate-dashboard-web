@@ -288,7 +288,7 @@ export default function HourlyUsersDrawer({
             loading={loading}
             dataSource={rows}
             columns={columns}
-            scroll={isSmallScreen ? undefined : { x: 820 }}
+            scroll={{ x: isSmallScreen ? 'max-content' : 820 }}
             pagination={{
               current: page,
               pageSize,

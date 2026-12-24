@@ -101,7 +101,7 @@ export function PanelZoomModal({
       centered
       footer={null}
       title={title}
-      width={PANEL_ZOOM_WIDTH}
+      width="min(1120px, calc(100vw - 24px))"
       className={`panel-zoom-modal panel-zoom-modal--${variant}${variant !== 'card' ? ' panel-zoom-modal--sr-title' : ''}`}
       onCancel={onClose}
       afterClose={afterClose}

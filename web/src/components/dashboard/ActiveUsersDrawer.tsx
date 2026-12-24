@@ -407,7 +407,7 @@ export default function ActiveUsersDrawer({
             dataSource={rows}
             columns={columns}
             tableLayout={isSmallScreen ? undefined : 'fixed'}
-            scroll={isSmallScreen ? undefined : { x: 1034 }}
+            scroll={{ x: isSmallScreen ? 'max-content' : 1034 }}
             onChange={(_, __, sorter) => {
               const single = Array.isArray(sorter) ? sorter[0] : sorter
               const field =

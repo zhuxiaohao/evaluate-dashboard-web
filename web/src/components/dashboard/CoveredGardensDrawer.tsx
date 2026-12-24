@@ -427,7 +427,7 @@ export default function CoveredGardensDrawer({
             loading={loading}
             dataSource={rows}
             columns={columns}
-            scroll={isSmallScreen ? undefined : { x: 840 }}
+            scroll={{ x: isSmallScreen ? 'max-content' : 840 }}
             onChange={(_, __, sorter) => {
               const single = Array.isArray(sorter) ? sorter[0] : sorter
               const f = single?.field
@@ -485,6 +485,7 @@ export default function CoveredGardensDrawer({
                           loading={cLoading}
                           dataSource={cRows}
                           columns={classColumns}
+                          scroll={{ x: 'max-content' }}
                         />
                       )
                     },

@@ -93,18 +93,19 @@ export default function ParentEngagementBand({
         axisPointer: { type: 'shadow' },
       },
       legend: {
+        type: 'scroll',
         top: 0,
         right: 0,
         itemWidth: 10,
         itemHeight: 10,
         textStyle: { color: PALETTE.slate, fontSize: 11 },
       },
-      grid: { left: 42, right: pending ? 16 : 44, top: 34, bottom: 24 },
+      grid: { left: 12, right: pending ? 16 : 18, top: 34, bottom: 24, containLabel: true },
       xAxis: {
         type: 'category',
         data: periods,
         axisLine: { lineStyle: { color: PALETTE.line } },
-        axisLabel: { color: PALETTE.muted, fontSize: 11 },
+        axisLabel: { color: PALETTE.muted, fontSize: 11, hideOverlap: true },
       },
       yAxis: pending
         ? [

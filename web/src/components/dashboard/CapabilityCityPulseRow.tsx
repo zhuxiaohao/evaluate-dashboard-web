@@ -131,12 +131,13 @@ export default function CapabilityCityPulseRow({
         animationEasing: 'cubicOut',
         tooltip: { ...CHART_TOOLTIP, trigger: 'axis', axisPointer: { type: 'shadow' } },
         legend: {
+          type: 'scroll',
           bottom: 0,
           itemWidth: 10,
           itemHeight: 10,
           textStyle: { color: PALETTE.slate, fontSize: 12 },
         },
-        grid: { left: 82, right: 18, top: 14, bottom: 38 },
+        grid: { left: 12, right: 18, top: 14, bottom: 38, containLabel: true },
         xAxis: {
           type: 'value',
           min: 0,
@@ -291,7 +292,7 @@ export default function CapabilityCityPulseRow({
         itemHeight: 10,
         textStyle: { color: PALETTE.slate, fontSize: 12 },
       },
-      grid: { left: 92, right: reversed.length > 10 ? 64 : 48, top: 32, bottom: 18 },
+      grid: { left: 12, right: reversed.length > 10 ? 36 : 24, top: 32, bottom: 18, containLabel: true },
       dataZoom:
         reversed.length > 10
           ? [
