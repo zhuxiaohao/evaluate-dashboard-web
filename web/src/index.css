@@ -328,6 +328,7 @@ html.zoom-scroll-locked body {
 .app-workspace {
   flex: 1;
   min-width: 0;
+  overflow-x: clip;
   display: flex;
   flex-direction: column;
 }
@@ -609,10 +610,11 @@ html.zoom-scroll-locked body {
 .app-topbar__inner {
   position: relative;
   z-index: 1;
-  max-width: 1600px;
+  width: 100%;
+  max-width: none;
   margin: 0 auto;
   min-height: 68px;
-  padding: 10px 28px;
+  padding: 10px clamp(14px, 1.8vw, 28px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -912,12 +914,17 @@ html.zoom-scroll-locked body {
 }
 
 .app-main {
-  max-width: 1600px;
+  width: 100%;
+  max-width: none;
   margin: 0 auto;
-  padding: 16px 28px calc(40px + env(safe-area-inset-bottom));
+  padding: 16px clamp(14px, 1.8vw, 28px) calc(40px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.app-main .ant-table-wrapper {
+  max-width: 100%;
 }
 
 /* 视图切换过渡：统一 140ms 纯 opacity 淡入。
@@ -1829,7 +1836,8 @@ html.zoom-scroll-locked body {
 }
 
 .principal-header__inner {
-  max-width: 1600px;
+  width: 100%;
+  max-width: none;
   margin: 0 auto;
   display: flex;
   flex-wrap: wrap;
