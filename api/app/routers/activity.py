@@ -147,10 +147,13 @@ def user_trajectory(request: Request):
 def online_count(request: Request):
     user = _u(request)
     q = _q(request)
-    scoped = apply_data_scope({"gardenId": q.get("gardenId")}, user)
+    req_gid = q.get("gardenId")
+    scoped = apply_data_scope({"gardenId": req_gid}, user)
     if scoped.get("organId") == -1:
         return ok(0)
-    eff_gid = activity._resolve_scoped_garden_id(scoped, q.get("gardenId"), user)
+    if scoped.get("organId") is not None and scoped.get("gardenId") is None and req_gid in (None, ""):
+        return ok(activity.count_online_users_for_organ(scoped["organId"]))
+    eff_gid = activity._resolve_scoped_garden_id(scoped, req_gid, user)
     if eff_gid is not None and int(eff_gid) < 0:
         return ok(0)
     return ok(activity.count_online_users(eff_gid))

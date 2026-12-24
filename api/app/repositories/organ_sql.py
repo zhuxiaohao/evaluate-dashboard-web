@@ -6074,7 +6074,7 @@ STATEMENTS = {'batchUpdateDailyMediaCounts': ['\n'
                             '\'ZHJX_DURATION\') THEN (CASE WHEN l.extra_json LIKE \'%"source":"KC%\' THEN -l.biz_id '
                             'ELSE l.biz_id END) ELSE 0 END, 0),\n'
                             '            l.biz_type,\n'
-                            "            SUM(CASE WHEN l.biz_type != 'ZHJX_DURATION' THEN 1 ELSE 0 END),\n"
+                            "            SUM(CASE WHEN l.biz_type != 'ZHJX_DURATION' THEN 1 WHEN l.duration_seconds > 0 THEN 1 ELSE 0 END),\n"
                             '            COALESCE(SUM(l.duration_seconds), 0),\n'
                             '            MIN(l.create_time),\n'
                             '            MAX(l.create_time)\n'
@@ -6152,7 +6152,7 @@ STATEMENTS = {'batchUpdateDailyMediaCounts': ['\n'
                              'ktt.textbook_id) IS NOT NULL THEN -COALESCE(kta.textbook_id, ktt.textbook_id)\n'
                              "                WHEN l.biz_type = 'COURSE_VIEW' THEN l.biz_id\n"
                              '                ELSE COALESCE(a.course_id, t.course_id)\n'
-                             '            END, 0),\n'
+                             "            END, 0),\n"
                              "            SUM(CASE WHEN l.biz_type != 'ZHJX_DURATION' THEN 1 ELSE 0 END),\n"
                              "            SUM(CASE WHEN l.biz_type = 'COURSEWARE_VIEW' THEN 1 ELSE 0 END),\n"
                              '            COUNT(DISTINCT l.user_id),\n'

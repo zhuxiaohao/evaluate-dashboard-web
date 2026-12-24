@@ -269,3 +269,50 @@ def test_v2_activity_routes_require_auth():
     with patch.object(auth, "current_user", return_value=None):
         assert client.get("/activity/stat/sdkHealth").status_code == 401
         assert client.get("/activity/online/count").status_code == 401
+
+
+def test_v3_open_scope_propagates_across_run_parallel():
+    from app import auth
+    from app.services.common import run_parallel
+
+    with auth.open_scope():
+        results = run_parallel([
+            lambda: auth.apply_data_scope({}, None),
+            lambda: auth.apply_data_scope({}, None),
+        ])
+    assert all(r.get("organId") is None for r in results)
+
+    closed_results = run_parallel([
+        lambda: auth.apply_data_scope({}, None),
+        lambda: auth.apply_data_scope({}, None),
+    ])
+    assert all(r.get("organId") == -1 for r in closed_results)
+
+
+def test_v3_query_executor_recreates_after_shutdown():
+    from app.services.common import run_parallel, shutdown_query_executor
+
+    shutdown_query_executor()
+    assert run_parallel([lambda: 1, lambda: 2]) == [1, 2]
+    shutdown_query_executor()
+    assert run_parallel([lambda: 3, lambda: 4]) == [3, 4]
+
+
+def test_v3_organ_admin_garden_scope():
+    from unittest.mock import patch
+    from app import db
+    from app.services import activity
+
+    with patch.object(db, "query", return_value=[{"garden_id": 10}, {"garden_id": 20}]):
+        assert activity._resolve_scoped_garden_id({"organId": 5}, 20, None) == 20
+        assert activity._resolve_scoped_garden_id({"organId": 5}, 99, None) == -1
+        assert activity._resolve_scoped_garden_id({"organId": 5}, None, None) == 10
+
+
+def test_v3_no_ad_hoc_threadpool_in_services():
+    svc_dir = Path(__file__).resolve().parents[1] / "app" / "services"
+    for p in svc_dir.glob("*.py"):
+        if p.name == "common.py":
+            continue
+        text = p.read_text(encoding="utf-8")
+        assert "ThreadPoolExecutor" not in text, f"{p.name} must use run_parallel instead of ThreadPoolExecutor"

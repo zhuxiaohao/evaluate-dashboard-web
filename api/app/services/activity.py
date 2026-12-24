@@ -64,6 +64,26 @@ def count_online_users(garden_id: Any = None) -> int:
     return _count_online_in_set(_user_set_key(str(garden_id) if garden_id is not None else "all", None))
 
 
+def count_online_users_for_organ(organ_id: Any) -> int:
+    """按机构汇总名下全部园所的实时在线人数。"""
+    try:
+        oid = int(organ_id)
+    except (TypeError, ValueError):
+        return 0
+    if oid <= 0:
+        return 0
+    rows = db.query(
+        "SELECT garden_id FROM sys_garden WHERE organ_id = %s AND del_flag = 0 ORDER BY garden_id ASC",
+        (oid,),
+    )
+    total = 0
+    for r in rows:
+        gid = r.get("garden_id")
+        if gid is not None:
+            total += count_online_users(gid)
+    return total
+
+
 def count_online_users_by_role(garden_id: Any = None, role_type: str = "TEACHER") -> int:
     if not _role_suffix(role_type):
         return 0
@@ -132,11 +152,26 @@ def _resolve_scoped_garden_id(scoped: dict, requested: Any, user: dict | None) -
     if scoped.get("gardenId") is not None:
         return scoped["gardenId"]
     if scoped.get("organId") is not None:
-        oid = int(scoped["organId"])
+        try:
+            oid = int(scoped["organId"])
+        except (TypeError, ValueError):
+            return -1
         if oid <= 0:
             return -1
-        rows = db.query("SELECT garden_id FROM sys_garden WHERE organ_id = %s AND del_flag = 0", (oid,))
-        return rows[0]["garden_id"] if rows else -1
+        rows = db.query(
+            "SELECT garden_id FROM sys_garden WHERE organ_id = %s AND del_flag = 0 ORDER BY garden_id ASC",
+            (oid,),
+        )
+        allowed = [int(r["garden_id"]) for r in rows if r.get("garden_id") is not None]
+        if not allowed:
+            return -1
+        if requested not in (None, ""):
+            try:
+                req_id = int(requested)
+            except (TypeError, ValueError):
+                return -1
+            return req_id if req_id in allowed else -1
+        return allowed[0]
     return requested
 
 

@@ -97,14 +97,25 @@ async def lifespan(_app: FastAPI):
     yield
     _warmup_stop_event.set()
     try:
-        from .services.common import QUERY_EXECUTOR
-        QUERY_EXECUTOR.shutdown(wait=False)
+        from .services.common import shutdown_query_executor
+        shutdown_query_executor()
     except Exception:
         pass
 
 
 app = FastAPI(title="智慧教育运营数据中心 API", version="1.0.0", docs_url="/docs", openapi_url="/openapi.json", lifespan=lifespan)
 app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+
+@app.middleware("http")
+async def reset_auth_open_context(request: Request, call_next):
+    """按请求路径设置并自动重置 _request_is_open，防止上下文泄漏。"""
+    from .auth import _request_is_open
+    tok = _request_is_open.set(request.url.path.endswith("/open"))
+    try:
+        return await call_next(request)
+    finally:
+        _request_is_open.reset(tok)
 
 
 @app.middleware("http")

@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import re
 from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from typing import Any
 
@@ -141,7 +140,8 @@ def zhjx_activity_stats(query: dict, user: dict | None) -> list[dict]:
 
 def zhjx_course_stats(query: dict, user: dict | None) -> list[dict]:
     scoped = normalize_zhjx_query(apply_data_scope(query, user), False)
-    key = "zhjxCourse:" + json.dumps(scoped, sort_keys=True, ensure_ascii=False, default=str)
+    ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit", "pageNum", "pageSize"))
+    key = "zhjxCourse:" + json.dumps(ck_q, sort_keys=True, ensure_ascii=False, default=str)
     def load():
         wide_rows = zhjx_wide_repo.select_course_top_stats(scoped)
         if wide_rows is not None:
@@ -201,7 +201,8 @@ def zhjx_usage_records(query: dict, user: dict | None, masked: bool = False) -> 
 
 def zhjx_hourly(query: dict, user: dict | None) -> list[dict]:
     scoped = normalize_zhjx_query(apply_data_scope(query, user), False)
-    key = "zhjxHourly:" + json.dumps(scoped, sort_keys=True, ensure_ascii=False, default=str)
+    ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit", "pageNum", "pageSize"))
+    key = "zhjxHourly:" + json.dumps(ck_q, sort_keys=True, ensure_ascii=False, default=str)
     def load():
         wide = zhjx_wide_repo.select_hourly_stats(scoped)
         if wide is not None:
@@ -250,13 +251,15 @@ def zhjx_overview(query: dict, user: dict | None) -> dict:
         def _ov(qd):
             w = zhjx_wide_repo.select_overview_metrics(qd)
             return w if w is not None else (q1("selectZhjxOverview", {"q": qd}) or {})
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            f_curr = pool.submit(_ov, scoped)
-            f_gardens = pool.submit(lambda: int(scalar("selectScopedGardenCount", {"q": scoped}, default=0) or 0))
-            f_prev = pool.submit(_ov, prev_q) if prev_q else None
-            curr = f_curr.result()
-            total_gardens = f_gardens.result()
-            prev = f_prev.result() if f_prev else {}
+        tasks = [
+            lambda: _ov(scoped),
+            lambda: int(scalar("selectScopedGardenCount", {"q": scoped}, default=0) or 0),
+        ]
+        if prev_q:
+            tasks.append(lambda: _ov(prev_q))
+        res = run_parallel(tasks)
+        curr, total_gardens = res[0], res[1]
+        prev = res[2] if prev_q else {}
         covered = to_long(curr.get("coveredGardens"))
         teachers = to_long(curr.get("activeTeachers"))
         clicks = to_long(curr.get("totalClicks"))
@@ -475,14 +478,16 @@ def _merge_dynamic_media_counts(stats_rows: list[dict], edit_rows: list[dict]) -
 def tysg_stats(query: dict, user: dict | None) -> list[dict]:
     scoped = apply_data_scope(query, user)
     date_format = resolve_date_format(scoped.get("timeUnit"))
-    key = "tysgStats:" + json.dumps([date_format, scoped], sort_keys=True, ensure_ascii=False, default=str)
+    ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit", "pageNum", "pageSize"))
+    key = "tysgStats:" + json.dumps([date_format, ck_q], sort_keys=True, ensure_ascii=False, default=str)
     return cached(key, lambda: q("selectTysgClassStats", {"q": scoped, "dateFormat": date_format}), ttl=1800)
 
 
 def jnc_stats(query: dict, user: dict | None) -> list[dict]:
     scoped = apply_data_scope(query, user)
     date_format = resolve_date_format(scoped.get("timeUnit"))
-    key = "jncStats:" + json.dumps([date_format, scoped], sort_keys=True, ensure_ascii=False, default=str)
+    ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit", "pageNum", "pageSize"))
+    key = "jncStats:" + json.dumps([date_format, ck_q], sort_keys=True, ensure_ascii=False, default=str)
     def _load():
         rows = q("selectJncClassStats", {"q": scoped, "dateFormat": date_format})
         _merge_dynamic_media_counts(rows, q("selectJncEditDataRows", {"q": scoped, "dateFormat": date_format}))
@@ -493,7 +498,8 @@ def jnc_stats(query: dict, user: dict | None) -> list[dict]:
 def gcjl_stats(query: dict, user: dict | None) -> list[dict]:
     scoped = apply_data_scope(query, user)
     date_format = resolve_date_format(scoped.get("timeUnit"))
-    key = "gcjlStats:" + json.dumps([date_format, scoped], sort_keys=True, ensure_ascii=False, default=str)
+    ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit", "pageNum", "pageSize"))
+    key = "gcjlStats:" + json.dumps([date_format, ck_q], sort_keys=True, ensure_ascii=False, default=str)
     def _load():
         rows = q("selectGcjlClassStats", {"q": scoped, "dateFormat": date_format})
         _merge_dynamic_media_counts(rows, q("selectGcjlEditDataRows", {"q": scoped, "dateFormat": date_format}))
@@ -582,21 +588,16 @@ _COVERAGE_SEMESTER_FIELDS = (
 
 
 def _build_semester_usage(curr_key: str | None, scoped: dict, garden_base: int | None) -> list[dict]:
-    with ThreadPoolExecutor(max_workers=6) as pool:
-        f_scopes = pool.submit(q, "selectJncStyleUsageScopeBySemester", {"q": scoped})
-        f_styles = pool.submit(q, "selectJncStyleUsageBySemester", {"q": scoped})
-        f_pages = pool.submit(q, "selectJncPageStatBySemester", {"q": scoped})
-        f_weekly = pool.submit(q, "selectJncWeeklyPagesBySemester", {"q": scoped})
-        f_gardens = pool.submit(q, "selectJncGardenSemesters", {"q": scoped})
-        f_cls = pool.submit(q, "selectInSchoolClassCountByYear", {"q": scoped})
-        scopes = f_scopes.result()
-        if not scopes:
-            return []
-        style_rows = f_styles.result()
-        page_rows = f_pages.result()
-        weekly_rows = f_weekly.result()
-        garden_rows = f_gardens.result()
-        cls_rows = f_cls.result()
+    scopes, style_rows, page_rows, weekly_rows, garden_rows, cls_rows = run_parallel([
+        lambda: q("selectJncStyleUsageScopeBySemester", {"q": scoped}),
+        lambda: q("selectJncStyleUsageBySemester", {"q": scoped}),
+        lambda: q("selectJncPageStatBySemester", {"q": scoped}),
+        lambda: q("selectJncWeeklyPagesBySemester", {"q": scoped}),
+        lambda: q("selectJncGardenSemesters", {"q": scoped}),
+        lambda: q("selectInSchoolClassCountByYear", {"q": scoped}),
+    ])
+    if not scopes:
+        return []
     styles_by_sem: dict[str, list[dict]] = defaultdict(list)
     for r in style_rows:
         styles_by_sem[semester_key(r.get("schoolYearId"), r.get("semesterType"))].append(r)
@@ -650,15 +651,12 @@ def jnc_style_usage(query: dict, user: dict | None) -> dict:
     curr_key = current_semester_key()
     key = "jnc:styleUsage:" + today_str() + ":" + json.dumps(scoped, sort_keys=True, ensure_ascii=False, default=str)
     def load():
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            f_res = pool.submit(lambda: q1("selectJncStyleUsageScope", {"q": scoped}) or {})
-            f_styles = pool.submit(q, "selectJncStyleUsage", {"q": scoped})
-            f_base = pool.submit(lambda: int(scalar("selectScopedGardenCount", {"q": scoped}, default=0) or 0))
-            f_pt = pool.submit(lambda: q1("selectJncPageStatTotal", {"q": scoped}) or {})
-            result = f_res.result()
-            styles = f_styles.result()
-            garden_base = f_base.result()
-            page_total = f_pt.result()
+        result, styles, garden_base, page_total = run_parallel([
+            lambda: q1("selectJncStyleUsageScope", {"q": scoped}) or {},
+            lambda: q("selectJncStyleUsage", {"q": scoped}),
+            lambda: int(scalar("selectScopedGardenCount", {"q": scoped}, default=0) or 0),
+            lambda: q1("selectJncPageStatTotal", {"q": scoped}) or {},
+        ])
         total_records = int(result.get("totalRecords") or 0)
         styled_records = int(result.get("styledRecords") or 0)
         for s in styles:
@@ -753,25 +751,17 @@ def module_semester_coverage(query: dict, user: dict | None, module: str | None)
     key = "module:coverage:" + normalized + ":" + today_str() + ":" + json.dumps(scoped, sort_keys=True, ensure_ascii=False, default=str)
     tysg = normalized == "TYSG"
     def load():
-        with ThreadPoolExecutor(max_workers=6) as pool:
-            f_total = pool.submit(lambda: q1("selectTysgCoverageTotal" if tysg else "selectGcjlCoverageTotal", {"q": scoped}) or {})
-            f_sem = pool.submit(lambda: q("selectTysgCoverageBySemester" if tysg else "selectGcjlCoverageBySemester", {"q": scoped}))
-            f_weekly = pool.submit(lambda: q("selectTysgWeeklyBySemester" if tysg else "selectGcjlWeeklyBySemester", {"q": scoped}))
-            f_gardens = pool.submit(lambda: q("selectTysgGardenSemesters" if tysg else "selectGcjlGardenSemesters", {"q": scoped}))
-            f_cls = pool.submit(lambda: q("selectInSchoolClassCountByYear" if tysg else "selectGcjlInSchoolClassCountBySemester", {"q": scoped}))
-            f_base = pool.submit(lambda: int(scalar("selectScopedGardenCount", {"q": scoped}, default=0) or 0))
-            f_detail = pool.submit(lambda: [] if tysg else q("selectGcjlDetailBySemester", {"q": scoped}))
-            f_st = pool.submit(lambda: q("selectTysgStudentBySemester" if tysg else "selectGcjlStudentBySemester", {"q": scoped}))
-            f_st_tot = pool.submit(lambda: q1("selectTysgStudentTotal" if tysg else "selectGcjlStudentTotal", {"q": scoped}) or {})
-            total = f_total.result()
-            semester_rows = f_sem.result()
-            weekly_rows = f_weekly.result()
-            garden_rows = f_gardens.result()
-            cls_rows = f_cls.result()
-            garden_base = f_base.result()
-            detail_rows = f_detail.result()
-            st_rows = f_st.result()
-            student_total = f_st_tot.result()
+        total, semester_rows, weekly_rows, garden_rows, cls_rows, garden_base, detail_rows, st_rows, student_total = run_parallel([
+            lambda: q1("selectTysgCoverageTotal" if tysg else "selectGcjlCoverageTotal", {"q": scoped}) or {},
+            lambda: q("selectTysgCoverageBySemester" if tysg else "selectGcjlCoverageBySemester", {"q": scoped}),
+            lambda: q("selectTysgWeeklyBySemester" if tysg else "selectGcjlWeeklyBySemester", {"q": scoped}),
+            lambda: q("selectTysgGardenSemesters" if tysg else "selectGcjlGardenSemesters", {"q": scoped}),
+            lambda: q("selectInSchoolClassCountByYear" if tysg else "selectGcjlInSchoolClassCountBySemester", {"q": scoped}),
+            lambda: int(scalar("selectScopedGardenCount", {"q": scoped}, default=0) or 0),
+            lambda: [] if tysg else q("selectGcjlDetailBySemester", {"q": scoped}),
+            lambda: q("selectTysgStudentBySemester" if tysg else "selectGcjlStudentBySemester", {"q": scoped}),
+            lambda: q1("selectTysgStudentTotal" if tysg else "selectGcjlStudentTotal", {"q": scoped}) or {},
+        ])
         curr_key = current_semester_key()
         weekly_map: dict[str, dict[int, int]] = defaultdict(dict)
         for r in weekly_rows:

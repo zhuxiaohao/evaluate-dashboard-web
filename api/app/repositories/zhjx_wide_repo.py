@@ -422,7 +422,9 @@ def select_content_tree_rows(scoped: dict[str, Any]) -> list[dict] | None:
     dims = _load_dims()
     join_sql, clauses, args = _build_scope_sql(scoped, "d")
     sql = (
-        "SELECT d.course_id, d.theme_id, d.activity_id, "
+        f"SELECT {_COURSE_ID_AGG_SQL} AS course_id, "
+        "MAX(CASE WHEN d.theme_id != 0 THEN d.theme_id ELSE 0 END) AS theme_id, "
+        "d.activity_id, "
         "COUNT(DISTINCT CASE WHEN d.garden_id > 0 THEN d.garden_id END) AS gardenCount, "
         "COUNT(DISTINCT d.user_id) AS teacherCount, "
         "SUM(CASE WHEN d.biz_type != 'ZHJX_DURATION' THEN d.click_count ELSE 0 END) AS viewCount, "
@@ -431,7 +433,9 @@ def select_content_tree_rows(scoped: dict[str, Any]) -> list[dict] | None:
         "COALESCE(SUM(d.duration_seconds), 0) AS durationSeconds "
         f"FROM sys_zhjx_usage_daily_stat d{join_sql} "
         f"WHERE {' AND '.join(clauses)} AND (d.course_id != 0 OR d.activity_id != 0) "
-        "GROUP BY d.course_id, d.theme_id, d.activity_id "
+        "GROUP BY d.activity_id, "
+        "CASE WHEN d.activity_id = 0 THEN d.theme_id ELSE 0 END, "
+        "CASE WHEN d.activity_id = 0 AND d.theme_id = 0 THEN d.course_id ELSE 0 END "
         "ORDER BY viewCount DESC, durationSeconds DESC LIMIT 1200"
     )
     raw = db.query(sql, tuple(args), pool="ro")

@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextvars
 import json
 import re
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from typing import Any, Callable
@@ -12,23 +13,49 @@ from typing import Any, Callable
 from ..cache import cache
 from ..config import settings
 
-QUERY_EXECUTOR = ThreadPoolExecutor(max_workers=8, thread_name_prefix="sql-q")
+_EXECUTOR_LOCK = threading.Lock()
+_QUERY_EXECUTOR: ThreadPoolExecutor | None = None
 _IN_PARALLEL_FANOUT: contextvars.ContextVar[bool] = contextvars.ContextVar("in_parallel_fanout", default=False)
 
 
+def get_query_executor() -> ThreadPoolExecutor:
+    """懒初始化全局有界查询执行器，支持 shutdown 后自动重建。"""
+    global _QUERY_EXECUTOR
+    with _EXECUTOR_LOCK:
+        if _QUERY_EXECUTOR is None or _QUERY_EXECUTOR._shutdown:
+            _QUERY_EXECUTOR = ThreadPoolExecutor(max_workers=8, thread_name_prefix="sql-q")
+        return _QUERY_EXECUTOR
+
+
+def shutdown_query_executor() -> None:
+    """关闭全局有界查询执行器并置空引用。"""
+    global _QUERY_EXECUTOR
+    with _EXECUTOR_LOCK:
+        if _QUERY_EXECUTOR is not None:
+            _QUERY_EXECUTOR.shutdown(wait=False)
+            _QUERY_EXECUTOR = None
+
+
 def run_parallel(tasks: list[Callable[[], Any]]) -> list[Any]:
-    """在全局有界执行器中并发执行子任务；若已在并行扇出上下文内则顺序执行，防连接池死锁。"""
+    """在全局有界执行器中并发执行子任务；透传 ContextVar 并在嵌套扇出时退化为顺序执行。"""
     if len(tasks) <= 1 or _IN_PARALLEL_FANOUT.get():
         return [fn() for fn in tasks]
 
-    def _run_one(fn: Callable[[], Any]) -> Any:
-        tok = _IN_PARALLEL_FANOUT.set(True)
-        try:
-            return fn()
-        finally:
-            _IN_PARALLEL_FANOUT.reset(tok)
+    executor = get_query_executor()
 
-    futs = [QUERY_EXECUTOR.submit(_run_one, fn) for fn in tasks]
+    def _submit_one(fn: Callable[[], Any]):
+        ctx = contextvars.copy_context()
+
+        def _runner() -> Any:
+            tok = _IN_PARALLEL_FANOUT.set(True)
+            try:
+                return fn()
+            finally:
+                _IN_PARALLEL_FANOUT.reset(tok)
+
+        return executor.submit(ctx.run, _runner)
+
+    futs = [_submit_one(fn) for fn in tasks]
     return [f.result() for f in futs]
 
 QUERY_KEYS = (
