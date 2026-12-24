@@ -490,8 +490,6 @@ export default function CapabilityCityPulseRow({
   const radarSpan = visibleCount === 1 ? 24 : visibleCount === 2 ? 12 : 9
   const regionSpan = visibleCount === 1 ? 24 : visibleCount === 2 ? 12 : 8
   const hotSpan = visibleCount === 1 ? 24 : visibleCount === 2 ? 12 : 7
-  const hotListClass =
-    hotSpan === 24 ? 'cockpit-activity-list cockpit-activity-list--grid' : 'cockpit-activity-list'
 
   return (
     <Row gutter={[14, 14]} align="stretch">
@@ -660,7 +658,7 @@ export default function CapabilityCityPulseRow({
                   compact
                 />
               ) : (
-                <div className={hotListClass} onScroll={handleRankScroll}>
+                <div className="cockpit-activity-list" onScroll={handleRankScroll}>
                   {sortedActivities.map((item, idx) => {
                     const widthPct = (item.clicks / maxActivityClicks) * 100
                     const bizText = BIZ_TYPE_LABELS[item.bizType] ?? (item.bizType || '教学访问')
@@ -718,7 +716,7 @@ export default function CapabilityCityPulseRow({
                 compact
               />
             ) : (
-              <div className={hotListClass} onScroll={handleRankScroll}>
+              <div className="cockpit-activity-list" onScroll={handleRankScroll}>
                 {visibleCourses.map((item, idx) => {
                   const widthPct = (item.clicks / maxCourseClicks) * 100
                   const convertRate =
