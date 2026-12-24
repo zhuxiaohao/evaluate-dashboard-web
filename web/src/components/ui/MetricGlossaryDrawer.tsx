@@ -30,8 +30,23 @@ function EntryBody({ entry }: { entry: GlossaryEntry }) {
   )
 }
 
-export default function MetricGlossaryDrawer() {
-  const [open, setOpen] = useState(false)
+interface MetricGlossaryDrawerProps {
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  hideTrigger?: boolean
+}
+
+export default function MetricGlossaryDrawer({
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
+}: MetricGlossaryDrawerProps = {}) {
+  const [innerOpen, setInnerOpen] = useState(false)
+  const open = controlledOpen ?? innerOpen
+  const setOpen = (next: boolean) => {
+    if (controlledOpen === undefined) setInnerOpen(next)
+    onOpenChange?.(next)
+  }
   const [keyword, setKeyword] = useState('')
   const [activeKeys, setActiveKeys] = useState<string[]>([METRIC_GLOSSARY[0].title])
   const [expandedEntries, setExpandedEntries] = useState<Record<string, string[]>>({})
@@ -75,14 +90,16 @@ export default function MetricGlossaryDrawer() {
 
   return (
     <>
-      <Tooltip title="查看全部指标的定义、口径与数据来源">
-        <Button
-          className="topbar-icon-btn"
-          icon={<QuestionCircleOutlined />}
-          onClick={() => setOpen(true)}
-          aria-label="指标口径说明"
-        />
-      </Tooltip>
+      {!hideTrigger && (
+        <Tooltip title="查看全部指标的定义、口径与数据来源">
+          <Button
+            className="topbar-icon-btn"
+            icon={<QuestionCircleOutlined />}
+            onClick={() => setOpen(true)}
+            aria-label="指标口径说明"
+          />
+        </Tooltip>
+      )}
       <Drawer
         title="指标口径说明"
         open={open}

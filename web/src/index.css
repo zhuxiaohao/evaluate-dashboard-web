@@ -870,7 +870,7 @@ html.zoom-scroll-locked body {
   max-width: none;
   width: 100%;
   margin: 0;
-  padding: 16px 24px calc(40px + env(safe-area-inset-bottom));
+  padding: 16px clamp(14px, 1.8vw, 28px) calc(40px + env(safe-area-inset-bottom));
 }
 
 @media (max-width: 1023px) {
@@ -1107,7 +1107,7 @@ html.zoom-scroll-locked body {
 .view-skeleton__panel {
   min-height: 260px;
 }
-@media (max-width: 1199px) {
+@media (max-width: 1279px) {
   .view-skeleton__kpis,
   .view-skeleton--screen .view-skeleton__kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1179,7 +1179,14 @@ html.zoom-scroll-locked body {
   margin-left: auto;
 }
 .filter-inline__search {
-  width: 200px;
+  width: min(200px, 100%);
+  min-width: 120px;
+}
+.filter-inline__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 .filter-drawer {
   display: flex;

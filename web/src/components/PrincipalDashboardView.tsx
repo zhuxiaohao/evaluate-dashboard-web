@@ -705,6 +705,7 @@ export function PrincipalDashboardView({ onLogout, onSwitchPlatform }: Principal
           <div className="principal-filter-bar__group">
             <Segmented
               aria-label="统计周期快捷切换"
+              block={isSmallScreen}
               value={preset}
               onChange={(v) => {
                 const next = v as 'today' | '7d' | '30d' | 'month'
@@ -734,6 +735,7 @@ export function PrincipalDashboardView({ onLogout, onSwitchPlatform }: Principal
           </div>
           <Segmented
             aria-label="趋势粒度"
+            block={isSmallScreen}
             value={timeUnit}
             onChange={(v) => setTimeUnit(v as TimeUnit)}
             options={[

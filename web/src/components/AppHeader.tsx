@@ -9,6 +9,7 @@ import {
   LogoutOutlined,
   MenuOutlined,
   MoreOutlined,
+  QuestionCircleOutlined,
   ReloadOutlined,
   TeamOutlined,
 } from '@ant-design/icons'
@@ -63,6 +64,7 @@ export default function AppHeader({
   const [fullscreen, setFullscreen] = useState(() => Boolean(document.fullscreenElement))
   const [swrStatus, setSwrStatus] = useState<SwrStatus>(getSwrStatus)
   const [capturing, setCapturing] = useState(false)
+  const [glossaryOpen, setGlossaryOpen] = useState(false)
   const isScreen = viewMode === 'screen'
 
   const handleSaveScreenshot = async () => {
@@ -175,6 +177,12 @@ export default function AppHeader({
                 menu={{
                   items: [
                     {
+                      key: 'glossary',
+                      icon: <QuestionCircleOutlined />,
+                      label: '指标口径说明',
+                      onClick: () => setGlossaryOpen(true),
+                    },
+                    {
                       key: 'screenshot',
                       icon: <CameraOutlined />,
                       label: capturing ? '正在生成截图…' : '保存当前页面为图片',
@@ -218,6 +226,11 @@ export default function AppHeader({
               >
                 <Button className="topbar-icon-btn" icon={<MoreOutlined />} aria-label="更多操作" />
               </Dropdown>
+              <MetricGlossaryDrawer
+                open={glossaryOpen}
+                onOpenChange={setGlossaryOpen}
+                hideTrigger
+              />
             </>
           ) : (
             <>
