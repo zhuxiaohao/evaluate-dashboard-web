@@ -120,16 +120,6 @@
 .ant-drawer .ant-drawer-body {
   padding: 16px 20px 24px;
 }
-.insight-bars {
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding-bottom: 2px;
-  scrollbar-width: thin;
-}
-.insight-bar {
-  min-width: 22px;
-  flex: 1 0 22px;
-}
 .chart-box--compact {
   height: 260px;
   width: 100%;

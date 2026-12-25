@@ -22,15 +22,6 @@
   height: auto;
 }
 
-/* 区块级口径说明：框内脚注，用虚线分隔与卡片脚注同一套语言 */
-.insight-panel__note {
-  padding-top: 10px;
-  border-top: 1px dashed var(--line-soft);
-  font-size: 12px;
-  line-height: 1.7;
-  color: var(--faint);
-}
-
 .insight-card {
   container-type: inline-size;
   gap: 10px;
@@ -108,68 +99,98 @@
   color: var(--muted);
 }
 
-/* 四格指标：2×2，带内分隔线 */
+/* ===== 指标区：顶部 2 格主 KPI + 下方 2×2 紧凑四格 ===== */
 .insight-metrics {
-  display: grid;
-  /* 六格指标：总量 / 覆盖园所 / 覆盖班级 / 覆盖幼儿 / 班均 / 生均，固定 3 列 2 行，宽卡也不改成 4+2 的孤行 */
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-sm);
+  background: var(--surface);
   overflow: hidden;
 }
-.insight-metric__hint {
-  margin-left: 4px;
-  font-size: 12px;
-  color: var(--info);
+
+.insight-metrics__hero {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line-soft);
+  background: rgba(var(--brand-rgb), 0.025);
+}
+
+.insight-metrics__subgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .insight-metric {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
-  padding: 7px 10px 6px;
+  padding: 8px 10px;
 }
 
-.insight-metric:nth-child(3n + 2),
-.insight-metric:nth-child(3n + 3) {
+.insight-metric--hero {
+  padding: 10px 12px;
+}
+
+.insight-metric--clickable {
+  cursor: pointer;
+  transition: background-color 140ms ease-out;
+}
+@media (hover: hover) {
+  .insight-metric--clickable:hover {
+    background: rgba(var(--brand-rgb), 0.06);
+  }
+}
+
+.insight-metrics__hero .insight-metric:nth-child(2),
+.insight-metrics__subgrid .insight-metric:nth-child(2n) {
   border-left: 1px solid var(--line-soft);
 }
 
-.insight-metric:nth-child(n + 4) {
+.insight-metrics__subgrid .insight-metric:nth-child(n + 3) {
   border-top: 1px solid var(--line-soft);
 }
 
 .insight-metric__k {
   font-size: 12px;
+  line-height: 1.35;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.insight-metric__hint {
+  margin-left: 4px;
+  font-size: 12px;
+  color: var(--info);
+}
+
 .insight-metric__v {
   font-size: 15px;
   font-weight: 700;
-  line-height: 1.32;
+  line-height: 1.3;
   color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* 指标第三行是口径说明（如「渗透率 1.5%（全平台 3,369 园）」），单行省略会把括号里的分母吃掉，
-   改成最多两行、超出才截断；三列布局下每格只有 95—130px，两行正好放下完整口径 */
+.insight-metric--hero .insight-metric__v {
+  font-size: 18px;
+}
+
+/* 严格单行等高：彻底锁死三张卡的指标区高度，确保下方柱状图水平对齐 */
 .insight-metric__s {
-  min-height: 13px;
+  display: block;
+  height: 17px;
   font-size: 12px;
-  line-height: 1.4;
+  line-height: 17px;
   color: var(--faint);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  white-space: nowrap;
   overflow: hidden;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
 }
 
 .insight-block {
@@ -194,6 +215,10 @@
   gap: 6px;
   margin-left: auto;
 }
+/* 风格卡口径切换：窄卡片里压缩分段控件左右内边距，保证与标题同行不换行 */
+.insight-block__acts .ant-segmented .ant-segmented-item-label {
+  padding-inline: 4px;
+}
 /* 深度使用口径标签：只上文字与软底，不引入新的语义色 */
 .insight-list-title--with-filter {
   display: inline-flex;
@@ -205,6 +230,32 @@
   font-size: 12px;
   line-height: 1.35;
   padding-inline: 6px;
+}
+.insight-filter-tag--compact.ant-tag {
+  margin-inline-start: 0;
+  padding-inline: 4px;
+}
+
+/* 趋势标题行锁定单行：三卡标题/峰值/图例文字长度不同，换行会让柱状图顶部错位 */
+.insight-trend-head {
+  flex-wrap: nowrap;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.insight-trend-head__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.insight-trend-head__peak {
+  flex: none;
+}
+
+.insight-trend-head .insight-legend {
+  flex: none;
+  gap: 6px;
 }
 
 .insight-legend {
@@ -228,21 +279,23 @@
   display: inline-block;
 }
 
-/* 周度柱：柱高用百分比，容器高度交给下面的断点，放大态只额外多一行数值 */
+/* 周度柱：柱高用百分比，容器高度交给下面的断点，放大态只额外多一行数值；
+   首尾刻度移到独立横轴，不再塞进 36px 柱内把容器撑出横向滚动条 */
 .insight-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 5px;
-  height: 70px;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  align-items: end;
+  gap: 6px;
+  height: 60px;
+  overflow: hidden;
 }
 
 .insight-bar {
   display: flex;
-  flex: 1;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  gap: 3px;
+  gap: 2px;
   height: 100%;
   min-width: 0;
 }
@@ -269,12 +322,16 @@
   color: var(--muted);
 }
 
-.insight-bar__tick {
-  height: 11px;
+.insight-bars__axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
+  padding-top: 3px;
+  border-top: 1px solid var(--line-soft);
   font-size: 12px;
   line-height: 1.2;
   color: var(--faint);
-  white-space: nowrap;
 }
 
 /* 明细列表：序号列 + 固定宽度 label 列 + 比例轨 + 数值列。
@@ -552,6 +609,65 @@
   color: var(--faint);
 }
 
+/* 无分母的汇总/风险项（沉默园所、零记录班级、参与教师等）不混在进度条列表里，收拢成 2 列浅色胶囊 */
+.insight-summary-pills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line-soft);
+}
+
+.insight-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  padding: 5px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  font-size: 12px;
+}
+
+.insight-pill--warn {
+  background: var(--warning-soft);
+  border-color: var(--warning-line);
+}
+
+.insight-pill--clickable {
+  cursor: pointer;
+  transition:
+    border-color 140ms ease-out,
+    background-color 140ms ease-out;
+}
+@media (hover: hover) {
+  .insight-pill--clickable:hover {
+    border-color: rgba(var(--brand-rgb), 0.35);
+    background: rgba(var(--brand-rgb), 0.05);
+  }
+}
+
+.insight-pill__k {
+  min-width: 0;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.insight-pill__v {
+  flex: none;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.insight-pill--warn .insight-pill__v {
+  color: var(--warning-strong);
+}
+
 .insight-card__foot {
   display: flex;
   align-items: baseline;
@@ -564,15 +680,53 @@
   color: var(--faint);
 }
 
-.insight-card__foot span {
+.insight-card__foot-date {
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.insight-card__foot span:last-child {
+.insight-card__foot-more {
   flex: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--info);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .insight-card__foot-more:hover {
+    text-decoration: underline;
+  }
+}
+
+.insight-panel__title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.insight-panel__info-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line-soft);
+  background: var(--kpi-tint);
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.insight-panel__popover-note {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
 }
 
 /* 卡片自身够宽时（2+1 布局下独占一行的第三张卡、放大弹窗）横向铺开：
@@ -605,27 +759,9 @@
   }
 }
 
-/* 手机单列时卡片内宽只剩 ~320，六格挤成 3 列后每格 107px，口径行要折成 3 行。
-   降到 2 列（每格 ~160）让「渗透率 1.5%（全平台 3,369 园）」这类说明保持两行内 */
-@container (max-width: 420px) {
-  .insight-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .insight-metric {
-    border-left: none;
-    border-top: 1px solid var(--line-soft);
-  }
-  .insight-metric:nth-child(-n + 2) {
-    border-top: none;
-  }
-  .insight-metric:nth-child(2n) {
-    border-left: 1px solid var(--line-soft);
-  }
-}
-
-/* 明细列表标题行：卡窄到放不下「标题 + 口径切换」时，控件整组换行占满一行，
-   不允许被卡片裁掉右侧（风格份额的「份数/班级」分段最容易被吃掉） */
-@container (max-width: 420px) {
+/* 真正手机超窄（< 315px）：才把明细标题行控件整组换行、标签列降到 76px、汇总胶囊降为单列。
+   1280–1920 桌面 3 列时每张卡约 340–400px，必须保持桌面紧凑版式，不能被误判成手机窄屏 */
+@container (max-width: 260px) {
   .insight-block__head {
     row-gap: 6px;
   }
@@ -635,8 +771,11 @@
     margin-left: 0;
   }
   .insight-r {
-    grid-template-columns: 14px 78px minmax(30px, 1fr) minmax(46px, auto);
+    grid-template-columns: 14px 76px minmax(30px, 1fr) minmax(46px, auto);
     gap: 6px;
+  }
+  .insight-summary-pills {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -649,7 +788,9 @@
   align-items: stretch;
 }
 
-@container workspace (max-width: 1080px) {
+/* 桌面 1280 展开侧栏后工作区约 1052px，必须仍是三列（横向对账）；
+   平板 1024 折叠侧栏后约 956px 落回 2+1，与文档「1280/1440/1920 三列、768/1024 两列」一致 */
+@container workspace (max-width: 1020px) {
   .insight-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

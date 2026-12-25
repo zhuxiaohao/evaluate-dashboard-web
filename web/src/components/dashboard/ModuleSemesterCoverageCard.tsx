@@ -291,7 +291,15 @@ export default function ModuleSemesterCoverageCard({
           : undefined
       }
       metrics={metrics}
-      trendTitle={isTysg ? '最近 8 周记录数' : '最近 8 周观察条数'}
+      trendTitle={
+        isTysg
+          ? expanded
+            ? '最近 8 周记录数'
+            : '近 8 周记录数'
+          : expanded
+            ? '最近 8 周观察条数'
+            : '近 8 周观察数'
+      }
       weekly={item?.weeklyRecordCounts}
       prevWeekly={item?.prevWeeklyRecordCounts}
       unit={unit}

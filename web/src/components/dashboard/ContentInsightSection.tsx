@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
-import { Select } from 'antd'
+import { Popover, Select } from 'antd'
+import { QuestionCircleOutlined } from '@ant-design/icons'
 import type {
   JncStyleUsageSummaryVO,
   ModuleSemesterCoverageVO,
@@ -108,10 +109,25 @@ export default function ContentInsightSection({
       <div className="cockpit-panel insight-panel">
         <div className="cockpit-panel__header">
           <div>
-            <div className="cockpit-panel__title">内容生产与使用</div>
-            <div className="cockpit-panel__subtitle">
-              童影拾光、观察记录、成长档案的学期口径统一在这里切换，三张卡联动；不受顶部时间筛选影响
+            <div className="cockpit-panel__title insight-panel__title-row">
+              <span>内容生产与使用</span>
+              <Popover
+                placement="bottomLeft"
+                overlayStyle={{ maxWidth: 380 }}
+                content={
+                  <div className="insight-panel__popover-note">
+                    周度趋势按开学第 N 周对齐（上学期 9/1、下学期次年 2/1
+                    开学）；渗透率分母为统计范围内园所，班级覆盖率基于本学年在册班级计算。所有指标均实时统计，当天数据可在刷新后更新；点击右上角放大可查看全量风格与逐周明细。
+                  </div>
+                }
+              >
+                <button type="button" className="insight-panel__info-btn" aria-label="查看统计口径说明">
+                  <QuestionCircleOutlined />
+                  <span>口径说明</span>
+                </button>
+              </Popover>
             </div>
+            <div className="cockpit-panel__subtitle">三卡按学期口径联动，不受顶部时间筛选影响</div>
           </div>
           <div className="cockpit-panel__actions">
             <Select
@@ -160,12 +176,6 @@ export default function ContentInsightSection({
             onExpand={() => setZoomed('jnc')}
             onInspectGardens={(status) => openInspect('JNC', status)}
           />
-        </div>
-
-        <div className="insight-panel__note">
-          周度趋势按开学第 N 周对齐（上学期 9/1、下学期次年 2/1
-          开学）；渗透率分母为统计范围内园所，班级覆盖率基于本学年在册班级计算。所有指标均实时统计，当天数据可在刷新后更新。
-          三张卡为摘要视图，点击右上角放大可查看全量风格与逐周明细。
         </div>
       </div>
 

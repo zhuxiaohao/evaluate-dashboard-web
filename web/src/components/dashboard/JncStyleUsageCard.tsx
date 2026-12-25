@@ -260,7 +260,7 @@ export default function JncStyleUsageCard({
         },
         {
           index: '',
-          label: '未达标（≤6页）班级',
+          label: '未达标(≤6页)班级',
           value: coverage.zeroClass == null ? '—' : formatNumber(coverage.zeroClass),
           ratio: null,
           warn: (coverage.zeroClass ?? 0) > 0,
@@ -367,33 +367,52 @@ export default function JncStyleUsageCard({
           : undefined
       }
       metrics={metrics}
-      trendTitle="最近 8 周档案页产出"
+      trendTitle={expanded ? '最近 8 周档案页产出' : '近 8 周档案页'}
       weekly={view.item?.weeklyPageCounts}
       prevWeekly={view.item?.prevWeeklyPageCounts}
       unit="页"
       listTitle={
         <span className="insight-list-title--with-filter">
-          风格份额（Top {compact ? COMPACT_STYLE_LIMIT : styledRows.length}）
+          {compact ? '风格份额' : `风格份额（Top ${styledRows.length}）`}
           <Tooltip title="仅统计存在孩子正文页超过 6 页的档案（排除只有初始 6 页、未继续使用的档案）">
-            <Tag className="insight-filter-tag" color="processing">
+            <Tag
+              className={`insight-filter-tag${compact ? ' insight-filter-tag--compact' : ''}`}
+              color="processing"
+            >
               深度使用
             </Tag>
           </Tooltip>
         </span>
       }
       listActions={
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, maxWidth: '100%', alignItems: 'center' }}>
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: compact ? 4 : 6,
+            maxWidth: '100%',
+            alignItems: 'center',
+          }}
+        >
           <Select<0 | 1 | 2>
             size="small"
             value={archiveVersion}
             onChange={(value) => onArchiveVersionChange?.(value)}
-            style={{ width: compact ? 92 : 112, maxWidth: '100%' }}
+            style={{ width: compact ? 80 : 112, maxWidth: '100%' }}
             aria-label="成长档案版本筛选"
-            options={[
-              { label: compact ? '全部版本' : '全部版本', value: 0 },
-              { label: compact ? '自定义' : '自定义模式', value: 1 },
-              { label: compact ? '智能' : '智能模式', value: 2 },
-            ]}
+            options={
+              compact
+                ? [
+                    { label: '全部', value: 0 },
+                    { label: '自定义', value: 1 },
+                    { label: '智能', value: 2 },
+                  ]
+                : [
+                    { label: '全部版本', value: 0 },
+                    { label: '自定义模式', value: 1 },
+                    { label: '智能模式', value: 2 },
+                  ]
+            }
           />
           <Segmented
             size="small"
@@ -421,7 +440,7 @@ export default function JncStyleUsageCard({
             ? '未设置风格的档案计入分母但不计入风格设置率；同一班级在不同学期分别计为一份档案。'
             : undefined
       }
-      footLeft={`最近一页档案 ${coverage.lastPageDate || '—'} · 深度使用>6页 · ${archiveVersion === 0 ? '全部版本' : archiveVersion === 1 ? '自定义模式' : '智能模式'}`}
+      footLeft={`最近一页档案 ${coverage.lastPageDate || '—'}`}
       expanded={expanded}
       onExpand={onExpand}
       empty={empty}

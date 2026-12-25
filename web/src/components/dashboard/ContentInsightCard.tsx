@@ -72,8 +72,15 @@ interface ContentInsightCardProps {
 
 const clamp = (value: number) => Math.min(100, Math.max(0, value))
 
+/** 极小基数上的暴涨/暴跌（如 185262.5%）收敛成 >999%，完整数值交给 Tooltip */
+function formatDeltaText(delta: number): string {
+  const abs = Math.abs(delta)
+  if (abs >= 999.5) return '>999%'
+  return `${abs.toFixed(1)}%`
+}
+
 /**
- * 内容生产与使用三卡的共用骨架：标题 → 四格指标 → 最近 8 周 → 明细列表 → 脚注。
+ * 内容生产与使用三卡的共用骨架：标题 → 主 KPI + 紧凑指标 → 最近 8 周 → 明细列表 → 脚注。
  * 三卡结构一致是硬要求，横向对账时视线要能落在同一水平线上；脚注用 margin-top:auto 贴底，
  * 剩余空白因此落在明细下方而不是卡片正中。
  */
@@ -106,6 +113,44 @@ export default function ContentInsightCard({
   const hasDelta = delta !== null && delta !== undefined
   const deltaUp = (delta ?? 0) >= 0
 
+  const heroMetrics = metrics.length >= 6 ? metrics.slice(0, 2) : []
+  const subMetrics = metrics.length >= 6 ? metrics.slice(2) : metrics
+
+  const renderMetricCell = (item: InsightMetric, isHero: boolean) => (
+    <div
+      className={`insight-metric${isHero ? ' insight-metric--hero' : ''}${item.onClick ? ' insight-metric--clickable' : ''}`}
+      key={item.label}
+      role={item.onClick ? 'button' : undefined}
+      tabIndex={item.onClick ? 0 : undefined}
+      title={item.onClick ? (item.clickHint ?? '点击查看明细') : undefined}
+      onClick={item.onClick}
+      onKeyDown={
+        item.onClick
+          ? (event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                item.onClick?.()
+              }
+            }
+          : undefined
+      }
+    >
+      <span className="insight-metric__k">
+        {item.label}
+        {item.onClick ? <span className="insight-metric__hint">明细 ›</span> : null}
+      </span>
+      <span className="insight-metric__v tabular-nums">{item.value}</span>
+      <Tooltip title={item.sub || undefined} mouseEnterDelay={0.2}>
+        <span className="insight-metric__s tabular-nums">{item.sub || '\u00A0'}</span>
+      </Tooltip>
+    </div>
+  )
+
+  const allRows = rows ?? []
+  const ratioRows = allRows.filter((row) => row.ratio != null)
+  const summaryRows = allRows.filter((row) => row.ratio == null)
+  const listRows = expanded ? allRows : ratioRows
+
   return (
     <div className={`cockpit-panel insight-card${expanded ? ' insight-card--plain' : ''}`}>
       <div className="insight-card__top">
@@ -115,14 +160,21 @@ export default function ContentInsightCard({
         </div>
         <div className="insight-card__acts">
           {hasDelta ? (
-            <span
-              className="insight-delta"
-              title={deltaHint}
-              style={{ color: deltaUp ? PALETTE.success : PALETTE.dangerStrong }}
+            <Tooltip
+              title={
+                deltaHint ||
+                `${deltaUp ? '增长' : '下降'} ${Math.abs(delta ?? 0).toFixed(1)}%（${deltaLabel}）`
+              }
             >
-              {deltaUp ? '↑' : '↓'}
-              {Math.abs(delta ?? 0).toFixed(1)}%<small>{deltaLabel}</small>
-            </span>
+              <span
+                className="insight-delta"
+                style={{ color: deltaUp ? PALETTE.success : PALETTE.dangerStrong }}
+              >
+                {deltaUp ? '↑' : '↓'}
+                {formatDeltaText(delta ?? 0)}
+                <small>{deltaLabel}</small>
+              </span>
+            </Tooltip>
           ) : null}
           {actions}
           {expanded || !onExpand ? null : <PanelZoomTrigger onOpen={onExpand} label={title} />}
@@ -135,43 +187,23 @@ export default function ContentInsightCard({
       {empty ?? (
         <>
           <div className="insight-metrics">
-            {metrics.map((item) => (
-              <div
-                className="insight-metric"
-                key={item.label}
-                role={item.onClick ? 'button' : undefined}
-                tabIndex={item.onClick ? 0 : undefined}
-                title={item.onClick ? (item.clickHint ?? '点击查看明细') : undefined}
-                onClick={item.onClick}
-                onKeyDown={
-                  item.onClick
-                    ? (event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault()
-                          item.onClick?.()
-                        }
-                      }
-                    : undefined
-                }
-                style={item.onClick ? { cursor: 'pointer' } : undefined}
-              >
-                <span className="insight-metric__k">
-                  {item.label}
-                  {item.onClick ? <span className="insight-metric__hint">明细 ›</span> : null}
-                </span>
-                <span className="insight-metric__v tabular-nums">{item.value}</span>
-                <span className="insight-metric__s tabular-nums" title={item.sub ?? undefined}>
-                  {item.sub ?? ''}
-                </span>
+            {heroMetrics.length > 0 ? (
+              <div className="insight-metrics__hero">
+                {heroMetrics.map((item) => renderMetricCell(item, true))}
               </div>
-            ))}
+            ) : null}
+            <div className="insight-metrics__subgrid">
+              {subMetrics.map((item) => renderMetricCell(item, false))}
+            </div>
           </div>
 
           {hasTrend ? (
             <div className="insight-block">
-              <div className="insight-block__head">
-                <span>{trendTitle}</span>
-                <span style={{ color: PALETTE.faint }}>峰值 {formatNumber(Math.max(...weeks, 0))}</span>
+              <div className="insight-block__head insight-trend-head">
+                <span className="insight-trend-head__title">{trendTitle}</span>
+                <span className="insight-trend-head__peak" style={{ color: PALETTE.faint }}>
+                  峰值 {formatNumber(Math.max(...weeks, 0))}
+                </span>
                 <span className="insight-legend">
                   <span className="insight-legend__item">
                     <i style={{ background: PALETTE.brand }} />
@@ -188,14 +220,6 @@ export default function ContentInsightCard({
               <div className="insight-bars">
                 {weeks.map((value, index) => {
                   const prev = prevWeekly?.[index] ?? 0
-                  const tick =
-                    index === 0
-                      ? weeks.length > 1
-                        ? `${weeks.length - 1} 周前`
-                        : '本周'
-                      : index === weeks.length - 1
-                        ? '最近一周'
-                        : ''
                   return (
                     <div
                       className="insight-bar"
@@ -210,7 +234,7 @@ export default function ContentInsightCard({
                           <span
                             className="insight-bar__col"
                             style={{
-                              height: `${Math.max(2, (prev / max) * 100)}%`,
+                              height: `${Math.max(4, (prev / max) * 100)}%`,
                               background: PALETTE.lineStrong,
                             }}
                           />
@@ -218,33 +242,99 @@ export default function ContentInsightCard({
                         <span
                           className="insight-bar__col"
                           style={{
-                            height: `${Math.max(2, (value / max) * 100)}%`,
+                            height: `${Math.max(4, (value / max) * 100)}%`,
                             background: PALETTE.brand,
                           }}
                         />
                       </div>
-                      <span className="insight-bar__tick">{tick}</span>
                     </div>
                   )
                 })}
               </div>
+              <div className="insight-bars__axis">
+                <span>{weeks.length > 1 ? `${weeks.length - 1} 周前` : '本周'}</span>
+                <span>最近一周</span>
+              </div>
             </div>
           ) : null}
 
-          {rows && rows.length > 0 ? (
+          {allRows.length > 0 ? (
             <div className="insight-block">
               <div className="insight-block__head">
                 <span>{listTitle}</span>
                 {listActions ? <span className="insight-block__acts">{listActions}</span> : null}
               </div>
-              <div
-                className="insight-rows"
-                style={{ ['--insight-rows' as string]: Math.ceil(rows.length / 2) }}
-              >
-                {rows.map((row, index) => {
-                  const node = (
+              {listRows.length > 0 ? (
+                <div
+                  className="insight-rows"
+                  style={{ ['--insight-rows' as string]: Math.ceil(listRows.length / 2) }}
+                >
+                  {listRows.map((row, index) => {
+                    const node = (
+                      <div
+                        className={`insight-r${index === Math.ceil(listRows.length / 2) ? ' insight-r--col-start' : ''}${row.onClick ? ' insight-r--clickable' : ''}`}
+                        onClick={row.onClick}
+                        onKeyDown={
+                          row.onClick
+                            ? (event) => {
+                                if (event.key === 'Enter' || event.key === ' ') {
+                                  event.preventDefault()
+                                  row.onClick?.()
+                                }
+                              }
+                            : undefined
+                        }
+                        role={row.onClick ? 'button' : undefined}
+                        tabIndex={row.onClick ? 0 : undefined}
+                        title={row.onClick ? (row.clickHint ?? row.label) : undefined}
+                      >
+                        <span className="insight-r__rank">{row.index ?? ''}</span>
+                        <span className="insight-r__k" title={row.barTip ? undefined : row.label}>
+                          {row.label}
+                        </span>
+                        <span
+                          className={`insight-r__track${row.ratio == null ? ' insight-r__track--none' : ''}`}
+                        >
+                          {row.ratio == null ? null : (
+                            <span
+                              className="insight-r__fill"
+                              style={{
+                                width: `${clamp(row.ratio)}%`,
+                                background: row.tone ?? PALETTE.brand,
+                              }}
+                            />
+                          )}
+                        </span>
+                        <span
+                          className="insight-r__v tabular-nums"
+                          style={row.warn ? { color: PALETTE.warningStrong } : undefined}
+                        >
+                          {row.value}
+                          {expanded && row.meta ? <small>{row.meta}</small> : null}
+                        </span>
+                      </div>
+                    )
+                    const key = `${row.index ?? ''}-${row.label}`
+                    // 悬浮整行而不是只有 5px 的色条：进度条太细，指针几乎落不上去；提示里只给基数，百分比已在行尾
+                    return row.barTip ? (
+                      <Tooltip key={key} title={row.barTip} mouseEnterDelay={0.15}>
+                        {node}
+                      </Tooltip>
+                    ) : (
+                      <Fragment key={key}>{node}</Fragment>
+                    )
+                  })}
+                </div>
+              ) : null}
+              {!expanded && summaryRows.length > 0 ? (
+                <div className="insight-summary-pills">
+                  {summaryRows.map((row) => (
                     <div
-                      className={`insight-r${index === Math.ceil(rows.length / 2) ? ' insight-r--col-start' : ''}${row.onClick ? ' insight-r--clickable' : ''}`}
+                      key={`${row.index ?? ''}-${row.label}`}
+                      className={`insight-pill${row.warn ? ' insight-pill--warn' : ''}${row.onClick ? ' insight-pill--clickable' : ''}`}
+                      role={row.onClick ? 'button' : undefined}
+                      tabIndex={row.onClick ? 0 : undefined}
+                      title={row.barTip || row.clickHint || row.label}
                       onClick={row.onClick}
                       onKeyDown={
                         row.onClick
@@ -256,52 +346,27 @@ export default function ContentInsightCard({
                             }
                           : undefined
                       }
-                      role={row.onClick ? 'button' : undefined}
-                      tabIndex={row.onClick ? 0 : undefined}
-                      title={row.onClick ? (row.clickHint ?? row.label) : undefined}
                     >
-                      <span className="insight-r__rank">{row.index ?? ''}</span>
-                      <span className="insight-r__k" title={row.barTip ? undefined : row.label}>
-                        {row.label}
-                      </span>
-                      <span
-                        className={`insight-r__track${row.ratio == null ? ' insight-r__track--none' : ''}`}
-                      >
-                        {row.ratio == null ? null : (
-                          <span
-                            className="insight-r__fill"
-                            style={{ width: `${clamp(row.ratio)}%`, background: row.tone ?? PALETTE.brand }}
-                          />
-                        )}
-                      </span>
-                      <span
-                        className="insight-r__v tabular-nums"
-                        style={row.warn ? { color: PALETTE.warningStrong } : undefined}
-                      >
-                        {row.value}
-                        {expanded && row.meta ? <small>{row.meta}</small> : null}
-                      </span>
+                      <span className="insight-pill__k">{row.label}</span>
+                      <span className="insight-pill__v tabular-nums">{row.value}</span>
                     </div>
-                  )
-                  const key = `${row.index ?? ''}-${row.label}`
-                  // 悬浮整行而不是只有 5px 的色条：进度条太细，指针几乎落不上去；提示里只给基数，百分比已在行尾
-                  return row.barTip ? (
-                    <Tooltip key={key} title={row.barTip} mouseEnterDelay={0.15}>
-                      {node}
-                    </Tooltip>
-                  ) : (
-                    <Fragment key={key}>{node}</Fragment>
-                  )
-                })}
-              </div>
+                  ))}
+                </div>
+              ) : null}
             </div>
           ) : null}
 
           {note ? <div className="insight-note">{note}</div> : null}
 
           <div className="insight-card__foot">
-            <span title={footLeft}>{footLeft}</span>
-            <span>学期口径不受顶部时间筛选影响</span>
+            <Tooltip title={footLeft} mouseEnterDelay={0.2}>
+              <span className="insight-card__foot-date">{footLeft}</span>
+            </Tooltip>
+            {!expanded && onExpand ? (
+              <button type="button" className="insight-card__foot-more" onClick={onExpand}>
+                查看全量 ↗
+              </button>
+            ) : null}
           </div>
         </>
       )}

@@ -273,6 +273,134 @@ const SAMPLE_CLASSES = [
   },
 ]
 
+const CONTENT_SEMESTER = {
+  schoolYearId: 2026,
+  semesterType: 1,
+  semesterLabel: '2026-2027 上学期',
+  current: true,
+}
+
+const SAMPLE_JNC_STYLES = [
+  { styleId: 11, styleName: '温馨成长', styleAnotherName: 'A', styleAnotherOrd: 1, recordCount: 30, gardenCount: 14, classCount: 18, studentCount: 96 },
+  { styleId: 12, styleName: '自然探索', styleAnotherName: 'A', styleAnotherOrd: 2, recordCount: 24, gardenCount: 12, classCount: 15, studentCount: 78 },
+  { styleId: 13, styleName: '快乐运动', recordCount: 20, gardenCount: 10, classCount: 12, studentCount: 64 },
+  { styleId: 14, styleName: '艺术创想', styleAnotherName: 'B', styleAnotherOrd: 1, recordCount: 16, gardenCount: 8, classCount: 9, studentCount: 52 },
+  { styleId: 15, styleName: '生活自理', recordCount: 10, gardenCount: 6, classCount: 6, studentCount: 32 },
+  { styleId: 16, styleName: '阅读分享', recordCount: 8, gardenCount: 4, classCount: 5, studentCount: 24 },
+]
+
+function jncStyleUsageData() {
+  const semester = {
+    ...CONTENT_SEMESTER,
+    totalRecords: 120,
+    styledRecords: 108,
+    styledRate: 90,
+    gardenCount: 18,
+    classCount: 24,
+    styledClassCount: 21,
+    studentCount: 320,
+    styleCount: SAMPLE_JNC_STYLES.length,
+    totalPages: 960,
+    editedPages: 880,
+    aiUsedPages: 420,
+    pagesPerClass: 40,
+    pageCompletionRate: 91.7,
+    aiPageRate: 43.8,
+    lastPageDate: '2026-12-24',
+    penetrationRate: 15,
+    classCoverageRate: 87.5,
+    inSchoolClassCount: 24,
+    zeroClassCount: 1,
+    silentGardenCount: 2,
+    weeklyPageCounts: [88, 96, 104, 112, 120, 128, 136, 176],
+    prevWeeklyPageCounts: [80, 84, 90, 96, 100, 108, 112, 120],
+    prevPeriodPageCount: 790,
+    pageDelta: 21.5,
+    styles: [
+      ...SAMPLE_JNC_STYLES,
+      { styleId: null, styleName: '未设置风格', recordCount: 12, gardenCount: 2, classCount: 3, studentCount: 20 },
+    ],
+  }
+  return {
+    totalRecords: 120,
+    styledRecords: 108,
+    styledRate: 90,
+    gardenCount: 18,
+    classCount: 24,
+    styledClassCount: 21,
+    studentCount: 320,
+    styleCount: SAMPLE_JNC_STYLES.length,
+    totalPages: 960,
+    editedPages: 880,
+    aiUsedPages: 420,
+    pagesPerClass: 40,
+    pageCompletionRate: 91.7,
+    aiPageRate: 43.8,
+    lastPageDate: '2026-12-24',
+    totalGardenCount: 120,
+    currentSemesterKey: '2026-1',
+    semesters: [semester],
+    styles: SAMPLE_JNC_STYLES,
+  }
+}
+
+function moduleCoverageData(module: string) {
+  const isTysg = module !== 'GCJL'
+  const semester = {
+    ...CONTENT_SEMESTER,
+    recordCount: 680,
+    gardenCount: 28,
+    classCount: 12,
+    perClassAvg: 56.7,
+    lastRecordDate: '2026-12-24',
+    prevPeriodRecordCount: 560,
+    recordDelta: 21.4,
+    prevPerClassAvg: 51.2,
+    penetrationRate: 23.3,
+    classCoverageRate: 75,
+    inSchoolClassCount: 16,
+    zeroClassCount: 2,
+    silentGardenCount: 4,
+    weeklyRecordCounts: [60, 72, 80, 88, 96, 104, 84, 96],
+    prevWeeklyRecordCounts: [50, 60, 64, 70, 78, 84, 74, 80],
+    studentCount: 180,
+    perStudent: 3.8,
+    ...(isTysg
+      ? {
+          inGardenRate: 64.7,
+          inGardenCount: 440,
+          homeCount: 240,
+          teacherCount: 22,
+          mediaCount: 1200,
+          photoCount: 900,
+          videoCount: 300,
+          mediaPerRecord: 1.8,
+        }
+      : {
+          parentVisibleCount: 560,
+          parentVisibleRate: 82.4,
+          aiAdoptionCount: 420,
+          aiAdoptionRate: 61.8,
+          strategyFullCount: 380,
+          strategyRate: 55.9,
+        }),
+  }
+  return {
+    module,
+    moduleName: isTysg ? '童影拾光' : '观察记录',
+    recordCount: 1200,
+    gardenCount: 40,
+    classCount: 20,
+    perClassAvg: 60,
+    studentCount: 320,
+    perStudent: 3.75,
+    lastRecordDate: '2026-12-24',
+    totalGardenCount: 120,
+    currentSemesterKey: '2026-1',
+    semesters: [semester],
+  }
+}
+
 function jsonOk(route: Route, data: unknown) {
   return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 200, msg: 'ok', data }) })
 }
@@ -365,10 +493,10 @@ export async function setupMockApi(page: Page, options: MockAuthOptions = {}) {
       return jsonOk(route, SAMPLE_TREND.map((t) => ({ statPeriod: t.statPeriod, parentVisibleRecordCount: 12, publishedPageCount: 20, homeShareCount: 5, parentActiveCount: 38, contentViewCount: 85 })))
     }
     if (path.endsWith('/jncStyleUsage')) {
-      return jsonOk(route, { totalArchives: 120, totalPages: 960, styles: [], semesters: [{ semesterLabel: '2026-2027 上学期', current: true, totalPages: 960, gardenCount: 18, silentGardenCount: 4 }] })
+      return jsonOk(route, jncStyleUsageData())
     }
     if (path.endsWith('/moduleSemesterCoverage')) {
-      return jsonOk(route, { module: reqUrl.searchParams.get('module') || 'TYSG', totalGardens: 120, semesters: [{ semesterLabel: '2026-2027 上学期', current: true, recordCount: 680, gardenCount: 28, silentGardenCount: 12 }] })
+      return jsonOk(route, moduleCoverageData(reqUrl.searchParams.get('module') || 'TYSG'))
     }
     if (path.endsWith('/coveredGardens')) return jsonPage(route, [], 0)
     if (path.endsWith('/coveredGardenClasses')) return jsonOk(route, [])
