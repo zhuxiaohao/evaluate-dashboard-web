@@ -96,7 +96,12 @@ def cockpit_insights(request: Request):
 
 @router.get(["/organ/statistics/periodCompare", "/organ/statistics/periodCompare/open"])
 def period_compare(request: Request):
-    return ok(organ_compare.period_compare(_q(request), _u(request)))
+    q = _q(request)
+    user = _u(request)
+    resp_key, ttl = organ_compare.period_compare_response_key(q, user)
+    if not resp_key:
+        return ok(organ_compare.period_compare(q, user))
+    return cached_ok_response(request, resp_key, lambda: organ_compare.period_compare(q, user), ttl=ttl)
 
 
 @router.get(["/organ/statistics/organComparePage", "/organ/statistics/organComparePage/open"])

@@ -489,6 +489,130 @@ STATEMENTS = {'countActiveUsers': ['\n        SELECT COUNT(DISTINCT uda.user_id)
                              ('include', 'hourlyLoginScopeFilter', {}),
                              '\n                    )\n                )\n            ']),
                            '\n        ) lg ON 1=1\n    '],
+ 'selectActivitySummaryAct': ['\n'
+                              '        SELECT\n'
+                              '            COUNT(DISTINCT CASE WHEN uda.active_date = #{statDate} THEN uda.user_id END) AS dau,\n'
+                              '            COUNT(DISTINCT CASE WHEN uda.active_date >= DATE_SUB(#{statDate}, INTERVAL 6 DAY) AND uda.active_date <= #{statDate} THEN uda.user_id END) AS wau,\n'
+                              '            COUNT(DISTINCT CASE WHEN uda.active_date >= DATE_SUB(#{statDate}, INTERVAL 29 DAY) AND uda.active_date <= #{statDate} THEN uda.user_id END) AS mau,\n'
+                              "            COUNT(DISTINCT CASE WHEN uda.active_date = #{statDate} AND uda.role_type = 'TEACHER' THEN uda.user_id END) AS activeTeachers,\n"
+                              "            COUNT(DISTINCT CASE WHEN uda.active_date = #{statDate} AND uda.role_type = 'PARENT' THEN uda.user_id END) AS activeParents,\n"
+                              "            COUNT(DISTINCT CASE WHEN uda.active_date >= DATE_SUB(#{statDate}, INTERVAL 6 DAY) AND uda.active_date <= #{statDate} AND uda.role_type = 'TEACHER' THEN uda.user_id END) AS wauTeachers,\n"
+                              "            COUNT(DISTINCT CASE WHEN uda.active_date >= DATE_SUB(#{statDate}, INTERVAL 6 DAY) AND uda.active_date <= #{statDate} AND uda.role_type = 'PARENT' THEN uda.user_id END) AS wauParents,\n"
+                              "            COUNT(DISTINCT CASE WHEN uda.active_date >= DATE_SUB(#{statDate}, INTERVAL 29 DAY) AND uda.active_date <= #{statDate} AND uda.role_type = 'TEACHER' THEN uda.user_id END) AS mauTeachers,\n"
+                              "            COUNT(DISTINCT CASE WHEN uda.active_date >= DATE_SUB(#{statDate}, INTERVAL 29 DAY) AND uda.active_date <= #{statDate} AND uda.role_type = 'PARENT' THEN uda.user_id END) AS mauParents,\n"
+                              '            SUM(CASE WHEN uda.active_date = #{statDate} THEN COALESCE(uda.active_duration_seconds, 0) ELSE 0 END) AS totalDurationSeconds,\n'
+                              "            SUM(CASE WHEN uda.active_date = #{statDate} AND uda.role_type = 'TEACHER' THEN COALESCE(uda.active_duration_seconds, 0) ELSE 0 END) AS teacherDurationSeconds,\n"
+                              "            SUM(CASE WHEN uda.active_date = #{statDate} AND uda.role_type = 'PARENT' THEN COALESCE(uda.active_duration_seconds, 0) ELSE 0 END) AS parentDurationSeconds\n"
+                              '        FROM sys_user_daily_active uda\n'
+                              '        ',
+                              ('if',
+                               "q != null and ((q.salesperson != null and q.salesperson != '') or (q.cityName != null "
+                               "and q.cityName != '') or (q.organName != null and q.organName != '') or (q.gardenName "
+                               "!= null and q.gardenName != ''))",
+                               ['\n'
+                                '            LEFT JOIN sys_organ so ON so.organ_id = uda.organ_id AND so.del_flag = 0\n'
+                                '            LEFT JOIN sys_garden sg ON sg.garden_id = uda.garden_id AND sg.del_flag = 0\n'
+                                '        ']),
+                              '\n        WHERE uda.active_date >= DATE_SUB(#{statDate}, INTERVAL 29 DAY)\n'
+                              '          AND uda.active_date <= #{statDate}\n'
+                              '          AND (uda.organ_id IS NULL OR uda.organ_id != 1)\n'
+                              '        ',
+                              ('if', 'q != null and q.organId != null', ['\n            AND uda.organ_id = #{q.organId}\n        ']),
+                              '\n        ',
+                              ('if', 'q != null and q.gardenId != null', ['\n            AND uda.garden_id = #{q.gardenId}\n        ']),
+                              '\n        ',
+                              ('include', 'activityOrganGardenFilter', {}),
+                              '\n    '],
+ 'selectActivitySummaryTeachers': ['\n'
+                                   '        SELECT COUNT(DISTINCT stu.user_id) AS totalTeachers\n'
+                                   '        FROM sys_garden_teacher sgt\n'
+                                   '        INNER JOIN sys_teacher st ON st.teacher_id = sgt.teacher_id AND st.del_flag = 0\n'
+                                   '        INNER JOIN sys_garden sg ON sg.garden_id = sgt.garden_id AND sg.del_flag = 0\n'
+                                   '        INNER JOIN sys_organ so ON so.organ_id = sg.organ_id AND so.del_flag = 0 AND so.organ_id != 1\n'
+                                   '        INNER JOIN sys_teacher_user stu ON stu.teacher_id = sgt.teacher_id\n'
+                                   '        WHERE sgt.teacher_status = 0\n'
+                                   '        ',
+                                   ('if', 'q != null and q.organId != null', ['\n            AND sg.organ_id = #{q.organId}\n        ']),
+                                   '\n        ',
+                                   ('if', 'q != null and q.gardenId != null', ['\n            AND sg.garden_id = #{q.gardenId}\n        ']),
+                                   '\n        ',
+                                   ('include', 'activityOrganGardenFilter', {}),
+                                   '\n    '],
+ 'selectActivitySummaryParents': ['\n'
+                                  '        SELECT COUNT(DISTINCT ssu.user_id) AS totalParents\n'
+                                  '        FROM sys_student_user ssu\n'
+                                  '        INNER JOIN sys_student ss ON ss.student_id = ssu.student_id AND ss.del_flag = 0\n'
+                                  '        INNER JOIN sys_garden sg ON sg.garden_id = ss.garden_id AND sg.del_flag = 0\n'
+                                  '        INNER JOIN sys_organ so ON so.organ_id = sg.organ_id AND so.del_flag = 0 AND so.organ_id != 1\n'
+                                  '        WHERE 1=1\n'
+                                  '        ',
+                                  ('if', 'q != null and q.organId != null', ['\n            AND sg.organ_id = #{q.organId}\n        ']),
+                                  '\n        ',
+                                  ('if', 'q != null and q.gardenId != null', ['\n            AND sg.garden_id = #{q.gardenId}\n        ']),
+                                  '\n        ',
+                                  ('include', 'activityOrganGardenFilter', {}),
+                                  '\n    '],
+ 'selectActivitySummaryBehavior': ['\n'
+                                   '        SELECT\n'
+                                   '            COUNT(DISTINCT l.user_id) AS dailyBehaviorUsers,\n'
+                                   "            COUNT(DISTINCT CASE WHEN l.biz_type = 'PARENT_LOGIN' THEN l.user_id END) AS dailyParentLoginUsers\n"
+                                   '        FROM sys_user_behavior_log l\n'
+                                   '        ',
+                                   ('if',
+                                    "q != null and ((q.salesperson != null and q.salesperson != '') or (q.cityName != null "
+                                    "and q.cityName != '') or (q.organName != null and q.organName != '') or (q.gardenName "
+                                    "!= null and q.gardenName != ''))",
+                                    ['\n'
+                                     '            LEFT JOIN sys_organ so ON so.organ_id = l.organ_id AND so.del_flag = 0\n'
+                                     '            LEFT JOIN sys_garden sg ON sg.garden_id = l.garden_id AND sg.del_flag = 0\n'
+                                     '        ']),
+                                   '\n        WHERE l.behavior_date = #{statDate}\n'
+                                   '          AND (l.organ_id IS NULL OR l.organ_id != 1)\n'
+                                   '        ',
+                                   ('if', 'q != null and q.organId != null', ['\n            AND l.organ_id = #{q.organId}\n        ']),
+                                   '\n        ',
+                                   ('if', 'q != null and q.gardenId != null', ['\n            AND l.garden_id = #{q.gardenId}\n        ']),
+                                   '\n        ',
+                                   ('include', 'activityOrganGardenFilter', {}),
+                                   '\n    '],
+ 'selectActivitySummaryLogin': ['\n'
+                                '        SELECT COUNT(DISTINCT sl.user_name) AS dailyLoginUsers\n'
+                                '        FROM sys_logininfor sl\n'
+                                "        WHERE sl.status = '0'\n"
+                                "          AND sl.login_time >= CONCAT(#{statDate}, ' 00:00:00')\n"
+                                "          AND sl.login_time <= CONCAT(#{statDate}, ' 23:59:59')\n"
+                                '        ',
+                                ('if',
+                                 'q != null and (q.organId != null or q.gardenId != null or (q.salesperson != null and '
+                                 "q.salesperson != '') or (q.cityName != null and q.cityName != '') or (q.organName != null "
+                                 "and q.organName != '') or (q.gardenName != null and q.gardenName != ''))",
+                                 ['\n'
+                                  '            AND (\n'
+                                  '                EXISTS (\n'
+                                  '                    SELECT 1\n'
+                                  '                    FROM sys_user su\n'
+                                  '                    INNER JOIN sys_teacher_user stu ON stu.user_id = su.user_id\n'
+                                  '                    INNER JOIN sys_garden_teacher sgt ON sgt.teacher_id = stu.teacher_id AND sgt.teacher_status = 0\n'
+                                  '                    INNER JOIN sys_garden sg ON sg.garden_id = sgt.garden_id AND sg.del_flag = 0\n'
+                                  '                    INNER JOIN sys_organ so ON so.organ_id = sg.organ_id AND so.del_flag = 0 AND so.organ_id != 1\n'
+                                  '                    WHERE su.user_name = sl.user_name\n'
+                                  '                      AND su.del_flag = 0\n'
+                                  '                    ',
+                                  ('include', 'hourlyLoginScopeFilter', {}),
+                                  '\n                )\n'
+                                  '                OR EXISTS (\n'
+                                  '                    SELECT 1\n'
+                                  '                    FROM sys_user su\n'
+                                  '                    INNER JOIN sys_teacher_user stu ON stu.user_id = su.user_id\n'
+                                  '                    INNER JOIN sys_garden_teacher sgt ON sgt.teacher_id = stu.teacher_id AND sgt.teacher_status = 0\n'
+                                  '                    INNER JOIN sys_garden sg ON sg.garden_id = sgt.garden_id AND sg.del_flag = 0\n'
+                                  '                    INNER JOIN sys_organ so ON so.organ_id = sg.organ_id AND so.del_flag = 0 AND so.organ_id != 1\n'
+                                  '                    WHERE su.user_phone = sl.user_name\n'
+                                  '                      AND su.del_flag = 0\n'
+                                  '                    ',
+                                  ('include', 'hourlyLoginScopeFilter', {}),
+                                  '\n                )\n            )\n        ']),
+                                '\n    '],
  'selectActivityTrend': ['\n'
                          '        SELECT\n'
                          '            DATE_FORMAT(uda.active_date, #{dateFormat}) AS statPeriod,\n'

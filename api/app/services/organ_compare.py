@@ -46,6 +46,17 @@ def build_period_compare_pair(scoped: dict, raw: dict) -> tuple[dict, dict]:
     return curr, prev
 
 
+def period_compare_response_key(query: dict, user: dict | None) -> tuple[str | None, int]:
+    """生成 periodCompare 预序列化响应缓存键与 TTL；模糊文本筛选时返回 (None, 0)。"""
+    scoped = apply_data_scope(query, user)
+    curr, prev = build_period_compare_pair(scoped, query)
+    if skip_scope_cache(curr):
+        return None, 0
+    date_format = resolve_date_format(curr.get("timeUnit"))
+    key = "resp:periodCompare:" + json.dumps([curr, prev, date_format], sort_keys=True, ensure_ascii=False, default=str)
+    return key, compare_cache_ttl(curr, 300)
+
+
 def period_compare(query: dict, user: dict | None) -> dict:
     from .organ_core import funnel, health_delta  # noqa: F401
     from .organ_content import parent_engagement

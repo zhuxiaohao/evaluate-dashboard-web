@@ -10,7 +10,7 @@ from typing import Any
 from .. import db
 from ..auth import apply_data_scope, get_redis, map_redis_key, role_id
 from ..repositories import q, q1, scalar, stats_wide_repo
-from .common import cached, mask_person_name, mask_phone, page_params, resolve_date_format, scope_cache_dict, skip_scope_cache, today_str
+from .common import cached, mask_person_name, mask_phone, page_params, resolve_date_format, round1, run_parallel, scope_cache_dict, skip_scope_cache, today_str
 
 _CN_TZ = timezone(timedelta(hours=8))
 
@@ -172,6 +172,65 @@ def _resolve_scoped_garden_id(scoped: dict, requested: Any, user: dict | None) -
     return requested
 
 
+def _assemble_activity_summary(stat_date: str, act: dict, total_teachers: int, total_parents: int,
+                               bh: dict, lg: dict) -> dict:
+    """按 selectActivitySummary 原口径拼装汇总指标（保留 half-up 四舍五入与 100.0 上限）。"""
+    dau = int(act.get("dau") or 0)
+    active_teachers = int(act.get("activeTeachers") or 0)
+    active_parents = int(act.get("activeParents") or 0)
+    total_dur = float(act.get("totalDurationSeconds") or 0)
+    teacher_dur = float(act.get("teacherDurationSeconds") or 0)
+    parent_dur = float(act.get("parentDurationSeconds") or 0)
+    return {
+        "statDate": stat_date,
+        "dau": dau,
+        "wau": int(act.get("wau") or 0),
+        "mau": int(act.get("mau") or 0),
+        "wauTeachers": int(act.get("wauTeachers") or 0),
+        "wauParents": int(act.get("wauParents") or 0),
+        "mauTeachers": int(act.get("mauTeachers") or 0),
+        "mauParents": int(act.get("mauParents") or 0),
+        "activeTeachers": active_teachers,
+        "totalTeachers": total_teachers,
+        "teacherActiveRate": min(100.0, round1(active_teachers * 100.0 / total_teachers)) if total_teachers > 0 else 0.0,
+        "activeParents": active_parents,
+        "totalParents": total_parents,
+        "parentActiveRate": min(100.0, round1(active_parents * 100.0 / total_parents)) if total_parents > 0 else 0.0,
+        "totalDurationMinutes": round1(total_dur / 60.0),
+        "teacherDurationMinutes": round1(teacher_dur / 60.0),
+        "parentDurationMinutes": round1(parent_dur / 60.0),
+        "avgDurationMinutes": round1(total_dur / 60.0 / dau) if dau > 0 else 0.0,
+        "dailyBehaviorUsers": int(bh.get("dailyBehaviorUsers") or 0),
+        "dailyParentLoginUsers": int(bh.get("dailyParentLoginUsers") or 0),
+        "dailyLoginUsers": int(lg.get("dailyLoginUsers") or 0),
+    }
+
+
+def _load_activity_summary_parallel(stat_date: str, scoped: dict, ck_scope: dict) -> dict:
+    """并发执行 5 条独立子查询并按作用域复用在册师生人数缓存，消除 MySQL 串行等待。"""
+    scope_key = json.dumps(ck_scope, sort_keys=True, ensure_ascii=False, default=str)
+    skip = skip_scope_cache(scoped)
+
+    def _teacher_total() -> int:
+        def _fetch() -> int:
+            return int(scalar("selectActivitySummaryTeachers", {"q": scoped}, default=0) or 0)
+        return _fetch() if skip else int(cached("activity:headcount:teachers:" + scope_key, _fetch, ttl=600) or 0)
+
+    def _parent_total() -> int:
+        def _fetch() -> int:
+            return int(scalar("selectActivitySummaryParents", {"q": scoped}, default=0) or 0)
+        return _fetch() if skip else int(cached("activity:headcount:parents:" + scope_key, _fetch, ttl=600) or 0)
+
+    act, total_teachers, total_parents, bh, lg = run_parallel([
+        lambda: q1("selectActivitySummaryAct", {"statDate": stat_date, "q": scoped}) or {},
+        _teacher_total,
+        _parent_total,
+        lambda: q1("selectActivitySummaryBehavior", {"statDate": stat_date, "q": scoped}) or {},
+        lambda: q1("selectActivitySummaryLogin", {"statDate": stat_date, "q": scoped}) or {},
+    ])
+    return _assemble_activity_summary(stat_date, act, total_teachers, total_parents, bh, lg)
+
+
 def activity_summary(stat_date: str | None, query: dict, user: dict | None) -> dict | None:
     scoped = apply_data_scope(query, user)
     d = stat_date or today_str()
@@ -179,7 +238,7 @@ def activity_summary(stat_date: str | None, query: dict, user: dict | None) -> d
     key = "activity:summary:v2:" + json.dumps([d, ck_scope], sort_keys=True, ensure_ascii=False, default=str)
     historical = d < today_str()
     def load():
-        return q1("selectActivitySummary", {"statDate": d, "q": scoped})
+        return _load_activity_summary_parallel(d, scoped, ck_scope)
     result = cached(key, load, ttl=7200 if historical else 600)
     if result is None:
         return None

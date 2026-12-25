@@ -164,3 +164,45 @@ def test_cached_ok_response_bytes_and_gzip():
     assert json.loads(r_plain.body.decode("utf-8"))["data"] == payload
     assert len(calls) == 1
     cache_mod.cache.clear_prefix("test:resp:")
+
+
+def test_activity_summary_parallel_assembly_and_period_compare_key():
+    from app.auth import open_scope
+    from app.repositories import mappers
+    from app.services import activity, organ_compare
+
+    for sid, params in (
+        ("selectActivitySummaryAct", {"statDate": "2026-12-25", "q": {}}),
+        ("selectActivitySummaryTeachers", {"q": {"salesperson": "张三"}}),
+        ("selectActivitySummaryParents", {"q": {"gardenId": 5722}}),
+        ("selectActivitySummaryBehavior", {"statDate": "2026-12-25", "q": {}}),
+        ("selectActivitySummaryLogin", {"statDate": "2026-12-25", "q": {"gardenId": 5722}}),
+    ):
+        sql, _ = mappers.build(sid, params)
+        assert "SELECT" in sql.upper(), f"{sid} build failed"
+
+    assembled = activity._assemble_activity_summary(
+        "2026-12-25",
+        {
+            "dau": 10, "wau": 20, "mau": 30,
+            "activeTeachers": 8, "activeParents": 2,
+            "wauTeachers": 15, "wauParents": 5,
+            "mauTeachers": 22, "mauParents": 8,
+            "totalDurationSeconds": 633, "teacherDurationSeconds": 453, "parentDurationSeconds": 180,
+        },
+        total_teachers=4,
+        total_parents=10,
+        bh={"dailyBehaviorUsers": 9, "dailyParentLoginUsers": 2},
+        lg={"dailyLoginUsers": 6},
+    )
+    assert len(assembled) == 21
+    assert assembled["teacherActiveRate"] == 100.0
+    assert assembled["parentActiveRate"] == 20.0
+    assert assembled["totalDurationMinutes"] == 10.6
+    assert assembled["avgDurationMinutes"] == 1.1
+
+    with open_scope():
+        rk, ttl = organ_compare.period_compare_response_key({"startDate": "2026-12-19", "endDate": "2026-12-25"}, None)
+        assert rk and rk.startswith("resp:periodCompare:") and ttl > 0
+        rk_fuzzy, ttl_fuzzy = organ_compare.period_compare_response_key({"organName": "示范"}, None)
+        assert rk_fuzzy is None and ttl_fuzzy == 0

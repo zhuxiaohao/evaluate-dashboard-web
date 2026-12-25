@@ -47,7 +47,9 @@ def _start_cache_warmup() -> threading.Thread | None:
         today = date.today()
         today_s = today.isoformat()
         s30 = (today - timedelta(days=29)).isoformat()
+        s7 = (today - timedelta(days=6)).isoformat()
         q30 = normalize_query({"startDate": s30, "endDate": today_s, "timeUnit": "DAY"})
+        q7 = normalize_query({"startDate": s7, "endDate": today_s, "timeUnit": "DAY"})
         q30_mat = normalize_query({"startDate": s30, "endDate": today_s, "timeUnit": "DAY", "pageNum": 1, "pageSize": 20, "sortBy": "activeDesc"})
         q30_zhjx_g = normalize_query({"startDate": s30, "endDate": today_s, "pageNum": 1, "pageSize": 10})
 
@@ -68,13 +70,19 @@ def _start_cache_warmup() -> threading.Thread | None:
             if rk and ttl > 0:
                 cache.get_or_load(rk, lambda: _pack_ok_bytes(activity.garden_login_summary(q30, None)), ttl=ttl)
 
+        def _warm_resp_period_compare(qdict: dict) -> None:
+            rk, ttl = organ_compare.period_compare_response_key(qdict, None)
+            if rk and ttl > 0:
+                cache.get_or_load(rk, lambda: _pack_ok_bytes(organ_compare.period_compare(qdict, None)), ttl=ttl)
+
         tasks = [
             ("funnel_30d", lambda: organ_core.funnel(q30, None)),
             ("module_trend_30d", lambda: organ_core.module_trend(q30, None)),
             ("salesperson_summary_30d", lambda: organ_core.salesperson_summary(q30, None)),
             ("organ_matrix_30d", lambda: organ_core.organ_matrix(q30_mat, None)),
             ("cockpit_insights_30d", _warm_resp_cockpit),
-            ("period_compare_30d", lambda: organ_compare.period_compare(q30, None)),
+            ("period_compare_30d", lambda: _warm_resp_period_compare(q30)),
+            ("organ_compare_page_30d", lambda: organ_compare.organ_compare_page(q30, None, {"pageNum": 1, "pageSize": 20})),
             ("jnc_style_usage", lambda: organ_content.jnc_style_usage({}, None)),
             ("coverage_tysg", lambda: organ_content.module_semester_coverage({}, None, "TYSG")),
             ("coverage_gcjl", lambda: organ_content.module_semester_coverage({}, None, "GCJL")),
@@ -92,6 +100,16 @@ def _start_cache_warmup() -> threading.Thread | None:
             ("activity_module_hot_30d", lambda: activity.module_hot(q30, None)),
             ("activity_page_hot_30d", lambda: activity.page_hot(q30, None)),
             ("activity_garden_login_30d", _warm_resp_garden_login),
+            ("funnel_7d", lambda: organ_core.funnel(q7, None)),
+            ("module_trend_7d", lambda: organ_core.module_trend(q7, None)),
+            ("salesperson_summary_7d", lambda: organ_core.salesperson_summary(q7, None)),
+            ("period_compare_7d", lambda: _warm_resp_period_compare(q7)),
+            ("zhjx_overview_7d", lambda: organ_content.zhjx_overview(q7, None)),
+            ("zhjx_courses_7d", lambda: organ_content.zhjx_course_stats(q7, None)),
+            ("zhjx_activities_7d", lambda: organ_content.zhjx_activity_stats(q7, None)),
+            ("activity_trend_7d", lambda: activity.activity_trend(q7, None)),
+            ("activity_module_hot_7d", lambda: activity.module_hot(q7, None)),
+            ("activity_page_hot_7d", lambda: activity.page_hot(q7, None)),
         ]
 
         def _exec(name: str, fn):
