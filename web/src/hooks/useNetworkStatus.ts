@@ -28,7 +28,11 @@ export function useNetworkStatus(onReconnect?: () => void): NetworkStatusState {
     const handleOnline = () => {
       const shouldNotify = !isOnlineRef.current
       isOnlineRef.current = true
-      setState((prev) => ({ isOnline: true, wasOffline: prev.wasOffline || shouldNotify, lastOnlineAt: new Date() }))
+      setState((prev) => ({
+        isOnline: true,
+        wasOffline: prev.wasOffline || shouldNotify,
+        lastOnlineAt: new Date(),
+      }))
       if (shouldNotify) reconnectRef.current?.()
     }
     window.addEventListener('offline', handleOffline)

@@ -393,6 +393,7 @@ export default function ParentEngagementBand({
                     </span>
                   </div>
                   <Progress
+                    aria-label={step.label}
                     percent={Number(step.pct.toFixed(1))}
                     showInfo={false}
                     strokeColor={step.color}

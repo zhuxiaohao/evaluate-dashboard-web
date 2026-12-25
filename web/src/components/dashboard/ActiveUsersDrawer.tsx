@@ -328,12 +328,7 @@ export default function ActiveUsersDrawer({
   const showSkeleton = loading && !loaded && rows.length === 0
 
   return (
-    <Drawer
-      width="min(1080px, 100%)"
-      open={open}
-      title={`${copy.title}用户明细`}
-      onClose={onClose}
-    >
+    <Drawer width="min(1080px, 100%)" open={open} title={`${copy.title}用户明细`} onClose={onClose}>
       <div
         style={{
           display: 'flex',

@@ -129,7 +129,13 @@ export default function PrincipalMonthlyReportModal({
         <Button key="close" className="print-hide" onClick={onClose}>
           关闭
         </Button>,
-        <Button key="print" className="print-hide" type="primary" icon={<PrinterOutlined />} onClick={handlePrint}>
+        <Button
+          key="print"
+          className="print-hide"
+          type="primary"
+          icon={<PrinterOutlined />}
+          onClick={handlePrint}
+        >
           打印 / 另存为 PDF
         </Button>,
       ]}
@@ -172,7 +178,8 @@ export default function PrincipalMonthlyReportModal({
               <div className="principal-print-kpi__label">家长绑定率</div>
               <div className="principal-print-kpi__value tabular-nums">{parentRate}%</div>
               <div className="principal-print-kpi__hint">
-                已绑定 {formatNumber(organRow?.boundStudentCount)} / {formatNumber(organRow?.studentCount)} 名幼儿
+                已绑定 {formatNumber(organRow?.boundStudentCount)} / {formatNumber(organRow?.studentCount)}{' '}
+                名幼儿
               </div>
             </div>
           </div>
@@ -269,9 +276,10 @@ export default function PrincipalMonthlyReportModal({
         <section className="principal-print-page print-page-break print-avoid-break">
           <div className="principal-print-section-title">家长互动摘要</div>
           <div className="principal-print-diagnosis">
-            绑定幼儿数：{formatNumber(parentEngagement?.boundStudentCount ?? organRow?.boundStudentCount ?? 0)} 人 ｜
-            家长可见记录：{formatNumber(parentEngagement?.parentVisibleRecordCount ?? 0)} 篇 ｜
-            在家分享动态：{formatNumber(parentEngagement?.homeShareCount ?? 0)} 条
+            绑定幼儿数：
+            {formatNumber(parentEngagement?.boundStudentCount ?? organRow?.boundStudentCount ?? 0)} 人 ｜
+            家长可见记录：{formatNumber(parentEngagement?.parentVisibleRecordCount ?? 0)} 篇 ｜ 在家分享动态：
+            {formatNumber(parentEngagement?.homeShareCount ?? 0)} 条
           </div>
           <div className="principal-print-section-title">需重点关注的薄弱班级</div>
           <table className="principal-print-table">

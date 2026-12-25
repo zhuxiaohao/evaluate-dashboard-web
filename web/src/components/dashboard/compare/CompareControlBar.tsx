@@ -119,12 +119,7 @@ export default function CompareControlBar({
             />
           </Tooltip>
           {canExport && onExportExcel && (
-            <Button
-              size="small"
-              icon={<DownloadOutlined />}
-              loading={exporting}
-              onClick={onExportExcel}
-            >
+            <Button size="small" icon={<DownloadOutlined />} loading={exporting} onClick={onExportExcel}>
               导出对比 Excel
             </Button>
           )}

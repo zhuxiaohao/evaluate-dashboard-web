@@ -342,10 +342,7 @@ export default function RegionView({
     }
   })
 
-  const cityChartHeight = Math.max(
-    220,
-    Math.min(isSmallScreen ? 360 : 480, cityRows.length * 32 + 48),
-  )
+  const cityChartHeight = Math.max(220, Math.min(isSmallScreen ? 360 : 480, cityRows.length * 32 + 48))
 
   return (
     <div className="cockpit-shell">

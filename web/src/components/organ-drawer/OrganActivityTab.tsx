@@ -60,39 +60,39 @@ export default function OrganActivityTab({
                     minWidth: Math.max(336, organHourly.length * 14),
                   }}
                 >
-                {(() => {
-                  const maxH = Math.max(
-                    1,
-                    ...organHourly.map((h) => Math.max(asNumber(h.activeUsers), asNumber(h.loginCount))),
-                  )
-                  return organHourly.map((h) => {
-                    const act = asNumber(h.activeUsers)
-                    const logC = asNumber(h.loginCount)
-                    return (
-                      <Tooltip key={h.hour} title={`${h.hour}时：活跃 ${act} 人 · 登录 ${logC} 次`}>
-                        <div
-                          style={{
-                            flex: 1,
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            height: '100%',
-                            justifyContent: 'flex-end',
-                          }}
-                        >
+                  {(() => {
+                    const maxH = Math.max(
+                      1,
+                      ...organHourly.map((h) => Math.max(asNumber(h.activeUsers), asNumber(h.loginCount))),
+                    )
+                    return organHourly.map((h) => {
+                      const act = asNumber(h.activeUsers)
+                      const logC = asNumber(h.loginCount)
+                      return (
+                        <Tooltip key={h.hour} title={`${h.hour}时：活跃 ${act} 人 · 登录 ${logC} 次`}>
                           <div
                             style={{
-                              width: '100%',
-                              height: act > 0 ? `${Math.max(4, (act / maxH) * 100)}%` : '0%',
-                              background: PALETTE.teal,
-                              borderRadius: '2px 2px 0 0',
+                              flex: 1,
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              height: '100%',
+                              justifyContent: 'flex-end',
                             }}
-                          />
-                        </div>
-                      </Tooltip>
-                    )
-                  })
-                })()}
+                          >
+                            <div
+                              style={{
+                                width: '100%',
+                                height: act > 0 ? `${Math.max(4, (act / maxH) * 100)}%` : '0%',
+                                background: PALETTE.teal,
+                                borderRadius: '2px 2px 0 0',
+                              }}
+                            />
+                          </div>
+                        </Tooltip>
+                      )
+                    })
+                  })()}
                 </div>
               </div>
             </div>

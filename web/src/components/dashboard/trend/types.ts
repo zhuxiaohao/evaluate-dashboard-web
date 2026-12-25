@@ -7,14 +7,7 @@ import type {
 import type { computeDailyUserActivities } from '../metrics'
 
 export type TrendMode =
-  | 'behavior'
-  | 'dauVsLogin'
-  | 'liveLogin'
-  | 'wow'
-  | 'activity'
-  | 'compare'
-  | 'output'
-  | 'media'
+  'behavior' | 'dauVsLogin' | 'liveLogin' | 'wow' | 'activity' | 'compare' | 'output' | 'media'
 
 export interface WowTrendData {
   currTrend: OrganModuleTrendVO[]

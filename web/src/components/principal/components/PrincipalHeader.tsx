@@ -59,8 +59,8 @@ export default function PrincipalHeader({
             </h1>
             <div className="principal-header__sub">
               统计周期：{dateRange[0]} 至 {dateRange[1]} ·{' '}
-              {dateRange[1] === dayjs().format('YYYY-MM-DD') ? '今日活跃峰值' : `${dateRange[1]} 活跃峰值`}
-              ：{peakHourLabel}
+              {dateRange[1] === dayjs().format('YYYY-MM-DD') ? '今日活跃峰值' : `${dateRange[1]} 活跃峰值`}：
+              {peakHourLabel}
             </div>
           </div>
         </div>
@@ -84,7 +84,12 @@ export default function PrincipalHeader({
                 trigger={['click']}
                 menu={{
                   items: [
-                    { key: 'report', icon: <FilePdfOutlined />, label: '导出月度 PDF 报告', onClick: onOpenReport },
+                    {
+                      key: 'report',
+                      icon: <FilePdfOutlined />,
+                      label: '导出月度 PDF 报告',
+                      onClick: onOpenReport,
+                    },
                     {
                       key: 'screenshot',
                       icon: <CameraOutlined />,
@@ -94,10 +99,23 @@ export default function PrincipalHeader({
                     },
                     { key: 'glossary', icon: <BookOutlined />, label: '指标口径', onClick: onOpenGlossary },
                     ...(onSwitchPlatform && scope?.roleLabel === '平台预览'
-                      ? [{ key: 'platform', icon: <SwapOutlined />, label: '返回运营中心', onClick: onSwitchPlatform }]
+                      ? [
+                          {
+                            key: 'platform',
+                            icon: <SwapOutlined />,
+                            label: '返回运营中心',
+                            onClick: onSwitchPlatform,
+                          },
+                        ]
                       : []),
                     { type: 'divider' as const },
-                    { key: 'logout', icon: <LogoutOutlined />, label: '退出登录', danger: true, onClick: onLogout },
+                    {
+                      key: 'logout',
+                      icon: <LogoutOutlined />,
+                      label: '退出登录',
+                      danger: true,
+                      onClick: onLogout,
+                    },
                   ] satisfies MenuProps['items'],
                 }}
               >
@@ -109,7 +127,12 @@ export default function PrincipalHeader({
               <Button type="primary" icon={<FilePdfOutlined />} onClick={onOpenReport}>
                 导出月度 PDF 报告
               </Button>
-              <Button icon={<CameraOutlined />} loading={capturing} data-screenshot-ignore="true" onClick={onSaveScreenshot}>
+              <Button
+                icon={<CameraOutlined />}
+                loading={capturing}
+                data-screenshot-ignore="true"
+                onClick={onSaveScreenshot}
+              >
                 保存截图
               </Button>
               <Button icon={<ReloadOutlined />} onClick={onRefresh}>

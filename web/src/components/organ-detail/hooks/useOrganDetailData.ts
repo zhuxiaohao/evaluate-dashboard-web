@@ -384,11 +384,11 @@ export function useOrganDetailData({
             fetchZhjxActivities(query, { signal: controller.signal }),
           ]).then(([rows, acts]) => {
             if (cancelled) return
-            const r = (rows.status === 'fulfilled' && Array.isArray(rows.value) ? rows.value : []).map((it, i) =>
-              mapRow(it, i, 'det'),
+            const r = (rows.status === 'fulfilled' && Array.isArray(rows.value) ? rows.value : []).map(
+              (it, i) => mapRow(it, i, 'det'),
             )
-            const a = (acts.status === 'fulfilled' && Array.isArray(acts.value) ? acts.value : []).map((it, i) =>
-              mapRow(it, i, 'act'),
+            const a = (acts.status === 'fulfilled' && Array.isArray(acts.value) ? acts.value : []).map(
+              (it, i) => mapRow(it, i, 'act'),
             )
             setDetailRows(r)
             setActivityRows(a)

@@ -87,6 +87,7 @@ export default function ClassPrescriptionCard({ rows }: { rows: ClassSummaryVO[]
                   <span className="class-prescription__bind">
                     绑定率 {bindRate.toFixed(0)}%
                     <Progress
+                      aria-label={`${cls.className || `班级#${cls.classId}`}家长绑定率`}
                       percent={Math.round(bindRate)}
                       showInfo={false}
                       size="small"

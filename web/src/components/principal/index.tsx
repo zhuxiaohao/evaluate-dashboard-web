@@ -84,7 +84,9 @@ export function PrincipalDashboardView({ onLogout, onSwitchPlatform }: Principal
             action={
               <Space>
                 <Button onClick={state.refresh}>重试</Button>
-                <Button type="primary" onClick={handleLogout}>重新登录</Button>
+                <Button type="primary" onClick={handleLogout}>
+                  重新登录
+                </Button>
               </Space>
             }
           />
@@ -95,7 +97,9 @@ export function PrincipalDashboardView({ onLogout, onSwitchPlatform }: Principal
 
   return (
     <div className="app-shell principal-shell">
-      <a className="skip-link" href="#principal-main">跳到主内容</a>
+      <a className="skip-link" href="#principal-main">
+        跳到主内容
+      </a>
       <PrincipalHeader
         activeGardenName={state.activeGardenName}
         scope={state.scope}
@@ -160,7 +164,17 @@ export function PrincipalDashboardView({ onLogout, onSwitchPlatform }: Principal
         </div>
 
         {state.loadError && (
-          <Alert type="warning" showIcon closable message={state.loadError} action={<Button size="small" onClick={state.refresh}>重试</Button>} />
+          <Alert
+            type="warning"
+            showIcon
+            closable
+            message={state.loadError}
+            action={
+              <Button size="small" onClick={state.refresh}>
+                重试
+              </Button>
+            }
+          />
         )}
 
         <PrincipalKpiStrip
@@ -197,11 +211,18 @@ export function PrincipalDashboardView({ onLogout, onSwitchPlatform }: Principal
         <ClassComparisonCard
           rows={state.classRows}
           loading={state.loading}
-          onSelectTeacher={(teacherId, teacherName) => state.openTimeline({ teacherId, teacherName } as TeacherDailyStatVO)}
+          onSelectTeacher={(teacherId, teacherName) =>
+            state.openTimeline({ teacherId, teacherName } as TeacherDailyStatVO)
+          }
           onSelectClass={setSelectedClass}
         />
 
-        <PrincipalModuleBoards classRows={state.classRows} board={state.moduleBoard} loading={state.loading} onSelectClass={setSelectedClass} />
+        <PrincipalModuleBoards
+          classRows={state.classRows}
+          board={state.moduleBoard}
+          loading={state.loading}
+          onSelectClass={setSelectedClass}
+        />
 
         <TeacherWorkloadCard
           rows={state.teacherRows}

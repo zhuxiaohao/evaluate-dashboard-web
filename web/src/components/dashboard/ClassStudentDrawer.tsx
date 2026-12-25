@@ -217,6 +217,7 @@ export function ClassStudentDrawer({
         return (
           <Space size={8}>
             <Progress
+              aria-label={`${r.className || `班级#${r.classId}`}成长档案编辑率`}
               percent={pct}
               size="small"
               showInfo={false}

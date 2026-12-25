@@ -1,0 +1,93 @@
+/* ==========================================================================
+   空状态 / 骨架屏
+   ========================================================================== */
+.empty-block {
+  min-height: 220px;
+  padding: 32px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-align: center;
+}
+.empty-block--compact {
+  min-height: 150px;
+  padding: 22px 12px;
+}
+
+/* 园所登录名单抽屉脚注：脱敏口径与条数上限随列表常驻 */
+.garden-login-list-footnote {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.empty-block__icon {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  font-size: 21px;
+  color: var(--brand);
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-line);
+}
+.empty-block__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.empty-block__desc {
+  font-size: 12px;
+  color: var(--faint);
+  max-width: 320px;
+}
+.empty-block__action {
+  margin-top: 4px;
+}
+
+.skeleton-block {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+}
+/* 真实 DOM 文案：静态、不逐帧更新；模态容器内由 role=status 播报 */
+.skeleton-block__label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--faint);
+}
+.skeleton-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.skeleton-line {
+  flex: 1;
+  height: 11px;
+  border-radius: 6px;
+  background: var(--line-soft);
+}
+/* 奇数行（1-based）首段用深一档静态色，形成两档色阶；几何与 flex 比例不变 */
+.skeleton-line--tint {
+  background: var(--line);
+}
+.skeleton-line--lg {
+  flex: 1.8;
+}
+.skeleton-line--sm {
+  flex: 0.6;
+}

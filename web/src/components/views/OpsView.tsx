@@ -378,8 +378,16 @@ export default function OpsView({
                 <Space size={4}>
                   <span>{APP_LABEL_MAP[code] || `应用 ${code}`}</span>
                   {asNumber(row.activeUsers) === 0 || asNumber(row.pageViewCount) === 0 ? (
-                    <Tag color={asNumber(row.activeUsers) === 0 && asNumber(row.pageViewCount) === 0 ? 'error' : 'warning'}>
-                      {asNumber(row.activeUsers) === 0 && asNumber(row.pageViewCount) === 0 ? '无上报' : '部分掉零'}
+                    <Tag
+                      color={
+                        asNumber(row.activeUsers) === 0 && asNumber(row.pageViewCount) === 0
+                          ? 'error'
+                          : 'warning'
+                      }
+                    >
+                      {asNumber(row.activeUsers) === 0 && asNumber(row.pageViewCount) === 0
+                        ? '无上报'
+                        : '部分掉零'}
                     </Tag>
                   ) : (
                     <Tag color="success">正常上报</Tag>

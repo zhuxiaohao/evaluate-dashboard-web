@@ -1,15 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { message } from 'antd'
-import {
-  clearAuthToken,
-  getAuthToken,
-  startAuthTokenAutoRenew,
-  stopAuthTokenAutoRenew,
-} from '../../api/http'
-import {
-  resolveInitialLoginTargetPortal,
-  resolveInitialPortalMode,
-} from '../../utils/dashboardInit'
+import { clearAuthToken, getAuthToken, startAuthTokenAutoRenew, stopAuthTokenAutoRenew } from '../../api/http'
+import { resolveInitialLoginTargetPortal, resolveInitialPortalMode } from '../../utils/dashboardInit'
 
 export type PortalMode = 'platform' | 'principal' | 'login'
 export type TargetPortal = 'admin' | 'principal'
@@ -20,9 +12,7 @@ export function useAuthSession() {
   const [portalMode, setPortalMode] = useState<PortalMode>(() =>
     resolveInitialPortalMode(Boolean(getAuthToken())),
   )
-  const [loginTargetPortal, setLoginTargetPortal] = useState<TargetPortal>(
-    resolveInitialLoginTargetPortal,
-  )
+  const [loginTargetPortal, setLoginTargetPortal] = useState<TargetPortal>(resolveInitialLoginTargetPortal)
   const [guestReadOnly, setGuestReadOnly] = useState(false)
 
   useEffect(() => {

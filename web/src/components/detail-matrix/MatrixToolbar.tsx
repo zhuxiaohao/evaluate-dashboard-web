@@ -24,9 +24,21 @@ interface MatrixToolbarProps {
 
 /** 园所矩阵顶部筛选开关、排序与导出工具栏 */
 export default function MatrixToolbar({
-  onlyUnfollowed, onlyMultiGarden, onlyStarred, starredCount, healthTier, sortBy,
-  exporting, disableCsv, onOnlyUnfollowedChange, onOnlyMultiGardenChange,
-  onOnlyStarredChange, onHealthTierChange, onSortByChange, onExportMatrix, onExportCsv,
+  onlyUnfollowed,
+  onlyMultiGarden,
+  onlyStarred,
+  starredCount,
+  healthTier,
+  sortBy,
+  exporting,
+  disableCsv,
+  onOnlyUnfollowedChange,
+  onOnlyMultiGardenChange,
+  onOnlyStarredChange,
+  onHealthTierChange,
+  onSortByChange,
+  onExportMatrix,
+  onExportCsv,
 }: MatrixToolbarProps) {
   return (
     <div className="matrix-toolbar">
@@ -61,7 +73,12 @@ export default function MatrixToolbar({
         onChange={onSortByChange}
         options={SORT_OPTIONS}
       />
-      <Button size="small" icon={<DownloadOutlined />} loading={exporting === 'matrix'} onClick={onExportMatrix}>
+      <Button
+        size="small"
+        icon={<DownloadOutlined />}
+        loading={exporting === 'matrix'}
+        onClick={onExportMatrix}
+      >
         矩阵 Excel
       </Button>
       <Button size="small" icon={<DownloadOutlined />} onClick={onExportCsv} disabled={disableCsv}>

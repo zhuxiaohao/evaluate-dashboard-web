@@ -101,12 +101,7 @@ export default function OnlineUsersDrawer({ open, onClose, gardenId, gardenName 
   const showSkeleton = loading && !loaded && rows.length === 0
 
   return (
-    <Drawer
-      width="min(580px, 100vw)"
-      open={open}
-      title="当前在线用户"
-      onClose={onClose}
-    >
+    <Drawer width="min(580px, 100vw)" open={open} title="当前在线用户" onClose={onClose}>
       <div
         style={{
           display: 'flex',

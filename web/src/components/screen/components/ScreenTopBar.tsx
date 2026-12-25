@@ -46,7 +46,9 @@ export default function ScreenTopBar({
   return (
     <div className="screen-meta">
       <div className="screen-meta__left">
-        <h1 className="screen-meta__view" style={{ margin: 0 }}>运营大屏</h1>
+        <h1 className="screen-meta__view" style={{ margin: 0 }}>
+          运营大屏
+        </h1>
         <span className="screen-meta__filter">
           {filterSummary}
           {screenLoading ? ' · 数据同步中…' : screenError ? ' · 部分指标加载异常' : ''}
@@ -103,7 +105,13 @@ export default function ScreenTopBar({
             />
           </>
         )}
-        <Button size="small" ghost className="screen-meta__btn" icon={<CameraOutlined aria-hidden="true" />} onClick={onExportScreenshot}>
+        <Button
+          size="small"
+          ghost
+          className="screen-meta__btn"
+          icon={<CameraOutlined aria-hidden="true" />}
+          onClick={onExportScreenshot}
+        >
           导出截图
         </Button>
         <Button
@@ -119,7 +127,13 @@ export default function ScreenTopBar({
         >
           分享
         </Button>
-        <Button size="small" ghost className="screen-meta__btn" icon={<FilterOutlined aria-hidden="true" />} onClick={onOpenFilter}>
+        <Button
+          size="small"
+          ghost
+          className="screen-meta__btn"
+          icon={<FilterOutlined aria-hidden="true" />}
+          onClick={onOpenFilter}
+        >
           筛选条件
         </Button>
         <Clock />

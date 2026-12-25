@@ -65,13 +65,20 @@ export default function PrincipalModals({
 }: PrincipalModalsProps) {
   return (
     <>
-      <Drawer title="指标口径（园长版）" open={glossaryOpen} onClose={onCloseGlossary} width="min(480px, 100vw)">
+      <Drawer
+        title="指标口径（园长版）"
+        open={glossaryOpen}
+        onClose={onCloseGlossary}
+        width="min(480px, 100vw)"
+      >
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           {PRINCIPAL_GLOSSARY_ITEMS.map((item) => (
             <div key={item.term} className="principal-glossary-item">
               <Text strong>{item.term}</Text>
               <div style={{ marginTop: 4, color: PALETTE.slate }}>{item.plainMeaning}</div>
-              {item.formula && <div style={{ marginTop: 4, fontSize: 12, color: PALETTE.brand }}>公式：{item.formula}</div>}
+              {item.formula && (
+                <div style={{ marginTop: 4, fontSize: 12, color: PALETTE.brand }}>公式：{item.formula}</div>
+              )}
               <div style={{ marginTop: 2, fontSize: 12.5, color: PALETTE.muted }}>来源：{item.source}</div>
             </div>
           ))}
@@ -108,12 +115,22 @@ export default function PrincipalModals({
               type="error"
               showIcon
               message={timelineError}
-              action={timelineTeacher ? <Button size="small" onClick={() => onOpenTimeline(timelineTeacher, timelineRange)}>重试</Button> : undefined}
+              action={
+                timelineTeacher ? (
+                  <Button size="small" onClick={() => onOpenTimeline(timelineTeacher, timelineRange)}>
+                    重试
+                  </Button>
+                ) : undefined
+              }
             />
           ) : timelineLoading ? (
             <SkeletonRows rows={4} />
           ) : timelineItems.length === 0 ? (
-            <EmptyBlock title="该教师选定周期内暂无操作记录" description="可切换为「近 30 天」扩大查询范围" compact />
+            <EmptyBlock
+              title="该教师选定周期内暂无操作记录"
+              description="可切换为「近 30 天」扩大查询范围"
+              compact
+            />
           ) : (
             <Timeline
               items={timelineItems.slice(0, 80).map((item, idx) => ({
@@ -124,11 +141,20 @@ export default function PrincipalModals({
                       <Tag color="processing">{item.moduleName || '系统'}</Tag>
                       <Text strong>{item.actionType}</Text>
                       <Tooltip title={item.actionTime}>
-                        <Text type="secondary" style={{ fontSize: 12 }}>{item.actionTime}</Text>
+                        <Text type="secondary" style={{ fontSize: 12 }}>
+                          {item.actionTime}
+                        </Text>
                       </Tooltip>
                     </Space>
                     {(item.title || item.detail) && (
-                      <div style={{ fontSize: 12.5, color: PALETTE.slate, marginTop: 2, wordBreak: 'break-word' }}>
+                      <div
+                        style={{
+                          fontSize: 12.5,
+                          color: PALETTE.slate,
+                          marginTop: 2,
+                          wordBreak: 'break-word',
+                        }}
+                      >
                         {item.title || item.detail}
                       </div>
                     )}

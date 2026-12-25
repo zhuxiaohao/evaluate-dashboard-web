@@ -169,12 +169,7 @@ export default function UserTrajectoryDrawer({
   ]
 
   return (
-    <Drawer
-      width="min(680px, 100vw)"
-      open={open}
-      title={`${displayName} · 访问会话轨迹`}
-      onClose={onClose}
-    >
+    <Drawer width="min(680px, 100vw)" open={open} title={`${displayName} · 访问会话轨迹`} onClose={onClose}>
       <div
         style={{
           display: 'flex',
@@ -299,6 +294,7 @@ export default function UserTrajectoryDrawer({
                             </span>
                           </div>
                           <Progress
+                            aria-label={`${item.moduleName || '模块'}访问时长占比`}
                             percent={Math.min(100, Math.max(0, Number(item.durationPct || 0)))}
                             size="small"
                             showInfo={false}

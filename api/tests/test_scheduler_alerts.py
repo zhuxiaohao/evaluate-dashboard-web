@@ -66,6 +66,23 @@ def test_notifier_dedup_prevents_duplicate_send():
         object.__setattr__(settings, "digest_webhook_url", "")
 
 
+def test_notifier_and_scheduler_reject_ssrf_webhook_urls():
+    """非白名单 / 非 HTTPS 地址必须在 requests.post 前被拒绝。"""
+    bad_urls = (
+        "http://127.0.0.1:8080/hook",
+        "http://169.254.169.254/",
+        "https://evil.example.com/hook",
+        "https://open.feishu.cn.evil.com/hook",
+    )
+    with patch("requests.post") as post_mock:
+        for bad in bad_urls:
+            assert notifier.send_markdown_digest("告警", "正文", webhook_url=bad) is False
+            object.__setattr__(settings, "alert_webhook_url", bad)
+            scheduler._send_alert_webhook("标题", "内容")
+        post_mock.assert_not_called()
+        object.__setattr__(settings, "alert_webhook_url", "")
+
+
 def test_job_refresh_today_skips_when_lock_held():
     assert scheduler._refresh_lock.acquire(blocking=False)
     try:

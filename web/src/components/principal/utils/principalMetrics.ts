@@ -66,7 +66,11 @@ export function computePrincipalSummaryMetrics(
     organRow && organRow.studentCount
       ? Math.min(100, Math.round(((organRow.boundStudentCount || 0) / organRow.studentCount) * 100))
       : 0
-  const topHour = hourly.length ? [...hourly].sort((a, b) => (b.activeUsers || 0) - (a.activeUsers || 0))[0] : null
-  const peakHourLabel = topHour ? `${topHour.hour}（${formatNumber(topHour.activeUsers)} 人活跃）` : '暂无分时高峰'
+  const topHour = hourly.length
+    ? [...hourly].sort((a, b) => (b.activeUsers || 0) - (a.activeUsers || 0))[0]
+    : null
+  const peakHourLabel = topHour
+    ? `${topHour.hour}（${formatNumber(topHour.activeUsers)} 人活跃）`
+    : '暂无分时高峰'
   return { totalOutput, teacherActiveRate, parentBindRate, peakHourLabel }
 }

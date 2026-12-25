@@ -56,13 +56,7 @@ export default function ZhjxUsageDrawer({
         : '智慧教学全平台使用明细'
 
   return (
-    <Drawer
-      title={title}
-      open={Boolean(target)}
-      onClose={onClose}
-      width="min(920px, 100vw)"
-      destroyOnClose
-    >
+    <Drawer title={title} open={Boolean(target)} onClose={onClose} width="min(920px, 100vw)" destroyOnClose>
       {target && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>

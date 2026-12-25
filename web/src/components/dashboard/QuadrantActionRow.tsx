@@ -639,6 +639,7 @@ export default function QuadrantActionRow({
                           </span>
                         </div>
                         <Progress
+                          aria-label={`${sp.salesperson || '未分配'}活跃园所占比`}
                           percent={Number(activePct.toFixed(1))}
                           size="small"
                           strokeColor={PALETTE.info}

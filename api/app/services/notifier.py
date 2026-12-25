@@ -4,13 +4,14 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import logging
 import time
 import traceback
 from urllib.parse import quote_plus
 
 import requests
 
-from ..auth import get_redis, map_redis_key
+from ..auth import get_redis, map_redis_key, validate_webhook_url
 from ..config import settings
 
 
@@ -69,6 +70,11 @@ def send_markdown_digest(
     """发送 Markdown 播报卡片，带可选 Redis 去重锁、5s 超时与最多 1 次重试。"""
     url = (webhook_url or settings.digest_webhook_url or settings.alert_webhook_url or "").strip()
     if not url:
+        return False
+    try:
+        validate_webhook_url(url)
+    except Exception as exc:
+        logging.getLogger("eval_dashboard.notifier").warning("webhook rejected: %s", exc)
         return False
     if dedup_key and not _acquire_push_dedup_key(dedup_key):
         return False

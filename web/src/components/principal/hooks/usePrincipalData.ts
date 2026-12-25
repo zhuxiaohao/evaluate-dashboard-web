@@ -128,7 +128,11 @@ export function usePrincipalData() {
     void Promise.allSettled([
       fetchOrganMatrixRow(queryParams, cfg, true),
       fetchModuleTrend(queryParams, cfg, true),
-      fetchUserActivityTrend({ ...actScope, startDate: dateRange[0], endDate: dateRange[1], timeUnit }, cfg, true),
+      fetchUserActivityTrend(
+        { ...actScope, startDate: dateRange[0], endDate: dateRange[1], timeUnit },
+        cfg,
+        true,
+      ),
       fetchUserActivitySummary({ ...actScope, statDate: dateRange[1] }, cfg, true),
       fetchUserActivityRetention({ ...actScope, baseDate: dateRange[0] }, cfg, true),
       fetchHourlyActivity({ ...actScope, statDate: dateRange[1] }, cfg, true),
@@ -138,7 +142,10 @@ export function usePrincipalData() {
       fetchClassSummary(queryParams, cfg, true),
       fetchPrincipalModuleBoard(queryParams, cfg),
       scope.canSwitchGarden && scope.gardens.length > 1
-        ? fetchPrincipalGardenCompare({ organId: scope.organId, startDate: dateRange[0], endDate: dateRange[1] }, cfg)
+        ? fetchPrincipalGardenCompare(
+            { organId: scope.organId, startDate: dateRange[0], endDate: dateRange[1] },
+            cfg,
+          )
         : Promise.resolve([] as PrincipalGardenCompareVO[]),
     ])
       .then((results) => {
@@ -208,7 +215,16 @@ export function usePrincipalData() {
       cancelled = true
       controller.abort()
     }
-  }, [scope, selectedGardenId, queryParams.organId, queryParams.gardenId, dateRange, teacherPage, teacherSearch, refreshKey])
+  }, [
+    scope,
+    selectedGardenId,
+    queryParams.organId,
+    queryParams.gardenId,
+    dateRange,
+    teacherPage,
+    teacherSearch,
+    refreshKey,
+  ])
 
   const openTimeline = useCallback(
     (teacher: TeacherDailyStatVO, customRange?: [string, string]) => {

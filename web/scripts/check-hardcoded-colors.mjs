@@ -36,12 +36,7 @@ const extraCssPaths = collectCssFiles(styleDir).sort()
 const extraCssFiles = extraCssPaths.map((p) => readFileSync(p, 'utf8'))
 const allCssSrc = [cssSrc, ...extraCssFiles].join('\n')
 const tokensCssSrc = readFileSync(join(styleDir, 'base/tokens.css'), 'utf8')
-const baseCssSrc = [
-  tokensCssSrc,
-  readFileSync(join(styleDir, 'base/reset.css'), 'utf8'),
-  readFileSync(join(styleDir, 'base/responsive-shell.css'), 'utf8'),
-  readFileSync(join(styleDir, 'base/antd-overrides.css'), 'utf8'),
-].join('\n')
+// 拆分后的 @import 子表已由 collectCssFiles 递归纳入 allCssSrc，规则校验不再依赖单文件路径
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/
 const ALPHA_STEP_MAP = /\[[\s\d.,]+\]\.map\([^)]*hexToRgba/
@@ -404,7 +399,7 @@ function checkAntdTagContrast() {
     ['.tag--teal', 'teal 自定义标签'],
   ]
   for (const [selector, label] of rules) {
-    const block = baseCssSrc.split('}').find((b) => b.includes(selector))
+    const block = allCssSrc.split('}').find((b) => b.includes(selector))
     if (!block) {
       contrastViolations.push(`${label} 缺少 ${selector} 覆盖规则`)
       continue

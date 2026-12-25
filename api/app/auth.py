@@ -24,7 +24,12 @@ ROLE_ADMIN = 1
 ROLE_ORGANIZATION = 2
 ROLE_PLATFORM_OPERATION = 10
 WRITE_ALLOWED_ROLES = {ROLE_ADMIN, ROLE_PLATFORM_OPERATION}
-WEBHOOK_ALLOWED_HOSTS = {"qyapi.weixin.qq.com", "oapi.dingtalk.com"}
+WEBHOOK_ALLOWED_HOSTS = {
+    "qyapi.weixin.qq.com",
+    "oapi.dingtalk.com",
+    "open.feishu.cn",
+    "open.larksuite.com",
+}
 
 _redis_client: redis.Redis | None = None
 _redis_lock = threading.Lock()
@@ -322,13 +327,13 @@ def validate_webhook_url(raw_url: str | None) -> None:
         or p.fragment
         or (p.port not in (None, 443))
     ):
-        raise HTTPException(status_code=400, detail="Webhook 必须是企业微信/钉钉官方域名的 HTTPS 地址（443 端口）")
+        raise HTTPException(status_code=400, detail="Webhook 必须是企业微信/钉钉/飞书官方域名的 HTTPS 地址（443 端口）")
     host = (p.hostname or "").lower()
     if not host:
         raise HTTPException(status_code=400, detail="Webhook 地址缺少有效域名")
     allowed = any(host == h or host.endswith("." + h) for h in WEBHOOK_ALLOWED_HOSTS)
     if not allowed:
-        raise HTTPException(status_code=400, detail="Webhook 域名不在白名单内，仅支持企业微信/钉钉官方域名")
+        raise HTTPException(status_code=400, detail="Webhook 域名不在白名单内，仅支持企业微信/钉钉/飞书官方域名")
 
 
 def mask_webhook_url(url: str | None) -> str:

@@ -242,11 +242,7 @@ function AppHeaderComponent({
               >
                 <Button className="topbar-icon-btn" icon={<MoreOutlined />} aria-label="更多操作" />
               </Dropdown>
-              <MetricGlossaryDrawer
-                open={glossaryOpen}
-                onOpenChange={setGlossaryOpen}
-                hideTrigger
-              />
+              <MetricGlossaryDrawer open={glossaryOpen} onOpenChange={setGlossaryOpen} hideTrigger />
             </>
           ) : (
             <>

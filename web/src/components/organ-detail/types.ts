@@ -1,9 +1,4 @@
-import type {
-  ModuleKey,
-  OrganFollowUpVO,
-  OrganMatrixRowVO,
-  TimeUnit,
-} from '../../types/statistics'
+import type { ModuleKey, OrganFollowUpVO, OrganMatrixRowVO, TimeUnit } from '../../types/statistics'
 
 export type DrawerTabKey = ModuleKey | 'teachers' | 'activity' | 'parent' | 'followUp'
 

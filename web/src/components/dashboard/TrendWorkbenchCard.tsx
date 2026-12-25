@@ -386,10 +386,7 @@ export default function TrendWorkbenchCard({
           }
         />
       ) : (
-        <div
-          ref={expanded ? chartRefZoom : chartRef}
-          className="cockpit-zoom-fill trend-workbench-chart"
-        />
+        <div ref={expanded ? chartRefZoom : chartRef} className="cockpit-zoom-fill trend-workbench-chart" />
       )}
     </div>
   ))

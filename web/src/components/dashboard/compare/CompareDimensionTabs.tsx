@@ -333,6 +333,7 @@ export default function CompareDimensionTabs({
               />
               <Select
                 size="small"
+                aria-label="园所异动榜排序方式"
                 value={sortBy}
                 onChange={(v) => {
                   setSortBy(v)

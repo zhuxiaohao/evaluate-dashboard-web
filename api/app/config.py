@@ -82,6 +82,8 @@ class Settings:
     rate_limit_admin_per_min: int = 5
     rate_limit_open_per_min: int = 60
     rate_limit_default_per_min: int = 180
+    # 仅这些直连来源的 X-Real-IP / X-Forwarded-For 可被信任（防止伪造头绕过限流）
+    trusted_proxies: tuple[str, ...] = ("127.0.0.1", "::1")
     # 旧宽表 -> 新 stats_* 表名映射（上线切换时 RENAME TABLE）
     wide_table_map: dict[str, str] = field(default_factory=lambda: {
         "sys_organ_module_daily_stat": "stats_organ_module_daily",
@@ -145,6 +147,7 @@ def load_settings() -> Settings:
         rate_limit_admin_per_min=max(1, _env_int("RATE_LIMIT_ADMIN_PER_MIN", 5)),
         rate_limit_open_per_min=max(1, _env_int("RATE_LIMIT_OPEN_PER_MIN", 60)),
         rate_limit_default_per_min=max(1, _env_int("RATE_LIMIT_DEFAULT_PER_MIN", 180)),
+        trusted_proxies=tuple(x.strip() for x in _env("TRUSTED_PROXIES", "127.0.0.1,::1").split(",") if x.strip()),
     )
 
 

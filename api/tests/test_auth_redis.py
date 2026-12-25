@@ -75,6 +75,8 @@ def test_apply_data_scope_roles():
 def test_webhook_ssrf_guard():
     auth.validate_webhook_url("https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=abc")
     auth.validate_webhook_url("https://oapi.dingtalk.com/robot/send?access_token=abc")
+    auth.validate_webhook_url("https://open.feishu.cn/open-apis/bot/v2/hook/abc")
+    auth.validate_webhook_url("https://open.larksuite.com/open-apis/bot/v2/hook/abc")
     from fastapi import HTTPException
     for bad in ("http://qyapi.weixin.qq.com/x", "https://127.0.0.1/x", "https://evil.com/x",
                 "https://qyapi.weixin.qq.com:8443/x", "https://user@qyapi.weixin.qq.com/x"):

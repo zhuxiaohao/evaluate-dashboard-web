@@ -345,6 +345,7 @@ export function PrincipalModuleBoards({
         return (
           <Space size={8} style={{ width: '100%' }}>
             <Progress
+              aria-label={`${r.className || `班级#${r.classId}`}幼儿覆盖率`}
               percent={pct}
               size="small"
               style={{ width: 92, margin: 0 }}
@@ -417,6 +418,7 @@ export function PrincipalModuleBoards({
         return (
           <Space size={8} style={{ width: '100%' }}>
             <Progress
+              aria-label={`${r.className || `班级#${r.classId}`}成长档案编辑率`}
               percent={pct}
               size="small"
               style={{ width: 92, margin: 0 }}
@@ -472,145 +474,144 @@ export function PrincipalModuleBoards({
   return (
     <>
       <div className="cockpit-panel">
-      <div className="cockpit-panel__header">
-        <div>
-          <div className="cockpit-panel__title">保教核心模块专项看板</div>
-          <div className="cockpit-panel__subtitle">
-            切换查看童影拾光、观察记录与成长档案的班级执行深度与周期趋势
+        <div className="cockpit-panel__header">
+          <div>
+            <div className="cockpit-panel__title">保教核心模块专项看板</div>
+            <div className="cockpit-panel__subtitle">
+              切换查看童影拾光、观察记录与成长档案的班级执行深度与周期趋势
+            </div>
           </div>
+          <Segmented
+            value={tab}
+            onChange={(v) => setTab(v as BoardTab)}
+            options={[
+              { label: '童影拾光看板', value: 'tysg' },
+              { label: '观察记录看板', value: 'gcjl' },
+              { label: '成长档案看板', value: 'jnc' },
+            ]}
+          />
         </div>
-        <Segmented
-          value={tab}
-          onChange={(v) => setTab(v as BoardTab)}
-          options={[
-            { label: '童影拾光看板', value: 'tysg' },
-            { label: '观察记录看板', value: 'gcjl' },
-            { label: '成长档案看板', value: 'jnc' },
-          ]}
-        />
-      </div>
 
-      {tab === 'tysg' && silentClasses.length > 0 && (
-        <Alert
-          type="warning"
-          showIcon
-          style={{ marginBottom: 10 }}
-          message={`当前有 ${silentClasses.length} 个沉默班级尚未发布动态`}
-          description={`待提醒班级及负责人：${silentClasses.slice(0, 8).join('、')}${silentClasses.length > 8 ? ` 等 ${silentClasses.length} 个班级` : ''}`}
-        />
-      )}
-      <div className="cockpit-telemetry-strip">
-        {tab === 'tysg' ? (
-          <>
-            <div className="cockpit-telemetry-pill">
-              <span>动态发布总数</span>
-              <strong className="tabular-nums">{formatNumber(tysgAgg.records)} 条</strong>
-            </div>
-            <div className="cockpit-telemetry-pill">
-              <span>照片 / 视频素材</span>
-              <strong className="tabular-nums">
-                {formatNumber(tysgAgg.photos)} / {formatNumber(tysgAgg.videos)}
-              </strong>
-            </div>
-            <div className="cockpit-telemetry-pill">
-              <span>在园分享 vs 在家上传</span>
-              <strong className="tabular-nums" style={{ color: PALETTE.teal }}>
-                {formatNumber(tysgAgg.gardenShare)} / {formatNumber(tysgAgg.homeShare)}
-              </strong>
-            </div>
-            <div className="cockpit-telemetry-pill">
-              <span>班级活跃覆盖率</span>
-              <strong className="tabular-nums" style={{ color: PALETTE.brand }}>
-                {tysgAgg.coverage}%（{tysgAgg.activeClasses}/{classRows.length} 班）
-              </strong>
-            </div>
-          </>
-        ) : tab === 'gcjl' ? (
-          <>
-            <div className="cockpit-telemetry-pill">
-              <span>观察记录总篇数</span>
-              <strong className="tabular-nums">{formatNumber(gcjlAgg.details)} 篇</strong>
-            </div>
-            <div className="cockpit-telemetry-pill">
-              <span>幼儿观察覆盖率</span>
-              <strong className="tabular-nums" style={{ color: PALETTE.success }}>
-                {gcjlAgg.studentCoverage.toFixed(1)}%（{formatNumber(gcjlAgg.coveredStudents)}/
-                {formatNumber(gcjlAgg.totalStudents)} 人）
-              </strong>
-            </div>
-            <div className="cockpit-telemetry-pill">
-              <span>家长可见率</span>
-              <strong className="tabular-nums" style={{ color: PALETTE.info }}>
-                {gcjlAgg.visibleRate.toFixed(1)}%
-              </strong>
-            </div>
-            <div className="cockpit-telemetry-pill">
-              <span>AI专业辅教使用</span>
-              <strong className="tabular-nums" style={{ color: PALETTE.warning }}>
-                {formatNumber(gcjlAgg.aiUse)} 次
-              </strong>
-              <span style={{ fontSize: 12, color: PALETTE.muted }}>
-                润色 {formatNumber(gcjlAgg.aiPolish)} · 师策 {formatNumber(gcjlAgg.aiTeacher)} · 家策{' '}
-                {formatNumber(gcjlAgg.aiParent)}
-              </span>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="cockpit-telemetry-pill">
-              <span>成长档案总页数</span>
-              <strong className="tabular-nums">{formatNumber(jncAgg.totalPages)} 页</strong>
-            </div>
-            <div className="cockpit-telemetry-pill">
-              <span>已编辑完成率</span>
-              <strong className="tabular-nums" style={{ color: PALETTE.brand }}>
-                {jncAgg.editRate.toFixed(1)}%（{formatNumber(jncAgg.editedPages)} 页）
-              </strong>
-            </div>
-            <div className="cockpit-telemetry-pill">
-              <span>已发布批次</span>
-              <strong className="tabular-nums" style={{ color: PALETTE.success }}>
-                {formatNumber(jncAgg.batches)} 批
-              </strong>
-            </div>
-            <div className="cockpit-telemetry-pill">
-              <span>AI 评语与分析使用</span>
-              <strong className="tabular-nums" style={{ color: PALETTE.teal }}>
-                {formatNumber(jncAgg.aiUse)} 次
-              </strong>
-            </div>
-          </>
+        {tab === 'tysg' && silentClasses.length > 0 && (
+          <Alert
+            type="warning"
+            showIcon
+            style={{ marginBottom: 10 }}
+            message={`当前有 ${silentClasses.length} 个沉默班级尚未发布动态`}
+            description={`待提醒班级及负责人：${silentClasses.slice(0, 8).join('、')}${silentClasses.length > 8 ? ` 等 ${silentClasses.length} 个班级` : ''}`}
+          />
         )}
-      </div>
-
-      {loading && !board ? (
-        <SkeletonRows rows={5} />
-      ) : (
-        <div className="principal-board-grid" style={{ marginTop: 12 }}>
-          <div>
-            {chartOption ? (
-              <div ref={chartRef} className="principal-board-chart" />
-            ) : (
-              <EmptyBlock title="选定周期暂无模块趋势数据" compact />
-            )}
-          </div>
-          <div>
-            {classRows.length === 0 ? (
-              <EmptyBlock title="暂无班级模块明细" compact />
-            ) : (
-              <Table<ClassSummaryVO>
-                rowKey={(r) => `${tab}-${r.gardenId}-${r.classId}`}
-                size="small"
-                columns={tab === 'tysg' ? tysgColumns : tab === 'gcjl' ? gcjlColumns : jncColumns}
-                dataSource={classRows}
-                scroll={{ x: 'max-content' }}
-                pagination={{ pageSize: 5, showSizeChanger: false }}
-              />
-            )}
-          </div>
+        <div className="cockpit-telemetry-strip">
+          {tab === 'tysg' ? (
+            <>
+              <div className="cockpit-telemetry-pill">
+                <span>动态发布总数</span>
+                <strong className="tabular-nums">{formatNumber(tysgAgg.records)} 条</strong>
+              </div>
+              <div className="cockpit-telemetry-pill">
+                <span>照片 / 视频素材</span>
+                <strong className="tabular-nums">
+                  {formatNumber(tysgAgg.photos)} / {formatNumber(tysgAgg.videos)}
+                </strong>
+              </div>
+              <div className="cockpit-telemetry-pill">
+                <span>在园分享 vs 在家上传</span>
+                <strong className="tabular-nums" style={{ color: PALETTE.teal }}>
+                  {formatNumber(tysgAgg.gardenShare)} / {formatNumber(tysgAgg.homeShare)}
+                </strong>
+              </div>
+              <div className="cockpit-telemetry-pill">
+                <span>班级活跃覆盖率</span>
+                <strong className="tabular-nums" style={{ color: PALETTE.brand }}>
+                  {tysgAgg.coverage}%（{tysgAgg.activeClasses}/{classRows.length} 班）
+                </strong>
+              </div>
+            </>
+          ) : tab === 'gcjl' ? (
+            <>
+              <div className="cockpit-telemetry-pill">
+                <span>观察记录总篇数</span>
+                <strong className="tabular-nums">{formatNumber(gcjlAgg.details)} 篇</strong>
+              </div>
+              <div className="cockpit-telemetry-pill">
+                <span>幼儿观察覆盖率</span>
+                <strong className="tabular-nums" style={{ color: PALETTE.success }}>
+                  {gcjlAgg.studentCoverage.toFixed(1)}%（{formatNumber(gcjlAgg.coveredStudents)}/
+                  {formatNumber(gcjlAgg.totalStudents)} 人）
+                </strong>
+              </div>
+              <div className="cockpit-telemetry-pill">
+                <span>家长可见率</span>
+                <strong className="tabular-nums" style={{ color: PALETTE.info }}>
+                  {gcjlAgg.visibleRate.toFixed(1)}%
+                </strong>
+              </div>
+              <div className="cockpit-telemetry-pill">
+                <span>AI专业辅教使用</span>
+                <strong className="tabular-nums" style={{ color: PALETTE.warning }}>
+                  {formatNumber(gcjlAgg.aiUse)} 次
+                </strong>
+                <span style={{ fontSize: 12, color: PALETTE.muted }}>
+                  润色 {formatNumber(gcjlAgg.aiPolish)} · 师策 {formatNumber(gcjlAgg.aiTeacher)} · 家策{' '}
+                  {formatNumber(gcjlAgg.aiParent)}
+                </span>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="cockpit-telemetry-pill">
+                <span>成长档案总页数</span>
+                <strong className="tabular-nums">{formatNumber(jncAgg.totalPages)} 页</strong>
+              </div>
+              <div className="cockpit-telemetry-pill">
+                <span>已编辑完成率</span>
+                <strong className="tabular-nums" style={{ color: PALETTE.brand }}>
+                  {jncAgg.editRate.toFixed(1)}%（{formatNumber(jncAgg.editedPages)} 页）
+                </strong>
+              </div>
+              <div className="cockpit-telemetry-pill">
+                <span>已发布批次</span>
+                <strong className="tabular-nums" style={{ color: PALETTE.success }}>
+                  {formatNumber(jncAgg.batches)} 批
+                </strong>
+              </div>
+              <div className="cockpit-telemetry-pill">
+                <span>AI 评语与分析使用</span>
+                <strong className="tabular-nums" style={{ color: PALETTE.teal }}>
+                  {formatNumber(jncAgg.aiUse)} 次
+                </strong>
+              </div>
+            </>
+          )}
         </div>
-      )}
 
+        {loading && !board ? (
+          <SkeletonRows rows={5} />
+        ) : (
+          <div className="principal-board-grid" style={{ marginTop: 12 }}>
+            <div>
+              {chartOption ? (
+                <div ref={chartRef} className="principal-board-chart" />
+              ) : (
+                <EmptyBlock title="选定周期暂无模块趋势数据" compact />
+              )}
+            </div>
+            <div>
+              {classRows.length === 0 ? (
+                <EmptyBlock title="暂无班级模块明细" compact />
+              ) : (
+                <Table<ClassSummaryVO>
+                  rowKey={(r) => `${tab}-${r.gardenId}-${r.classId}`}
+                  size="small"
+                  columns={tab === 'tysg' ? tysgColumns : tab === 'gcjl' ? gcjlColumns : jncColumns}
+                  dataSource={classRows}
+                  scroll={{ x: 'max-content' }}
+                  pagination={{ pageSize: 5, showSizeChanger: false }}
+                />
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       <ClassPrescriptionCard rows={classRows} />

@@ -56,7 +56,12 @@ export function formatWowTooltip(
   const m = metrics[list[0].dataIndex]
   if (!m) return ''
   const diff = m.curr - m.prev
-  const pct = m.prev > 0 ? `${diff >= 0 ? '+' : ''}${((diff / m.prev) * 100).toFixed(1)}%` : m.curr > 0 ? '新增' : '0.0%'
+  const pct =
+    m.prev > 0
+      ? `${diff >= 0 ? '+' : ''}${((diff / m.prev) * 100).toFixed(1)}%`
+      : m.curr > 0
+        ? '新增'
+        : '0.0%'
   const pctColor = diff >= 0 ? TREND_TOOLTIP_INK.green : TREND_TOOLTIP_INK.amber
   return `<div style="font-size:12px;line-height:1.6;min-width:190px;max-width:300px;color:${TREND_TOOLTIP_INK.body};"><div style="font-weight:700;color:${TREND_TOOLTIP_INK.title};margin-bottom:4px;border-bottom:1px solid ${TREND_TOOLTIP_INK.divider};padding-bottom:4px;">${escapeHtml(m.label)} · 周期环比</div><div style="display:flex;justify-content:space-between;"><span>本期（${escapeHtml(currRange)}）：</span><strong>${formatNumber(m.curr)}</strong></div><div style="display:flex;justify-content:space-between;color:${TREND_TOOLTIP_INK.muted};"><span>上期（${escapeHtml(prevRange)}）：</span><strong>${formatNumber(m.prev)}</strong></div><div style="border-top:1px dashed ${TREND_TOOLTIP_INK.divider};margin-top:4px;padding-top:4px;display:flex;justify-content:space-between;color:${pctColor};"><span>环比变化：</span><strong>${diff >= 0 ? '+' : ''}${formatNumber(diff)}（${pct}）</strong></div></div>`
 }
@@ -98,6 +103,8 @@ export function formatCompareTooltip(params: unknown, totalUsers: number[]): str
     const unit = p.seriesName?.includes('园所') ? '家' : '人'
     return `<div style="display:flex;justify-content:space-between;gap:14px"><span>${p.marker ?? ''}${escapeHtml(p.seriesName ?? '')}</span><b>${formatNumber(p.value)} ${unit}</b></div>`
   })
-  lines.push(`<div style="margin-top:4px;padding-top:4px;border-top:1px solid ${TREND_TOOLTIP_INK.divider};display:flex;justify-content:space-between;gap:14px;color:${TREND_TOOLTIP_INK.muted}"><span>去重总活跃用户</span><b>${formatNumber(totalUsers[idx])} 人</b></div>`)
+  lines.push(
+    `<div style="margin-top:4px;padding-top:4px;border-top:1px solid ${TREND_TOOLTIP_INK.divider};display:flex;justify-content:space-between;gap:14px;color:${TREND_TOOLTIP_INK.muted}"><span>去重总活跃用户</span><b>${formatNumber(totalUsers[idx])} 人</b></div>`,
+  )
   return `<div style="font-weight:700;margin-bottom:6px">${escapeHtml(first.axisValue ?? '')}</div>${lines.join('')}`
 }

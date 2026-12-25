@@ -29,10 +29,12 @@ export default function DetailTab(props: DetailTabProps) {
   if (props.mode === 'hourly') {
     if (props.hourlyError) return <Alert type="error" showIcon message={props.hourlyError} />
     if (props.hourlyLoading) return <SkeletonRows rows={4} />
-    const emptyAll = props.hourlyViewMode === 'all' && !props.hourly.some((h) => h.clickCount > 0 || h.durationSeconds > 0)
+    const emptyAll =
+      props.hourlyViewMode === 'all' && !props.hourly.some((h) => h.clickCount > 0 || h.durationSeconds > 0)
     const emptyHeat =
       props.hourlyViewMode !== 'all' &&
-      (!props.hourlyHeatmap || !(props.hourlyHeatmap.heatmap || []).some((h) => h.clickCount > 0 || h.durationSeconds > 0))
+      (!props.hourlyHeatmap ||
+        !(props.hourlyHeatmap.heatmap || []).some((h) => h.clickCount > 0 || h.durationSeconds > 0))
     if (emptyAll || emptyHeat) {
       return <EmptyBlock title="暂无时段分布数据" description="当前筛选范围内暂无智慧教学访问记录" compact />
     }

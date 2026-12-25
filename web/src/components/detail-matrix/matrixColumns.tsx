@@ -30,9 +30,16 @@ export const SUMMARY_COLUMNS: TableColumns<SalespersonSummaryVO> = [
       </Space>
     ),
   },
-  { title: '管辖机构', dataIndex: 'totalOrgans', align: 'right', render: (v) => <span className="tabular-nums">{formatNumber(v)}</span> },
   {
-    title: <Tooltip title="统计周期内有核心业务活跃产出的机构数；括号内为活跃机构 ÷ 管辖机构">活跃机构</Tooltip>,
+    title: '管辖机构',
+    dataIndex: 'totalOrgans',
+    align: 'right',
+    render: (v) => <span className="tabular-nums">{formatNumber(v)}</span>,
+  },
+  {
+    title: (
+      <Tooltip title="统计周期内有核心业务活跃产出的机构数；括号内为活跃机构 ÷ 管辖机构">活跃机构</Tooltip>
+    ),
     align: 'right',
     width: 110,
     render: (_: unknown, row: SalespersonSummaryVO) => {
@@ -46,9 +53,23 @@ export const SUMMARY_COLUMNS: TableColumns<SalespersonSummaryVO> = [
       )
     },
   },
-  { title: '健康分层', width: 210, render: (_: unknown, row: SalespersonSummaryVO) => renderHealthDistribution(row) },
-  { title: '教师登录', dataIndex: 'loginCount', align: 'right', render: (v) => <span className="tabular-nums">{formatNumber(v)}</span> },
-  { title: 'AI 辅教', dataIndex: 'aiUseCount', align: 'right', render: (v) => <span className="tabular-nums">{formatNumber(v)}</span> },
+  {
+    title: '健康分层',
+    width: 210,
+    render: (_: unknown, row: SalespersonSummaryVO) => renderHealthDistribution(row),
+  },
+  {
+    title: '教师登录',
+    dataIndex: 'loginCount',
+    align: 'right',
+    render: (v) => <span className="tabular-nums">{formatNumber(v)}</span>,
+  },
+  {
+    title: 'AI 辅教',
+    dataIndex: 'aiUseCount',
+    align: 'right',
+    render: (v) => <span className="tabular-nums">{formatNumber(v)}</span>,
+  },
   ...MODULE_KEYS.map((key) => ({
     title: MODULES[key].label,
     dataIndex: SUMMARY_COUNT_KEYS[key],
@@ -69,12 +90,22 @@ const MATRIX_BASE_COLUMNS: TableColumns<OrganMatrixRowVO> = [
       return (
         <div className="org-cell">
           <div className="org-cell__top">
-            <Tooltip title={organ}><span className="org-cell__name">{organ}</span></Tooltip>
-            {(row.branchGardenQuantity ?? 1) > 1 && <Tag className="org-cell__tag" bordered={false}>{row.branchGardenQuantity} 园</Tag>}
+            <Tooltip title={organ}>
+              <span className="org-cell__name">{organ}</span>
+            </Tooltip>
+            {(row.branchGardenQuantity ?? 1) > 1 && (
+              <Tag className="org-cell__tag" bordered={false}>
+                {row.branchGardenQuantity} 园
+              </Tag>
+            )}
           </div>
           <div className="org-cell__sub">
             <Tooltip title={`${garden} · ${region}`}>
-              <span>{garden}<span className="org-cell__dot">·</span>{region}</span>
+              <span>
+                {garden}
+                <span className="org-cell__dot">·</span>
+                {region}
+              </span>
             </Tooltip>
           </div>
         </div>
@@ -88,7 +119,11 @@ const MATRIX_BASE_COLUMNS: TableColumns<OrganMatrixRowVO> = [
     render: (value: string, row: OrganMatrixRowVO) => (
       <div>
         <Tag bordered={false}>{displayText(value)}</Tag>
-        {row.createByName && <div style={{ fontSize: 12, color: PALETTE.muted, marginTop: 2 }}>建档：{displayText(row.createByName)}</div>}
+        {row.createByName && (
+          <div style={{ fontSize: 12, color: PALETTE.muted, marginTop: 2 }}>
+            建档：{displayText(row.createByName)}
+          </div>
+        )}
       </div>
     ),
   },
@@ -103,14 +138,27 @@ const MATRIX_BASE_COLUMNS: TableColumns<OrganMatrixRowVO> = [
       return (
         <Tooltip title={HEALTH_SCORE_FORMULA_TEXT}>
           <div className="health-score">
-            <span className="health-score__track"><span className="health-score__fill" style={{ width: `${Math.min(100, asNumber(row.healthScore))}%`, background: barColor }} /></span>
-            <span className="tabular-nums" style={{ fontSize: 12, fontWeight: 700, color: textColor }}>{formatNumber(row.healthScore)} · {tier}</span>
+            <span className="health-score__track">
+              <span
+                className="health-score__fill"
+                style={{ width: `${Math.min(100, asNumber(row.healthScore))}%`, background: barColor }}
+              />
+            </span>
+            <span className="tabular-nums" style={{ fontSize: 12, fontWeight: 700, color: textColor }}>
+              {formatNumber(row.healthScore)} · {tier}
+            </span>
           </div>
         </Tooltip>
       )
     },
   },
-  { title: '登录', dataIndex: 'loginCount', align: 'right', width: 90, render: (v) => <span className="tabular-nums">{formatNumber(v)}</span> },
+  {
+    title: '登录',
+    dataIndex: 'loginCount',
+    align: 'right',
+    width: 90,
+    render: (v) => <span className="tabular-nums">{formatNumber(v)}</span>,
+  },
   {
     title: '四模块使用',
     width: 250,
@@ -137,7 +185,9 @@ const MATRIX_BASE_COLUMNS: TableColumns<OrganMatrixRowVO> = [
     align: 'right',
     render: (_: unknown, row: OrganMatrixRowVO) => (
       <div className="teacher-cell">
-        <span className="tabular-nums">{formatNumber(row.activeTeachers)} / {formatNumber(row.teacherCount)}</span>
+        <span className="tabular-nums">
+          {formatNumber(row.activeTeachers)} / {formatNumber(row.teacherCount)}
+        </span>
         <span className="teacher-cell__sub tabular-nums">AI 辅教 {formatNumber(row.aiUseCount)}</span>
       </div>
     ),
@@ -152,7 +202,9 @@ const MATRIX_BASE_COLUMNS: TableColumns<OrganMatrixRowVO> = [
       const rate = students > 0 ? `${Math.round((bound / students) * 100)}%` : '—'
       return (
         <div className="teacher-cell">
-          <span className="tabular-nums">{formatNumber(bound)} / {formatNumber(students)}</span>
+          <span className="tabular-nums">
+            {formatNumber(bound)} / {formatNumber(students)}
+          </span>
           <span className="teacher-cell__sub tabular-nums">绑定率 {rate}</span>
         </div>
       )
@@ -180,7 +232,10 @@ export function buildMatrixColumns(opts: {
             size="small"
             aria-label={starred ? '取消关注园所' : '关注园所'}
             icon={<StarOutlined style={starred ? { color: PALETTE.brand } : undefined} />}
-            onClick={(e) => { e.stopPropagation(); opts.onToggleStar(key) }}
+            onClick={(e) => {
+              e.stopPropagation()
+              opts.onToggleStar(key)
+            }}
           />
         )
       },
@@ -207,7 +262,9 @@ export function buildMatrixColumns(opts: {
       fixed: 'right',
       width: 100,
       render: (_: unknown, row: OrganMatrixRowVO) => (
-        <Button type="link" size="small" onClick={() => opts.onSelectOrgan(row)}>查看模块明细</Button>
+        <Button type="link" size="small" onClick={() => opts.onSelectOrgan(row)}>
+          查看模块明细
+        </Button>
       ),
     },
   ]

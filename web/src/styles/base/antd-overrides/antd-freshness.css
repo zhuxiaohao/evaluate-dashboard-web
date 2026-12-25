@@ -1,0 +1,55 @@
+/* NF-03 数据新鲜度看板 */
+.sync-freshness {
+  padding: 12px 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+}
+
+.sync-freshness__title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+.sync-freshness__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px;
+}
+
+.sync-freshness__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+}
+
+.sync-freshness__label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.sync-freshness__value {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand);
+  white-space: nowrap;
+}
+
+.sync-freshness__note {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* 埋点 SDK 上报掉零高亮（issues/125 U-02） */
+.ops-sdk-row--zero td {
+  background: var(--danger-soft);
+}

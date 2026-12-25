@@ -33,7 +33,10 @@ function makeActivityRow(day: number): UserActivityTrendVO {
   } as UserActivityTrendVO
 }
 
-function makeParams(rows: OrganModuleTrendVO[], overrides: Partial<BuildTrendOptionParams> = {}): BuildTrendOptionParams {
+function makeParams(
+  rows: OrganModuleTrendVO[],
+  overrides: Partial<BuildTrendOptionParams> = {},
+): BuildTrendOptionParams {
   const activityTrend = rows.map((_, i) => makeActivityRow(i + 1))
   return {
     mode: 'output',
@@ -42,7 +45,11 @@ function makeParams(rows: OrganModuleTrendVO[], overrides: Partial<BuildTrendOpt
     activityTrend,
     parentActiveByPeriod: new Map(activityTrend.map((r) => [r.statPeriod, 15])),
     wowData: null,
-    liveLoginData: rows.map((r) => ({ statPeriod: r.statPeriod, loginPv: r.loginCount, activeTeacherUv: r.activeTeachers })),
+    liveLoginData: rows.map((r) => ({
+      statPeriod: r.statPeriod,
+      loginPv: r.loginCount,
+      activeTeacherUv: r.activeTeachers,
+    })),
     allMergedPeriods: rows.map((r) => r.statPeriod),
     timeUnit: 'DAY',
     realDurationSummary: { map: new Map(activityTrend.map((r) => [r.statPeriod, r])), avgMinutes: 12.5 },
@@ -70,7 +77,9 @@ describe('buildTrendChartOption', () => {
   })
 
   it('移动端窄屏旋转 X 轴标签并启用 containLabel', () => {
-    const opt = buildTrendChartOption(makeParams([makeTrendRow(1), makeTrendRow(2)], { mode: 'dauVsLogin', containerWidth: 340 }))
+    const opt = buildTrendChartOption(
+      makeParams([makeTrendRow(1), makeTrendRow(2)], { mode: 'dauVsLogin', containerWidth: 340 }),
+    )
     const xAxis = opt?.xAxis as { axisLabel?: { rotate?: number } }
     const grid = opt?.grid as { containLabel?: boolean }
     expect(xAxis.axisLabel?.rotate).toBeGreaterThan(0)

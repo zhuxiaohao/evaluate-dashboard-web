@@ -63,7 +63,13 @@ export default function PrincipalKpiStrip({
           </div>
         </div>
         <div className="principal-health-hero__detail">
-          <Progress percent={healthScore} showInfo={false} size="small" strokeColor={healthLevel.stroke} />
+          <Progress
+            aria-label="本园健康分"
+            percent={healthScore}
+            showInfo={false}
+            size="small"
+            strokeColor={healthLevel.stroke}
+          />
           <div className="principal-health-hero__hint">{healthHint}</div>
         </div>
       </section>

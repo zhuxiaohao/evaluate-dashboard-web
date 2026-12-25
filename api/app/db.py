@@ -72,14 +72,14 @@ class ConnectionPool:
         with self._lock:
             self._created = max(0, self._created - 1)
 
-    def get(self):
+    def get(self, timeout: float = 30.0):
         try:
             conn = self._pool.get_nowait()
         except queue.Empty:
             with self._lock:
                 if self._created < self.cfg.pool_size:
                     return self._new()
-            return self._pool.get(timeout=30)
+            return self._pool.get(timeout=timeout)
         try:
             conn.ping(reconnect=True)
             return conn
@@ -157,9 +157,9 @@ def rewrite_wide_tables(sql: str) -> str:
 
 
 @contextmanager
-def connection(pool: str = "ro"):
+def connection(pool: str = "ro", timeout: float = 30.0):
     p = RW_POOL if pool == "rw" else RO_POOL
-    conn = p.get()
+    conn = p.get(timeout=timeout)
     broken = False
     try:
         yield conn

@@ -27,25 +27,50 @@ def test_observability_headers_and_swagger_disabled():
 
 
 def test_ready_probe_ok_and_503_on_failure():
+    from contextlib import contextmanager
+
     client = TestClient(main_mod.app)
     fake_redis = MagicMock()
     fake_redis.ping.return_value = True
+    fake_conn = MagicMock()
+    base_redis = MagicMock()
+
+    @contextmanager
+    def _fake_connection(pool="ro", timeout=30.0):
+        assert pool == "ro" and timeout == 2.0
+        yield fake_conn
+
     with (
-        patch.object(db_mod, "query_one", return_value={"ok": 1}),
-        patch("app.auth.get_redis", return_value=fake_redis),
+        patch.object(db_mod, "connection", _fake_connection),
+        patch("app.auth.get_redis", return_value=base_redis),
+        patch("app.main.redis.Redis", return_value=fake_redis),
     ):
         resp = client.get("/ready")
         assert resp.status_code == 200
         assert resp.json()["status"] == "READY"
 
+    @contextmanager
+    def _broken_connection(pool="ro", timeout=30.0):
+        raise RuntimeError("db down")
+        yield  # pragma: no cover
+
     with (
-        patch.object(db_mod, "query_one", side_effect=RuntimeError("db down")),
-        patch("app.auth.get_redis", return_value=fake_redis),
+        patch.object(db_mod, "connection", _broken_connection),
+        patch("app.auth.get_redis", return_value=base_redis),
+        patch("app.main.redis.Redis", return_value=fake_redis),
     ):
         resp = client.get("/ready")
         assert resp.status_code == 503
         assert resp.json()["status"] == "NOT_READY"
         assert resp.json()["checks"]["mysqlRo"]["ok"] is False
+
+
+def test_http_exception_handler_includes_request_id():
+    client = TestClient(main_mod.app)
+    resp = client.get("/__not_exist_for_test__", headers={"X-Request-ID": "req-404-xyz"})
+    assert resp.status_code == 404
+    assert resp.headers.get("X-Request-ID") == "req-404-xyz"
+    assert resp.json()["requestId"] == "req-404-xyz"
 
 
 def test_cache_and_pool_stats_and_metrics_auth():

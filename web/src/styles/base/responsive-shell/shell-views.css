@@ -1,0 +1,307 @@
+.app-main {
+  width: 100%;
+  max-width: none;
+  margin: 0 auto;
+  padding: 16px clamp(14px, 1.8vw, 28px) calc(40px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.app-main .ant-table-wrapper {
+  max-width: 100%;
+}
+
+/* 视图切换过渡：统一 140ms 纯 opacity 淡入。
+   去掉 translateY 与 nth-child 递增延迟，避免多张卡片各自触发合成层。 */
+@keyframes viewFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes viewFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.app-main > * {
+  animation: viewFade 0.14s var(--ease) backwards;
+}
+.app-main--screen > .screen-root {
+  animation-duration: 0.14s;
+}
+
+/* 切走时旧视图整体快速淡出，随后新视图再淡入；
+   不做新旧叠加，避免浅色看板与深色大屏双曝光 */
+.app-main--leaving > * {
+  animation: viewFadeOut 0.1s ease-in both !important;
+}
+/* 懒加载视图结构化骨架屏：与 index.html 首帧骨架同构 */
+@keyframes viewSkeletonPulse {
+  0%,
+  100% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 0.56;
+  }
+}
+.view-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 60vh;
+  min-height: 60dvh;
+}
+.view-skeleton--screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  padding: 20px 28px;
+  background: var(--screen-canvas);
+}
+.view-skeleton__bar,
+.view-skeleton__card,
+.view-skeleton__panel {
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  animation: viewSkeletonPulse 1.4s ease-in-out infinite;
+}
+.view-skeleton--screen .view-skeleton__bar,
+.view-skeleton--screen .view-skeleton__card,
+.view-skeleton--screen .view-skeleton__panel {
+  background: var(--screen-panel);
+  border-color: var(--screen-line);
+}
+.view-skeleton__bar {
+  height: 52px;
+}
+.view-skeleton__kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.view-skeleton--screen .view-skeleton__kpis {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.view-skeleton__card {
+  height: 98px;
+}
+.view-skeleton__panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  flex: 1;
+}
+.view-skeleton__panel {
+  min-height: 260px;
+}
+@media (max-width: 1279px) {
+  .view-skeleton__kpis,
+  .view-skeleton--screen .view-skeleton__kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .view-skeleton__panels {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .view-skeleton__bar,
+  .view-skeleton__card,
+  .view-skeleton__panel {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* 手机端 RangePicker 双月历改为单列堆叠，避免溢出右侧屏幕 */
+@media (max-width: 767px) {
+  .ant-picker-dropdown {
+    max-width: calc(100vw - 16px);
+  }
+  .ant-picker-dropdown .ant-picker-panel-container {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .ant-picker-dropdown .ant-picker-panels {
+    flex-direction: column;
+  }
+}
+
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+/* 紧凑页头：标题与筛选合成一行，数据区从 310px 提前到 ~150px（issues/22）。
+   整行放进一张面板里：右侧筛选控件不再悬空贴在画布上。 */
+.page-head--compact {
+  align-items: center;
+  gap: 16px;
+  min-height: 40px;
+  padding: 8px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+.page-head__main {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.page-head__count {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.filter-inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.filter-inline__search {
+  width: min(200px, 100%);
+  min-width: 120px;
+}
+.filter-inline__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.filter-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.filter-drawer__active {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.filter-drawer__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+/* 园所单元格：主标题 + 园所/地区副行，把原来的 4 列合成 1 列 */
+.org-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.org-cell__top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.org-cell__name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.org-cell__tag {
+  margin: 0;
+  padding: 0 5px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.org-cell__sub {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.org-cell__dot {
+  margin: 0 5px;
+}
+
+/* 四模块复合列：一个色点 + 一个数字，悬停看拆分 */
+.module-cell-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.module-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink-2);
+  cursor: default;
+}
+.module-cell i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+}
+/* 未使用的模块降噪，让有数据的模块更突出 */
+.module-cell--empty i {
+  opacity: 0.25;
+}
+.module-cell--empty span {
+  color: var(--faint);
+}
+/* 按下反馈：大面卡片用轻微缩放，避免按钮级 0.96 在大面积上位移过大 */
+.alert-strip:active {
+  transform: scale(0.99);
+}
+.alert-strip > .anticon {
+  color: var(--brand);
+}
+.alert-strip__action {
+  margin-left: auto;
+  color: var(--brand);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* 教师活跃：活跃/总数 + 智能辅教 */
+.teacher-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-end;
+}
+.teacher-cell__sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+.page-head__title {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.env-badge.ant-tag {
+  margin: 0;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  padding: 2px 10px;
+  border-color: transparent;
+}

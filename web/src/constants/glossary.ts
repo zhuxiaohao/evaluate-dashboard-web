@@ -50,7 +50,8 @@ export const METRIC_GLOSSARY: GlossaryGroup[] = [
       },
       {
         term: '健康分',
-        definition: '按登录/活跃教师占比、模块产出、模块广度、AI 辅教与成长档案使用加权得到的规则指数，用于 A/B/C/D 分层。',
+        definition:
+          '按登录/活跃教师占比、模块产出、模块广度、AI 辅教与成长档案使用加权得到的规则指数，用于 A/B/C/D 分层。',
         formula: '登录/活跃教师占比 25 + 模块产出 35 + 模块广度 20 + AI 辅教 10 + 成长档案 10',
         unit: '分',
         scope: '所选周期 · 机构口径',

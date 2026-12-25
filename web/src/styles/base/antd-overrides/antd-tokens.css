@@ -1,0 +1,52 @@
+/* antd 自定义 token 后生成的软底偏暗（success 2.63 / warning 4.26 / error 4.42），
+   整套覆盖为设计系统 soft 底；:root 前缀用于压过运行时注入的 antd 同优先级样式。 */
+:root .ant-tag.ant-tag-success {
+  color: var(--success);
+  background: var(--success-soft);
+}
+:root .ant-tag.ant-tag-warning {
+  color: var(--warning-strong);
+  background: var(--warning-soft);
+}
+:root .ant-tag.ant-tag-error {
+  color: var(--danger-strong);
+  background: var(--danger-soft);
+}
+/* 预设色名 cyan 不跟随 ConfigProvider，改用与 --teal 同源的自定义样式 */
+.tag--teal {
+  color: var(--teal);
+  background: var(--teal-soft);
+}
+
+.app-footer {
+  margin-top: 2px;
+  padding: 14px 4px 0;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.app-footer__legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.app-footer__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.app-footer__legend-item i {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}

@@ -15,16 +15,14 @@ export interface TrendLayoutConfig {
 }
 
 /** 按容器宽度自适应计算边距、字号与 X 轴旋转角度 */
-export function resolveResponsiveGrid(
-  options: {
-    containerWidth?: number
-    left: number
-    right: number
-    top: number
-    bottom: number
-    containLabel?: boolean
-  },
-): TrendLayoutConfig {
+export function resolveResponsiveGrid(options: {
+  containerWidth?: number
+  left: number
+  right: number
+  top: number
+  bottom: number
+  containLabel?: boolean
+}): TrendLayoutConfig {
   const isNarrow = typeof options.containerWidth === 'number' && options.containerWidth < 480
   return {
     isNarrow,

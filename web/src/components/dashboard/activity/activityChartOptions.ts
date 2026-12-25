@@ -59,17 +59,17 @@ export function buildHourlyActivityOption(
     },
     ...(compareYesterday && prevHourlyActivity.length > 0
       ? [
-        {
-          name: '昨日活跃人数',
-          type: 'line' as const,
-          yAxisIndex: 0,
-          smooth: true,
-          symbol: 'none',
-          lineStyle: { width: 1.5, type: 'dashed' as const, color: PALETTE.slate },
-          itemStyle: { color: PALETTE.slate },
-          data: prevHourlyActivity.map((h) => asNumber(h.activeUsers)),
-        },
-      ]
+          {
+            name: '昨日活跃人数',
+            type: 'line' as const,
+            yAxisIndex: 0,
+            smooth: true,
+            symbol: 'none',
+            lineStyle: { width: 1.5, type: 'dashed' as const, color: PALETTE.slate },
+            itemStyle: { color: PALETTE.slate },
+            data: prevHourlyActivity.map((h) => asNumber(h.activeUsers)),
+          },
+        ]
       : []),
   ]
   return {
@@ -85,8 +85,8 @@ export function buildHourlyActivityOption(
         if (!list.length) return ''
         const header = escapeHtml(
           (list[0] as { axisValueLabel?: string; axisValue?: string }).axisValueLabel ??
-          (list[0] as { axisValue?: string }).axisValue ??
-          '',
+            (list[0] as { axisValue?: string }).axisValue ??
+            '',
         )
         const rows = list
           .map((item) => {
@@ -154,15 +154,15 @@ export function buildMinuteOnlineOption(
     },
     legend: minuteRoleSplitReady
       ? {
-        type: 'scroll',
-        top: 0,
-        left: 0,
-        right: 0,
-        itemWidth: 9,
-        itemHeight: 9,
-        itemGap: 8,
-        textStyle: { color: PALETTE.slate, fontSize: 12 },
-      }
+          type: 'scroll',
+          top: 0,
+          left: 0,
+          right: 0,
+          itemWidth: 9,
+          itemHeight: 9,
+          itemGap: 8,
+          textStyle: { color: PALETTE.slate, fontSize: 12 },
+        }
       : { show: false },
     grid: { left: 44, right: 16, top: minuteRoleSplitReady ? 32 : 18, bottom: 28 },
     xAxis: {
@@ -179,58 +179,58 @@ export function buildMinuteOnlineOption(
     },
     series: minuteRoleSplitReady
       ? [
-        {
-          name: '在线教师',
-          type: 'bar',
-          stack: 'online',
-          barMaxWidth: 10,
-          itemStyle: { color: hexToRgba(PALETTE.teal, 0.9) },
-          data: minuteOnline.map((m) => asNumber(m.teacherOnline)),
-        },
-        {
-          name: '在线家长',
-          type: 'bar',
-          stack: 'online',
-          barMaxWidth: 10,
-          itemStyle: {
-            color: hexToRgba(PALETTE.violet, 0.9),
-            decal: {
-              symbol: 'rect',
-              rotation: Math.PI / 4,
-              dashLineX: 5,
-              dashLineY: 5,
-              color: 'rgba(255,255,255,0.28)',
-            },
+          {
+            name: '在线教师',
+            type: 'bar',
+            stack: 'online',
+            barMaxWidth: 10,
+            itemStyle: { color: hexToRgba(PALETTE.teal, 0.9) },
+            data: minuteOnline.map((m) => asNumber(m.teacherOnline)),
           },
-          data: minuteOnline.map((m) => asNumber(m.parentOnline)),
-        },
-        {
-          // 只有「合计 - 教师 - 家长」的余额才落在这里：上线前的心跳没有角色标记，不能硬算成教师
-          name: '未分类',
-          type: 'bar',
-          stack: 'online',
-          barMaxWidth: 10,
-          itemStyle: {
-            color: hexToRgba(PALETTE.slate, 0.35),
-            decal: {
-              symbol: 'circle',
-              symbolSize: 1,
-              dashLineX: 5,
-              dashLineY: 5,
-              color: 'rgba(255,255,255,0.4)',
+          {
+            name: '在线家长',
+            type: 'bar',
+            stack: 'online',
+            barMaxWidth: 10,
+            itemStyle: {
+              color: hexToRgba(PALETTE.violet, 0.9),
+              decal: {
+                symbol: 'rect',
+                rotation: Math.PI / 4,
+                dashLineX: 5,
+                dashLineY: 5,
+                color: 'rgba(255,255,255,0.28)',
+              },
             },
+            data: minuteOnline.map((m) => asNumber(m.parentOnline)),
           },
-          data: unclassified,
-        },
-      ]
+          {
+            // 只有「合计 - 教师 - 家长」的余额才落在这里：上线前的心跳没有角色标记，不能硬算成教师
+            name: '未分类',
+            type: 'bar',
+            stack: 'online',
+            barMaxWidth: 10,
+            itemStyle: {
+              color: hexToRgba(PALETTE.slate, 0.35),
+              decal: {
+                symbol: 'circle',
+                symbolSize: 1,
+                dashLineX: 5,
+                dashLineY: 5,
+                color: 'rgba(255,255,255,0.4)',
+              },
+            },
+            data: unclassified,
+          },
+        ]
       : [
-        {
-          name: '实时在线人数',
-          type: 'bar',
-          barMaxWidth: 8,
-          itemStyle: { color: hexToRgba(PALETTE.brand, 0.78), borderRadius: [2, 2, 0, 0] },
-          data: minuteOnline.map((m) => asNumber(m.onlineUsers)),
-        },
-      ],
+          {
+            name: '实时在线人数',
+            type: 'bar',
+            barMaxWidth: 8,
+            itemStyle: { color: hexToRgba(PALETTE.brand, 0.78), borderRadius: [2, 2, 0, 0] },
+            data: minuteOnline.map((m) => asNumber(m.onlineUsers)),
+          },
+        ],
   }
 }

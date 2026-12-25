@@ -23,7 +23,9 @@ export function useUrlFilterSync() {
   const initialParsed = useMemo(() => parseInitialFilters(initialSearch), [initialSearch])
   const initialDefaultRangeRef = useRef<[string, string]>(getPresetDateRange('30d'))
 
-  const [salesperson, setSalesperson] = useState<string | undefined>(() => initialSearch.get('sp') || undefined)
+  const [salesperson, setSalesperson] = useState<string | undefined>(
+    () => initialSearch.get('sp') || undefined,
+  )
   const [cityInput, setCityInput] = useState(() => initialSearch.get('city') || '')
   const [cityName, setCityName] = useState(() => initialSearch.get('city') || '')
   const [dateRange, setDateRange] = useState<[string, string] | null>(() =>
@@ -38,7 +40,9 @@ export function useUrlFilterSync() {
   const [pageNum, setPageNum] = useState(() => initialParsed.pageNum)
   const [pageSize, setPageSize] = useState(() => initialParsed.pageSize)
   const [sortBy, setSortBy] = useState<SortBy>(() => initialParsed.sortBy)
-  const [healthTier, setHealthTier] = useState<'A' | 'B' | 'C' | 'D' | undefined>(() => initialParsed.healthTier)
+  const [healthTier, setHealthTier] = useState<'A' | 'B' | 'C' | 'D' | undefined>(
+    () => initialParsed.healthTier,
+  )
   const [onlyUnfollowed, setOnlyUnfollowed] = useState(() => initialSearch.get('unfollowed') === '1')
   const [onlyMultiGarden, setOnlyMultiGarden] = useState(() => initialSearch.get('multi') === '1')
   const [onlyStarred, setOnlyStarred] = useState(() => initialSearch.get('starred') === '1')
@@ -105,8 +109,8 @@ export function useUrlFilterSync() {
   const effectiveHealthTier = viewMode === 'detail' || viewMode === 'screen' ? healthTier : undefined
   const isDefaultDateRange = Boolean(
     dateRange &&
-      dateRange[0] === initialDefaultRangeRef.current[0] &&
-      dateRange[1] === initialDefaultRangeRef.current[1],
+    dateRange[0] === initialDefaultRangeRef.current[0] &&
+    dateRange[1] === initialDefaultRangeRef.current[1],
   )
 
   const queryParams = useMemo(
@@ -241,8 +245,17 @@ export function useUrlFilterSync() {
 
   const activeFilters = useMemo<ActiveFilter[]>(() => {
     const filters: ActiveFilter[] = []
-    if (salesperson) filters.push({ key: 'sp', label: `负责人：${salesperson}`, onClear: () => setSalesperson(undefined) })
-    if (cityName) filters.push({ key: 'city', label: `城市：${cityName}`, onClear: () => { setCityInput(''); setCityName('') } })
+    if (salesperson)
+      filters.push({ key: 'sp', label: `负责人：${salesperson}`, onClear: () => setSalesperson(undefined) })
+    if (cityName)
+      filters.push({
+        key: 'city',
+        label: `城市：${cityName}`,
+        onClear: () => {
+          setCityInput('')
+          setCityName('')
+        },
+      })
     if (dateRange) {
       const defaultRange = initialDefaultRangeRef.current
       if (dateRange[0] !== defaultRange[0] || dateRange[1] !== defaultRange[1]) {
@@ -269,11 +282,43 @@ export function useUrlFilterSync() {
         },
       })
     }
-    if (timeUnit !== 'DAY') filters.push({ key: 'unit', label: `趋势粒度：${timeUnit === 'MONTH' ? '月' : '年'}`, onClear: () => setTimeUnit('DAY') })
-    if (organName) filters.push({ key: 'organ', label: `机构：${organName}`, onClear: () => { setOrganInput(''); setOrganName('') } })
-    if (gardenName) filters.push({ key: 'garden', label: `园所：${gardenName}`, onClear: () => { setGardenInput(''); setGardenName('') } })
-    if (effectiveHealthTier) filters.push({ key: 'tier', label: `健康等级：${effectiveHealthTier}级`, onClear: () => setHealthTier(undefined) })
-    return filters.map((filter) => ({ ...filter, onClear: () => { filter.onClear(); setPageNum(1) } }))
+    if (timeUnit !== 'DAY')
+      filters.push({
+        key: 'unit',
+        label: `趋势粒度：${timeUnit === 'MONTH' ? '月' : '年'}`,
+        onClear: () => setTimeUnit('DAY'),
+      })
+    if (organName)
+      filters.push({
+        key: 'organ',
+        label: `机构：${organName}`,
+        onClear: () => {
+          setOrganInput('')
+          setOrganName('')
+        },
+      })
+    if (gardenName)
+      filters.push({
+        key: 'garden',
+        label: `园所：${gardenName}`,
+        onClear: () => {
+          setGardenInput('')
+          setGardenName('')
+        },
+      })
+    if (effectiveHealthTier)
+      filters.push({
+        key: 'tier',
+        label: `健康等级：${effectiveHealthTier}级`,
+        onClear: () => setHealthTier(undefined),
+      })
+    return filters.map((filter) => ({
+      ...filter,
+      onClear: () => {
+        filter.onClear()
+        setPageNum(1)
+      },
+    }))
   }, [salesperson, cityName, dateRange, timeUnit, organName, gardenName, effectiveHealthTier])
 
   const currentSearch = useMemo(() => {
@@ -317,7 +362,13 @@ export function useUrlFilterSync() {
     const defaultRange = initialDefaultRangeRef.current
     const dateChanged = !dateRange || dateRange[0] !== defaultRange[0] || dateRange[1] !== defaultRange[1]
     return Boolean(
-      salesperson || cityName || organName || gardenName || effectiveHealthTier || timeUnit !== 'DAY' || dateChanged,
+      salesperson ||
+      cityName ||
+      organName ||
+      gardenName ||
+      effectiveHealthTier ||
+      timeUnit !== 'DAY' ||
+      dateChanged,
     )
   }, [salesperson, cityName, organName, gardenName, effectiveHealthTier, timeUnit, dateRange])
 

@@ -120,7 +120,12 @@ export function useDashboardCoreData({
           const rows = Array.isArray(sp.value) ? sp.value : []
           setSpList(rows)
           const nextDir = Array.from(new Set(rows.map((s) => s.salesperson).filter(Boolean)))
-          if (!queryParams.salesperson && !queryParams.cityName && !queryParams.organName && !queryParams.gardenName) {
+          if (
+            !queryParams.salesperson &&
+            !queryParams.cityName &&
+            !queryParams.organName &&
+            !queryParams.gardenName
+          ) {
             setSalespersonDirectory(nextDir)
           } else if (rows.length > 0) {
             setSalespersonDirectory((prev) => (prev.length === 0 ? nextDir : prev))

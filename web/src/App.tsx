@@ -123,7 +123,11 @@ export default function App() {
           showIcon
           style={{ marginBottom: 12 }}
           message="当前为游客体验模式（只读），绑定正式账号后可导出、登记跟进与配置推送"
-          action={<Button size="small" type="primary" onClick={() => requestLogin()}>登录正式账号</Button>}
+          action={
+            <Button size="small" type="primary" onClick={() => requestLogin()}>
+              登录正式账号
+            </Button>
+          }
         />
       )}
       {isScreenMode ? (
@@ -147,13 +151,25 @@ export default function App() {
               gardenInput={filters.gardenInput}
               healthTier={filters.healthTier}
               dateRange={filters.dateRange}
-              onSalespersonChange={(value) => { filters.setSalesperson(value); filters.setPageNum(1) }}
+              onSalespersonChange={(value) => {
+                filters.setSalesperson(value)
+                filters.setPageNum(1)
+              }}
               onCityChange={(value, commit) => filters.handleTextFilter('city', value, commit)}
               onOrganChange={(value, commit) => filters.handleTextFilter('organ', value, commit)}
               onGardenChange={(value, commit) => filters.handleTextFilter('garden', value, commit)}
-              onHealthTierChange={(value) => { filters.setHealthTier(value); filters.setPageNum(1) }}
-              onDateRangeChange={(range) => { filters.setDateRange(range); filters.setPageNum(1) }}
-              onTimeUnitChange={(value) => { filters.setTimeUnit(value); filters.setPageNum(1) }}
+              onHealthTierChange={(value) => {
+                filters.setHealthTier(value)
+                filters.setPageNum(1)
+              }}
+              onDateRangeChange={(range) => {
+                filters.setDateRange(range)
+                filters.setPageNum(1)
+              }}
+              onTimeUnitChange={(value) => {
+                filters.setTimeUnit(value)
+                filters.setPageNum(1)
+              }}
               onResetFilters={filters.resetFilters}
               onAutoRefresh={data.triggerRefresh}
             />
@@ -180,14 +196,23 @@ export default function App() {
                   compact
                   salesperson={filters.salesperson}
                   salespersonOptions={data.salespersonOptions}
-                  onSalespersonChange={(value) => { filters.setSalesperson(value); filters.setPageNum(1) }}
+                  onSalespersonChange={(value) => {
+                    filters.setSalesperson(value)
+                    filters.setPageNum(1)
+                  }}
                   cityInput={filters.cityInput}
                   onCityChange={(value, commit) => filters.handleTextFilter('city', value, commit)}
                   dateRange={filters.dateRange}
-                  onDateRangeChange={(range) => { filters.setDateRange(range); filters.setPageNum(1) }}
+                  onDateRangeChange={(range) => {
+                    filters.setDateRange(range)
+                    filters.setPageNum(1)
+                  }}
                   resetKey={filters.filterResetKey}
                   timeUnit={filters.timeUnit}
-                  onTimeUnitChange={(value) => { filters.setTimeUnit(value); filters.setPageNum(1) }}
+                  onTimeUnitChange={(value) => {
+                    filters.setTimeUnit(value)
+                    filters.setPageNum(1)
+                  }}
                   organInput={filters.organInput}
                   onOrganChange={(value, commit) => filters.handleTextFilter('organ', value, commit)}
                   gardenInput={filters.gardenInput}
@@ -209,7 +234,11 @@ export default function App() {
               closable
               message="部分数据加载失败"
               description={data.error}
-              action={<Button size="small" danger onClick={data.triggerRefresh}>重试</Button>}
+              action={
+                <Button size="small" danger onClick={data.triggerRefresh}>
+                  重试
+                </Button>
+              }
               onClose={() => data.setErrorHidden(true)}
             />
           )}
@@ -217,7 +246,9 @@ export default function App() {
           {data.needSummary && (
             <EmptyDataGuide
               loading={data.loading}
-              isEmpty={!data.error && data.spList.length === 0 && data.trend.length === 0 && data.matrix.length === 0}
+              isEmpty={
+                !data.error && data.spList.length === 0 && data.trend.length === 0 && data.matrix.length === 0
+              }
               hasFilter={filters.hasCustomFilter}
               onRefresh={data.triggerRefresh}
               onResetFilters={filters.resetFilters}
@@ -253,19 +284,48 @@ export default function App() {
             pageSize: filters.pageSize,
             onRefresh: data.triggerRefresh,
             onSelectOrgan: data.handleSelectOrgan,
-            onSelectCity: (city) => { filters.setCityInput(city); filters.setCityName(city); filters.setPageNum(1) },
+            onSelectCity: (city) => {
+              filters.setCityInput(city)
+              filters.setCityName(city)
+              filters.setPageNum(1)
+            },
             onToggleStar: filters.toggleStarOrgan,
-            onToggleSalesperson: (sp) => { filters.setSalesperson((prev) => (prev === sp ? undefined : sp)); filters.setPageNum(1) },
-            onOnlyUnfollowedChange: (checked) => { filters.setOnlyUnfollowed(checked); filters.setPageNum(1) },
-            onOnlyMultiGardenChange: (checked) => { filters.setOnlyMultiGarden(checked); filters.setPageNum(1) },
-            onOnlyStarredChange: (checked) => { filters.setOnlyStarred(checked); filters.setPageNum(1) },
-            onHealthTierChange: (value) => { filters.setHealthTier(value); filters.setPageNum(1) },
-            onSortByChange: (value) => { filters.setSortBy(value); filters.setPageNum(1) },
-            onPageChange: (page, size) => { filters.setPageNum(page); if (size !== filters.pageSize) filters.setPageSize(size) },
+            onToggleSalesperson: (sp) => {
+              filters.setSalesperson((prev) => (prev === sp ? undefined : sp))
+              filters.setPageNum(1)
+            },
+            onOnlyUnfollowedChange: (checked) => {
+              filters.setOnlyUnfollowed(checked)
+              filters.setPageNum(1)
+            },
+            onOnlyMultiGardenChange: (checked) => {
+              filters.setOnlyMultiGarden(checked)
+              filters.setPageNum(1)
+            },
+            onOnlyStarredChange: (checked) => {
+              filters.setOnlyStarred(checked)
+              filters.setPageNum(1)
+            },
+            onHealthTierChange: (value) => {
+              filters.setHealthTier(value)
+              filters.setPageNum(1)
+            },
+            onSortByChange: (value) => {
+              filters.setSortBy(value)
+              filters.setPageNum(1)
+            },
+            onPageChange: (page, size) => {
+              filters.setPageNum(page)
+              if (size !== filters.pageSize) filters.setPageSize(size)
+            },
             onDrillFunnelStep: (stepKey) => {
-              if (stepKey === 'L2' || stepKey === 'L3') { filters.setHealthTier('D'); filters.setSortBy('healthAsc') }
-              else if (stepKey === 'L4' || stepKey === 'L5') { filters.setHealthTier(undefined); filters.setSortBy('activeDesc') }
-              else filters.setHealthTier(undefined)
+              if (stepKey === 'L2' || stepKey === 'L3') {
+                filters.setHealthTier('D')
+                filters.setSortBy('healthAsc')
+              } else if (stepKey === 'L4' || stepKey === 'L5') {
+                filters.setHealthTier(undefined)
+                filters.setSortBy('activeDesc')
+              } else filters.setHealthTier(undefined)
               filters.setPageNum(1)
               filters.changeViewMode('detail')
             },
@@ -285,7 +345,9 @@ export default function App() {
 
   return (
     <>
-      <a className="skip-link" href="#main-content">跳到主内容</a>
+      <a className="skip-link" href="#main-content">
+        跳到主内容
+      </a>
       <NetworkStatusBanner isOnline={network.isOnline} onRetry={data.triggerRefresh} />
       {isScreenMode ? (
         <>

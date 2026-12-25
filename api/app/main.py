@@ -9,9 +9,13 @@ import traceback
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+import redis
 
 from .config import settings
 from .observability import get_request_id, log_json, metrics, new_request_id, request_id_var
@@ -204,16 +208,19 @@ async def normalize_gateway_prefix(request: Request, call_next):
 
 @app.middleware("http")
 async def rate_limit_middleware(request: Request, call_next):
-    """按用户/IP 对不同风险等级路由执行分级限流。"""
+    """按用户/IP 对不同风险等级路由执行分级限流（线程池执行，不阻塞事件循环）。"""
+    if request.method == "OPTIONS":
+        return await call_next(request)
     path = _normalize_path(request.scope.get("path", ""))
     client_host = request.client.host if request.client else None
-    allowed, retry_after, rule = check_rate_limit(path, request.headers, client_host)
+    allowed, retry_after, rule = await run_in_threadpool(check_rate_limit, path, request.headers, client_host)
     if not allowed:
+        req_id = get_request_id()
         log_json(logging.WARNING, "rate_limited", path=path, rule=rule)
         return JSONResponse(
             status_code=429,
-            content={"code": 429, "msg": "请求过于频繁，请稍后再试", "data": None},
-            headers={"Retry-After": str(retry_after)},
+            content={"code": 429, "msg": "请求过于频繁，请稍后再试", "data": None, "requestId": req_id},
+            headers={"Retry-After": str(retry_after), "X-Request-ID": req_id},
         )
     return await call_next(request)
 
@@ -278,9 +285,14 @@ else:
 
 
 
-@app.exception_handler(HTTPException)
-async def http_exc_handler(request: Request, exc: HTTPException):
-    return JSONResponse(status_code=exc.status_code, content={"code": exc.status_code, "msg": str(exc.detail), "data": None})
+@app.exception_handler(StarletteHTTPException)
+async def http_exc_handler(request: Request, exc: StarletteHTTPException):
+    req_id = getattr(request.state, "request_id", None) or get_request_id()
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"code": exc.status_code, "msg": str(exc.detail), "data": None, "requestId": req_id},
+        headers={"X-Request-ID": req_id},
+    )
 
 
 @app.exception_handler(Exception)
@@ -309,7 +321,7 @@ def health_open():
 
 
 def _probe_readiness() -> tuple[bool, dict]:
-    """真实探测只读库与 Redis 连通性及耗时。"""
+    """真实探测只读库与 Redis 连通性及耗时（2s 快速失败，避免探针拖垮容器）。"""
     from . import db
     from .auth import get_redis
 
@@ -317,14 +329,23 @@ def _probe_readiness() -> tuple[bool, dict]:
     all_ok = True
     t0 = time.monotonic()
     try:
-        db.query_one("SELECT 1 AS ok", pool="ro")
+        with db.connection("ro", timeout=2.0) as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1")
         checks["mysqlRo"] = {"ok": True, "elapsedMs": round((time.monotonic() - t0) * 1000.0, 1)}
     except Exception as exc:
         all_ok = False
         checks["mysqlRo"] = {"ok": False, "error": type(exc).__name__, "elapsedMs": round((time.monotonic() - t0) * 1000.0, 1)}
     t1 = time.monotonic()
     try:
-        pong = get_redis().ping()
+        base = get_redis()
+        probe = redis.Redis(
+            **{**base.connection_pool.connection_kwargs, "socket_timeout": 2.0, "socket_connect_timeout": 2.0}
+        )
+        try:
+            pong = probe.ping()
+        finally:
+            probe.close()
         checks["redis"] = {"ok": bool(pong), "elapsedMs": round((time.monotonic() - t1) * 1000.0, 1)}
         if not pong:
             all_ok = False

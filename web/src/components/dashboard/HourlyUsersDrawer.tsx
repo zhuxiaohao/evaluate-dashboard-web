@@ -206,12 +206,7 @@ export default function HourlyUsersDrawer({
   const showSkeleton = loading && !loaded && rows.length === 0
 
   return (
-    <Drawer
-      width="min(880px, 100vw)"
-      open={open}
-      title={`每小时活跃用户明细 · ${hour}时`}
-      onClose={onClose}
-    >
+    <Drawer width="min(880px, 100vw)" open={open} title={`每小时活跃用户明细 · ${hour}时`} onClose={onClose}>
       <div
         style={{
           display: 'flex',

@@ -114,7 +114,10 @@ export default function ModuleDetailTab({
                     }}
                   />
                 </div>
-                <strong className="tabular-nums" style={{ width: 48, textAlign: 'right', color: PALETTE.ink }}>
+                <strong
+                  className="tabular-nums"
+                  style={{ width: 48, textAlign: 'right', color: PALETTE.ink }}
+                >
                   {formatNumber(item.val)}
                 </strong>
               </div>
@@ -137,7 +140,9 @@ export default function ModuleDetailTab({
             emptyText: (
               <EmptyBlock
                 title={error ? '明细加载失败' : '暂无明细数据'}
-                description={error ? '无法获取当前模块数据，请稍后重试' : '当前模块在该周期内没有可展示的记录'}
+                description={
+                  error ? '无法获取当前模块数据，请稍后重试' : '当前模块在该周期内没有可展示的记录'
+                }
                 compact
               />
             ),

@@ -7,7 +7,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
-  workers: isCI ? 2 : undefined,
+  // 本地与 CI 统一 2 worker：7 档视口遍历 7 个视图时避免与后端联调争抢 CPU 导致 30s 超时
+  workers: 2,
   timeout: 30_000,
   expect: {
     timeout: 8_000,

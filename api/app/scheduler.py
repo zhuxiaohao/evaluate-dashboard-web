@@ -60,6 +60,9 @@ def _send_alert_webhook(title: str, content: str) -> None:
     if not url:
         return
     try:
+        from .auth import validate_webhook_url
+
+        validate_webhook_url(url)
         import requests
 
         text = f"【{title}】\n{content}"

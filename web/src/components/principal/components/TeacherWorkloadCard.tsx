@@ -40,9 +40,35 @@ export default function TeacherWorkloadCard({
 }: TeacherWorkloadCardProps) {
   const columns = useMemo<ColumnsType<TeacherDailyStatVO>>(
     () => [
-      { title: '教师姓名', dataIndex: 'teacherName', key: 'teacherName', width: 120, fixed: 'left', render: (val: string) => <Text strong>{val || '未命名教师'}</Text> },
-      { title: '所带班级', dataIndex: 'classNames', key: 'classNames', width: 150, ellipsis: true, render: (v: string) => <Tooltip title={v || undefined}><Text type="secondary">{v || '—'}</Text></Tooltip> },
-      { title: '登录次数', dataIndex: 'loginCount', key: 'loginCount', width: 96, align: 'right', sorter: (a, b) => (a.loginCount ?? 0) - (b.loginCount ?? 0), render: (v: number) => <span className="tabular-nums">{formatNumber(v)}</span> },
+      {
+        title: '教师姓名',
+        dataIndex: 'teacherName',
+        key: 'teacherName',
+        width: 120,
+        fixed: 'left',
+        render: (val: string) => <Text strong>{val || '未命名教师'}</Text>,
+      },
+      {
+        title: '所带班级',
+        dataIndex: 'classNames',
+        key: 'classNames',
+        width: 150,
+        ellipsis: true,
+        render: (v: string) => (
+          <Tooltip title={v || undefined}>
+            <Text type="secondary">{v || '—'}</Text>
+          </Tooltip>
+        ),
+      },
+      {
+        title: '登录次数',
+        dataIndex: 'loginCount',
+        key: 'loginCount',
+        width: 96,
+        align: 'right',
+        sorter: (a, b) => (a.loginCount ?? 0) - (b.loginCount ?? 0),
+        render: (v: number) => <span className="tabular-nums">{formatNumber(v)}</span>,
+      },
       {
         title: '实测活跃时长',
         dataIndex: 'realActiveMinutes',
@@ -52,18 +78,97 @@ export default function TeacherWorkloadCard({
         sorter: (a, b) => (a.realActiveMinutes ?? 0) - (b.realActiveMinutes ?? 0),
         render: (v: number) => {
           const minutes = Number(v || 0)
-          return <span className="tabular-nums" style={{ color: minutes > 0 ? PALETTE.ink : PALETTE.muted }}>{minutes.toFixed(1)} 分钟</span>
+          return (
+            <span className="tabular-nums" style={{ color: minutes > 0 ? PALETTE.ink : PALETTE.muted }}>
+              {minutes.toFixed(1)} 分钟
+            </span>
+          )
         },
       },
-      { title: '操作合计', dataIndex: 'totalOps', key: 'totalOps', width: 96, align: 'right', sorter: (a, b) => (a.totalOps ?? 0) - (b.totalOps ?? 0), render: (v: number) => <Text strong className="tabular-nums">{formatNumber(v)}</Text> },
-      { title: '智慧教学', dataIndex: 'zhjxCount', key: 'zhjxCount', width: 92, align: 'right', sorter: (a, b) => (a.zhjxCount ?? 0) - (b.zhjxCount ?? 0), render: (v: number) => <span className="tabular-nums">{formatNumber(v)}</span> },
-      { title: '童影拾光', dataIndex: 'tysgRecordCount', key: 'tysgRecordCount', width: 92, align: 'right', sorter: (a, b) => (a.tysgRecordCount ?? 0) - (b.tysgRecordCount ?? 0), render: (v: number) => <span className="tabular-nums">{formatNumber(v)}</span> },
-      { title: '成长档案', dataIndex: 'jncPageCount', key: 'jncPageCount', width: 92, align: 'right', sorter: (a, b) => (a.jncPageCount ?? 0) - (b.jncPageCount ?? 0), render: (v: number) => <span className="tabular-nums">{formatNumber(v)}</span> },
-      { title: '观察记录', dataIndex: 'gcjlCount', key: 'gcjlCount', width: 92, align: 'right', sorter: (a, b) => (a.gcjlCount ?? 0) - (b.gcjlCount ?? 0), render: (v: number) => <span className="tabular-nums">{formatNumber(v)}</span> },
-      { title: 'AI 辅教', dataIndex: 'aiUseCount', key: 'aiUseCount', width: 86, align: 'right', sorter: (a, b) => (a.aiUseCount ?? 0) - (b.aiUseCount ?? 0), render: (v: number) => <span className="tabular-nums">{formatNumber(v ?? 0)}</span> },
-      { title: '高频操作', dataIndex: 'primaryAction', key: 'primaryAction', width: 120, ellipsis: true, render: (v: string) => <Tooltip title={v || undefined}><Text type="secondary">{v || '—'}</Text></Tooltip> },
-      { title: '首次登录', dataIndex: 'firstLoginTime', key: 'firstLoginTime', width: 110, render: (v: string) => <Text type="secondary">{v || '—'}</Text> },
-      { title: '最近活跃', dataIndex: 'lastActiveTime', key: 'lastActiveTime', width: 110, render: (v: string) => <Text type="secondary">{v || '—'}</Text> },
+      {
+        title: '操作合计',
+        dataIndex: 'totalOps',
+        key: 'totalOps',
+        width: 96,
+        align: 'right',
+        sorter: (a, b) => (a.totalOps ?? 0) - (b.totalOps ?? 0),
+        render: (v: number) => (
+          <Text strong className="tabular-nums">
+            {formatNumber(v)}
+          </Text>
+        ),
+      },
+      {
+        title: '智慧教学',
+        dataIndex: 'zhjxCount',
+        key: 'zhjxCount',
+        width: 92,
+        align: 'right',
+        sorter: (a, b) => (a.zhjxCount ?? 0) - (b.zhjxCount ?? 0),
+        render: (v: number) => <span className="tabular-nums">{formatNumber(v)}</span>,
+      },
+      {
+        title: '童影拾光',
+        dataIndex: 'tysgRecordCount',
+        key: 'tysgRecordCount',
+        width: 92,
+        align: 'right',
+        sorter: (a, b) => (a.tysgRecordCount ?? 0) - (b.tysgRecordCount ?? 0),
+        render: (v: number) => <span className="tabular-nums">{formatNumber(v)}</span>,
+      },
+      {
+        title: '成长档案',
+        dataIndex: 'jncPageCount',
+        key: 'jncPageCount',
+        width: 92,
+        align: 'right',
+        sorter: (a, b) => (a.jncPageCount ?? 0) - (b.jncPageCount ?? 0),
+        render: (v: number) => <span className="tabular-nums">{formatNumber(v)}</span>,
+      },
+      {
+        title: '观察记录',
+        dataIndex: 'gcjlCount',
+        key: 'gcjlCount',
+        width: 92,
+        align: 'right',
+        sorter: (a, b) => (a.gcjlCount ?? 0) - (b.gcjlCount ?? 0),
+        render: (v: number) => <span className="tabular-nums">{formatNumber(v)}</span>,
+      },
+      {
+        title: 'AI 辅教',
+        dataIndex: 'aiUseCount',
+        key: 'aiUseCount',
+        width: 86,
+        align: 'right',
+        sorter: (a, b) => (a.aiUseCount ?? 0) - (b.aiUseCount ?? 0),
+        render: (v: number) => <span className="tabular-nums">{formatNumber(v ?? 0)}</span>,
+      },
+      {
+        title: '高频操作',
+        dataIndex: 'primaryAction',
+        key: 'primaryAction',
+        width: 120,
+        ellipsis: true,
+        render: (v: string) => (
+          <Tooltip title={v || undefined}>
+            <Text type="secondary">{v || '—'}</Text>
+          </Tooltip>
+        ),
+      },
+      {
+        title: '首次登录',
+        dataIndex: 'firstLoginTime',
+        key: 'firstLoginTime',
+        width: 110,
+        render: (v: string) => <Text type="secondary">{v || '—'}</Text>,
+      },
+      {
+        title: '最近活跃',
+        dataIndex: 'lastActiveTime',
+        key: 'lastActiveTime',
+        width: 110,
+        render: (v: string) => <Text type="secondary">{v || '—'}</Text>,
+      },
       {
         title: '操作',
         key: 'action',
@@ -84,9 +189,7 @@ export default function TeacherWorkloadCard({
       <div className="cockpit-panel__header">
         <div>
           <div className="cockpit-panel__title">教师工作量与实测活跃明细</div>
-          <div className="cockpit-panel__subtitle">
-            共 {total} 名教师 · 点击“行为明细”可查看每日操作流水
-          </div>
+          <div className="cockpit-panel__subtitle">共 {total} 名教师 · 点击“行为明细”可查看每日操作流水</div>
         </div>
         <Input.Search
           aria-label="搜索教师姓名"
@@ -102,7 +205,16 @@ export default function TeacherWorkloadCard({
         />
       </div>
       {error ? (
-        <Alert type="error" showIcon message={error} action={<Button size="small" onClick={onRetry}>重试</Button>} />
+        <Alert
+          type="error"
+          showIcon
+          message={error}
+          action={
+            <Button size="small" onClick={onRetry}>
+              重试
+            </Button>
+          }
+        />
       ) : loading ? (
         <SkeletonRows rows={5} />
       ) : rows.length === 0 ? (
@@ -112,7 +224,13 @@ export default function TeacherWorkloadCard({
           compact
           action={
             searchText.trim() ? (
-              <Button size="small" onClick={() => { onSearchInputChange(''); onSearchCommit('') }}>
+              <Button
+                size="small"
+                onClick={() => {
+                  onSearchInputChange('')
+                  onSearchCommit('')
+                }}
+              >
                 清空搜索
               </Button>
             ) : undefined

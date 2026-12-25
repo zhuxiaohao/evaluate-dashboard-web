@@ -1,0 +1,572 @@
+/* ==========================================================================
+   应用框架：左侧分组导航 + 顶栏 + 主区
+   ========================================================================== */
+/* 断网全局提示横幅 */
+.network-status-banner {
+  position: sticky;
+  top: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--danger-strong);
+  color: var(--surface);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.network-status-banner__text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--canvas);
+}
+
+.app-workspace {
+  flex: 1;
+  min-width: 0;
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  container-name: workspace;
+}
+
+.principal-shell > .app-main {
+  container-type: inline-size;
+  container-name: workspace;
+}
+
+.app-sidebar {
+  width: 228px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  z-index: 60;
+  transition: width var(--dur-mid) var(--ease-ui);
+}
+
+.app-sidebar--collapsed {
+  width: 68px;
+}
+
+.app-sidebar--mobile {
+  width: 100%;
+  height: 100%;
+  position: static;
+  border-right: none;
+}
+
+.app-sidebar__brand {
+  height: 60px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--line-soft);
+  flex-shrink: 0;
+}
+
+.app-sidebar__brand--compact {
+  justify-content: center;
+  padding: 0;
+}
+
+.app-sidebar__logo {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--surface);
+  background: var(--info);
+}
+
+.app-sidebar__brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.app-sidebar__brand-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-sidebar__brand-sub {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.app-sidebar__nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.app-sidebar__group-title {
+  padding: 0 10px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.app-sidebar__group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.app-sidebar__item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--slate);
+  border-radius: var(--radius-md);
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background-color var(--dur-fast) var(--ease-ui),
+    color var(--dur-fast) var(--ease-ui);
+}
+
+.app-sidebar__item--compact {
+  justify-content: center;
+  padding: 10px 0;
+}
+
+.app-sidebar__item:hover {
+  background: var(--line-soft);
+  color: var(--ink);
+}
+
+.app-sidebar__item:focus-visible {
+  outline: 2px solid var(--info);
+  outline-offset: 1px;
+}
+
+.app-sidebar__item--active,
+.app-sidebar__item--active:hover {
+  background: var(--info-soft);
+  color: var(--info);
+  font-weight: 600;
+}
+
+.app-sidebar__item-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.app-sidebar__item-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-sidebar__top {
+  padding: 10px 10px 0;
+  flex-shrink: 0;
+}
+
+.app-sidebar__collapse-btn {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--slate);
+  border-radius: var(--radius-md);
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-ui),
+    color var(--dur-fast) var(--ease-ui);
+}
+
+.app-sidebar__collapse-btn:hover {
+  background: var(--line-soft);
+  color: var(--info);
+}
+
+.app-topbar__left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.app-topbar__crumb {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.topbar-back-btn.ant-btn {
+  background: rgba(var(--screen-line-rgb), 0.14);
+  border-color: rgba(var(--screen-line-rgb), 0.28);
+  color: var(--screen-text);
+}
+
+.topbar-back-btn.ant-btn:hover {
+  background: rgba(var(--screen-line-rgb), 0.24);
+  border-color: var(--screen-brand);
+  color: var(--surface);
+}
+
+.app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  padding-top: env(safe-area-inset-top);
+  background: var(--screen-panel);
+  border-bottom: 1px solid rgba(var(--screen-line-rgb), 0.22);
+  transition:
+    transform 0.24s var(--ease-ui),
+    background-color var(--dur-mid) var(--ease-ui),
+    border-color var(--dur-mid) var(--ease-ui);
+}
+
+/* 浅色视图（健康诊断 / 园所明细）用白底顶栏，避免深色条压在浅色页上 */
+.app-topbar--light {
+  background: var(--surface);
+  border-bottom-color: var(--line);
+}
+.app-topbar--light .app-brand__name {
+  color: var(--ink);
+}
+.app-topbar--light .app-brand__sub {
+  color: var(--muted);
+}
+.app-topbar--light .topbar-status {
+  background: var(--line-soft);
+  border-color: var(--line);
+}
+.app-topbar--light .topbar-status__text {
+  color: var(--slate);
+}
+.app-topbar--light .topbar-icon-btn.ant-btn {
+  color: var(--slate);
+  background: var(--surface);
+  border-color: var(--line);
+}
+.app-topbar--light .topbar-icon-btn.ant-btn:hover {
+  color: var(--brand);
+  background: var(--line-soft);
+}
+.app-topbar--light .view-switch {
+  border-color: var(--line);
+  background: var(--line-soft);
+}
+.app-topbar--light .view-switch::before {
+  background: var(--line);
+}
+.app-topbar--light .view-switch__item {
+  color: var(--slate);
+}
+.app-topbar--light .view-switch__item:hover {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.app-topbar--light .view-switch__item--active,
+.app-topbar--light .view-switch__item--active:hover {
+  color: var(--brand-strong);
+  background: var(--brand-soft);
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--brand-rgb), 0.24),
+    inset 0 -2px 0 0 var(--brand);
+}
+.app-topbar--light .view-switch__item:focus-visible {
+  outline-color: var(--brand);
+}
+
+.app-topbar__inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: none;
+  margin: 0 auto;
+  min-height: 68px;
+  padding: 10px clamp(14px, 1.8vw, 28px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.app-brand__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.app-brand__name {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--surface);
+  white-space: nowrap;
+}
+
+.app-brand__sub {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--screen-text-faint);
+  white-space: nowrap;
+}
+
+.app-topbar__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+/* 折叠态才出现的刷新按钮：展开时工具图标行里已有同一个入口 */
+.app-topbar .topbar-icon-btn--compact.ant-btn {
+  display: none;
+  flex-shrink: 0;
+}
+
+.topbar-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  white-space: nowrap;
+}
+
+.topbar-status__text {
+  font-size: 12px;
+  color: var(--line-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 静态色编码：空闲绿 / 加载中橙，配文字双编码；仅空闲状态保留一圈柔光 */
+.live-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--screen-green);
+  box-shadow: 0 0 0 3px rgba(var(--screen-green-rgb), 0.16);
+}
+
+.live-dot--busy {
+  background: var(--screen-orange);
+  box-shadow: none;
+  opacity: 0.8;
+}
+
+.topbar-icon-btn.ant-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(var(--screen-line-rgb), 0.22);
+  border-radius: var(--radius-sm);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--dur-fast) ease-out,
+    background-color var(--dur-fast) ease-out,
+    color var(--dur-fast) ease-out,
+    border-color var(--dur-fast) ease-out;
+}
+.topbar-icon-btn.ant-btn:not(:disabled):active {
+  transform: scale(var(--press-scale-btn));
+}
+@media (hover: hover) {
+  .topbar-icon-btn.ant-btn:hover {
+    color: var(--surface);
+    background: rgba(255, 255, 255, 0.14);
+  }
+}
+.app-topbar:not(.app-topbar--light) .topbar-icon-btn:focus-visible {
+  outline: 2px solid var(--screen-brand);
+  outline-offset: 2px;
+}
+.topbar-icon-btn--danger.ant-btn:hover {
+  color: var(--danger-strong) !important;
+  border-color: var(--danger) !important;
+  background: var(--danger-soft) !important;
+}
+.app-topbar:not(.app-topbar--light) .topbar-icon-btn--danger.ant-btn:hover {
+  color: var(--screen-red) !important;
+  border-color: var(--screen-red) !important;
+  background: rgba(255, 122, 133, 0.14) !important;
+}
+.topbar-tool-divider {
+  width: 1px;
+  height: 18px;
+  background: rgba(var(--screen-line-rgb), 0.24);
+  margin: 0 2px;
+  flex-shrink: 0;
+}
+.app-topbar--light .topbar-tool-divider {
+  background: var(--line);
+}
+.view-switch__thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: var(--radius-xs);
+  background: rgba(var(--screen-brand-rgb), 0.18);
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--screen-brand-rgb), 0.42),
+    inset 0 -2px 0 0 var(--screen-brand);
+  pointer-events: none;
+  transition:
+    transform 240ms var(--ease-ui),
+    width 240ms var(--ease-ui),
+    opacity 160ms ease-out;
+}
+.app-topbar--light .view-switch__thumb {
+  background: var(--brand-soft);
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--brand-rgb), 0.24),
+    inset 0 -2px 0 0 var(--brand);
+}
+.view-switch__item {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 84px;
+  padding: 6px 13px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--screen-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 0 0 1px transparent;
+  transition:
+    transform var(--dur-fast) ease-out,
+    color 0.2s var(--ease-ui),
+    background 0.2s var(--ease-ui),
+    box-shadow 0.2s var(--ease-ui);
+}
+.view-switch__item:not(:disabled):active {
+  transform: scale(0.97);
+}
+.view-switch__item:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+.view-switch__item .anticon {
+  font-size: 13px;
+  opacity: 0.86;
+  transition: opacity 0.2s var(--ease-ui);
+}
+@media (hover: hover) {
+  .view-switch__item:hover {
+    color: var(--surface);
+    background: transparent;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  }
+  .view-switch__item:hover .anticon {
+    opacity: 1;
+  }
+}
+/* 滑动指示器启用时由 .view-switch__thumb 承担高亮底块，避免双重叠加 */
+.view-switch--has-thumb .view-switch__item--active,
+.view-switch--has-thumb .view-switch__item--active:hover,
+.app-topbar--light .view-switch--has-thumb .view-switch__item--active,
+.app-topbar--light .view-switch--has-thumb .view-switch__item--active:hover {
+  background: transparent;
+  box-shadow: none;
+}
+/* 底色只属于「选中」；带上 :hover 提高特异性，避免悬停选中项时被 hover 样式覆盖 */
+.view-switch__item--active,
+.view-switch__item--active:hover {
+  color: var(--surface);
+  background: rgba(var(--screen-brand-rgb), 0.16);
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--screen-brand-rgb), 0.42),
+    inset 0 -2px 0 0 var(--screen-brand);
+}
+.view-switch__item--active .anticon,
+.view-switch__item--active:hover .anticon {
+  opacity: 1;
+}
+.view-switch__item:focus-visible {
+  outline: 2px solid var(--screen-brand);
+  outline-offset: 2px;
+}
+
+.app-workspace .app-topbar__inner {
+  max-width: none;
+  min-height: 60px;
+  padding: 8px 24px;
+}
+
+.app-workspace .app-main {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 16px clamp(14px, 1.8vw, 28px) calc(40px + env(safe-area-inset-bottom));
+}

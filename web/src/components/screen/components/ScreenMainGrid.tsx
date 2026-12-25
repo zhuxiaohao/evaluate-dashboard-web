@@ -96,13 +96,17 @@ export default function ScreenMainGrid({
         <div className="screen-col">
           <ScreenPanel
             title="服务版图"
-            meta={totalCityCount > 0 ? `覆盖 ${totalCityCount} 城 · 产出 Top 8 点击下钻` : '产出 Top 8 点击下钻'}
+            meta={
+              totalCityCount > 0 ? `覆盖 ${totalCityCount} 城 · 产出 Top 8 点击下钻` : '产出 Top 8 点击下钻'
+            }
             {...focusProps('city')}
             extra={
               <Segmented
                 size="small"
                 value={cityMetric}
-                onChange={(v) => onCityMetricChange(v as 'deliverables' | 'perOrgan' | 'activeRate' | 'health')}
+                onChange={(v) =>
+                  onCityMetricChange(v as 'deliverables' | 'perOrgan' | 'activeRate' | 'health')
+                }
                 options={[
                   { label: '总量', value: 'deliverables' },
                   { label: '园均', value: 'perOrgan' },
@@ -161,8 +165,13 @@ export default function ScreenMainGrid({
                       className="screen-rank-item"
                       onClick={() => onSelectOrgan(row)}
                     >
-                      <span className="screen-rank-item__idx tabular-nums">{String(idx + 1).padStart(2, '0')}</span>
-                      <span className="screen-rank-item__name" title={`${row.gardenName || row.organName}（${row.cityName || '未标注城市'}）`}>
+                      <span className="screen-rank-item__idx tabular-nums">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span
+                        className="screen-rank-item__name"
+                        title={`${row.gardenName || row.organName}（${row.cityName || '未标注城市'}）`}
+                      >
                         {row.gardenName || row.organName}
                         {row.cityName ? ` · ${row.cityName}` : ''}
                       </span>
@@ -177,7 +186,15 @@ export default function ScreenMainGrid({
                           gap: 6,
                         }}
                       >
-                        <i style={{ width: 6, height: 6, borderRadius: '50%', background: badgeColor, flexShrink: 0 }} />
+                        <i
+                          style={{
+                            width: 6,
+                            height: 6,
+                            borderRadius: '50%',
+                            background: badgeColor,
+                            flexShrink: 0,
+                          }}
+                        />
                         {isRisk ? '预警' : '标杆'}
                       </span>
                       <span className="screen-rank-item__num tabular-nums">
@@ -187,7 +204,9 @@ export default function ScreenMainGrid({
                   )
                 })
               ) : (
-                <div className="screen-empty">{rightMode === 'risk' ? '当前范围暂无高危预警' : '标杆数据积累中'}</div>
+                <div className="screen-empty">
+                  {rightMode === 'risk' ? '当前范围暂无高危预警' : '标杆数据积累中'}
+                </div>
               )}
             </div>
           </ScreenPanel>
@@ -196,7 +215,8 @@ export default function ScreenMainGrid({
 
       <footer className="screen-footer">
         <span>
-          <i className="screen-live-dot" /> 日汇总截至 T-1 · 活跃/DAU 为当日实时 · 园所明细查汇总表（部分直查）
+          <i className="screen-live-dot" /> 日汇总截至 T-1 · 活跃/DAU 为当日实时 ·
+          园所明细查汇总表（部分直查）
         </span>
         <span>{MODULE_KEYS.map((key) => MODULES[key].label).join('　·　')}</span>
         <span>点击右侧园所可查看明细</span>

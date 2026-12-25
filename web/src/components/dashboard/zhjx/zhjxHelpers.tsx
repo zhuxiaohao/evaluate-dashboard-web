@@ -514,8 +514,8 @@ export function buildZhjxRecordColumns(): TableProps<ZhjxUsageRecordVO>['columns
           <span>
             {r.courseName ? `[${r.courseName}] ` : ''}
             {r.gradeCode !== undefined &&
-              r.gradeCode !== null &&
-              (r.gradeCode >= 0 || (r.semester ?? 0) > 0) ? (
+            r.gradeCode !== null &&
+            (r.gradeCode >= 0 || (r.semester ?? 0) > 0) ? (
               <Tag color="geekblue" bordered={false} style={{ fontSize: 12, marginInlineEnd: 4 }}>
                 {formatGradeSemester(r.gradeCode, r.semester)}
               </Tag>

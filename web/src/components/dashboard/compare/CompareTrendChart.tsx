@@ -274,6 +274,7 @@ export default function CompareTrendChart({
         <div className="cockpit-panel__actions" style={isMobile ? { width: '100%' } : undefined}>
           <Select
             size="small"
+            aria-label="双期走势对比指标"
             value={metricKey}
             onChange={setMetricKey}
             options={METRIC_OPTIONS}
@@ -288,10 +289,7 @@ export default function CompareTrendChart({
       ) : !option ? (
         <EmptyBlock title="暂无双期走势数据" description="请尝试调整日期范围或清空部分筛选条件" compact />
       ) : (
-        <div
-          ref={expanded ? chartRefZoom : chartRef}
-          className="cockpit-zoom-fill compare-trend-chart"
-        />
+        <div ref={expanded ? chartRefZoom : chartRef} className="cockpit-zoom-fill compare-trend-chart" />
       )}
     </div>
   ))

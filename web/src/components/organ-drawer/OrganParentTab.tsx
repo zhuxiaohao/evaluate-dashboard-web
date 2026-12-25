@@ -101,12 +101,12 @@ export default function OrganParentTab({
                   rate:
                     (parentEngagement.boundParentCount ?? 0) > 0
                       ? Math.min(
-                        100,
-                        Math.round(
-                          ((parentEngagement.parentMau ?? 0) / (parentEngagement.boundParentCount ?? 1)) *
                           100,
-                        ),
-                      )
+                          Math.round(
+                            ((parentEngagement.parentMau ?? 0) / (parentEngagement.boundParentCount ?? 1)) *
+                              100,
+                          ),
+                        )
                       : 0,
                   text:
                     (parentEngagement.boundParentCount ?? 0) > 0
@@ -129,18 +129,18 @@ export default function OrganParentTab({
                   label: '4. 每百名学生在家分享篇数',
                   rate:
                     (parentEngagement.homeShareCount ?? 0) > 0 &&
-                      (parentEngagement.studentCount ?? parentEngagement.boundStudentCount ?? 0) > 0
+                    (parentEngagement.studentCount ?? parentEngagement.boundStudentCount ?? 0) > 0
                       ? Math.min(
-                        100,
-                        Math.round(
-                          ((parentEngagement.homeShareCount ?? 0) /
-                            Math.max(
-                              1,
-                              parentEngagement.studentCount ?? parentEngagement.boundStudentCount ?? 1,
-                            )) *
                           100,
-                        ),
-                      )
+                          Math.round(
+                            ((parentEngagement.homeShareCount ?? 0) /
+                              Math.max(
+                                1,
+                                parentEngagement.studentCount ?? parentEngagement.boundStudentCount ?? 1,
+                              )) *
+                              100,
+                          ),
+                        )
                       : 0,
                   text:
                     (parentEngagement.studentCount ?? parentEngagement.boundStudentCount ?? 0) > 0
@@ -231,25 +231,25 @@ export default function OrganParentTab({
                         minWidth: Math.max(280, sorted.slice(-20).length * 14),
                       }}
                     >
-                    {sorted.slice(-20).map((item) => {
-                      const supply = (item.parentVisibleRecordCount ?? 0) + (item.publishedPageCount ?? 0)
-                      return (
-                        <Tooltip
-                          key={item.statPeriod}
-                          title={`${item.statPeriod}：${supply}（观察 ${item.parentVisibleRecordCount ?? 0} / 档案 ${item.publishedPageCount ?? 0} / 在家分享 ${item.homeShareCount ?? 0}）`}
-                        >
-                          <div
-                            style={{
-                              flex: 1,
-                              height: supply > 0 ? `${Math.max(3, (supply / maxVal) * 100)}%` : '0%',
-                              background: PALETTE.teal,
-                              borderRadius: '3px 3px 0 0',
-                              minWidth: 4,
-                            }}
-                          />
-                        </Tooltip>
-                      )
-                    })}
+                      {sorted.slice(-20).map((item) => {
+                        const supply = (item.parentVisibleRecordCount ?? 0) + (item.publishedPageCount ?? 0)
+                        return (
+                          <Tooltip
+                            key={item.statPeriod}
+                            title={`${item.statPeriod}：${supply}（观察 ${item.parentVisibleRecordCount ?? 0} / 档案 ${item.publishedPageCount ?? 0} / 在家分享 ${item.homeShareCount ?? 0}）`}
+                          >
+                            <div
+                              style={{
+                                flex: 1,
+                                height: supply > 0 ? `${Math.max(3, (supply / maxVal) * 100)}%` : '0%',
+                                background: PALETTE.teal,
+                                borderRadius: '3px 3px 0 0',
+                                minWidth: 4,
+                              }}
+                            />
+                          </Tooltip>
+                        )
+                      })}
                     </div>
                   </div>
                 )
