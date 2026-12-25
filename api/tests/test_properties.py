@@ -315,3 +315,13 @@ def test_v3_no_ad_hoc_threadpool_in_services():
             continue
         text = p.read_text(encoding="utf-8")
         assert "ThreadPoolExecutor" not in text, f"{p.name} must use run_parallel instead of ThreadPoolExecutor"
+
+
+def test_garden_login_users_active_days_deduplicates_date():
+    for sid in ("selectGardenLoginUsers", "selectGardenLoginUsersPage"):
+        sql, _ = mappers.build(
+            sid,
+            {"gardenId": 5722, "startDate": "2026-12-01", "endDate": "2026-12-25", "roleType": "TEACHER", "offset": 0, "limit": 10},
+        )
+        assert "COUNT(DISTINCT d.active_date) AS activeDays" in sql
+        assert "COUNT(*) AS activeDays" not in sql

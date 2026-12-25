@@ -603,7 +603,7 @@ STATEMENTS = {'countActiveUsers': ['\n        SELECT COUNT(DISTINCT uda.user_id)
                             '               su.user_phone AS userPhone,\n'
                             "               CASE WHEN d.role_type IS NULL OR d.role_type = '' THEN 'UNKNOWN' ELSE "
                             'd.role_type END AS roleType,\n'
-                            '               COUNT(*) AS activeDays,\n'
+                            '               COUNT(DISTINCT d.active_date) AS activeDays,\n'
                             '               MIN(d.first_active_time) AS firstActiveTime,\n'
                             '               MAX(d.last_active_time) AS lastActiveTime\n'
                             '        FROM sys_user_daily_active d\n'
@@ -626,7 +626,7 @@ STATEMENTS = {'countActiveUsers': ['\n        SELECT COUNT(DISTINCT uda.user_id)
                                 '               su.user_phone AS userPhone,\n'
                                 "               CASE WHEN d.role_type IS NULL OR d.role_type = '' THEN 'UNKNOWN' ELSE "
                                 'd.role_type END AS roleType,\n'
-                                '               COUNT(*) AS activeDays,\n'
+                                '               COUNT(DISTINCT d.active_date) AS activeDays,\n'
                                 '               MIN(d.first_active_time) AS firstActiveTime,\n'
                                 '               MAX(d.last_active_time) AS lastActiveTime\n'
                                 '        FROM sys_user_daily_active d\n'
