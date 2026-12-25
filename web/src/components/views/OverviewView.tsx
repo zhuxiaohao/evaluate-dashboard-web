@@ -73,7 +73,7 @@ export default function OverviewView({
       gardenName: queryParams.gardenName,
     }
     Promise.allSettled([
-      fetchCockpitInsights(queryParams, reqCfg),
+      fetchCockpitInsights({ ...queryParams, includeScatter: false }, reqCfg),
       fetchUserActivityTrend(
         {
           ...activityScope,

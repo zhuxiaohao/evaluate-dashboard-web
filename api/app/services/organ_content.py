@@ -7,6 +7,7 @@ from .content.cockpit_insights import (
     _java_string_hash,
     _to_matrix_row,
     cockpit_insights,
+    cockpit_insights_response_key,
     slim_cockpit_insights,
 )
 from .content.jnc_style_usage import (
@@ -91,7 +92,7 @@ __all__ = [
     "_finalize_content_node", "_grade_semester_label", "_java_hashmap_order", "_java_string_hash",
     "_map_long", "_merge_dynamic_media_counts", "_parent_trend_from_wide", "_prev_period_query",
     "_resolve_sort_by", "_student_bind_snapshot", "_to_matrix_row", "_zhjx_cache", "_zhjx_paged",
-    "cockpit_insights", "coverage_per_class_avg", "coverage_per_student", "covered_garden_classes",
+    "cockpit_insights", "cockpit_insights_response_key", "coverage_per_class_avg", "coverage_per_student", "covered_garden_classes",
     "covered_gardens", "current_semester_key", "gcjl_stats", "jnc_stats", "jnc_style_usage",
     "max_week_of", "module_semester_coverage", "parent_engagement", "parent_engagement_trend",
     "prev_semester", "resolve_max_week", "semester_key", "semester_label", "semester_start_date",

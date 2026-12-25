@@ -108,3 +108,59 @@ def test_global_exception_handler_preserves_request_id():
         assert resp.json()["requestId"] == "req-boom-999"
     finally:
         main_mod.app.router.routes = [r for r in main_mod.app.router.routes if getattr(r, "path", "") != "/__test_boom__"]
+
+
+def test_swr_serves_stale_and_refreshes_in_background():
+    import time
+
+    c = cache_mod.SingleFlightCache(maxsize=8, ttl=1, swr_factor=6)
+    calls = []
+
+    def loader():
+        calls.append(1)
+        return {"v": len(calls)}
+
+    assert c.get_or_load("swr-k", loader, ttl=1) == {"v": 1}
+    # 强行将软 TTL 置过期、硬 TTL 仍有效
+    with c._lock:
+        _, hard, frozen = c._data["swr-k"]
+        c._data["swr-k"] = (time.monotonic() - 1.0, hard, frozen)
+    # 应立刻返回旧值并触发后台单飞刷新
+    assert c.get_or_load("swr-k", loader, ttl=1) == {"v": 1}
+    deadline = time.monotonic() + 2.0
+    while time.monotonic() < deadline and len(calls) < 2:
+        time.sleep(0.02)
+    assert len(calls) == 2
+    assert c.get_or_load("swr-k", loader, ttl=1) == {"v": 2}
+    assert c.stats()["staleHits"] == 1
+
+
+def test_cached_ok_response_bytes_and_gzip():
+    import gzip
+    import json
+    from starlette.requests import Request
+    from app.responses import cached_ok_response
+
+    payload = {"items": ["x" * 200 for _ in range(15)]}
+    calls = []
+
+    def loader():
+        calls.append(1)
+        return payload
+
+    def make_req(accept_enc: str) -> Request:
+        headers = [(b"accept-encoding", accept_enc.encode("ascii"))] if accept_enc else []
+        return Request({"type": "http", "method": "GET", "path": "/t", "headers": headers})
+
+    cache_mod.cache.clear_prefix("test:resp:")
+    r_gz = cached_ok_response(make_req("gzip, deflate"), "test:resp:big", loader, ttl=60)
+    assert r_gz.headers.get("content-encoding") == "gzip"
+    assert r_gz.headers.get("vary") == "Accept-Encoding"
+    assert r_gz.body[:2] == b"\x1f\x8b"
+    assert json.loads(gzip.decompress(r_gz.body).decode("utf-8"))["data"] == payload
+
+    r_plain = cached_ok_response(make_req(""), "test:resp:big", loader, ttl=60)
+    assert r_plain.headers.get("content-encoding") is None
+    assert json.loads(r_plain.body.decode("utf-8"))["data"] == payload
+    assert len(calls) == 1
+    cache_mod.cache.clear_prefix("test:resp:")

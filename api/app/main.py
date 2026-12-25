@@ -33,7 +33,8 @@ def _start_cache_warmup() -> threading.Thread | None:
         from .auth import open_scope
         from .cache import cache
         from .repositories import zhjx_wide_repo
-        from .services import activity, organ_content, organ_core
+        from .responses import _pack_ok_bytes
+        from .services import activity, organ_compare, organ_content, organ_core
         from .services.common import normalize_query
 
         t0 = time.monotonic()
@@ -48,15 +49,49 @@ def _start_cache_warmup() -> threading.Thread | None:
         s30 = (today - timedelta(days=29)).isoformat()
         q30 = normalize_query({"startDate": s30, "endDate": today_s, "timeUnit": "DAY"})
         q30_mat = normalize_query({"startDate": s30, "endDate": today_s, "timeUnit": "DAY", "pageNum": 1, "pageSize": 20, "sortBy": "activeDesc"})
+        q30_zhjx_g = normalize_query({"startDate": s30, "endDate": today_s, "pageNum": 1, "pageSize": 10})
+
+        def _warm_resp_cockpit() -> None:
+            rk_full, ttl = organ_content.cockpit_insights_response_key(q30, None, include_scatter=True)
+            rk_slim, _ = organ_content.cockpit_insights_response_key(q30, None, include_scatter=False)
+            if not rk_full or ttl <= 0:
+                return
+            full = organ_content.cockpit_insights(q30, None, include_scatter=True)
+            cache.set(rk_full, _pack_ok_bytes(full), ttl=ttl)
+            if rk_slim:
+                slim = {k: v for k, v in full.items() if k not in ("riskOrgans", "benchmarkOrgans", "scatterPoints")}
+                slim["riskOrgans"], slim["benchmarkOrgans"], slim["scatterPoints"] = [], [], []
+                cache.set(rk_slim, _pack_ok_bytes(slim), ttl=ttl)
+
+        def _warm_resp_garden_login() -> None:
+            rk, ttl = activity.garden_login_summary_response_key(q30, None)
+            if rk and ttl > 0:
+                cache.get_or_load(rk, lambda: _pack_ok_bytes(activity.garden_login_summary(q30, None)), ttl=ttl)
+
         tasks = [
             ("funnel_30d", lambda: organ_core.funnel(q30, None)),
             ("module_trend_30d", lambda: organ_core.module_trend(q30, None)),
             ("salesperson_summary_30d", lambda: organ_core.salesperson_summary(q30, None)),
             ("organ_matrix_30d", lambda: organ_core.organ_matrix(q30_mat, None)),
-            ("cockpit_insights_30d", lambda: organ_content.cockpit_insights(q30, None)),
+            ("cockpit_insights_30d", _warm_resp_cockpit),
+            ("period_compare_30d", lambda: organ_compare.period_compare(q30, None)),
+            ("jnc_style_usage", lambda: organ_content.jnc_style_usage({}, None)),
+            ("coverage_tysg", lambda: organ_content.module_semester_coverage({}, None, "TYSG")),
+            ("coverage_gcjl", lambda: organ_content.module_semester_coverage({}, None, "GCJL")),
+            ("parent_engagement_30d", lambda: organ_content.parent_engagement(q30, None)),
+            ("parent_engagement_trend_30d", lambda: organ_content.parent_engagement_trend(q30, None)),
+            ("zhjx_overview_30d", lambda: organ_content.zhjx_overview(q30, None)),
+            ("zhjx_tab_counts_30d", lambda: organ_content.zhjx_tab_counts(q30, None)),
+            ("zhjx_courses_30d", lambda: organ_content.zhjx_course_stats(q30, None)),
+            ("zhjx_activities_30d", lambda: organ_content.zhjx_activity_stats(q30, None)),
+            ("zhjx_course_gardens_30d", lambda: organ_content.zhjx_course_gardens(q30_zhjx_g, None)),
+            ("zhjx_hourly_30d", lambda: organ_content.zhjx_hourly(q30, None)),
             ("activity_summary_today", lambda: activity.activity_summary(today_s, {}, None)),
             ("activity_trend_30d", lambda: activity.activity_trend(q30, None)),
-            ("zhjx_overview_30d", lambda: organ_content.zhjx_overview(q30, None)),
+            ("activity_hourly_today", lambda: activity.hourly_activity(today_s, {}, None)),
+            ("activity_module_hot_30d", lambda: activity.module_hot(q30, None)),
+            ("activity_page_hot_30d", lambda: activity.page_hot(q30, None)),
+            ("activity_garden_login_30d", _warm_resp_garden_login),
         ]
 
         def _exec(name: str, fn):
@@ -66,7 +101,7 @@ def _start_cache_warmup() -> threading.Thread | None:
                         return name, fn()
                 return name, fn()
 
-        with ThreadPoolExecutor(max_workers=2, thread_name_prefix="cache-warm") as pool:
+        with ThreadPoolExecutor(max_workers=3, thread_name_prefix="cache-warm") as pool:
             futs = [(name, pool.submit(_exec, name, fn)) for name, fn in tasks]
             for name, fut in futs:
                 try:

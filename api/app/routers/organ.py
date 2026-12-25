@@ -6,7 +6,7 @@ from fastapi.concurrency import run_in_threadpool
 from .base import DualPathRouter as APIRouter
 
 from ..auth import ROLE_ADMIN, require_login, require_write_auth, resolve_request_user, role_id
-from ..responses import ok, table
+from ..responses import cached_ok_response, ok, table
 from ..services import organ_compare, organ_content, organ_core, principal
 
 router = APIRouter()
@@ -79,10 +79,19 @@ def risk_digest(request: Request):
 @router.get(["/organ/statistics/cockpitInsights", "/organ/statistics/cockpitInsights/open"])
 def cockpit_insights(request: Request):
     q = _q(request)
+    user = _u(request)
     include_scatter = None
     if "includeScatter" in q:
         include_scatter = str(q["includeScatter"]).lower() not in ("false", "0")
-    return ok(organ_content.cockpit_insights(q, _u(request), include_scatter=include_scatter))
+    resp_key, ttl = organ_content.cockpit_insights_response_key(q, user, include_scatter=include_scatter)
+    if not resp_key:
+        return ok(organ_content.cockpit_insights(q, user, include_scatter=include_scatter))
+    return cached_ok_response(
+        request,
+        resp_key,
+        lambda: organ_content.cockpit_insights(q, user, include_scatter=include_scatter),
+        ttl=ttl,
+    )
 
 
 @router.get(["/organ/statistics/periodCompare", "/organ/statistics/periodCompare/open"])

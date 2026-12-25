@@ -408,6 +408,17 @@ def _default_date_range(start_date: str | None, end_date: str | None) -> tuple[s
     return start, end
 
 
+def garden_login_summary_response_key(query: dict, user: dict | None) -> tuple[str | None, int]:
+    """生成 gardenLoginSummary 预序列化响应缓存键与 TTL；模糊文本筛选时返回 (None, 0)。"""
+    scoped = apply_data_scope(query, user)
+    if skip_scope_cache(scoped):
+        return None, 0
+    ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit",))
+    key = "resp:gardenLoginSummary:" + json.dumps(ck_q, sort_keys=True, ensure_ascii=False, default=str)
+    ttl = 7200 if (scoped.get("endDate") and str(scoped["endDate"]) < today_str()) else 600
+    return key, ttl
+
+
 def garden_login_summary(query: dict, user: dict | None) -> list[dict]:
     scoped = apply_data_scope(query, user)
     ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit",))

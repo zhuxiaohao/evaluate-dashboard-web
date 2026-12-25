@@ -91,15 +91,19 @@ _COVERAGE_SEMESTER_FIELDS = (
 )
 
 
-def _build_semester_usage(curr_key: str | None, scoped: dict, garden_base: int | None) -> list[dict]:
-    scopes, style_rows, page_rows, weekly_rows, garden_rows, cls_rows = run_parallel([
-        lambda: q("selectJncStyleUsageScopeBySemester", {"q": scoped}),
-        lambda: q("selectJncStyleUsageBySemester", {"q": scoped}),
-        lambda: q("selectJncPageStatBySemester", {"q": scoped}),
-        lambda: q("selectJncWeeklyPagesBySemester", {"q": scoped}),
-        lambda: q("selectJncGardenSemesters", {"q": scoped}),
-        lambda: q("selectInSchoolClassCountByYear", {"q": scoped}),
-    ])
+def _build_semester_usage(curr_key: str | None, scoped: dict, garden_base: int | None,
+                          preloaded: tuple | None = None) -> list[dict]:
+    if preloaded is not None:
+        scopes, style_rows, page_rows, weekly_rows, garden_rows, cls_rows = preloaded
+    else:
+        scopes, style_rows, page_rows, weekly_rows, garden_rows, cls_rows = run_parallel([
+            lambda: q("selectJncStyleUsageScopeBySemester", {"q": scoped}),
+            lambda: q("selectJncStyleUsageBySemester", {"q": scoped}),
+            lambda: q("selectJncPageStatBySemester", {"q": scoped}),
+            lambda: q("selectJncWeeklyPagesBySemester", {"q": scoped}),
+            lambda: q("selectJncGardenSemesters", {"q": scoped}),
+            lambda: q("selectInSchoolClassCountByYear", {"q": scoped}),
+        ])
     if not scopes:
         return []
     styles_by_sem: dict[str, list[dict]] = defaultdict(list)
@@ -155,11 +159,20 @@ def jnc_style_usage(query: dict, user: dict | None) -> dict:
     curr_key = current_semester_key()
     key = "jnc:styleUsage:" + today_str() + ":" + json.dumps(scoped, sort_keys=True, ensure_ascii=False, default=str)
     def load():
-        result, styles, garden_base, page_total = run_parallel([
+        (
+            result, styles, garden_base, page_total,
+            scopes, style_rows, page_rows, weekly_rows, garden_rows, cls_rows,
+        ) = run_parallel([
             lambda: q1("selectJncStyleUsageScope", {"q": scoped}) or {},
             lambda: q("selectJncStyleUsage", {"q": scoped}),
             lambda: int(scalar("selectScopedGardenCount", {"q": scoped}, default=0) or 0),
             lambda: q1("selectJncPageStatTotal", {"q": scoped}) or {},
+            lambda: q("selectJncStyleUsageScopeBySemester", {"q": scoped}),
+            lambda: q("selectJncStyleUsageBySemester", {"q": scoped}),
+            lambda: q("selectJncPageStatBySemester", {"q": scoped}),
+            lambda: q("selectJncWeeklyPagesBySemester", {"q": scoped}),
+            lambda: q("selectJncGardenSemesters", {"q": scoped}),
+            lambda: q("selectInSchoolClassCountByYear", {"q": scoped}),
         ])
         total_records = int(result.get("totalRecords") or 0)
         styled_records = int(result.get("styledRecords") or 0)
@@ -173,7 +186,10 @@ def jnc_style_usage(query: dict, user: dict | None) -> dict:
         result["totalGardenCount"] = garden_base
         result["scopeNote"] = ("学期口径不受顶部日期范围影响；档案页指 page_type=0 的正文页，"
                                "班级覆盖率分母为本学年在册班级（sys_class_time 无学期维度）")
-        result["semesters"] = _build_semester_usage(curr_key, scoped, garden_base)
+        result["semesters"] = _build_semester_usage(
+            curr_key, scoped, garden_base,
+            preloaded=(scopes, style_rows, page_rows, weekly_rows, garden_rows, cls_rows),
+        )
         return result
     return cached(key, load, ttl=86400)
 

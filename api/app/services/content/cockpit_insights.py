@@ -148,6 +148,19 @@ def _aggregate_cockpit(points: list[dict]) -> dict:
     }
 
 
+def cockpit_insights_response_key(query: dict | None, user: dict | None,
+                                  include_scatter: bool | None = None) -> tuple[str | None, int]:
+    """生成 cockpitInsights 预序列化响应缓存键与 TTL；模糊文本筛选时返回 (None, 0)。"""
+    scoped = apply_data_scope(query or {}, user)
+    if skip_scope_cache(scoped):
+        return None, 0
+    flag = include_scatter if include_scatter is not None else scoped.get("includeScatter")
+    slim_tag = "slim" if flag is False else "full"
+    cache_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("includeScatter", "timeUnit"))
+    key = f"resp:cockpitInsights:{slim_tag}:" + json.dumps(cache_q, sort_keys=True, ensure_ascii=False, default=str)
+    return key, compare_cache_ttl(scoped, 600)
+
+
 def cockpit_insights(query: dict | None, user: dict | None, include_scatter: bool | None = None) -> dict:
     scoped = apply_data_scope(query or {}, user)
     cache_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("includeScatter", "timeUnit"))

@@ -5,7 +5,7 @@ from fastapi import Request
 from .base import DualPathRouter as APIRouter
 
 from ..auth import apply_data_scope, resolve_request_user
-from ..responses import ok, table
+from ..responses import cached_ok_response, ok, table
 from ..services import activity
 
 router = APIRouter()
@@ -96,7 +96,17 @@ def sdk_health(request: Request):
 @router.get(["/activity/stat/gardenLoginSummary", "/activity/stat/gardenLoginSummary/open",
              "/system/activity/stat/gardenLoginSummary", "/system/activity/stat/gardenLoginSummary/open"])
 def garden_login_summary(request: Request):
-    return ok(activity.garden_login_summary(_q(request), _u(request)))
+    q = _q(request)
+    user = _u(request)
+    resp_key, ttl = activity.garden_login_summary_response_key(q, user)
+    if not resp_key:
+        return ok(activity.garden_login_summary(q, user))
+    return cached_ok_response(
+        request,
+        resp_key,
+        lambda: activity.garden_login_summary(q, user),
+        ttl=ttl,
+    )
 
 
 @router.get(["/activity/stat/gardenLoginUsers", "/activity/stat/gardenLoginUsers/open",
