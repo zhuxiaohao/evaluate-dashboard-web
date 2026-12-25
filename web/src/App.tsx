@@ -1,5 +1,5 @@
 import { Suspense, useRef } from 'react'
-import { Alert, Button } from 'antd'
+import { Alert, Button, message } from 'antd'
 import { requestLogin } from './api/http'
 import { useAuthSession } from './app/hooks/useAuthSession'
 import { useDashboardCoreData } from './app/hooks/useDashboardCoreData'
@@ -19,8 +19,10 @@ import EmptyDataGuide from './components/EmptyDataGuide'
 import FilterBar from './components/FilterBar'
 import SavedViewsMenu from './components/SavedViewsMenu'
 import ChartErrorBoundary from './components/ui/ChartErrorBoundary'
+import NetworkStatusBanner from './components/ui/NetworkStatusBanner'
 import { ViewSkeleton } from './components/ui/StateBlocks'
 import { useActivityTracker } from './hooks/useActivityTracker'
+import { useNetworkStatus } from './hooks/useNetworkStatus'
 import { VIEW_META } from './utils/dashboardInit'
 import { formatNumber } from './utils/format'
 
@@ -51,6 +53,10 @@ export default function App() {
 
   const headerShellRef = useRef<HTMLDivElement>(null)
   const mainRef = useRef<HTMLElement>(null)
+  const network = useNetworkStatus(() => {
+    message.info('网络已恢复，正在刷新数据')
+    data.triggerRefresh()
+  })
 
   if (auth.portalMode === 'login' || !auth.hasToken) {
     const targetPortal = auth.portalMode === 'principal' ? 'principal' : auth.loginTargetPortal
@@ -280,6 +286,7 @@ export default function App() {
   return (
     <>
       <a className="skip-link" href="#main-content">跳到主内容</a>
+      <NetworkStatusBanner isOnline={network.isOnline} onRetry={data.triggerRefresh} />
       {isScreenMode ? (
         <>
           {headerElement}

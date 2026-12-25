@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """用户活跃度统计路由（对齐 SysUserActivityStatController 与 /activity/online/count）。"""
 from __future__ import annotations
 

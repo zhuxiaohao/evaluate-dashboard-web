@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """统一规范 stats_* 宽表只读仓储（无复杂文本过滤时直读宽表，毫秒级响应）。"""
 from __future__ import annotations
 

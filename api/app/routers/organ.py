@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """园所全模块统计路由（对齐 SysOrganStatisticsController 全部路径）。"""
 from __future__ import annotations
 
@@ -9,7 +8,6 @@ from .base import DualPathRouter as APIRouter
 from ..auth import ROLE_ADMIN, require_login, require_write_auth, resolve_request_user, role_id
 from ..responses import ok, table
 from ..services import organ_compare, organ_content, organ_core, principal
-from ..services.common import normalize_query
 
 router = APIRouter()
 

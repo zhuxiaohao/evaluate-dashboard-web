@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """统计服务公共工具：查询归一化、脱敏、分页、日期格式等。"""
 from __future__ import annotations
 
@@ -7,11 +6,11 @@ import json
 import re
 import threading
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timedelta
-from typing import Any, Callable
+from datetime import date, timedelta
+from typing import Any
+from collections.abc import Callable
 
 from ..cache import cache
-from ..config import settings
 
 _EXECUTOR_LOCK = threading.Lock()
 _QUERY_EXECUTOR: ThreadPoolExecutor | None = None

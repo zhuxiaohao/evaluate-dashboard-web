@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Excel 导出路由：xlsxwriter(constant_memory=True) 流式输出，对齐 ExcelUtil 响应头。"""
 from __future__ import annotations
 
@@ -14,7 +13,6 @@ from fastapi.responses import Response
 
 from ..auth import require_login
 from ..services import organ_compare, organ_core
-from ..services.common import normalize_query
 
 router = APIRouter()
 _EXPORT_SEM = threading.Semaphore(2)

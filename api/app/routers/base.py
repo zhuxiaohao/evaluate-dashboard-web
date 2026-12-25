@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """支持 Java 风格 @GetMapping({"/x", "/x/open"}) 双路径声明的 APIRouter。"""
 from __future__ import annotations
 

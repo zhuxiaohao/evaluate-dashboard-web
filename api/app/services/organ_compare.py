@@ -1,18 +1,15 @@
-# -*- coding: utf-8 -*-
 """全模块双期数据对比与园所异动对比明细。"""
 from __future__ import annotations
 
 import json
 from datetime import date, timedelta
-from typing import Any
 
 from ..auth import apply_data_scope
 from ..cache import cache
-from .common import compare_cache_ttl, delta_pct, normalize_query, page_params, resolve_date_format, round1, run_parallel, skip_scope_cache, today_str
+from .common import compare_cache_ttl, page_params, resolve_date_format, run_parallel, skip_scope_cache
 from .organ_content import cockpit_insights, slim_cockpit_insights
 from .organ_core import salesperson_summary
 from .common import cached
-from ..repositories import q1
 
 
 def _parse_date(raw: str | None, fallback: date) -> date:
@@ -80,7 +77,7 @@ def period_compare(query: dict, user: dict | None) -> dict:
         }
         keys = list(tasks.keys())
         vals = run_parallel([tasks[k] for k in keys])
-        return dict(zip(keys, vals))
+        return dict(zip(keys, vals, strict=False))
     return cached(key, load, ttl=compare_cache_ttl(curr, 300) if not skip_scope_cache(curr) else 0)
 
 

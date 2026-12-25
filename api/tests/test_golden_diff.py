@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Golden Snapshot 对账：同一时间窗口并发请求 Java 旧接口与 Python 新接口，逐字段 diff。
 
 运行示例（指向测试环境，保证两侧连同一个 MySQL 实例）：
@@ -10,7 +9,6 @@ JAVA_BASE 默认 http://10.1.7.65:8080/system；PYTHON_BASE 留空时用 FastAPI
 """
 from __future__ import annotations
 
-import json
 import os
 import sys
 from pathlib import Path

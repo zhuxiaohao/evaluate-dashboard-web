@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """观察记录统计（原 evaluate-gcjl）：班级幼儿月度观察统计、教师月度发布统计。"""
 from __future__ import annotations
 

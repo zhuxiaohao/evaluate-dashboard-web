@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """独立 Worker：每日 02:00 滚动 T-7 刷新、每 30 分钟当日补刷、每日 DQ 对账。
 
 Web 进程 RUN_SCHEDULER=0 时不加载调度；仅 dashboard-worker 容器执行本模块。
@@ -10,7 +9,7 @@ import threading
 import time
 import traceback
 from datetime import date, datetime, timedelta
-from typing import Callable
+from collections.abc import Callable
 
 from . import db
 from .auth import get_redis, map_redis_key
@@ -49,7 +48,8 @@ def _evict_cache() -> None:
             if keys:
                 r.delete(*keys)
     except Exception:
-        pass
+        import logging
+        logging.getLogger("eval_dashboard.scheduler").debug("evict cache skipped", exc_info=True)
 
 
 def _send_alert_webhook(title: str, content: str) -> None:
@@ -105,7 +105,8 @@ def _sync_dynamic_daily_media(stat_date: str, app_code: int, stmt: str, cursor=N
             else:
                 db.execute(sql, bound, pool="rw")
         except Exception:
-            pass
+            import logging
+            logging.getLogger("eval_dashboard.scheduler").warning("batch media count update failed", exc_info=True)
 
 
 def refresh_daily_stats(stat_date: str | date) -> None:
@@ -128,11 +129,13 @@ def refresh_daily_stats(stat_date: str | date) -> None:
     try:
         mappers.execute("syncZhjxUsageHourlyStat", {"statDate": d}, pool="rw")
     except Exception:
-        pass
+        import logging
+        logging.getLogger("eval_dashboard.scheduler").debug("evict cache skipped", exc_info=True)
     try:
         mappers.execute("syncParentEngagementDailyStat", {"statDate": d}, pool="rw")
     except Exception:
-        pass
+        import logging
+        logging.getLogger("eval_dashboard.scheduler").debug("evict cache skipped", exc_info=True)
     _evict_cache()
 
 
@@ -148,7 +151,8 @@ def record_job_state(job_name: str, status: str, duration_ms: int, message: str 
             pool="rw",
         )
     except Exception:
-        pass
+        import logging
+        logging.getLogger("eval_dashboard.scheduler").debug("evict cache skipped", exc_info=True)
 
 
 def run_job(job_name: str, fn: Callable[[], None]) -> None:
@@ -255,7 +259,8 @@ def _recover_stale_manual_sync_lock() -> None:
             pool="rw",
         )
     except Exception:
-        pass
+        import logging
+        logging.getLogger("eval_dashboard.scheduler").debug("evict cache skipped", exc_info=True)
 
 
 def job_poll_manual_sync() -> None:

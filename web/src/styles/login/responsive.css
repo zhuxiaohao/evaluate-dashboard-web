@@ -1,0 +1,152 @@
+/* ==========================================================================
+   响应式适配（平板 / 窄屏 / 手机 320px+）
+   ========================================================================== */
+@media (max-height: 740px) and (min-width: 1024px) {
+  .login-gateway {
+    padding: 16px 24px;
+  }
+
+  .login-orbital-ring {
+    height: 248px;
+  }
+
+  .login-orbital-svg {
+    width: 240px;
+    height: 240px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .login-stage {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 520px;
+    gap: 20px;
+  }
+
+  .login-showcase {
+    gap: 14px;
+  }
+
+  .login-orbital-stage,
+  .login-telemetry-readout {
+    display: none;
+  }
+
+  .login-orbital-ring {
+    width: min(460px, 100%);
+    height: 292px;
+  }
+
+  .login-orbital-svg {
+    width: 282px;
+    height: 282px;
+  }
+
+  .login-dock {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 767px) {
+  .login-gateway {
+    align-items: flex-start;
+    padding: 18px 14px calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .login-telemetry-clock,
+  .login-orbital-stage,
+  .login-telemetry-readout,
+  .login-arch-strip {
+    display: none;
+  }
+
+  .login-hero-copy__title {
+    font-size: 22px;
+  }
+
+  .login-hero-copy__desc {
+    font-size: 12.5px;
+  }
+
+  .login-dock {
+    padding: 20px 16px 18px;
+    border-radius: 16px;
+  }
+
+  .login-dock__header {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .login-wx-box {
+    height: auto;
+    min-height: 224px;
+  }
+
+  .login-wx-stage {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .login-wx-side {
+    width: 100%;
+    align-items: center;
+    text-align: center;
+  }
+
+  .login-wx-actions {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+  }
+}
+
+@media (max-width: 479px) {
+  .login-gateway {
+    padding: 14px 10px calc(20px + env(safe-area-inset-bottom));
+  }
+
+  .login-dock {
+    padding: 18px 14px 16px;
+  }
+
+  .login-bind-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .login-segmented .ant-segmented-item-label {
+    font-size: 12px;
+    padding: 0 4px;
+  }
+
+  .login-sms-btn {
+    min-width: 96px;
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+
+  .login-wx-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+/* 尊重系统减弱动效偏好 */
+@media (prefers-reduced-motion: reduce) {
+  .login-stage,
+  .login-live-pulse,
+  .login-svg-spin-cw,
+  .login-svg-spin-ccw,
+  .login-svg-pulse-ring,
+  .login-wx-reticle__scan {
+    animation: none;
+  }
+
+  .login-svg-beam,
+  .login-orbit-node,
+  .login-submit-btn.ant-btn-primary,
+  .login-submit-btn.ant-btn-primary::after {
+    transition: none;
+  }
+}

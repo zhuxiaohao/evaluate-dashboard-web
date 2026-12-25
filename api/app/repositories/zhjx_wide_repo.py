@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """智慧教学极速宽表查询仓储：直查 sys_zhjx_usage_daily_stat / sys_zhjx_usage_hourly_stat + 内存轻量维表。
 
 彻底消除对 225 万行 sys_user_behavior_log 的 8 表 LEFT JOIN 与 extra_json LIKE 全表扫描，
@@ -239,10 +238,8 @@ def _build_scope_sql(scoped: dict[str, Any] | None, alias: str = "d") -> tuple[s
 
 def _resolve_course_theme_act(dims: dict[str, Any], cid: int, tid: int, aid: int) -> tuple[int, str, str, int, str, int, str, int, int]:
     """用内存维表解析 (courseId, courseName, sourceType, themeId, themeName, activityId, activityName, gradeCode, semester)。"""
-    is_kc = cid < 0 or aid < 0
     if not cid and aid:
         if aid < 0:
-            is_kc = True
             kb, kt = dims["kc_act_link"].get(-aid, (0, 0))
             if kb:
                 cid = -kb
@@ -262,9 +259,7 @@ def _resolve_course_theme_act(dims: dict[str, Any], cid: int, tid: int, aid: int
             ktinfo = dims["kc_themes"].get(tid)
             if ktinfo and ktinfo["textbook_id"]:
                 cid = -ktinfo["textbook_id"]
-                is_kc = True
     if cid < 0:
-        is_kc = True
         kb_id = -cid
         cname = dims["kc_textbooks"].get(kb_id) or "未归属课程"
         tname = dims["kc_themes"].get(tid, {}).get("name") or "未归属主题"

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """统一响应包装：R{code,msg,data} 与 TableDataInfo{code,msg,total,rows}。"""
 from __future__ import annotations
 

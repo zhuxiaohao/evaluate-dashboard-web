@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """每日 D 级风险预警与每周高管周报 Markdown 播报内容构建器。"""
 from __future__ import annotations
 

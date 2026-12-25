@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """纯 Python SQL 定义（自 SysOrganModuleDailyStatMapper.xml 迁移，已剔除无引用语句，零 XML 依赖）。"""
 from __future__ import annotations
 

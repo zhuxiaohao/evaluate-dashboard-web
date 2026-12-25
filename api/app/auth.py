@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """只读 Redis 校验 Sa-Token + Jackson DefaultTyping 解包 + applyDataScope + 游客/写接口拦截。"""
 from __future__ import annotations
 
@@ -10,7 +9,8 @@ import json
 import threading
 import time
 from collections import OrderedDict
-from typing import Any, Iterator
+from typing import Any
+from collections.abc import Iterator
 from urllib.parse import urlparse
 
 import redis
@@ -187,8 +187,8 @@ def fallback_auth_callback(token: str) -> dict | None:
             user = data.get("data") if isinstance(data, dict) else None
             if user is not None:
                 return user
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("auth fallback callback failed: %s", exc)
     with _neg_callback_lock:
         _neg_callback_cache[th] = now + NEG_CALLBACK_TTL
         _neg_callback_cache.move_to_end(th)
@@ -313,8 +313,8 @@ def validate_webhook_url(raw_url: str | None) -> None:
     url = raw_url.strip()
     try:
         p = urlparse(url)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Webhook 地址格式不正确")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Webhook 地址格式不正确") from exc
     if (
         p.scheme.lower() != "https"
         or p.username is not None

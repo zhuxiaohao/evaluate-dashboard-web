@@ -1,0 +1,347 @@
+/* ==========================================================================
+   右侧：棱镜认证舱（Obsidian Glass Auth Dock）
+   ========================================================================== */
+.login-dock-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.login-dock {
+  --spot-x: 50%;
+  --spot-y: 0%;
+  position: relative;
+  width: 100%;
+  max-width: 444px;
+  padding: 28px 28px 22px;
+  border-radius: 18px;
+  background: linear-gradient(
+    162deg,
+    rgba(22, 41, 79, 0.86) 0%,
+    rgba(17, 34, 68, 0.92) 55%,
+    rgba(5, 11, 24, 0.94) 100%
+  );
+  border: 1px solid rgba(var(--screen-line-rgb), 0.26);
+  backdrop-filter: blur(20px);
+  box-shadow:
+    0 24px 64px rgba(5, 11, 24, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow: hidden;
+}
+
+/* 顶部 1px 镜面高光扫光边缘 */
+.login-dock::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(var(--screen-brand-rgb), 0.78) 35%,
+    rgba(var(--accent-rgb), 0.92) 65%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+/* 跟随鼠标的棱镜聚光微辉 */
+.login-dock__spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    360px circle at var(--spot-x) var(--spot-y),
+    rgba(var(--accent-rgb), 0.14) 0%,
+    rgba(var(--screen-brand-rgb), 0.04) 40%,
+    transparent 72%
+  );
+  transition: opacity 280ms var(--ease);
+}
+
+.login-dock:hover .login-dock__spotlight {
+  opacity: 1;
+}
+
+.login-dock > *:not(.login-dock__spotlight) {
+  position: relative;
+  z-index: 1;
+}
+
+.login-dock__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.login-dock__heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.login-dock__shield {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  color: var(--screen-brand);
+  background: rgba(var(--screen-brand-rgb), 0.14);
+  border: 1px solid rgba(var(--screen-brand-rgb), 0.34);
+}
+
+.login-dock__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--screen-text);
+  letter-spacing: -0.01em;
+}
+
+.login-dock__sub {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--screen-text-muted);
+  line-height: 1.45;
+}
+
+.login-dock__portal-pill {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--screen-brand);
+  background: rgba(var(--screen-brand-rgb), 0.14);
+  border: 1px solid rgba(var(--screen-brand-rgb), 0.32);
+}
+
+.login-dock__portal-pill--principal {
+  color: var(--screen-green);
+  background: rgba(var(--screen-green-rgb), 0.14);
+  border-color: rgba(var(--screen-green-rgb), 0.34);
+}
+
+.ant-btn.login-dock__portal-pill {
+  height: auto;
+  line-height: 1.4;
+  box-shadow: none;
+}
+
+.ant-btn.login-dock__portal-pill:not(:disabled):hover {
+  color: var(--screen-brand);
+  background: rgba(var(--screen-brand-rgb), 0.24);
+  border-color: rgba(var(--screen-brand-rgb), 0.48);
+}
+
+.ant-btn.login-dock__portal-pill--principal:not(:disabled):hover {
+  color: var(--screen-green);
+  background: rgba(var(--screen-green-rgb), 0.24);
+  border-color: rgba(var(--screen-green-rgb), 0.48);
+}
+
+/* Ant Design 深色控件精细打磨 */
+.login-dock .ant-alert {
+  border-radius: 10px;
+}
+
+.login-dock .login-segmented.ant-segmented {
+  padding: 4px;
+  border-radius: 11px;
+  background: rgba(5, 11, 24, 0.68);
+  border: 1px solid rgba(var(--screen-line-rgb), 0.18);
+}
+
+.login-dock .login-segmented .ant-segmented-item {
+  border-radius: 8px;
+  color: var(--screen-text-muted);
+  font-weight: 500;
+  transition: color 180ms var(--ease);
+}
+
+.login-dock .login-segmented .ant-segmented-item:hover {
+  color: var(--screen-text);
+}
+
+.login-dock .login-segmented .ant-segmented-item-selected {
+  color: var(--screen-text);
+  font-weight: 600;
+  background: rgba(var(--screen-brand-rgb), 0.22);
+  box-shadow: inset 0 0 0 1px rgba(var(--screen-brand-rgb), 0.42);
+}
+
+.login-dock .login-segmented .ant-segmented-thumb {
+  border-radius: 8px;
+  background: rgba(var(--screen-brand-rgb), 0.22);
+  box-shadow: inset 0 0 0 1px rgba(var(--screen-brand-rgb), 0.42);
+}
+
+.login-dock .ant-form {
+  min-height: 224px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.login-dock .ant-form-item {
+  margin-bottom: 16px;
+}
+
+.login-dock .ant-form-item-label > label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--screen-text-muted);
+}
+
+.login-dock .ant-input-affix-wrapper,
+.login-dock .ant-input {
+  background: rgba(5, 11, 24, 0.72);
+  border-color: rgba(var(--screen-line-rgb), 0.24);
+  color: var(--screen-text);
+  border-radius: 10px;
+  transition:
+    border-color 180ms var(--ease),
+    box-shadow 180ms var(--ease),
+    background-color 180ms var(--ease);
+}
+
+.login-dock .ant-input-affix-wrapper-lg {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+
+.login-dock .ant-input-affix-wrapper .ant-input {
+  background: transparent;
+  border-radius: 0;
+}
+
+.login-dock .ant-input-affix-wrapper:hover,
+.login-dock .ant-input:hover {
+  border-color: rgba(var(--screen-brand-rgb), 0.56);
+  background: rgba(5, 11, 24, 0.84);
+}
+
+.login-dock .ant-input-affix-wrapper-focused,
+.login-dock .ant-input:focus {
+  border-color: var(--screen-brand);
+  background: rgba(5, 11, 24, 0.9);
+  box-shadow: 0 0 0 3px rgba(var(--screen-brand-rgb), 0.22);
+}
+
+.login-dock .ant-input-prefix {
+  color: var(--screen-text-faint);
+  margin-inline-end: 9px;
+}
+
+.login-dock .ant-input-password-icon {
+  color: var(--screen-text-faint);
+}
+
+.login-dock .ant-input-password-icon:hover {
+  color: var(--screen-text);
+}
+
+/* 覆盖浏览器自动填充的浅色背景，保持暗黑输入框一体感 */
+.login-dock input:-webkit-autofill,
+.login-dock input:-webkit-autofill:hover,
+.login-dock input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--screen-canvas) inset;
+  box-shadow: 0 0 0 1000px var(--screen-canvas) inset;
+  -webkit-text-fill-color: var(--screen-text);
+  caret-color: var(--screen-text);
+  transition: background-color 9999s ease-out 0s;
+}
+
+.login-sms-btn.ant-btn {
+  min-width: 112px;
+  border-radius: 0 10px 10px 0;
+  border-color: rgba(var(--screen-line-rgb), 0.28);
+  background: rgba(var(--screen-brand-rgb), 0.14);
+  color: var(--screen-brand);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.login-sms-btn.ant-btn:not(:disabled):hover {
+  border-color: var(--screen-brand);
+  background: rgba(var(--screen-brand-rgb), 0.24);
+  color: var(--screen-text);
+}
+
+/* 主提交按钮：微电光渐层 + 悬停扫光 */
+.login-submit-btn.ant-btn-primary {
+  position: relative;
+  overflow: hidden;
+  height: 44px;
+  margin-top: 4px;
+  border: none;
+  border-radius: 11px;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--surface);
+  background: linear-gradient(135deg, var(--brand) 0%, var(--info) 100%);
+  box-shadow:
+    0 10px 26px rgba(var(--brand-rgb), 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  transition:
+    transform 160ms var(--ease),
+    box-shadow 200ms var(--ease);
+}
+
+.login-submit-btn.ant-btn-primary::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 70%;
+  height: 100%;
+  background: linear-gradient(115deg, transparent 0%, rgba(255, 255, 255, 0.24) 50%, transparent 100%);
+  transition: left 560ms var(--ease);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .login-submit-btn.ant-btn-primary:not(:disabled):hover {
+    transform: translateY(-1px);
+    background: linear-gradient(135deg, var(--brand) 0%, var(--info) 100%);
+    box-shadow:
+      0 14px 32px rgba(var(--brand-rgb), 0.54),
+      inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  }
+  .login-submit-btn.ant-btn-primary:not(:disabled):hover::after {
+    left: 145%;
+  }
+}
+
+.login-submit-btn.ant-btn-primary:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+.login-bind-box {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.login-bind-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+}

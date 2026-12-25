@@ -1,10 +1,7 @@
-# -*- coding: utf-8 -*-
 """真实 Redis Sa-Token 解包、KeyPrefix、实时在线集合与数据隔离测试。"""
 from __future__ import annotations
 
-import json
 import sys
-import time
 from pathlib import Path
 
 import pytest
@@ -70,15 +67,18 @@ def test_apply_data_scope_roles():
                "gardenInfoList": [{"gardenId": 5661}, {"gardenId": 5662}]}
     assert auth.apply_data_scope({"gardenId": 5662}, teacher)["gardenId"] == 5662
     assert auth.apply_data_scope({"gardenId": 9999}, teacher)["gardenId"] == 5661
-    assert auth.apply_data_scope({}, None) == {}
+    assert auth.apply_data_scope({}, None) == {"organId": -1}
+    with auth.open_scope():
+        assert auth.apply_data_scope({}, None) == {}
 
 
 def test_webhook_ssrf_guard():
     auth.validate_webhook_url("https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=abc")
     auth.validate_webhook_url("https://oapi.dingtalk.com/robot/send?access_token=abc")
+    from fastapi import HTTPException
     for bad in ("http://qyapi.weixin.qq.com/x", "https://127.0.0.1/x", "https://evil.com/x",
                 "https://qyapi.weixin.qq.com:8443/x", "https://user@qyapi.weixin.qq.com/x"):
-        with pytest.raises(Exception):
+        with pytest.raises(HTTPException):
             auth.validate_webhook_url(bad)
 
 

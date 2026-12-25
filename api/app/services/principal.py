@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """园长视角：登录范围、班级保教汇总、趋势看板、幼儿明细与多园横比。"""
 from __future__ import annotations
 

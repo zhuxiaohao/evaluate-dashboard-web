@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """纯 Python 动态 SQL 渲染引擎（无 XML 文件读取、无 ElementTree 依赖，参数全部走 %(__pN)s 安全绑定）。"""
 from __future__ import annotations
 

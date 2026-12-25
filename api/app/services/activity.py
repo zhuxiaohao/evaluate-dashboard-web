@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """用户活跃统计服务：DAU/WAU/MAU、留存、热度、小时、实时在线(Redis)、名单与轨迹。"""
 from __future__ import annotations
 
@@ -8,14 +7,12 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
-_CN_TZ = timezone(timedelta(hours=8))
-
 from .. import db
 from ..auth import apply_data_scope, get_redis, map_redis_key, role_id
-from ..cache import cache
-from ..config import settings
 from ..repositories import q, q1, scalar, stats_wide_repo
-from .common import cached, mask_person_name, mask_phone, normalize_query, page_params, resolve_date_format, scope_cache_dict, skip_scope_cache, today_str
+from .common import cached, mask_person_name, mask_phone, page_params, resolve_date_format, scope_cache_dict, skip_scope_cache, today_str
+
+_CN_TZ = timezone(timedelta(hours=8))
 
 USERS_KEY_PREFIX = "stats:online:users:v2:"
 MINUTE_KEY_PREFIX = "stats:online:minute:v2:"
@@ -272,8 +269,8 @@ def hourly_activity(stat_date: str | None, query: dict, user: dict | None) -> li
         out = []
         for h in range(24):
             hour = f"{h:02d}"
-            b, l = behavior.get(hour) or {}, login.get(hour) or {}
-            t_lu, t_lc = int(l.get("teacherLoginUsers") or 0), int(l.get("teacherLoginCount") or 0)
+            b, lg = behavior.get(hour) or {}, login.get(hour) or {}
+            t_lu, t_lc = int(lg.get("teacherLoginUsers") or 0), int(lg.get("teacherLoginCount") or 0)
             p_lu, p_lc = int(b.get("parentLoginUsers") or 0), int(b.get("parentLoginCount") or 0)
             out.append({
                 "hour": hour,

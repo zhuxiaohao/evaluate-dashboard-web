@@ -1,6 +1,32 @@
 /* ==========================================================================
    应用框架：左侧分组导航 + 顶栏 + 主区
    ========================================================================== */
+/* 断网全局提示横幅 */
+.network-status-banner {
+  position: sticky;
+  top: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--danger-strong);
+  color: var(--surface);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.network-status-banner__text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .app-shell {
   display: flex;
   min-height: 100vh;

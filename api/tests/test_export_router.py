@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """后端 Excel 导出路由鉴权与多 Sheet .xlsx 合法性回归测试。"""
 from __future__ import annotations
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """属性测试：MyBatis 动态 SQL、缓存单飞、脱敏幂等、SQL 百分号转义。"""
 from __future__ import annotations
 

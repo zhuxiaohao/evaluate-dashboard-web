@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """每日宽表 vs 原始明细自动对账（DQ），结果写 stats_dq_log。"""
 from __future__ import annotations
 
@@ -71,7 +70,8 @@ def run_checks(day: date | str | None = None) -> dict:
                 pool="rw",
             )
         except Exception:
-            pass
+            import logging
+            logging.getLogger("eval_dashboard.dq").warning("failed to persist dq log", exc_info=True)
     failed = [x for x in results if not x["ok"]]
     if failed:
         from .services.notifier import send_markdown_digest

@@ -1,0 +1,103 @@
+/* ==========================================================================
+   智慧教育运营数据中心 — 「星轨智枢」沉浸式登录页
+   全部色值严格复用 src/index.css :root 令牌，零硬编码色值，保持与深色大屏同源美学
+   ========================================================================== */
+.login-gateway {
+  --accent: var(--screen-cyan);
+  --accent-rgb: var(--screen-cyan-rgb);
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  overflow-x: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(20px, 3vw, 44px) clamp(16px, 3.2vw, 48px)
+    calc(clamp(20px, 3vw, 44px) + env(safe-area-inset-bottom));
+  background: var(--screen-canvas);
+  color: var(--screen-text);
+  isolation: isolate;
+}
+
+.login-gateway[data-tone='cyan'] {
+  --accent: var(--screen-cyan);
+  --accent-rgb: var(--screen-cyan-rgb);
+}
+.login-gateway[data-tone='green'] {
+  --accent: var(--screen-green);
+  --accent-rgb: var(--screen-green-rgb);
+}
+.login-gateway[data-tone='purple'] {
+  --accent: var(--screen-purple);
+  --accent-rgb: var(--screen-purple-rgb);
+}
+.login-gateway[data-tone='orange'] {
+  --accent: var(--screen-orange);
+  --accent-rgb: var(--screen-orange-rgb);
+}
+
+/* 顶部/底部克制的深空大气渐变，避免纯黑死板感 */
+.login-gateway__aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(62% 54% at 22% 38%, rgba(var(--accent-rgb), 0.14) 0%, rgba(5, 11, 24, 0) 70%),
+    radial-gradient(48% 52% at 84% 18%, rgba(var(--brand-rgb), 0.18) 0%, rgba(5, 11, 24, 0) 68%),
+    radial-gradient(46% 42% at 78% 88%, rgba(var(--screen-brand-rgb), 0.09) 0%, rgba(5, 11, 24, 0) 72%);
+  transition: background 500ms var(--ease);
+}
+
+/* 极细星图坐标底纹，仅在中央渐显、四周自然消隐 */
+.login-gateway__grid {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.45;
+  background-image:
+    linear-gradient(to right, rgba(var(--screen-line-rgb), 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(var(--screen-line-rgb), 0.06) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(78% 72% at 46% 48%, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%);
+  mask-image: radial-gradient(78% 72% at 46% 48%, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%);
+}
+
+.login-starfield {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.login-gateway ::selection {
+  background: rgba(var(--screen-brand-rgb), 0.32);
+  color: var(--screen-text);
+}
+
+/* 主舞台：双栏非对称布局（左侧智教星枢 1.24fr + 右侧棱镜认证舱 436px） */
+.login-stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1240px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.22fr) minmax(380px, 444px);
+  align-items: center;
+  gap: clamp(28px, 4.4vw, 68px);
+  animation: loginStageEnter 520ms var(--ease) both;
+}
+
+@keyframes loginStageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+

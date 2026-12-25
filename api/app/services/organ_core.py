@@ -1,21 +1,18 @@
-# -*- coding: utf-8 -*-
 """园所核心统计服务：业务员汇总、矩阵、漏斗、趋势、教师明细、健康度、跟进与运维。"""
 from __future__ import annotations
 
 import json
-import time
 import uuid
 from datetime import date, datetime, timedelta
 from typing import Any
 
 from .. import db
 from ..auth import apply_data_scope, mask_webhook_url, validate_webhook_url
-from ..cache import cache
-from ..repositories import q, q1, scalar
+from ..repositories import q, q1
 from .common import (
-    cached, compare_cache_ttl, delta_pct, ignore_date_range, mask_person_name,
-    normalize_query, page_params, paged_query, resolve_date_format,
-    round1, run_parallel, scope_cache_dict, shift_date, skip_scope_cache, today_str,
+    cached, compare_cache_ttl, mask_person_name,
+    page_params, paged_query, resolve_date_format,
+    round1, run_parallel, scope_cache_dict, skip_scope_cache, today_str,
 )
 
 WEBHOOK_KEY = "stats:risk:webhook:config"
@@ -52,7 +49,8 @@ def _redis_json_set(key: str, value: Any, ttl: int = 86400) -> None:
     try:
         _redis().setex(_rk(key), ttl, json.dumps(value, ensure_ascii=False, default=str))
     except Exception:
-        pass
+        import logging
+        logging.getLogger("eval_dashboard.organ_core").debug("redis json set failed", exc_info=True)
 
 
 def _followup_key(organ_id: Any, garden_id: Any = None) -> str:
@@ -108,12 +106,14 @@ def _attach_latest_follow_up(rows: list[dict]) -> None:
     except Exception:
         raw_map = [None] * len(fields)
     latest_map = {}
-    for f, raw in zip(fields, raw_map):
+    for f, raw in zip(fields, raw_map, strict=False):
         if raw:
             try:
                 latest_map[f] = json.loads(raw)
             except Exception:
-                pass
+                import logging
+                logging.getLogger("eval_dashboard.organ_core").debug("parse cached followup skipped", exc_info=True)
+                continue
     missing = [r for r in rows if r.get("organId") is not None
                and _followup_field(r.get("organId"), r.get("gardenId")) not in latest_map]
     if missing:
@@ -123,7 +123,7 @@ def _attach_latest_follow_up(rows: list[dict]) -> None:
                 pipe.get(_rk(_followup_key(r.get("organId"), r.get("gardenId"))))
             pipe_vals = pipe.execute()
             to_cache = {}
-            for r, raw in zip(missing, pipe_vals):
+            for r, raw in zip(missing, pipe_vals, strict=False):
                 if not raw:
                     continue
                 lst = json.loads(raw)
@@ -136,7 +136,8 @@ def _attach_latest_follow_up(rows: list[dict]) -> None:
             if to_cache:
                 _redis().hset(_rk(FOLLOWUP_LATEST_HASH), mapping=to_cache)
         except Exception:
-            pass
+            import logging
+            logging.getLogger("eval_dashboard.organ_core").debug("backfill followup cache skipped", exc_info=True)
     for r in rows:
         if r.get("organId") is None:
             continue
@@ -447,7 +448,8 @@ def add_follow_up(dto: dict, user: dict | None) -> dict:
         _redis().hset(_rk(FOLLOWUP_LATEST_HASH), _followup_field(dto["organId"], garden_id),
                       json.dumps(vo, ensure_ascii=False))
     except Exception:
-        pass
+        import logging
+        logging.getLogger("eval_dashboard.organ_core").debug("redis json set failed", exc_info=True)
     return vo
 
 

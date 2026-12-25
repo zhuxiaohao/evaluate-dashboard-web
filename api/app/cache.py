@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Single-Flight + 有界 LRU 缓存 + 深拷贝防污染（对齐 qrzdapi P5）。"""
 from __future__ import annotations
 
@@ -8,7 +7,8 @@ import json
 import threading
 import time
 from collections import OrderedDict
-from typing import Any, Callable
+from typing import Any
+from collections.abc import Callable
 
 from .config import settings
 
@@ -47,6 +47,10 @@ class SingleFlightCache:
         self._lock = threading.RLock()
         self._inflight: dict[str, _InflightSlot] = {}
         self._local = threading.local()
+        self._hits = 0
+        self._misses = 0
+        self._coalesced = 0
+        self._evictions = 0
 
     @contextmanager
     def refresh_mode(self):
@@ -74,6 +78,7 @@ class SingleFlightCache:
             self._data.move_to_end(key)
             while len(self._data) > self.maxsize:
                 self._data.popitem(last=False)
+                self._evictions += 1
         return value
 
     def refresh_key(self, key: str, loader: Callable[[], Any], ttl: int | None = None) -> Any:
@@ -102,6 +107,8 @@ class SingleFlightCache:
                 if slot.error is not None:
                     raise slot.error
                 if slot.has_value and slot.frozen is not None:
+                    with self._lock:
+                        self._coalesced += 1
                     return _thaw(slot.frozen)
             cached = self.get(key)
             if cached is not None:
@@ -117,6 +124,7 @@ class SingleFlightCache:
                 self._data.move_to_end(key)
                 while len(self._data) > self.maxsize:
                     self._data.popitem(last=False)
+                    self._evictions += 1
             slot.frozen = frozen
             slot.has_value = True
             return value
@@ -131,13 +139,31 @@ class SingleFlightCache:
     def _get_unlocked(self, key: str) -> Any:
         item = self._data.get(key)
         if item is None:
+            self._misses += 1
             return _MISSING
         expires, frozen = item
         if expires < time.monotonic():
             del self._data[key]
+            self._misses += 1
             return _MISSING
+        self._hits += 1
         self._data.move_to_end(key)
         return _thaw(frozen)
+
+    def stats(self) -> dict:
+        """返回缓存容量、命中率、并发合并次数与淘汰次数。"""
+        with self._lock:
+            total = self._hits + self._misses
+            return {
+                "size": len(self._data),
+                "maxsize": self.maxsize,
+                "hits": self._hits,
+                "misses": self._misses,
+                "hitRate": round(self._hits / total, 4) if total else 0.0,
+                "coalesced": self._coalesced,
+                "evictions": self._evictions,
+                "inflight": len(self._inflight),
+            }
 
     def clear_prefix(self, prefix: str) -> None:
         with self._lock:

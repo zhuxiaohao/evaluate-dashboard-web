@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """企业微信 / 钉钉 / 飞书 Markdown 卡片推送与幂等去重。"""
 from __future__ import annotations
 
@@ -29,7 +28,7 @@ def _sign_dingtalk_url(url: str, secret: str) -> str:
     if not secret:
         return url
     timestamp = str(round(time.time() * 1000))
-    string_to_sign = f"{timestamp}\n{secret}".encode("utf-8")
+    string_to_sign = f"{timestamp}\n{secret}".encode()
     sign = quote_plus(base64.b64encode(hmac.new(secret.encode("utf-8"), string_to_sign, hashlib.sha256).digest()))
     sep = "&" if "?" in url else "?"
     return f"{url}{sep}timestamp={timestamp}&sign={sign}"

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """观察记录统计仓储：直读预聚合宽表 stats_gcjl_student_monthly / stats_gcjl_teacher_monthly。"""
 from __future__ import annotations
 

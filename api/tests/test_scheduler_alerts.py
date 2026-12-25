@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """调度器告警 Webhook、Markdown 播报载荷、加签、Redis 去重锁与并发重入保护测试。"""
 from __future__ import annotations
 

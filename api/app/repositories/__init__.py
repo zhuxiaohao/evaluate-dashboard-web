@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """纯 Python SQL 仓储注册中心（零 XML 文件依赖）。"""
 from __future__ import annotations
 

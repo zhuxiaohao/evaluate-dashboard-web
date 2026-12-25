@@ -1,0 +1,189 @@
+/* ==========================================================================
+   微信扫码光学取景框（Optical Reticle QR Stage）
+   ========================================================================== */
+.login-wx-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 224px;
+  padding: 2px 0;
+}
+
+.login-wx-box__loading {
+  width: 100%;
+  height: 214px;
+  border-radius: 14px;
+  border: 1px dashed rgba(var(--screen-line-rgb), 0.28);
+  background: rgba(5, 11, 24, 0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.login-wx-stage {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.login-wx-reticle {
+  position: relative;
+  flex-shrink: 0;
+  width: 174px;
+  height: 214px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(5, 11, 24, 0.65);
+  border: 1px solid rgba(var(--screen-cyan-rgb), 0.32);
+  box-shadow: 0 10px 24px rgba(5, 11, 24, 0.52);
+  overflow: hidden;
+}
+
+/* 四角光学取景 L 形角标 */
+.login-wx-reticle__corner {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-color: var(--screen-cyan);
+  border-style: solid;
+  border-width: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.login-wx-reticle__corner--tl {
+  top: 4px;
+  left: 4px;
+  border-top-width: 2px;
+  border-left-width: 2px;
+  border-top-left-radius: 8px;
+}
+.login-wx-reticle__corner--tr {
+  top: 4px;
+  right: 4px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-top-right-radius: 8px;
+}
+.login-wx-reticle__corner--bl {
+  bottom: 4px;
+  left: 4px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  border-bottom-left-radius: 8px;
+}
+.login-wx-reticle__corner--br {
+  bottom: 4px;
+  right: 4px;
+  border-bottom-width: 2px;
+  border-right-width: 2px;
+  border-bottom-right-radius: 8px;
+}
+
+/* 柔和激光扫描线 */
+.login-wx-reticle__scan {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  height: 2px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(var(--screen-cyan-rgb), 0.9) 50%, transparent 100%);
+  box-shadow: 0 0 12px rgba(var(--screen-cyan-rgb), 0.65);
+  animation: loginQrScan 3.4s ease-in-out infinite;
+}
+
+@keyframes loginQrScan {
+  0%,
+  100% {
+    top: 16px;
+    opacity: 0.2;
+  }
+  15%,
+  85% {
+    opacity: 0.9;
+  }
+  50% {
+    top: calc(100% - 18px);
+  }
+}
+
+.login-wx-box__viewport {
+  position: relative;
+  z-index: 1;
+  width: 160px;
+  height: 200px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.login-wx-box__frame {
+  width: 320px;
+  height: 400px;
+  transform: scale(0.5);
+  transform-origin: top left;
+  display: block;
+  overflow: hidden;
+  border: 0;
+  background: var(--surface);
+}
+
+.login-wx-side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.login-wx-side__hint {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--screen-text-faint);
+}
+
+.login-wx-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: rgba(var(--screen-line-rgb), 0.1);
+  border: 1px solid rgba(var(--screen-line-rgb), 0.2);
+  font-size: 12px;
+  color: var(--screen-text-muted);
+}
+
+.login-wx-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+/* 认证舱底部信任标识 */
+.login-dock__footer {
+  padding-top: 14px;
+  border-top: 1px solid rgba(var(--screen-line-rgb), 0.16);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 12px;
+  color: var(--screen-text-faint);
+}
+
+.login-dock__security {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

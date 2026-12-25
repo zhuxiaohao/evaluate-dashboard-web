@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """evaluate-dashboard FastAPI 入口：统一 R{code,msg,data} / TableDataInfo 契约。"""
 from __future__ import annotations
 
@@ -8,7 +7,6 @@ import threading
 import time
 import traceback
 from contextlib import asynccontextmanager
-from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,6 +14,8 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 from .config import settings
+from .observability import get_request_id, log_json, metrics, new_request_id, request_id_var
+from .rate_limit import check_rate_limit
 
 logger = logging.getLogger("eval_dashboard.main")
 _warmup_stop_event = threading.Event()
@@ -80,7 +80,7 @@ def _start_cache_warmup() -> threading.Thread | None:
     def _loop() -> None:
         _run_once(refresh=False)
         interval = max(60, int(settings.cache_warmup_interval_seconds))
-        while not _warmup_stop_event.wait(interval + random.randint(0, 60)):
+        while not _warmup_stop_event.wait(interval + random.randint(0, 60)):  # noqa: S311
             _run_once(refresh=True)
 
     t = threading.Thread(target=_loop, name="api-cache-warmup", daemon=True)
@@ -99,12 +99,32 @@ async def lifespan(_app: FastAPI):
     try:
         from .services.common import shutdown_query_executor
         shutdown_query_executor()
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("shutdown_query_executor failed: %s", exc)
 
 
-app = FastAPI(title="智慧教育运营数据中心 API", version="1.0.0", docs_url="/docs", openapi_url="/openapi.json", lifespan=lifespan)
+app = FastAPI(
+    title="智慧教育运营数据中心 API",
+    version="1.0.0",
+    docs_url="/docs" if settings.enable_api_docs else None,
+    redoc_url="/redoc" if settings.enable_api_docs else None,
+    openapi_url="/openapi.json" if settings.enable_api_docs else None,
+    lifespan=lifespan,
+)
 app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+
+def _normalize_path(path: str) -> str:
+    """剥离 /evaluate、/api、/system 前缀，供路由匹配与限流规则共用。"""
+    normalized = path
+    changed = True
+    while changed:
+        changed = False
+        for prefix in ("/evaluate", "/api", "/system"):
+            if normalized == prefix or normalized.startswith(prefix + "/"):
+                normalized = normalized[len(prefix):] or "/"
+                changed = True
+    return normalized
 
 
 @app.middleware("http")
@@ -122,18 +142,63 @@ async def reset_auth_open_context(request: Request, call_next):
 async def normalize_gateway_prefix(request: Request, call_next):
     """兼容网关/同源代理前缀：/evaluate、/api、/system 可任意顺序叠加，内部路由保持无前缀。"""
     path = request.scope.get("path", "")
-    normalized = path
-    changed = True
-    while changed:
-        changed = False
-        for prefix in ("/evaluate", "/api", "/system"):
-            if normalized == prefix or normalized.startswith(prefix + "/"):
-                normalized = normalized[len(prefix):] or "/"
-                changed = True
+    normalized = _normalize_path(path)
     if normalized != path:
         request.scope["path"] = normalized
         request.scope["raw_path"] = normalized.encode("utf-8")
     return await call_next(request)
+
+
+@app.middleware("http")
+async def rate_limit_middleware(request: Request, call_next):
+    """按用户/IP 对不同风险等级路由执行分级限流。"""
+    path = _normalize_path(request.scope.get("path", ""))
+    client_host = request.client.host if request.client else None
+    allowed, retry_after, rule = check_rate_limit(path, request.headers, client_host)
+    if not allowed:
+        log_json(logging.WARNING, "rate_limited", path=path, rule=rule)
+        return JSONResponse(
+            status_code=429,
+            content={"code": 429, "msg": "请求过于频繁，请稍后再试", "data": None},
+            headers={"Retry-After": str(retry_after)},
+        )
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def request_tracing_middleware(request: Request, call_next):
+    """最外层全链路追踪与结构化慢请求/5xx 告警中间件。"""
+    req_id = new_request_id(request.headers.get("x-request-id"))
+    request.state.request_id = req_id
+    token = request_id_var.set(req_id)
+    t0 = time.monotonic()
+    status_code = 500
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        elapsed_ms = (time.monotonic() - t0) * 1000.0
+        response.headers["X-Request-ID"] = req_id
+        response.headers["X-Response-Time-Ms"] = f"{elapsed_ms:.1f}"
+        return response
+    finally:
+        elapsed_ms = (time.monotonic() - t0) * 1000.0
+        metrics.record_http(status_code, elapsed_ms)
+        if status_code >= 500 or elapsed_ms >= 1000.0:
+            client_ip = (
+                (request.headers.get("x-real-ip") or "").strip()
+                or (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+                or (request.client.host if request.client else "-")
+            )
+            log_json(
+                logging.ERROR if status_code >= 500 else logging.WARNING,
+                "http_alert",
+                method=request.method,
+                path=request.url.path,
+                status=status_code,
+                elapsedMs=round(elapsed_ms, 1),
+                clientIp=client_ip,
+            )
+        request_id_var.reset(token)
 
 
 if settings.cors_origins:
@@ -143,7 +208,7 @@ if settings.cors_origins:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
-        expose_headers=["Content-Disposition", "download-filename"],
+        expose_headers=["Content-Disposition", "download-filename", "X-Request-ID"],
         max_age=86400,
     )
 else:
@@ -153,12 +218,11 @@ else:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
-        expose_headers=["Content-Disposition", "download-filename"],
+        expose_headers=["Content-Disposition", "download-filename", "X-Request-ID"],
         max_age=86400,
     )
 
 
-from .responses import ok, table  # noqa: E402
 
 
 @app.exception_handler(HTTPException)
@@ -168,8 +232,17 @@ async def http_exc_handler(request: Request, exc: HTTPException):
 
 @app.exception_handler(Exception)
 async def global_exc_handler(request: Request, exc: Exception):
-    traceback.print_exc()
-    return JSONResponse(status_code=500, content={"code": 500, "msg": "未知异常，请稍后再试。", "data": None})
+    req_id = getattr(request.state, "request_id", None) or get_request_id()
+    tok = request_id_var.set(req_id)
+    try:
+        log_json(logging.ERROR, "unhandled_exception", path=request.url.path, error=str(exc), traceback=traceback.format_exc())
+    finally:
+        request_id_var.reset(tok)
+    return JSONResponse(
+        status_code=500,
+        content={"code": 500, "msg": "未知异常，请稍后再试。", "data": None, "requestId": req_id},
+        headers={"X-Request-ID": req_id},
+    )
 
 
 @app.get("/health", include_in_schema=False)
@@ -180,6 +253,71 @@ def health():
 @app.get("/health/open", include_in_schema=False)
 def health_open():
     return {"status": "UP"}
+
+
+def _probe_readiness() -> tuple[bool, dict]:
+    """真实探测只读库与 Redis 连通性及耗时。"""
+    from . import db
+    from .auth import get_redis
+
+    checks: dict[str, dict] = {}
+    all_ok = True
+    t0 = time.monotonic()
+    try:
+        db.query_one("SELECT 1 AS ok", pool="ro")
+        checks["mysqlRo"] = {"ok": True, "elapsedMs": round((time.monotonic() - t0) * 1000.0, 1)}
+    except Exception as exc:
+        all_ok = False
+        checks["mysqlRo"] = {"ok": False, "error": type(exc).__name__, "elapsedMs": round((time.monotonic() - t0) * 1000.0, 1)}
+    t1 = time.monotonic()
+    try:
+        pong = get_redis().ping()
+        checks["redis"] = {"ok": bool(pong), "elapsedMs": round((time.monotonic() - t1) * 1000.0, 1)}
+        if not pong:
+            all_ok = False
+    except Exception as exc:
+        all_ok = False
+        checks["redis"] = {"ok": False, "error": type(exc).__name__, "elapsedMs": round((time.monotonic() - t1) * 1000.0, 1)}
+    return all_ok, checks
+
+
+@app.get("/ready", include_in_schema=False)
+def ready():
+    """真实就绪探针：任一核心依赖不可用时返回 HTTP 503。"""
+    all_ok, checks = _probe_readiness()
+    return JSONResponse(status_code=200 if all_ok else 503, content={"status": "READY" if all_ok else "NOT_READY", "checks": checks})
+
+
+def _is_direct_loopback(request: Request) -> bool:
+    """判定是否来自本机直连且未经过公网代理转发。"""
+    client_host = request.client.host if request.client else ""
+    if client_host not in ("127.0.0.1", "::1"):
+        return False
+    return not (request.headers.get("x-forwarded-for") or "").strip() and not (request.headers.get("x-real-ip") or "").strip()
+
+
+@app.get("/internal/metrics", include_in_schema=False)
+def internal_metrics(request: Request):
+    """内部运维指标接口：仅允许本机直连或管理员 Token 访问。"""
+    from . import db
+    from .auth import ROLE_ADMIN, current_user, role_id
+    from .cache import cache
+
+    if not _is_direct_loopback(request):
+        user = current_user(request.headers, allow_fallback=False)
+        if role_id(user) != ROLE_ADMIN:
+            raise HTTPException(status_code=403, detail="仅限内网或管理员访问")
+    jobs: list[dict] = []
+    try:
+        jobs = db.query("SELECT job_name, status, duration_ms, last_success_time, updated_at FROM stats_job_state ORDER BY updated_at DESC LIMIT 20", pool="ro")
+    except Exception:
+        jobs = []
+    return {
+        "http": metrics.snapshot(),
+        "cache": cache.stats(),
+        "pools": {"ro": db.RO_POOL.stats(), "rw": db.RW_POOL.stats()},
+        "jobs": jobs,
+    }
 
 
 from .routers import organ, activity, gcjl, export  # noqa: E402

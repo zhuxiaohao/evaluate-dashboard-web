@@ -17,6 +17,10 @@ services:
       PORT: "8100"
     ports:
       - "${DASHBOARD_API_HOST_PORT:-127.0.0.1:8100}:8100"
+    mem_limit: 1024m
+    cpus: "2.0"
+    security_opt:
+      - no-new-privileges:true
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health', timeout=3)"]
       interval: 30s
@@ -38,6 +42,10 @@ services:
       TZ: "Asia/Shanghai"
       RUN_SCHEDULER: "0"
     command: ["python", "-m", "app.worker"]
+    mem_limit: 1024m
+    cpus: "1.5"
+    security_opt:
+      - no-new-privileges:true
     depends_on:
       eval-dashboard-api:
         condition: service_healthy

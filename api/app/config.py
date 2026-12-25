@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """环境变量配置：RO_DB 只读库 / RW_DB 可写库 / Redis / 鉴权 / 调度开关。"""
 from __future__ import annotations
 
@@ -76,6 +75,13 @@ class Settings:
     weekly_digest_day_of_week: str = "mon"
     weekly_digest_time: str = "09:30"
     dashboard_public_url: str = "https://data.21weixiao.com"
+    slow_sql_ms: int = 500
+    enable_api_docs: bool = False
+    rate_limit_enabled: bool = True
+    rate_limit_export_per_min: int = 10
+    rate_limit_admin_per_min: int = 5
+    rate_limit_open_per_min: int = 60
+    rate_limit_default_per_min: int = 180
     # 旧宽表 -> 新 stats_* 表名映射（上线切换时 RENAME TABLE）
     wide_table_map: dict[str, str] = field(default_factory=lambda: {
         "sys_organ_module_daily_stat": "stats_organ_module_daily",
@@ -132,6 +138,13 @@ def load_settings() -> Settings:
         weekly_digest_day_of_week=_env("WEEKLY_DIGEST_DAY_OF_WEEK", "mon").strip() or "mon",
         weekly_digest_time=_env("WEEKLY_DIGEST_TIME", "09:30").strip() or "09:30",
         dashboard_public_url=(_env("DASHBOARD_PUBLIC_URL", "https://data.21weixiao.com").strip() or "https://data.21weixiao.com").rstrip("/"),
+        slow_sql_ms=max(50, _env_int("SLOW_SQL_MS", 500)),
+        enable_api_docs=_env_bool("ENABLE_API_DOCS", False),
+        rate_limit_enabled=_env_bool("RATE_LIMIT_ENABLED", True),
+        rate_limit_export_per_min=max(1, _env_int("RATE_LIMIT_EXPORT_PER_MIN", 10)),
+        rate_limit_admin_per_min=max(1, _env_int("RATE_LIMIT_ADMIN_PER_MIN", 5)),
+        rate_limit_open_per_min=max(1, _env_int("RATE_LIMIT_OPEN_PER_MIN", 60)),
+        rate_limit_default_per_min=max(1, _env_int("RATE_LIMIT_DEFAULT_PER_MIN", 180)),
     )
 
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """观察记录统计路由（原 evaluate-gcjl 的两个查询接口）。"""
 from __future__ import annotations
 

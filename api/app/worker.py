@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Worker 独立进程入口：启动 APScheduler 并持续刷新心跳文件供容器健康检查。"""
 from __future__ import annotations
 
@@ -11,7 +10,7 @@ env_loader.load_all()
 
 from app.scheduler import start_scheduler  # noqa: E402
 
-HEARTBEAT_FILE = Path("/tmp/eval-dashboard-worker.heartbeat")
+HEARTBEAT_FILE = Path("/tmp/eval-dashboard-worker.heartbeat")  # noqa: S108
 
 
 def main() -> None:

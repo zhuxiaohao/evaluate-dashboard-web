@@ -1,21 +1,24 @@
-# -*- coding: utf-8 -*-
 """双 MySQL 常驻连接池：RO_DB 查业务/统计，RW_DB 写 stats_* 宽表与低频写接口。"""
 from __future__ import annotations
 
+import logging
 import os
 import queue
 import re
 import threading
-from typing import Mapping
+import time as time_mod
+from collections.abc import Mapping
 from contextlib import contextmanager
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
-from typing import Any, Iterable
+from typing import Any
+from collections.abc import Iterable
 
 import pymysql
 from pymysql.cursors import DictCursor
 
 from .config import DBConfig, settings
+from .observability import log_json, metrics
 
 
 def json_safe(value: Any) -> Any:
@@ -65,7 +68,7 @@ class ConnectionPool:
         try:
             conn.close()
         except Exception:
-            pass
+            logging.getLogger("eval_dashboard.db").debug("close broken connection ignored", exc_info=True)
         with self._lock:
             self._created = max(0, self._created - 1)
 
@@ -98,6 +101,17 @@ class ConnectionPool:
                 break
         with self._lock:
             self._created = 0
+
+    def stats(self) -> dict:
+        """返回连接池容量、已建连接、空闲与使用中统计。"""
+        with self._lock:
+            idle = self._pool.qsize()
+            return {
+                "poolSize": self.cfg.pool_size,
+                "created": self._created,
+                "idle": idle,
+                "inUse": max(0, self._created - idle),
+            }
 
 
 RW_POOL = ConnectionPool(settings.rw_db)
@@ -171,13 +185,13 @@ def transaction(pool: str = "rw"):
             try:
                 conn.rollback()
             except Exception:
-                pass
+                logging.getLogger("eval_dashboard.db").debug("rollback failed", exc_info=True)
             raise
         finally:
             try:
                 conn.autocommit(True)
             except Exception:
-                pass
+                logging.getLogger("eval_dashboard.db").debug("restore autocommit failed", exc_info=True)
 
 
 _NAMED_PARAM_RE = re.compile(r"%\(([A-Za-z_][A-Za-z0-9_]*)\)s")
@@ -200,10 +214,22 @@ def _escape_percent_for_pymysql(sql: str, args: Any) -> str:
 def _raw_query(sql: str, args: Any = None, pool: str = "ro") -> list[dict]:
     if isinstance(args, Mapping):
         sql = _escape_percent_for_pymysql(sql, args)
+    t0 = time_mod.monotonic()
     with connection(pool) as conn:
         with conn.cursor() as cur:
             cur.execute(sql, args)
             rows = cur.fetchall() or []
+    elapsed_ms = (time_mod.monotonic() - t0) * 1000.0
+    metrics.record_sql(elapsed_ms, settings.slow_sql_ms)
+    if elapsed_ms >= settings.slow_sql_ms:
+        log_json(
+            logging.WARNING,
+            "slow_sql",
+            pool=pool,
+            elapsedMs=round(elapsed_ms, 1),
+            rows=len(rows),
+            sqlPreview=" ".join(sql.split())[:240],
+        )
     out = []
     for r in rows:
         # MySQL 重复列别名会返回 ".alias" 形式；Java MyBatis 以 LinkedHashMap.put 覆盖同名键，取后者
@@ -236,10 +262,22 @@ def execute(sql: str, args: Any = None, pool: str = "rw") -> int:
     sql = rewrite_wide_tables(sql)
     if isinstance(args, Mapping):
         sql = _escape_percent_for_pymysql(sql, args)
+    t0 = time_mod.monotonic()
     with connection(pool) as conn:
         with conn.cursor() as cur:
             affected = cur.execute(sql, args)
             conn.commit()
+    elapsed_ms = (time_mod.monotonic() - t0) * 1000.0
+    metrics.record_sql(elapsed_ms, settings.slow_sql_ms)
+    if elapsed_ms >= settings.slow_sql_ms:
+        log_json(
+            logging.WARNING,
+            "slow_sql",
+            pool=pool,
+            elapsedMs=round(elapsed_ms, 1),
+            affected=affected,
+            sqlPreview=" ".join(sql.split())[:240],
+        )
     return affected
 
 

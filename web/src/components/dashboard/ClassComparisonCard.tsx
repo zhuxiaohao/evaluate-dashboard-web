@@ -224,6 +224,7 @@ export function ClassComparisonCard({
         </div>
         <div className="class-compare-filters">
           <Select
+            aria-label="按班级状态筛选"
             value={statusFilter}
             onChange={(v) => setStatusFilter(v)}
             style={{ minWidth: 132 }}
@@ -236,6 +237,7 @@ export function ClassComparisonCard({
           />
           {stageOptions.length > 1 && (
             <Select
+              aria-label="按年段筛选"
               value={stageFilter}
               onChange={setStageFilter}
               options={stageOptions}
