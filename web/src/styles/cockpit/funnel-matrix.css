@@ -1,0 +1,449 @@
+/* ==========================================================================
+   小屏卡片列表：与表格同口径，只换呈现
+   ========================================================================== */
+.card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.data-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.data-card__head {
+  min-width: 0;
+}
+.data-card__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.data-card__name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.data-card__region {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.data-card__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.data-card__label {
+  flex: 0 0 62px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.module-cell-group--card {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.data-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.data-card__more {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+.data-card__more[hidden] {
+  display: none;
+}
+.data-card__more > div:not(.data-card__more-block) {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.data-card__more b {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.data-card__more-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.card-list__pagination {
+  display: flex;
+  justify-content: center;
+  padding-top: 12px;
+}
+
+/* 园所登录主表：局部搜索与分页（搜索仅作用于表格，不动 KPI 的全局口径） */
+.garden-login-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 4px 10px;
+}
+.garden-login-toolbar__search {
+  width: 240px;
+  max-width: 100%;
+}
+.garden-login-toolbar__count {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.garden-login-pagination {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
+}
+@media (max-width: 767px) {
+  .cockpit-panel {
+    padding: 14px 12px;
+  }
+  .cockpit-hero-anchor {
+    padding: 14px;
+  }
+  .cockpit-hero-score-value {
+    font-size: 30px;
+  }
+  .drawer-hero {
+    padding: 12px 14px;
+  }
+  .drawer-hero__garden-select {
+    width: 100%;
+    min-width: 0;
+    margin-left: 0;
+  }
+  .drawer-hero__online {
+    margin-left: 0;
+  }
+  .panel-zoom-modal .ant-modal-header {
+    padding: 14px 48px 0 16px;
+  }
+  .panel-zoom-modal--fill .ant-modal-body {
+    height: calc(100dvh - 88px);
+  }
+  .panel-zoom-modal--panel .ant-modal-body,
+  .panel-zoom-modal--card .ant-modal-body {
+    max-height: calc(100dvh - 88px);
+  }
+  .panel-zoom-modal--card .ant-modal-body {
+    padding: 12px 16px 18px;
+  }
+  .panel-zoom-modal--fill .cockpit-panel,
+  .panel-zoom-modal--panel .cockpit-panel {
+    padding: 14px 14px 16px;
+  }
+  .cockpit-panel__header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .cockpit-panel__actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .cockpit-signal-card__foot {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ant-segmented {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .ant-picker-panels {
+    flex-direction: column !important;
+  }
+  .ant-table-cell-fix-left,
+  .ant-table-cell-fix-right {
+    position: static !important;
+  }
+  .ant-table-cell-fix-left-last::after,
+  .ant-table-cell-fix-right-first::after {
+    display: none !important;
+  }
+  .ant-drawer-body {
+    padding: 12px 12px 20px !important;
+  }
+  .ant-pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 6px;
+  }
+  .cockpit-signal-card {
+    padding: 12px 12px 10px;
+  }
+  .cockpit-signal-card__value {
+    font-size: 20px;
+  }
+  .garden-login-toolbar {
+    flex-wrap: wrap;
+  }
+  .garden-login-toolbar__search {
+    flex: 1 1 100%;
+  }
+  .garden-login-pagination {
+    justify-content: center;
+  }
+}
+
+/* 分钟在线面板头部：宽度不够时把「分段 + 说明 + 在线明细」整体换到第二行，
+   标题与「在线明细」不折断；说明文字更窄时直接隐藏（抽屉里还有一份完整口径） */
+.uv-minute-card {
+  container-type: inline-size;
+}
+
+.uv-minute-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin-bottom: 6px;
+}
+
+.uv-minute-title {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.uv-minute-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.uv-minute-hint,
+.uv-minute-link {
+  white-space: nowrap;
+}
+
+@container (max-width: 560px) {
+  .uv-minute-hint {
+    display: none;
+  }
+}
+
+/* 小卡头部：标题 + 右侧控件组。与分钟在线面板同一套降级——
+   窄卡时控件整体换行，说明文字横排而不是被挤成竖排 */
+.panel-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+}
+.panel-head-row__title {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.panel-head-row__acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.panel-head-row__acts > span {
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   响应式
+   ========================================================================== */
+/* 断点统一为 1279 / 1023 / 767 / 479px（严格从大到小排列，避免层叠覆盖） */
+@media (max-width: 1279px) {
+  .cockpit-telemetry-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1023px) {
+  .drawer-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .view-switch__item {
+    min-width: 76px;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .app-topbar--light .topbar-nav-row::after {
+    background: linear-gradient(to left, var(--surface), transparent);
+  }
+  /* 矩阵工具条：窄屏下每个控件独占一行，避免半截被裁切 */
+  .section-heading__extra {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .matrix-toolbar {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .matrix-toolbar__switch {
+    flex: 1 1 100%;
+  }
+  .matrix-toolbar__select,
+  .matrix-toolbar__select--sort {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .filter-field--date {
+    grid-column: 1 / -1;
+  }
+  .cockpit-telemetry-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cockpit-telemetry-strip > :last-child {
+    grid-column: 1 / -1;
+  }
+  .cockpit-panel__header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .cockpit-panel__actions {
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+  }
+  .cockpit-panel__actions > .ant-segmented {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    scrollbar-width: none;
+  }
+  .cockpit-panel__actions > .ant-segmented::-webkit-scrollbar {
+    display: none;
+  }
+  /* 手机端可横向滚动表格顶部轻提示（无溢出时不显示） */
+  .ant-table-wrapper:has(.ant-table-ping-right)::before,
+  .ant-table-wrapper:has(.ant-table-ping-left)::before {
+    content: '← 左右滑动查看全部列 →';
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+}
+
+@media (max-width: 479px) {
+  .drawer-rank-name {
+    width: 84px;
+  }
+  .app-brand__sub {
+    display: none;
+  }
+  .kpi-card__value {
+    font-size: 25px;
+  }
+  .page-head__title {
+    font-size: 19px;
+  }
+  .section-heading__title {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .live-dot--busy,
+  .screen-live-dot,
+  .skeleton-line,
+  .chart-fallback,
+  .view-fallback {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+  .app-main > *,
+  .cockpit-signal-card:hover,
+  .cockpit-workbench-item:hover {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* NF-04 班级保教处方 */
+.class-prescription {
+  margin-top: 14px;
+}
+
+.class-prescription__item {
+  padding: 8px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.class-prescription__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.class-prescription__bind {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.class-prescription__items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.class-prescription__advice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-2);
+  line-height: 1.6;
+}
+
+.class-prescription__advice .ant-tag {
+  flex-shrink: 0;
+  margin-inline-end: 0;
+}
+

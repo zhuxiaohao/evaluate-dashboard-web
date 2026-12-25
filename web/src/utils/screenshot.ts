@@ -1,5 +1,13 @@
-import { toBlob } from 'html-to-image'
 import { downloadBlob, exportFilename } from './download'
+
+/** 缓存动态加载的 html-to-image 模块，避免首屏解析和重复导入 */
+let htmlToImagePromise: Promise<typeof import('html-to-image')> | null = null
+function loadHtmlToImage() {
+  if (!htmlToImagePromise) {
+    htmlToImagePromise = import('html-to-image')
+  }
+  return htmlToImagePromise
+}
 
 /** 将指定 DOM 容器完整渲染为高清 PNG 图片并触发下载 */
 export async function captureElementAsPng(
@@ -47,6 +55,7 @@ export async function captureElementAsPng(
       maxHeight: 'none',
     },
   }
+  const { toBlob } = await loadHtmlToImage()
   let blob: Blob | null = null
   try {
     blob = await toBlob(target, baseOptions)

@@ -74,11 +74,11 @@ def run_checks(day: date | str | None = None) -> dict:
             pass
     failed = [x for x in results if not x["ok"]]
     if failed:
-        from .scheduler import _send_alert_webhook
-        lines = [f"日期: {ds}"]
+        from .services.notifier import send_markdown_digest
+        lines = [f"**对账日期**：{ds}"]
         for x in failed:
-            lines.append(f"- {x['check_name']}: 宽表={x['wide_value']}, 源表={x['live_value']}, 差值={x['diff_value']}")
-        _send_alert_webhook("统计宽表 DQ 对账异常", "\n".join(lines))
+            lines.append(f"- {x['check_name']}：宽表={x['wide_value']}，源表={x['live_value']}，差值={x['diff_value']}")
+        send_markdown_digest("统计宽表 DQ 对账异常", "\n".join(lines), dedup_key=f"dq_alert:{ds}")
     return {"check_date": ds, "checked": len(results),
             "passed": sum(1 for x in results if x["ok"]), "checks": results}
 

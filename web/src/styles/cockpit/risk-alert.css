@@ -1,0 +1,115 @@
+/* ==========================================================================
+   详情抽屉
+   ========================================================================== */
+.drawer-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  background: var(--line-soft);
+  border: 1px solid var(--line);
+}
+.drawer-hero__eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  color: var(--brand);
+}
+.drawer-hero__title {
+  margin-top: 3px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  word-break: break-all;
+}
+.drawer-stat-grid {
+  margin-top: 13px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+.drawer-stat {
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid rgba(var(--brand-rgb), 0.28);
+}
+.drawer-hero__meta {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.drawer-hero__meta-text {
+  font-size: 12px;
+  color: var(--slate);
+}
+.drawer-hero__tag {
+  margin-inline-end: 0;
+}
+.drawer-hero__garden-select {
+  min-width: 165px;
+  margin-left: auto;
+}
+.drawer-hero__benchmarks {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--slate);
+}
+.drawer-hero__bench-item strong {
+  color: var(--ink);
+}
+.drawer-hero__online {
+  margin-left: auto;
+}
+.drawer-rank-name {
+  width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--slate);
+  font-size: 12px;
+}
+.drawer-stat__label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.drawer-stat__value {
+  margin-top: 2px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.drawer-tabs .ant-tabs-nav {
+  margin-bottom: 12px;
+}
+.drawer-tabs .ant-tabs-tab {
+  font-size: 12.5px;
+}
+
+/* 成长档案页签的筛选条：版本切换 + 深度使用口径说明 */
+.drawer-jnc-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.drawer-jnc-filter__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--slate);
+}
+

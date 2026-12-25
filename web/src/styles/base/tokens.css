@@ -1,0 +1,129 @@
+/* ==========================================================================
+   智慧教育运营数据中心 — 设计系统
+   令牌集中定义，组件样式基于令牌构建；ECharts 侧同值见 src/constants/theme.ts
+   ========================================================================== */
+:root {
+  --topbar-collapse-offset: 0px;
+  --screen-top: 56px;
+  /* 放大弹窗打开时 body 的收窄量，起锁前由 usePanelZoom 量好并覆盖；默认 0 */
+  --zoom-sb-comp: 0px;
+  --brand: #4f46e5;
+  --brand-strong: #3730a3;
+  --info: #2563eb;
+  --info-soft: #eff6ff;
+  --info-rgb: 37, 99, 235;
+  /* 三个色阶压深一档：白底上的文字/数字达到 4.5:1，图表系列色同步更沉稳 */
+  --teal: #0e7490;
+  --success: #047857;
+  --warning: #b45309;
+  --danger: #dc2626;
+  --violet: #7c3aed;
+
+  --ink: #0f172a;
+  --ink-2: #1e293b;
+  --slate: #475569;
+  /* #64748b 在 #f4f7fb 上只有 4.43:1，压深到 5.0:1 以满足 AA */
+  --muted: #5f6d7f;
+  --faint: #55637a;
+  --line: #e2e8f0;
+  --line-soft: #eef2f7;
+  --line-strong: #cbd5e1;
+  --canvas: #f4f7fb;
+  --surface: #ffffff;
+  --brand-soft: #eef2ff;
+  --brand-line: #c7d2fe;
+  --success-soft: #ecfdf5;
+  --success-line: #a7f3d0;
+  --warning-strong: #92400e;
+  --warning-soft: #fef3c7;
+  --warning-line: #fde68a;
+  --teal-soft: #ecfeff;
+  --teal-line: #99f6e4;
+  --violet-soft: #f5f3ff;
+  --danger-strong: #b91c1c;
+  --danger-soft: #fef2f2;
+  /* KPI 图标/tag 统一用中性软底：强调色只上文字/图形，避免同色叠加压低对比度 */
+  --kpi-tint: #f8fafc;
+
+  /* 模块色与健康分层色：只用于图例/圆点/分布条，不用于卡片装饰 */
+  --module-zhjx: #2563eb;
+  --module-tysg: #059669;
+  --module-jnc: #7c3aed;
+  --module-gcjl: #d97706;
+  --tier-a: #059669;
+  --tier-b: #65a30d;
+  --tier-c: #d97706;
+  --tier-d: #dc2626;
+  /* 浅色品牌色 RGB 分量：半透明底/描边从这里派生，与 --brand 同值 */
+  --brand-rgb: 79, 70, 229;
+  --brand-tint-soft: rgba(var(--brand-rgb), 0.08);
+
+  /* 深色大屏语义色：与浅色同色相、对比度 >= 5.5:1，供 CSS 与 ECharts 共用 */
+  --screen-canvas: #050b18;
+  --screen-panel: #112244;
+  --screen-panel-soft: #16294f;
+  --screen-text: #f1f5f9;
+  --screen-text-muted: #b8c7de;
+  --screen-text-faint: #94a7c4;
+  --screen-brand: #8ca6ff;
+  --screen-cyan: #5ea8ff;
+  --screen-green: #3fd79f;
+  --screen-orange: #ffb35c;
+  --screen-red: #ff7a85;
+  --screen-purple: #b59cff;
+  /* rgba 派生用的 RGB 分量，与上面 hex 同值；半透明底/描边一律从这里派生，禁止再写近似 rgba 字面量 */
+  --screen-brand-rgb: 140, 166, 255;
+  --screen-line-rgb: 148, 178, 255;
+  --screen-cyan-rgb: 94, 168, 255;
+  --screen-green-rgb: 63, 215, 159;
+  --screen-orange-rgb: 255, 179, 92;
+  --screen-purple-rgb: 181, 156, 255;
+  --screen-red-rgb: 255, 122, 133;
+  /* 深色面板描边：与 theme.ts 的 SCREEN.line 同值 */
+  --screen-line: rgba(var(--screen-line-rgb), 0.18);
+  /* tier 文字专用压深档，与 theme.ts 的 PALETTE.tierText* 同值；图形色仍用 --tier-* */
+  --tier-a-text: #047857;
+  --tier-b-text: #4d7c0f;
+  --tier-c-text: #9a3412;
+  --tier-d-text: #b91c1c;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* 字号语义阶梯：中文底线 12px（Windows + Mac + 手机清晰可读），英文/纯数字微标 11px */
+  --fs-hero-screen: 32px;
+  --fs-hero: 26px;
+  --fs-kpi: 22px;
+  --fs-title: 17px;
+  --fs-card-title: 14px;
+  --fs-body: 13px;
+  --fs-label: 12px;
+  --fs-micro: 11px;
+
+  --radius-xs: 6px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-lift: 0 4px 12px -4px rgba(15, 23, 42, 0.12);
+  --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+
+  --font:
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-ui: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 150ms;
+  --dur-mid: 220ms;
+  --press-scale-btn: 0.96;
+  --press-scale-card: 0.98;
+}
+

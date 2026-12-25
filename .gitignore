@@ -30,3 +30,8 @@ scripts/acceptance-result.json
 # 内部过程文档与临时文件
 issues/
 *.log
+
+# Playwright E2E 产物与鉴权缓存
+web/playwright-report/
+web/test-results/
+web/e2e/.auth/

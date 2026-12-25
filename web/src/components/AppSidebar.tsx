@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react'
+import { memo, type MouseEvent } from 'react'
 import { Drawer, Tooltip } from 'antd'
 import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons'
 import { NAV_GROUPS, type ViewMode } from '../constants/nav'
@@ -88,7 +88,7 @@ function SidebarMenu({
 }
 
 /** 桌面端固定可折叠侧边栏 + 移动端抽屉导航 */
-export default function AppSidebar({
+function AppSidebarComponent({
   viewMode,
   pendingMode,
   onViewModeChange,
@@ -151,3 +151,5 @@ export default function AppSidebar({
     </aside>
   )
 }
+
+export default memo(AppSidebarComponent)

@@ -1,0 +1,273 @@
+/* ==========================================================================
+   图表驾驶舱（保留全部既有类名，视觉统一升级）
+   ========================================================================== */
+.cockpit-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* 加载失败才保留暖色，且只留在图标上，底色回到中性 */
+.cockpit-alert.ant-alert-warning {
+  border-color: var(--line);
+  background: var(--line-soft);
+  color: var(--slate);
+}
+.cockpit-scope-bar__left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* 焦点卡：保留强调，但改用浅色体系，避免浅色看板里出现一块深色“另一个主题” */
+.cockpit-hero-anchor {
+  height: 100%;
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.cockpit-hero-anchor__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cockpit-hero-anchor__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.cockpit-hero-anchor__sub {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.cockpit-hero-badge {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  color: var(--brand-strong);
+  background: var(--brand-soft);
+  border: 0;
+}
+.cockpit-hero-anchor__scores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cockpit-hero-score-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.cockpit-hero-score-unit {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.cockpit-hero-score-caption {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--slate);
+}
+.cockpit-hero-ab-pill {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--line-soft);
+  border: 0;
+  text-align: right;
+  flex-shrink: 0;
+}
+.cockpit-hero-ab-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.cockpit-hero-ab-label {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--slate);
+}
+.cockpit-tier-bar {
+  display: flex;
+  height: 8px;
+  width: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--line-soft);
+  gap: 2px;
+}
+.cockpit-tier-legend {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  font-size: 12px;
+  color: var(--slate);
+}
+.cockpit-tier-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.cockpit-tier-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+}
+
+.cockpit-signal-card {
+  height: 100%;
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.cockpit-signal-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cockpit-signal-card__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--slate);
+}
+.cockpit-signal-card__value {
+  font-family: var(--font-mono);
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.cockpit-signal-card__unit {
+  margin-left: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.cockpit-signal-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-soft);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.cockpit-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.cockpit-delta--up {
+  color: var(--success);
+  background: var(--success-soft);
+}
+.cockpit-delta--down {
+  color: var(--danger-strong);
+  background: var(--danger-soft);
+}
+.cockpit-delta--flat {
+  color: var(--slate);
+  background: var(--line-soft);
+}
+
+.cockpit-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.cockpit-chip--indigo {
+  color: var(--brand-strong);
+  background: var(--brand-soft);
+}
+.cockpit-chip--cyan,
+.cockpit-chip--emerald,
+.cockpit-chip--violet,
+.cockpit-chip--slate {
+  color: var(--slate);
+  background: var(--line-soft);
+}
+
+.cockpit-panel {
+  height: 100%;
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.cockpit-panel__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.cockpit-panel__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+/* 面板内的维度切换：给 Segmented 明确的容器感，避免看起来像一排普通文字 */
+.cockpit-panel__actions .ant-segmented {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--line-soft);
+  border: 0;
+}
+.cockpit-panel__actions .ant-segmented-item-label {
+  padding: 2px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.cockpit-panel__actions .ant-segmented-item-selected {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+

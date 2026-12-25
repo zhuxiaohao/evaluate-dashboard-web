@@ -1,0 +1,180 @@
+/* 园长端 A4 月度 PDF 报告打印样式 */
+.principal-print-sheet {
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.principal-print-page {
+  padding: 20px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+
+.principal-print-cover {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--brand);
+  margin-bottom: 16px;
+}
+
+.principal-print-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.principal-print-sub {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.principal-print-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.principal-print-kpi {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--canvas);
+}
+
+.principal-print-kpi__label {
+  font-size: 12px;
+  color: var(--slate);
+}
+
+.principal-print-kpi__value {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--brand);
+  margin-top: 4px;
+}
+
+.principal-print-kpi__hint {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.principal-print-section-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 14px 0 8px;
+  padding-left: 8px;
+  border-left: 3px solid var(--brand);
+}
+
+.principal-print-diagnosis {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+}
+
+.principal-print-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.principal-print-table th,
+.principal-print-table td {
+  border: 1px solid var(--line);
+  padding: 6px 8px;
+  text-align: left;
+}
+
+.principal-print-table th {
+  background: var(--canvas);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.principal-print-table td.is-num,
+.principal-print-table th.is-num {
+  text-align: right;
+}
+
+.principal-print-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.principal-print-chart-img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.principal-print-footer {
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 12mm;
+  }
+
+  html.printing-principal-report body * {
+    visibility: hidden;
+  }
+
+  html.printing-principal-report .principal-print-sheet,
+  html.printing-principal-report .principal-print-sheet * {
+    visibility: visible;
+  }
+
+  html.printing-principal-report .principal-print-sheet {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    background: var(--surface);
+    color: var(--ink);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  html.printing-principal-report .principal-print-page {
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    margin: 0;
+  }
+
+  .print-page-break {
+    break-before: page;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+  }
+
+  .print-hide {
+    display: none !important;
+  }
+}

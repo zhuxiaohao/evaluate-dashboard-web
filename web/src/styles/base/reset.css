@@ -1,0 +1,196 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-block-start: 76px;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(var(--brand-rgb), 0.18);
+  color: var(--ink);
+}
+.screen-root ::selection {
+  background: rgba(var(--screen-brand-rgb), 0.28);
+  color: var(--screen-text);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 3000;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--brand);
+  color: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow-lift);
+  transition: top var(--dur-fast) ease-out;
+}
+.skip-link:focus-visible {
+  top: 12px;
+  outline: 2px solid var(--surface);
+  outline-offset: 2px;
+}
+
+.ui-press {
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  transition:
+    transform var(--dur-fast) ease-out,
+    background-color var(--dur-fast) ease-out,
+    border-color var(--dur-fast) ease-out,
+    color var(--dur-fast) ease-out;
+}
+.ui-press:not(:disabled):active {
+  transform: scale(var(--press-scale-btn));
+}
+.ui-press:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.ui-drill-arrow {
+  display: inline-block;
+  transition:
+    transform 160ms var(--ease-ui),
+    color 160ms var(--ease-ui);
+}
+@media (hover: hover) {
+  .cockpit-workbench-item:hover .cockpit-drill-link,
+  .cockpit-workbench-item__btn:hover .ui-drill-arrow,
+  .kpi-card--clickable:hover .ui-drill-arrow {
+    transform: translateX(2px);
+  }
+}
+
+.ui-refetching {
+  position: relative;
+  opacity: 0.68;
+  transition: opacity 180ms ease-out;
+}
+
+.ui-row-selected > td {
+  background: rgba(var(--brand-rgb), 0.06) !important;
+}
+.ui-row-selected > td:first-child {
+  box-shadow: inset 3px 0 0 0 var(--brand);
+}
+
+.principal-header__divider {
+  width: 1px;
+  height: 20px;
+  background: var(--line);
+  flex-shrink: 0;
+}
+@media (pointer: coarse), (max-width: 767px) {
+  .ant-input,
+  .ant-input-number-input,
+  .ant-select-selection-search-input,
+  .ant-picker-input > input {
+    font-size: 16px;
+  }
+  .ant-select-sm .ant-select-selector,
+  .ant-input-sm,
+  .ant-input-affix-wrapper-sm,
+  .ant-picker-small {
+    min-height: 32px !important;
+  }
+  .ant-select-sm .ant-select-selection-item,
+  .ant-select-sm .ant-select-selection-placeholder {
+    line-height: 30px !important;
+  }
+}
+
+*:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* 抽屉内滚动不向背后页面传递（better-ui：overscroll-behavior: contain） */
+.ant-drawer-body {
+  overscroll-behavior: contain;
+}
+
+/* 放大弹窗打开时锁住背景滚动：antd 只锁 body，手机端滚动落在 html 上，
+   遮罩触摸会把背后列表带着滑。!important 覆盖 antd 写入的内联 overflow；
+   弹窗内部仍可滚动，各滚动容器自身已带 overscroll-behavior: contain。 */
+html.zoom-scroll-locked,
+html.zoom-scroll-locked body {
+  overflow: hidden !important;
+}
+
+/* 锁滚动会让滚动条消失、页面可用宽度变大，触发 auto-fit 网格与容器查询断点重排。
+   --zoom-sb-comp 由 usePanelZoom 在起锁前量好（见其 lockPageScroll）。这里强制把 body
+   收窄同样的宽度，与 antd scrollLocker 写入的 inline width 值相同、幂等，不依赖它是否
+   补偿成功（它检测到 body 已 hidden 时会跳过）。只作用在 body，不影响弹窗自身滚动。 */
+html.zoom-scroll-locked body {
+  width: calc(100% - var(--zoom-sb-comp, 0px)) !important;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--slate);
+  background-clip: padding-box;
+}
+
+.tabular-nums {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings:
+    'tnum' 1,
+    'lnum' 1;
+  letter-spacing: -0.01em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 按下/悬停位移在减弱动效下直接落到终态，不依赖 cockpit.css 的全局 reset */
+  .kpi-card--clickable:hover,
+  .kpi-card--clickable:active,
+  .alert-strip:active {
+    transform: none;
+  }
+}
+

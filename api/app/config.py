@@ -69,6 +69,13 @@ class Settings:
     enable_cache_warmup: bool = False
     cache_warmup_interval_seconds: int = 600
     alert_webhook_url: str = ""
+    digest_webhook_url: str = ""
+    digest_webhook_secret: str = ""
+    digest_enabled: bool = False
+    daily_risk_push_time: str = "09:00"
+    weekly_digest_day_of_week: str = "mon"
+    weekly_digest_time: str = "09:30"
+    dashboard_public_url: str = "https://data.21weixiao.com"
     # 旧宽表 -> 新 stats_* 表名映射（上线切换时 RENAME TABLE）
     wide_table_map: dict[str, str] = field(default_factory=lambda: {
         "sys_organ_module_daily_stat": "stats_organ_module_daily",
@@ -118,6 +125,13 @@ def load_settings() -> Settings:
         enable_cache_warmup=_env_bool("ENABLE_CACHE_WARMUP", False),
         cache_warmup_interval_seconds=max(60, _env_int("CACHE_WARMUP_INTERVAL_SECONDS", 600)),
         alert_webhook_url=_env("ALERT_WEBHOOK_URL", "").strip(),
+        digest_webhook_url=_env("DIGEST_WEBHOOK_URL", "").strip(),
+        digest_webhook_secret=_env("DIGEST_WEBHOOK_SECRET", "").strip(),
+        digest_enabled=_env_bool("DIGEST_ENABLED", False),
+        daily_risk_push_time=_env("DAILY_RISK_PUSH_TIME", "09:00").strip() or "09:00",
+        weekly_digest_day_of_week=_env("WEEKLY_DIGEST_DAY_OF_WEEK", "mon").strip() or "mon",
+        weekly_digest_time=_env("WEEKLY_DIGEST_TIME", "09:30").strip() or "09:30",
+        dashboard_public_url=(_env("DASHBOARD_PUBLIC_URL", "https://data.21weixiao.com").strip() or "https://data.21weixiao.com").rstrip("/"),
     )
 
 

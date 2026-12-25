@@ -6,7 +6,7 @@ from fastapi import Request
 from fastapi.concurrency import run_in_threadpool
 from .base import DualPathRouter as APIRouter
 
-from ..auth import require_login, require_write_auth, resolve_request_user
+from ..auth import ROLE_ADMIN, require_login, require_write_auth, resolve_request_user, role_id
 from ..responses import ok, table
 from ..services import organ_compare, organ_content, organ_core, principal
 from ..services.common import normalize_query
@@ -308,3 +308,27 @@ def sync_daily_stat(request: Request):
     except ValueError:
         days = 7
     return ok(organ_core.sync_recent_days(days, user))
+
+
+@router.post("/organ/statistics/triggerDigestPreview")
+async def trigger_digest_preview(request: Request):
+    from fastapi import HTTPException
+    from ..services.digest_builder import build_daily_risk_markdown, build_weekly_executive_markdown
+    from ..services.notifier import send_markdown_digest
+
+    user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
+    if role_id(user) != ROLE_ADMIN:
+        raise HTTPException(status_code=403, detail="仅管理员可执行播报预览")
+    body = await request.json() if await request.body() else {}
+    digest_type = str(body.get("type") or "daily_risk").strip()
+    dry_run = bool(body.get("dryRun", True))
+    if digest_type == "weekly_executive":
+        title, markdown = await run_in_threadpool(build_weekly_executive_markdown)
+    elif digest_type == "daily_risk":
+        title, markdown = await run_in_threadpool(build_daily_risk_markdown)
+    else:
+        raise HTTPException(status_code=400, detail="不支持的播报类型")
+    sent = False
+    if not dry_run:
+        sent = await run_in_threadpool(lambda: send_markdown_digest(title, markdown, dedup_key=None))
+    return ok({"type": digest_type, "dryRun": dry_run, "title": title, "markdown": markdown, "sent": sent})

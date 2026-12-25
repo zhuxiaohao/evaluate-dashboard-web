@@ -1,0 +1,585 @@
+/* ==========================================================================
+   子模块放大：全站唯一一套按钮 + 弹窗外壳
+   按钮 = PanelZoomTrigger，弹窗 = PanelZoomModal（antd Modal），
+   内容生产与使用的三张卡、健康诊断的各个面板都走这一套，不要在调用处再补样式。
+   ========================================================================== */
+.panel-zoom-btn.ant-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  padding: 0;
+  flex: none;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  transition:
+    color 0.18s var(--ease),
+    background 0.18s var(--ease),
+    border-color 0.18s var(--ease);
+}
+.panel-zoom-btn.ant-btn:hover {
+  color: var(--brand);
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
+}
+.panel-zoom-btn.ant-btn:active {
+  color: var(--brand-strong);
+  background: var(--brand-line);
+}
+
+/* 触控设备：26px 的命中区在手指下偏小，放大到 32px 但视觉仍是无边框图标 */
+@media (pointer: coarse) {
+  .panel-zoom-btn.ant-btn {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+  }
+  .panel-zoom-btn.ant-btn::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+}
+
+/* 弹窗外壳：圆角 / 阴影 / 遮罩 / 进出场动画沿用 antd 默认（与内容三卡放大完全一致），
+   这里只把内边距归零，让内容自己决定怎么铺 */
+.panel-zoom-modal .ant-modal-content {
+  padding: 0;
+  overflow: hidden;
+}
+.panel-zoom-modal .ant-modal-body {
+  padding: 0;
+  overscroll-behavior: contain;
+}
+/* 标题行：content 内边距归零后 antd 标题会贴死左上角，这里按 24px 补齐左右、
+   右侧留 56px 避让关闭按钮；上间距与面板类（18px）对齐，不再靠 body 的 padding 顶出来 */
+.panel-zoom-modal .ant-modal-header {
+  margin: 0;
+  padding: 18px 56px 0 24px;
+  background: transparent;
+}
+.panel-zoom-modal--sr-title .ant-modal-header {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+/* 弹窗里嵌的是面板的第二份实例：放大按钮没有意义（右上角已有关闭），
+   但摘要位那份要保留按钮占位，否则头部高度变化会把图表撑高、收起后回不去 */
+.panel-zoom-modal .panel-zoom-btn {
+  display: none;
+}
+.panel-zoom-modal .ant-modal-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+/* 放大弹窗内滚动不向背后页面传递（better-ui：overscroll-behavior: contain） */
+
+/* 内容卡片放大：按内容高度，最多 68vh，超出内部滚动 */
+.panel-zoom-modal--card .ant-modal-body {
+  max-height: 68vh;
+  overflow-y: auto;
+  /* 标题下方 12px 起内容：与面板类里 header→内容 的间距一致 */
+  padding: 12px 24px 24px;
+}
+
+/* 面板类放大（图表 / 漏斗）：内边距交给面板自己，弹窗只负责外框 */
+.panel-zoom-modal--fill .ant-modal-body,
+.panel-zoom-modal--panel .ant-modal-body {
+  padding: 0;
+}
+/* 图表面板放大：固定高度撑满，五张图 / 两张清单切来切去都是同一个画布 */
+.panel-zoom-modal--fill .ant-modal-body {
+  display: flex;
+  height: min(760px, calc(100vh - 148px));
+  height: min(760px, calc(100dvh - 148px));
+  overflow-y: auto;
+}
+.panel-zoom-modal--panel .ant-modal-body {
+  max-height: min(760px, calc(100vh - 148px));
+  max-height: min(760px, calc(100dvh - 148px));
+  overflow-y: auto;
+}
+/* 弹窗里嵌的是同一份面板组件，去掉边框与阴影避免「框里套框」 */
+.panel-zoom-modal--fill .cockpit-panel,
+.panel-zoom-modal--panel .cockpit-panel {
+  padding: 18px 22px 20px;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.panel-zoom-modal--fill .cockpit-panel {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 100%;
+  height: auto;
+}
+/* 右上角是弹窗关闭按钮，标题行右侧留出避让，别和维度切换、图例、开关叠在一起 */
+.panel-zoom-modal--fill .cockpit-panel__header,
+.panel-zoom-modal--panel .cockpit-panel__header {
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding-right: 48px;
+}
+.panel-zoom-modal--fill .cockpit-panel__title,
+.panel-zoom-modal--panel .cockpit-panel__title {
+  font-size: 15px;
+}
+
+/* 放大态内容区：各图表 / 列表统一占满剩余高度并内部滚动 */
+.panel-zoom-modal--fill .cockpit-zoom-fill,
+.panel-zoom-modal--fill .cockpit-chart-grow {
+  flex: 1 1 auto;
+  /* 给图表一个下限，放大后不会因为头部指标条换行而缩成一条线 */
+  min-height: 260px;
+  width: auto;
+  height: auto !important;
+  max-height: none;
+}
+.panel-zoom-modal--fill .cockpit-workbench-list,
+.panel-zoom-modal--fill .cockpit-activity-list {
+  flex: 1 1 auto;
+  min-height: 220px;
+  width: auto;
+  height: auto !important;
+  max-height: none;
+  overflow: auto;
+  /* 列表滑到底不把滚动传递给弹窗外层或背后的页面 */
+  overscroll-behavior: contain;
+}
+/* 雷达选城、指标条按内容自然排布：数量固定，拉伸只会在底部堆出空白 */
+.panel-zoom-modal--fill .cockpit-radar-picker,
+.panel-zoom-modal--fill .cockpit-telemetry-strip {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+.cockpit-panel__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.cockpit-panel__subtitle {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* 同行等高的面板中，图表区随剩余空间伸展，避免底部出现大片空白。
+   ResizeObserver 会在容器尺寸变化后自动重绘图表。 */
+.cockpit-chart-grow {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 292px;
+}
+
+.cockpit-telemetry-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.cockpit-telemetry-pill {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.cockpit-telemetry-pill strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+/* 家长共育四段漏斗：宽卡 4 列、中宽 2 列、窄卡单列。
+   格子够窄时（<250px）标签与数值必然打架，改成标签独占一行、数值右对齐换行 */
+.pe-funnel-box {
+  container-type: inline-size;
+}
+.pe-funnel {
+  display: grid;
+  /* 四段漏斗固定 4 / 2 / 1 三档，不用 auto-fit：中间宽度会留出 3+1 的孤行，短条和长条并排很别扭 */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.pe-funnel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1px 8px;
+  margin-bottom: 3px;
+  font-size: 12px;
+}
+.pe-funnel__label {
+  min-width: 0;
+}
+.pe-funnel__value {
+  margin-left: auto;
+  font-weight: 600;
+  white-space: nowrap;
+}
+@container (max-width: 1024px) {
+  .pe-funnel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 520px) {
+  .pe-funnel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pe-funnel__label {
+    flex: 1 1 100%;
+  }
+}
+
+.cockpit-funnel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  flex: 1;
+}
+.cockpit-funnel-step__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.cockpit-funnel-step__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.cockpit-funnel-step__tag {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--surface);
+}
+.cockpit-funnel-step__nums {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.cockpit-funnel-step__pct {
+  font-size: 12px;
+  color: var(--muted);
+}
+.cockpit-funnel-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line-soft);
+  overflow: hidden;
+}
+.cockpit-funnel-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s var(--ease);
+}
+.cockpit-funnel-transition {
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+}
+.cockpit-bottleneck-box {
+  margin-top: auto;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
+  border: 1px solid var(--warning-line);
+}
+.cockpit-bottleneck-box__title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--warning-strong);
+  margin-bottom: 3px;
+}
+.cockpit-bottleneck-box__body {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--warning-strong);
+}
+.cockpit-activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+.cockpit-activity-more {
+  text-align: center;
+  padding-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.cockpit-activity-item {
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+  background: transparent;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 140ms ease-out,
+    border-color 140ms ease-out;
+}
+@media (hover: hover) {
+  .cockpit-activity-item:hover {
+    background: rgba(var(--brand-rgb), 0.045);
+    border-color: rgba(var(--brand-rgb), 0.16);
+  }
+}
+.cockpit-activity-item:active {
+  background: rgba(var(--brand-rgb), 0.09);
+}
+.cockpit-activity-item:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+.cockpit-activity-item__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.cockpit-activity-item__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.cockpit-rank-dot {
+  width: 19px;
+  height: 19px;
+  border-radius: 6px;
+  background: var(--brand-soft);
+  color: var(--info);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.cockpit-rank-dot--gold {
+  background: var(--warning-soft);
+  color: var(--warning-strong);
+}
+.cockpit-activity-item__val {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--slate);
+}
+.cockpit-activity-bar-bg {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--line-soft);
+  overflow: hidden;
+}
+.cockpit-activity-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--brand);
+}
+.cockpit-activity-item__meta {
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.cockpit-toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--slate);
+  cursor: pointer;
+  user-select: none;
+}
+
+.cockpit-workbench-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 348px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 3px;
+}
+.cockpit-workbench-item {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color 160ms var(--ease-ui),
+    background-color 160ms var(--ease-ui),
+    transform 160ms var(--ease-ui);
+}
+@media (hover: hover) {
+  .cockpit-workbench-item:hover {
+    background: rgba(var(--brand-rgb), 0.03);
+    border-color: var(--brand-line);
+    transform: translateX(2px);
+  }
+}
+.cockpit-workbench-item:not(.cockpit-workbench-item--split):active {
+  background: rgba(var(--brand-rgb), 0.08);
+}
+.cockpit-workbench-item:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+.cockpit-workbench-item--split {
+  cursor: default;
+  flex-wrap: nowrap;
+  padding: 0 8px 0 0;
+}
+.cockpit-workbench-item__btn {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 10px 12px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: var(--radius-sm);
+}
+.cockpit-workbench-item__btn:active {
+  background: rgba(var(--brand-rgb), 0.08);
+}
+.cockpit-workbench-item__btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+.cockpit-workbench-item__main {
+  min-width: 0;
+  flex: 1;
+}
+.cockpit-workbench-item__title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.cockpit-workbench-item__name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cockpit-workbench-item__meta {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cockpit-tier-pill {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 700;
+}
+.cockpit-workbench-item__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.cockpit-diag-badge {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.cockpit-drill-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--info);
+}
+
+.cockpit-sp-row {
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.cockpit-sp-row__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.cockpit-sp-row__tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { Button, Dropdown, Tooltip, message, type MenuProps } from 'antd'
 import {
   ArrowLeftOutlined,
   CameraOutlined,
   CloudSyncOutlined,
   CompressOutlined,
+  DownloadOutlined,
   ExpandOutlined,
   LogoutOutlined,
   MenuOutlined,
@@ -36,6 +37,8 @@ interface AppHeaderProps {
   onOpenMobileMenu?: () => void
   onOpenPrincipal?: () => void
   onLogout?: () => void
+  onExportPack?: () => void
+  exportingPack?: boolean
 }
 
 function formatTime(date: Date | null): string {
@@ -48,7 +51,7 @@ function formatTime(date: Date | null): string {
   })
 }
 
-export default function AppHeader({
+function AppHeaderComponent({
   viewMode,
   onViewModeChange,
   onRefresh,
@@ -60,6 +63,8 @@ export default function AppHeader({
   onOpenMobileMenu,
   onOpenPrincipal,
   onLogout,
+  onExportPack,
+  exportingPack = false,
 }: AppHeaderProps) {
   const [fullscreen, setFullscreen] = useState(() => Boolean(document.fullscreenElement))
   const [swrStatus, setSwrStatus] = useState<SwrStatus>(getSwrStatus)
@@ -189,6 +194,17 @@ export default function AppHeader({
                       disabled: capturing,
                       onClick: () => void handleSaveScreenshot(),
                     },
+                    ...(isLoggedIn && !isScreen && onExportPack
+                      ? [
+                          {
+                            key: 'exportPack',
+                            icon: <DownloadOutlined />,
+                            label: exportingPack ? '正在导出汇报包…' : '导出汇报包 (.xlsx)',
+                            disabled: exportingPack,
+                            onClick: onExportPack,
+                          },
+                        ]
+                      : []),
                     ...(!isScreen
                       ? [
                           {
@@ -235,6 +251,18 @@ export default function AppHeader({
           ) : (
             <>
               <MetricGlossaryDrawer />
+
+              {isLoggedIn && !isScreen && onExportPack && (
+                <Tooltip title="导出运营驾驶舱综合汇报包（4 Sheet Excel）">
+                  <Button
+                    className="topbar-icon-btn"
+                    icon={<DownloadOutlined />}
+                    loading={exportingPack}
+                    onClick={onExportPack}
+                    aria-label="导出汇报包 (.xlsx)"
+                  />
+                </Tooltip>
+              )}
 
               {!isScreen && (
                 <Tooltip title="同步与运维">
@@ -304,3 +332,5 @@ export default function AppHeader({
     </header>
   )
 }
+
+export default memo(AppHeaderComponent)

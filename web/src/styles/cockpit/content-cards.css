@@ -1,0 +1,690 @@
+/* ===== 内容生产与使用三卡：共用骨架（标题 → 四格指标 → 最近 8 周 → 明细 → 脚注） =====
+   三卡结构必须一致，横向对账时视线才能落在同一水平线上；脚注用 margin-top:auto 贴底，
+   剩余空白因此落在明细下方，而不是堆在卡片正中。 */
+
+/* 整块区块套一层 panel：标题、三卡、口径说明都落在框内，与页面上其他板块同一层级，
+   不再有「卡片有框、标题和脚注漂在白底上」的割裂感 */
+.insight-panel {
+  gap: 14px;
+}
+
+/* 三卡是区块内部的分栏，不是并列的独立面板：改中性软底 + 浅线、去阴影，
+   内外都用白底会只剩一圈看不见的描边；内边距同步收窄，避免外框与子卡 padding 叠出厚边 */
+.insight-panel .insight-card {
+  padding: 14px 16px;
+  background: var(--kpi-tint);
+  border-color: var(--line-soft);
+  box-shadow: none;
+  /* 比外框小一档圆角，内外不同半径才看得出「分栏」而不是「框套框」 */
+  border-radius: var(--radius-md);
+  /* panel 自带的 height:100% 在 grid 行高为 auto 时会退化成内容高，
+     反而盖掉 grid 的 stretch；交还给栅格，三卡才能等高、脚注才能对齐 */
+  height: auto;
+}
+
+/* 区块级口径说明：框内脚注，用虚线分隔与卡片脚注同一套语言 */
+.insight-panel__note {
+  padding-top: 10px;
+  border-top: 1px dashed var(--line-soft);
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--faint);
+}
+
+.insight-card {
+  container-type: inline-size;
+  gap: 10px;
+}
+
+/* 放大弹窗里嵌的是同一份组件，去掉面板边框与阴影避免「框里套框」 */
+.insight-card--plain {
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  background: transparent;
+}
+
+.insight-card__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.insight-card__name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.insight-card__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.insight-card__acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.insight-card__sub {
+  grid-column: 1 / -1;
+  margin-top: -3px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.insight-delta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--line-soft);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.insight-delta small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* 四格指标：2×2，带内分隔线 */
+.insight-metrics {
+  display: grid;
+  /* 六格指标：总量 / 覆盖园所 / 覆盖班级 / 覆盖幼儿 / 班均 / 生均，固定 3 列 2 行，宽卡也不改成 4+2 的孤行 */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.insight-metric__hint {
+  margin-left: 4px;
+  font-size: 12px;
+  color: var(--info);
+}
+
+.insight-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 7px 10px 6px;
+}
+
+.insight-metric:nth-child(3n + 2),
+.insight-metric:nth-child(3n + 3) {
+  border-left: 1px solid var(--line-soft);
+}
+
+.insight-metric:nth-child(n + 4) {
+  border-top: 1px solid var(--line-soft);
+}
+
+.insight-metric__k {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.insight-metric__v {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.32;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 指标第三行是口径说明（如「渗透率 1.5%（全平台 3,369 园）」），单行省略会把括号里的分母吃掉，
+   改成最多两行、超出才截断；三列布局下每格只有 95—130px，两行正好放下完整口径 */
+.insight-metric__s {
+  min-height: 13px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--faint);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.insight-block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.insight-block__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.insight-block__acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+/* 深度使用口径标签：只上文字与软底，不引入新的语义色 */
+.insight-list-title--with-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.insight-filter-tag.ant-tag {
+  margin-inline-end: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  padding-inline: 6px;
+}
+
+.insight-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.insight-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.insight-legend__item i {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+/* 周度柱：柱高用百分比，容器高度交给下面的断点，放大态只额外多一行数值 */
+.insight-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 70px;
+}
+
+.insight-bar {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  height: 100%;
+  min-width: 0;
+}
+
+.insight-bar__pair {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  min-height: 0;
+}
+
+.insight-bar__col {
+  width: min(60%, 20px);
+  border-radius: 3px 3px 0 0;
+}
+
+.insight-bar__v {
+  height: 12px;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+.insight-bar__tick {
+  height: 11px;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+/* 明细列表：序号列 + 固定宽度 label 列 + 比例轨 + 数值列。
+   label 固定 92px 是关键：每行各自是一个 grid，若用 1fr，三卡的比例轨起点会随名称长度漂移。 */
+.insight-rows {
+  /* 双列断点下按列填充的行数，由组件按明细条数注入 */
+  --insight-rows: 4;
+  display: flex;
+  flex-direction: column;
+}
+
+.insight-r {
+  display: grid;
+  grid-template-columns: 14px 92px minmax(40px, 1fr) minmax(52px, auto);
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.insight-r:first-child {
+  border-top: none;
+}
+
+.insight-r--clickable {
+  cursor: pointer;
+  border-radius: 4px;
+  margin-inline: -6px;
+  padding-inline: 6px;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 140ms ease-out;
+}
+@media (hover: hover) {
+  .insight-r--clickable:hover {
+    background: rgba(var(--brand-rgb), 0.06);
+  }
+}
+.insight-r--clickable:active {
+  background: rgba(var(--brand-rgb), 0.1);
+}
+.insight-r--clickable:focus-visible {
+  background: rgba(var(--brand-rgb), 0.06);
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+@media (max-width: 480px) {
+  .insight-r--clickable {
+    margin-inline: 0;
+  }
+  .cockpit-workbench-item__btn {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+}
+@media (hover: hover) {
+  .cockpit-workbench-list,
+  .cockpit-activity-list,
+  .ant-drawer-body {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+}
+
+.activity-kpi-card {
+  width: 100%;
+  height: 100%;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+}
+.activity-kpi-card--interactive {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 160ms var(--ease-ui),
+    box-shadow 160ms var(--ease-ui),
+    border-color 160ms var(--ease-ui),
+    background-color 160ms var(--ease-ui);
+}
+@media (hover: hover) {
+  .activity-kpi-card--interactive:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lift);
+    border-color: rgba(var(--brand-rgb), 0.28);
+    background: var(--surface);
+  }
+  .activity-kpi-card--interactive:hover .ui-drill-arrow {
+    transform: translateX(2px);
+  }
+}
+.activity-kpi-card--interactive:active {
+  transform: translateY(-1px) scale(var(--press-scale-card));
+}
+.activity-kpi-card--interactive:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.activity-kpi-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.activity-kpi-card__label {
+  font-size: 12px;
+  color: var(--slate);
+}
+.activity-kpi-card__link {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--info);
+}
+.activity-kpi-card__val-row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.activity-kpi-card__val {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.activity-kpi-card__unit {
+  font-size: 12px;
+  color: var(--muted);
+}
+.activity-kpi-card__split {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.activity-kpi-card__part {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.activity-kpi-card__part strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.activity-kpi-card__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.activity-hourly-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.activity-hourly-head__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.activity-hourly-head__sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 1px;
+}
+.activity-hourly-head__acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.activity-hourly-head__switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--slate);
+}
+.activity-hourly-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  border-radius: var(--radius-xs);
+  background: var(--kpi-tint);
+  border: 1px solid var(--line-soft);
+  font-size: 12px;
+  color: var(--slate);
+}
+.activity-link-btn {
+  border: 0;
+  background: transparent;
+  padding: 2px 4px;
+  border-radius: var(--radius-xs);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--info);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .activity-link-btn:hover {
+    background: rgba(var(--brand-rgb), 0.06);
+  }
+}
+
+.insight-r__rank {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--faint);
+}
+
+.insight-r__k {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.insight-r__track {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--line-soft);
+  overflow: hidden;
+}
+
+.insight-r__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+/* 没有合适分母的指标（教师数、生均条数、沉默园所）不给 0% 假条，用虚线表示「无口径」 */
+.insight-r__track--none {
+  height: 0;
+  background: transparent;
+  border-top: 1px dashed var(--line);
+  border-radius: 0;
+}
+
+.insight-r__v {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.insight-r__v small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.insight-note {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--faint);
+}
+
+.insight-card__foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line-soft);
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.insight-card__foot span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.insight-card__foot span:last-child {
+  flex: none;
+}
+
+/* 卡片自身够宽时（2+1 布局下独占一行的第三张卡、放大弹窗）横向铺开：
+   明细改两列，避免一条 900px 长的横条和半屏空白；指标保持 3 列 2 行 */
+@container (min-width: 700px) {
+  /* 按列填充（1-5 左、其余右），风格榜这类有序列表必须竖着读；
+     行数由 --insight-rows 传入，第二列首行用 --col-start 去掉分隔线 */
+  .insight-rows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--insight-rows), auto);
+    grid-auto-flow: column;
+    column-gap: 28px;
+  }
+
+  .insight-r {
+    grid-template-columns: 14px 110px minmax(40px, 1fr) minmax(64px, auto);
+  }
+
+  .insight-r--col-start {
+    border-top: none;
+  }
+
+  .insight-bars {
+    height: 92px;
+  }
+
+  .insight-bar__col {
+    width: min(60%, 34px);
+  }
+}
+
+/* 手机单列时卡片内宽只剩 ~320，六格挤成 3 列后每格 107px，口径行要折成 3 行。
+   降到 2 列（每格 ~160）让「渗透率 1.5%（全平台 3,369 园）」这类说明保持两行内 */
+@container (max-width: 420px) {
+  .insight-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .insight-metric {
+    border-left: none;
+    border-top: 1px solid var(--line-soft);
+  }
+  .insight-metric:nth-child(-n + 2) {
+    border-top: none;
+  }
+  .insight-metric:nth-child(2n) {
+    border-left: 1px solid var(--line-soft);
+  }
+}
+
+/* 明细列表标题行：卡窄到放不下「标题 + 口径切换」时，控件整组换行占满一行，
+   不允许被卡片裁掉右侧（风格份额的「份数/班级」分段最容易被吃掉） */
+@container (max-width: 420px) {
+  .insight-block__head {
+    row-gap: 6px;
+  }
+  .insight-block__acts {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+    margin-left: 0;
+  }
+  .insight-r {
+    grid-template-columns: 14px 78px minmax(30px, 1fr) minmax(46px, auto);
+    gap: 6px;
+  }
+}
+
+/* 三卡栅格：>=1200 三列等宽（横向对账），992—1199 退回 2+1，更窄单列。
+   第三张卡在 2+1 档占满整行，卡片自身的容器查询会把指标与明细切成横向版式。 */
+.insight-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+@container workspace (max-width: 1080px) {
+  .insight-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .insight-grid > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+
+@container workspace (max-width: 700px) {
+  .insight-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .insight-grid > :nth-child(3) {
+    grid-column: auto;
+  }
+
+  /* 单列后外框与子卡的内边距会叠加成双份留白，逐级收窄 */
+  .insight-panel {
+    padding: 14px 15px;
+  }
+
+  .insight-panel .insight-card {
+    padding: 13px 14px;
+  }
+}
+
+@media (max-width: 479px) {
+  .insight-panel {
+    padding: 12px 11px;
+  }
+
+  .insight-panel .insight-card {
+    padding: 11px 12px;
+  }
+}
+

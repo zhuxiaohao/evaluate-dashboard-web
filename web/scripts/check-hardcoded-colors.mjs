@@ -22,14 +22,26 @@ const themePath = join(root, 'constants/theme.ts')
 const cssPath = join(root, 'index.css')
 const themeSrc = readFileSync(themePath, 'utf8')
 const cssSrc = readFileSync(cssPath, 'utf8')
-// 自动递归纳入 src/styles/*.css（含 login.css），避免新增样式表绕过色彩门禁（issues/125 G-01）
+// 自动递归纳入 src/styles/**/*.css（含 base/、cockpit/、login.css、print-report.css），避免拆分或新增样式表绕过色彩门禁
 const styleDir = join(root, 'styles')
-const extraCssPaths = readdirSync(styleDir)
-  .filter((name) => name.endsWith('.css'))
-  .map((name) => join(styleDir, name))
-  .sort()
+function collectCssFiles(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name)
+    if (statSync(full).isDirectory()) collectCssFiles(full, out)
+    else if (name.endsWith('.css')) out.push(full)
+  }
+  return out
+}
+const extraCssPaths = collectCssFiles(styleDir).sort()
 const extraCssFiles = extraCssPaths.map((p) => readFileSync(p, 'utf8'))
 const allCssSrc = [cssSrc, ...extraCssFiles].join('\n')
+const tokensCssSrc = readFileSync(join(styleDir, 'base/tokens.css'), 'utf8')
+const baseCssSrc = [
+  tokensCssSrc,
+  readFileSync(join(styleDir, 'base/reset.css'), 'utf8'),
+  readFileSync(join(styleDir, 'base/responsive-shell.css'), 'utf8'),
+  readFileSync(join(styleDir, 'base/antd-overrides.css'), 'utf8'),
+].join('\n')
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/
 const ALPHA_STEP_MAP = /\[[\s\d.,]+\]\.map\([^)]*hexToRgba/
@@ -177,7 +189,7 @@ function scanFile(path, { allowHex = false, allowRgbaLiterals = false } = {}) {
     const line = stripped.text
     const s = line.trim()
     if (!s) return
-    if (path === cssPath) {
+    if (path === cssPath || path.replaceAll('\\', '/').endsWith('/styles/base/tokens.css')) {
       if (s.startsWith(':root') && s.includes('{')) inRootBlock = true
       if (inRootBlock && s.startsWith('--')) {
         if (s.includes('}')) inRootBlock = false
@@ -230,7 +242,7 @@ function paletteHex(name) {
 }
 
 function cssHex(name) {
-  return cssSrc.match(new RegExp(`--${name}\\s*:\\s*(#[0-9a-fA-F]{6})`))?.[1]
+  return tokensCssSrc.match(new RegExp(`--${name}\\s*:\\s*(#[0-9a-fA-F]{6})`))?.[1]
 }
 
 function blendOnWhite(hex, alpha) {
@@ -319,7 +331,7 @@ function checkSoftContrast() {
     }
   }
   // danger-soft 底上必须用 danger-strong，避免出现 4.41:1 的 danger 文字
-  for (const block of cssSrc.split('}')) {
+  for (const block of allCssSrc.split('}')) {
     const usesDangerText = /(?:^|[;\s])color:\s*var\(--danger\)/.test(block)
     const usesDangerSoft = block.includes('var(--danger-soft)')
     if (usesDangerText && usesDangerSoft) {
@@ -375,7 +387,7 @@ function checkTokenParity() {
   }
   for (const [jsName, hex] of pairs) {
     const cssName = nameMap[jsName] ?? jsName.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())
-    const m = cssSrc.match(new RegExp(`(--${cssName})\\s*:\\s*(#[0-9a-fA-F]{6})`))
+    const m = tokensCssSrc.match(new RegExp(`(--${cssName})\\s*:\\s*(#[0-9a-fA-F]{6})`))
     if (!m) continue // CSS 中无同名令牌则跳过（非所有 JS 令牌都在 CSS 中定义）
     if (m[2].toLowerCase() !== hex) {
       parityViolations.push(`${jsName}: theme.ts=${hex} 与 index.css ${m[1]}=${m[2]} 不同值`)
@@ -392,7 +404,7 @@ function checkAntdTagContrast() {
     ['.tag--teal', 'teal 自定义标签'],
   ]
   for (const [selector, label] of rules) {
-    const block = cssSrc.split('}').find((b) => b.includes(selector))
+    const block = baseCssSrc.split('}').find((b) => b.includes(selector))
     if (!block) {
       contrastViolations.push(`${label} 缺少 ${selector} 覆盖规则`)
       continue

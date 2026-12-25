@@ -25,6 +25,7 @@ import {
 } from '@ant-design/icons'
 import {
   addOrganFollowUp,
+  exportRiskDigest,
   fetchRiskDigest,
   fetchRiskWebhookConfig,
   saveRiskWebhookConfig,
@@ -32,7 +33,7 @@ import {
 } from '../api/statistics'
 import type { OrganMatrixRowVO, OrganModuleStatsQuery, RiskWebhookConfigVO } from '../types/statistics'
 import { copyText, formatNumber, messageOf } from '../utils/format'
-import { downloadCsv, exportFilename } from '../utils/download'
+import { downloadBlob, downloadCsv, exportFilename } from '../utils/download'
 import { requestLogin } from '../api/http'
 import { TIER_LABELS } from '../constants/copy'
 
@@ -112,6 +113,20 @@ export default function RiskAlertPanel({
   const [webhookTesting, setWebhookTesting] = useState(false)
   const digestReqIdRef = useRef(0)
   const [digestError, setDigestError] = useState<string | null>(null)
+  const [exportingExcel, setExportingExcel] = useState(false)
+
+  const handleExportExcel = () => {
+    if (!isLoggedIn) {
+      message.warning('导出 Excel 需登录正式账号')
+      return
+    }
+    setExportingExcel(true)
+    void exportRiskDigest(queryParams)
+      .then((blob) => downloadBlob(blob, exportFilename('风险预警园所明细', 'xlsx')))
+      .then(() => message.success('风险预警 Excel 已开始下载'))
+      .catch((err: unknown) => message.error(messageOf(err) || '导出风险预警 Excel 失败'))
+      .finally(() => setExportingExcel(false))
+  }
 
   const openRiskDigest = () => {
     const reqId = ++digestReqIdRef.current
@@ -580,6 +595,17 @@ export default function RiskAlertPanel({
             <Button size="small" icon={<RadarChartOutlined />} onClick={openRiskDigest}>
               当前范围 D 级预警
             </Button>
+            {isLoggedIn && (
+              <Button
+                size="small"
+                type="primary"
+                icon={<DownloadOutlined />}
+                loading={exportingExcel}
+                onClick={handleExportExcel}
+              >
+                导出 Excel
+              </Button>
+            )}
             <Button
               size="small"
               icon={<DownloadOutlined />}

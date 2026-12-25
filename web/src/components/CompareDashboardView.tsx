@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Button, Tag } from 'antd'
-import { fetchJncStyleUsage, fetchModuleSemesterCoverage, fetchPeriodCompare } from '../api/statistics'
+import { Alert, Button, Tag, message } from 'antd'
+import {
+  exportPeriodCompare,
+  fetchJncStyleUsage,
+  fetchModuleSemesterCoverage,
+  fetchPeriodCompare,
+} from '../api/statistics'
+import { getAuthToken } from '../api/http'
+import { downloadBlob, exportFilename } from '../utils/download'
 import type { CompareBaselineMode, CompareCalcMode, PeriodCompareSummaryVO } from '../types/compare'
 import type {
   JncStyleUsageSummaryVO,
@@ -62,6 +69,27 @@ export default function CompareDashboardView({
   const [gcjlSem, setGcjlSem] = useState<ModuleSemesterCoverageVO | null>(null)
   const [semesterError, setSemesterError] = useState<string | null>(null)
   const [semesterRetryKey, setSemesterRetryKey] = useState(0)
+  const [exportingCompare, setExportingCompare] = useState(false)
+
+  const handleExportCompare = () => {
+    if (!getAuthToken()) {
+      message.warning('导出周期对比分析需登录正式账号')
+      return
+    }
+    setExportingCompare(true)
+    void exportPeriodCompare({
+      ...baseScope,
+      timeUnit,
+      currStartDate: periodPair.currStart,
+      currEndDate: periodPair.currEnd,
+      prevStartDate: periodPair.prevStart,
+      prevEndDate: periodPair.prevEnd,
+    })
+      .then((blob) => downloadBlob(blob, exportFilename('周期对比分析', 'xlsx')))
+      .then(() => message.success('周期对比分析 Excel 已开始下载'))
+      .catch((err: unknown) => message.error(messageOf(err) || '导出周期对比分析失败'))
+      .finally(() => setExportingCompare(false))
+  }
 
   const periodPair = useMemo(
     () => resolveComparePeriodPair(dateRange, baselineMode, timeUnit, customCompareRange),
@@ -618,6 +646,9 @@ export default function CompareDashboardView({
         customCompareRange={customCompareRange}
         onCustomCompareRangeChange={setCustomCompareRange}
         periodPair={periodPair}
+        canExport={Boolean(getAuthToken())}
+        exporting={exportingCompare}
+        onExportExcel={handleExportCompare}
         loading={loading}
       />
 

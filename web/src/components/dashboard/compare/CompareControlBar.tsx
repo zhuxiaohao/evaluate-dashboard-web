@@ -1,9 +1,10 @@
-import { Alert, DatePicker, Grid, Segmented, Tag, Tooltip } from 'antd'
-import { SwapOutlined } from '@ant-design/icons'
+import { Alert, Button, DatePicker, Segmented, Tag, Tooltip } from 'antd'
+import { DownloadOutlined, SwapOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import type { CompareBaselineMode, CompareCalcMode } from '../../../types/compare'
 import type { PeriodPair } from '../../../utils/comparePeriod'
 import { PALETTE } from '../../../constants/theme'
+import { useIsSmallScreen } from '../../../hooks/useMediaQuery'
 
 const { RangePicker } = DatePicker
 
@@ -16,6 +17,9 @@ interface CompareControlBarProps {
   onCustomCompareRangeChange: (range: [string, string] | null) => void
   periodPair: PeriodPair
   loading: boolean
+  canExport?: boolean
+  exporting?: boolean
+  onExportExcel?: () => void
 }
 
 const BASELINE_OPTIONS: { label: string; value: CompareBaselineMode }[] = [
@@ -34,9 +38,11 @@ export default function CompareControlBar({
   onCustomCompareRangeChange,
   periodPair,
   loading,
+  canExport = false,
+  exporting = false,
+  onExportExcel,
 }: CompareControlBarProps) {
-  const screens = Grid.useBreakpoint()
-  const isMobile = !screens.md
+  const isMobile = useIsSmallScreen()
 
   return (
     <div className="cockpit-panel" style={{ marginBottom: 14 }}>
@@ -112,6 +118,16 @@ export default function CompareControlBar({
               ]}
             />
           </Tooltip>
+          {canExport && onExportExcel && (
+            <Button
+              size="small"
+              icon={<DownloadOutlined />}
+              loading={exporting}
+              onClick={onExportExcel}
+            >
+              导出对比 Excel
+            </Button>
+          )}
         </div>
       </div>
 

@@ -289,6 +289,36 @@ export function exportTeacherDailyStats(
   return apiClient.postBlob(`${STATS_BASE}/exportTeachers`, params)
 }
 
+/** 导出风险预警统计汇总与 D/C 级明细多 Sheet Excel（需登录） */
+export function exportRiskDigest(params: OrganModuleStatsQuery): Promise<Blob> {
+  return apiClient.postBlob(`${STATS_BASE}/exportRiskDigest`, params)
+}
+
+/** 导出周期对比分析多 Sheet Excel（需登录） */
+export function exportPeriodCompare(
+  params: OrganModuleStatsQuery & {
+    currStartDate?: string
+    currEndDate?: string
+    prevStartDate?: string
+    prevEndDate?: string
+  },
+): Promise<Blob> {
+  return apiClient.postBlob(`${STATS_BASE}/exportPeriodCompare`, params)
+}
+
+/** 导出运营驾驶舱综合汇报包 4 Sheet Excel（需登录） */
+export function exportExecutivePack(params: OrganModuleStatsQuery): Promise<Blob> {
+  return apiClient.postBlob(`${STATS_BASE}/exportExecutivePack`, params)
+}
+
+/** 预览或试推每日风险预警 / 每周高管周报 Markdown（仅管理员） */
+export function triggerDigestPreview(payload: {
+  type: 'daily_risk' | 'weekly_executive'
+  dryRun?: boolean
+}): Promise<{ type: string; dryRun: boolean; title: string; markdown: string; sent: boolean }> {
+  return apiClient.post(`${STATS_BASE}/triggerDigestPreview`, payload)
+}
+
 /** 查询全盘3000+园所全量SQL聚合驾驶舱洞察数据 */
 export function fetchCockpitInsights(
   params: OrganModuleStatsQuery,

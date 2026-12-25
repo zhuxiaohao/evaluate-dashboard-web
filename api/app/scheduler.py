@@ -312,8 +312,41 @@ def job_dq_check() -> None:
     run_checks(date.today() - timedelta(days=1))
 
 
+def job_daily_risk_digest() -> None:
+    """每日定时推送 D 级风险预警 Markdown 卡片。"""
+    from .services.digest_builder import build_daily_risk_markdown
+    from .services.notifier import send_markdown_digest
+
+    stat_date = date.today() - timedelta(days=1)
+    title, body = build_daily_risk_markdown(stat_date)
+    send_markdown_digest(title, body, dedup_key=f"daily_risk:{stat_date.isoformat()}")
+
+
+def job_weekly_executive_digest() -> None:
+    """每周定时推送高管周报 Markdown 卡片。"""
+    from .services.digest_builder import build_weekly_executive_markdown
+    from .services.notifier import send_markdown_digest
+
+    end_date = date.today() - timedelta(days=1)
+    title, body = build_weekly_executive_markdown(end_date)
+    send_markdown_digest(title, body, dedup_key=f"weekly_executive:{end_date.isoformat()}")
+
+
+def _parse_hhmm(raw: str, fallback: tuple[int, int]) -> tuple[int, int]:
+    """解析 HH:MM 时间配置，非法格式回退默认值。"""
+    try:
+        parts = (raw or "").strip().split(":")
+        h, m = int(parts[0]), int(parts[1])
+        if 0 <= h <= 23 and 0 <= m <= 59:
+            return h, m
+    except (ValueError, IndexError):
+        pass
+    return fallback
+
+
 def start_scheduler() -> None:
     from apscheduler.schedulers.background import BackgroundScheduler
+    from .config import settings
 
     opts = {"max_instances": 1, "coalesce": True, "misfire_grace_time": 300}
     scheduler = BackgroundScheduler(timezone="Asia/Shanghai")
@@ -321,4 +354,16 @@ def start_scheduler() -> None:
     scheduler.add_job(lambda: run_job("refresh_today", job_refresh_today), "interval", minutes=30, id="refresh_today", **opts)
     scheduler.add_job(lambda: run_job("dq_check", job_dq_check), "cron", hour=2, minute=45, id="dq_check", **opts)
     scheduler.add_job(job_poll_manual_sync, "interval", seconds=5, id="manual_sync_poll", max_instances=1, coalesce=True)
+    if settings.digest_enabled:
+        rh, rm = _parse_hhmm(settings.daily_risk_push_time, (9, 0))
+        wh, wm = _parse_hhmm(settings.weekly_digest_time, (9, 30))
+        scheduler.add_job(
+            lambda: run_job("daily_risk_digest", job_daily_risk_digest),
+            "cron", hour=rh, minute=rm, id="daily_risk_digest", **opts,
+        )
+        scheduler.add_job(
+            lambda: run_job("weekly_executive_digest", job_weekly_executive_digest),
+            "cron", day_of_week=settings.weekly_digest_day_of_week, hour=wh, minute=wm,
+            id="weekly_executive_digest", **opts,
+        )
     scheduler.start()
