@@ -18,7 +18,7 @@ services:
     ports:
       - "${DASHBOARD_API_HOST_PORT:-127.0.0.1:8100}:8100"
     mem_limit: 1024m
-    cpus: "2.0"
+    cpus: 2.0
     security_opt:
       - no-new-privileges:true
     healthcheck:
@@ -43,7 +43,7 @@ services:
       RUN_SCHEDULER: "0"
     command: ["python", "-m", "app.worker"]
     mem_limit: 1024m
-    cpus: "1.5"
+    cpus: 1.5
     security_opt:
       - no-new-privileges:true
     depends_on:
