@@ -445,7 +445,7 @@ export default function GardenLoginSection({ query, isSmallScreen }: GardenLogin
               if (drawerGarden) loadUsers(drawerGarden.gardenId, roleTab, nextPage, nextPageSize)
             },
           }}
-          scroll={{ x: 660 }}
+          scroll={{ x: isSmallScreen ? 'max-content' : 660 }}
           dataSource={users}
           columns={USER_COLUMNS.map((col, idx) =>
             idx === 0

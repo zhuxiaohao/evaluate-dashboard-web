@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type UIEvent } from 'react'
-import { Button, Col, Row, Segmented, Select } from 'antd'
+import { Button, Segmented, Select } from 'antd'
 import { BIZ_TYPE_LABELS } from '../../constants/modules'
 import { CHART_TOOLTIP, PALETTE } from '../../constants/theme'
 import { aggregateProvinceRows, filterCitiesByProvince } from './regionAggregation'
@@ -488,15 +488,18 @@ export default function CapabilityCityPulseRow({
   }
 
   const visibleCount = Number(showRadar) + Number(showRegion) + Number(showZhjxHot)
-  const radarSpan = visibleCount === 1 ? 24 : visibleCount === 2 ? 12 : 9
-  const regionSpan = visibleCount === 1 ? 24 : visibleCount === 2 ? 12 : 8
-  const hotSpan = visibleCount === 1 ? 24 : visibleCount === 2 ? 12 : 7
+
+  const gridClass =
+    visibleCount === 1
+      ? 'capability-pulse-grid capability-pulse-grid--single'
+      : visibleCount === 2
+        ? 'capability-pulse-grid capability-pulse-grid--double'
+        : 'capability-pulse-grid'
 
   return (
-    <Row gutter={[14, 14]} align="stretch">
-      {showRadar && (
-      <Col xs={24} lg={visibleCount === 1 ? 24 : 12} xl={radarSpan}>
-        {radarZoom.wrap((expanded) => (
+    <div className={gridClass}>
+      {showRadar &&
+        radarZoom.wrap((expanded) => (
           <div className="cockpit-panel">
             <div className="cockpit-panel__header">
               <div>
@@ -551,12 +554,9 @@ export default function CapabilityCityPulseRow({
             )}
           </div>
         ))}
-      </Col>
-      )}
 
-      {showRegion && (
-      <Col xs={24} lg={visibleCount === 1 ? 24 : 12} xl={regionSpan}>
-        {cityZoom.wrap((expanded) => (
+      {showRegion &&
+        cityZoom.wrap((expanded) => (
           <div className="cockpit-panel">
             <div className="cockpit-panel__header">
               <div>
@@ -606,12 +606,9 @@ export default function CapabilityCityPulseRow({
             )}
           </div>
         ))}
-      </Col>
-      )}
 
-      {showZhjxHot && (
-      <Col xs={24} xl={hotSpan}>
-        {activityZoom.wrap(() => (
+      {showZhjxHot &&
+        activityZoom.wrap(() => (
           <div className="cockpit-panel">
             <div className="cockpit-panel__header">
               <div>
@@ -782,14 +779,12 @@ export default function CapabilityCityPulseRow({
             )}
           </div>
         ))}
-      </Col>
-      )}
       <ZhjxUsageDrawer
         target={drawerTarget}
         queryParams={queryParams || {}}
         onClose={() => setDrawerTarget(null)}
         onSelectOrgan={onSelectOrgan}
       />
-    </Row>
+    </div>
   )
 }

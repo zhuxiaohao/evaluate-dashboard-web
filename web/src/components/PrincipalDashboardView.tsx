@@ -522,29 +522,33 @@ export function PrincipalDashboardView({ onLogout, onSwitchPlatform }: Principal
 
   if (scopeLoading) {
     return (
-      <div className="app-shell" style={{ padding: 24 }}>
-        <SkeletonRows rows={6} />
+      <div className="app-shell">
+        <div className="app-main">
+          <SkeletonRows rows={6} />
+        </div>
       </div>
     )
   }
 
   if (scopeError) {
     return (
-      <div className="app-shell principal-shell" style={{ padding: 24 }}>
-        <Alert
-          type="error"
-          showIcon
-          message="无法进入园长数据工作台"
-          description={scopeError}
-          action={
-            <Space>
-              <Button onClick={() => setRefreshKey((k) => k + 1)}>重试</Button>
-              <Button type="primary" onClick={handleLogout}>
-                重新登录
-              </Button>
-            </Space>
-          }
-        />
+      <div className="app-shell principal-shell">
+        <div className="app-main">
+          <Alert
+            type="error"
+            showIcon
+            message="无法进入园长数据工作台"
+            description={scopeError}
+            action={
+              <Space>
+                <Button onClick={() => setRefreshKey((k) => k + 1)}>重试</Button>
+                <Button type="primary" onClick={handleLogout}>
+                  重新登录
+                </Button>
+              </Space>
+            }
+          />
+        </div>
       </div>
     )
   }

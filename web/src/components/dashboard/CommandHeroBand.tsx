@@ -1,4 +1,4 @@
-import { Col, Row, Tooltip } from 'antd'
+import { Tooltip } from 'antd'
 import type { CockpitSignals, DeltaMetric } from './metrics'
 import { TIER_LABELS } from '../../constants/copy'
 import { PALETTE, TIER_HEX } from '../../constants/theme'
@@ -47,9 +47,8 @@ export default function CommandHeroBand({ signals, loading }: CommandHeroBandPro
     : `前 ${formatNumber(signals.sampleCount)} 所园所样本`
 
   return (
-    <Row gutter={[14, 14]} align="stretch">
-      <Col xs={24} xl={8}>
-        <div className="cockpit-hero-anchor">
+    <div className="cockpit-hero-grid">
+      <div className="cockpit-hero-anchor">
           <div className="cockpit-hero-anchor__top">
             <div>
               <Tooltip title="规则指数（满分 100，非考核分）：登录 25 + 模块产出 35 + 活跃 20 + 家长 10 + AI 10">
@@ -114,12 +113,9 @@ export default function CommandHeroBand({ signals, loading }: CommandHeroBandPro
             </div>
           </div>
         </div>
-      </Col>
 
-      <Col xs={24} xl={16}>
-        <Row gutter={[12, 12]} style={{ height: '100%' }}>
-          <Col xs={24} sm={12}>
-            <div className="cockpit-signal-card">
+      <div className="cockpit-hero-kpis">
+        <div className="cockpit-signal-card">
               <div className="cockpit-signal-card__head">
                 <span className="cockpit-signal-card__label">机构登录覆盖率</span>
                 <span className="cockpit-chip cockpit-chip--slate tabular-nums">
@@ -137,12 +133,10 @@ export default function CommandHeroBand({ signals, loading }: CommandHeroBandPro
                 </strong>
               </div>
             </div>
-          </Col>
 
-          <Col xs={24} sm={12}>
-            <div className="cockpit-signal-card">
-              <div className="cockpit-signal-card__head">
-                <span className="cockpit-signal-card__label">教师活跃人次</span>
+          <div className="cockpit-signal-card">
+            <div className="cockpit-signal-card__head">
+              <span className="cockpit-signal-card__label">教师活跃人次</span>
                 {renderDeltaPill(signals.deltaActiveTeachers)}
               </div>
               <div className="cockpit-signal-card__value tabular-nums">
@@ -158,12 +152,10 @@ export default function CommandHeroBand({ signals, loading }: CommandHeroBandPro
                 </Tooltip>
               </div>
             </div>
-          </Col>
 
-          <Col xs={24} sm={12}>
-            <div className="cockpit-signal-card">
-              <div className="cockpit-signal-card__head">
-                <span className="cockpit-signal-card__label">AI 辅教调用量</span>
+          <div className="cockpit-signal-card">
+            <div className="cockpit-signal-card__head">
+              <span className="cockpit-signal-card__label">AI 辅教调用量</span>
                 {renderDeltaPill(signals.deltaAi)}
               </div>
               <div className="cockpit-signal-card__value tabular-nums">
@@ -179,12 +171,10 @@ export default function CommandHeroBand({ signals, loading }: CommandHeroBandPro
                 </span>
               </div>
             </div>
-          </Col>
 
-          <Col xs={24} sm={12}>
-            <div className="cockpit-signal-card">
-              <div className="cockpit-signal-card__head">
-                <Tooltip title="四模块操作量合计（混合口径）= 智慧教学次数 + 童影拾光动态数 + 成长档案页数 + 观察记录篇数。四类量纲不同，仅用于观察趋势，不可作为同质总量对外引用">
+          <div className="cockpit-signal-card">
+            <div className="cockpit-signal-card__head">
+              <Tooltip title="四模块操作量合计（混合口径）= 智慧教学次数 + 童影拾光动态数 + 成长档案页数 + 观察记录篇数。四类量纲不同，仅用于观察趋势，不可作为同质总量对外引用">
                   <span className="cockpit-signal-card__label">四模块操作量合计（混合口径） ⓘ</span>
                 </Tooltip>
                 {renderDeltaPill(signals.deltaDeliverables)}
@@ -207,9 +197,7 @@ export default function CommandHeroBand({ signals, loading }: CommandHeroBandPro
                 </span>
               </div>
             </div>
-          </Col>
-        </Row>
-      </Col>
-    </Row>
+      </div>
+    </div>
   )
 }

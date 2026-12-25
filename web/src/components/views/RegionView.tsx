@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, Col, Input, Row, Segmented, Space, Table, Tag } from 'antd'
+import { Alert, Button, Input, Segmented, Select, Space, Table, Tag } from 'antd'
 import { ArrowLeftOutlined } from '@ant-design/icons'
+import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 import { fetchCockpitInsights } from '../../api/statistics'
 import { CHART_TOOLTIP, HEATMAP_BLUE_SCALE, PALETTE, TOOLTIP_INK } from '../../constants/theme'
 import type { CockpitCityItemVO, CockpitInsightsVO, OrganModuleStatsQuery } from '../../types/statistics'
@@ -38,6 +39,7 @@ export default function RegionView({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [keyword, setKeyword] = useState('')
+  const isSmallScreen = useIsSmallScreen()
   const [metric, setMetric] = useState<RegionMetricKey>('total')
   const [selectedProvince, setSelectedProvince] = useState<string | null>(null)
   const [mapReady, setMapReady] = useState(() => Boolean(getMap('china')))
@@ -169,23 +171,37 @@ export default function RegionView({
           ].join('')
         },
       },
-      visualMap: {
-        min: 0,
-        max: visualMax,
-        left: 14,
-        bottom: 14,
-        text: ['高', '低'],
-        calculable: false,
-        inRange: { color: [...HEATMAP_BLUE_SCALE] },
-        textStyle: { color: PALETTE.muted, fontSize: 11 },
-      },
+      visualMap: isSmallScreen
+        ? {
+            min: 0,
+            max: visualMax,
+            orient: 'horizontal',
+            left: 'center',
+            bottom: 4,
+            itemWidth: 10,
+            itemHeight: 80,
+            text: ['高', '低'],
+            calculable: false,
+            inRange: { color: [...HEATMAP_BLUE_SCALE] },
+            textStyle: { color: PALETTE.muted, fontSize: 10 },
+          }
+        : {
+            min: 0,
+            max: visualMax,
+            left: 14,
+            bottom: 14,
+            text: ['高', '低'],
+            calculable: false,
+            inRange: { color: [...HEATMAP_BLUE_SCALE] },
+            textStyle: { color: PALETTE.muted, fontSize: 11 },
+          },
       series: [
         {
           name: metricOption.label,
           type: 'map',
           map: 'china',
-          roam: true,
-          zoom: 1.22,
+          roam: !isSmallScreen,
+          zoom: isSmallScreen ? 1.15 : 1.22,
           selectedMode: false,
           label: { show: false },
           itemStyle: { areaColor: PALETTE.lineSoft, borderColor: PALETTE.surface, borderWidth: 0.9 },
@@ -202,7 +218,7 @@ export default function RegionView({
         },
       ],
     }
-  }, [mapReady, validProvinces, metric, visualMax, metricOption.label, selectedProvince])
+  }, [mapReady, validProvinces, metric, visualMax, metricOption.label, selectedProvince, isSmallScreen])
 
   const provinceBarOption = useMemo<EChartOption | null>(() => {
     if (topProvinces.length === 0) return null
@@ -326,7 +342,10 @@ export default function RegionView({
     }
   })
 
-  const cityChartHeight = Math.max(220, Math.min(480, cityRows.length * 32 + 48))
+  const cityChartHeight = Math.max(
+    220,
+    Math.min(isSmallScreen ? 360 : 480, cityRows.length * 32 + 48),
+  )
 
   return (
     <div className="cockpit-shell">
@@ -371,70 +390,76 @@ export default function RegionView({
             </span>
             <span style={{ fontSize: 12, color: PALETTE.muted }}>点击地图或省份排行可下钻城市</span>
           </Space>
-          <Segmented
-            size="small"
-            value={metric}
-            onChange={(v) => setMetric(v as RegionMetricKey)}
-            options={METRIC_OPTIONS.map((o) => ({ label: o.label, value: o.value }))}
-          />
+          {isSmallScreen ? (
+            <Select
+              size="small"
+              value={metric}
+              style={{ width: '100%' }}
+              onChange={(v) => setMetric(v as RegionMetricKey)}
+              options={METRIC_OPTIONS.map((o) => ({ label: o.label, value: o.value }))}
+            />
+          ) : (
+            <Segmented
+              size="small"
+              value={metric}
+              onChange={(v) => setMetric(v as RegionMetricKey)}
+              options={METRIC_OPTIONS.map((o) => ({ label: o.label, value: o.value }))}
+            />
+          )}
         </div>
       </div>
 
-      <Row gutter={[14, 14]} align="stretch">
-        <Col xs={24} lg={16}>
-          <div className="cockpit-panel" style={{ height: '100%' }}>
-            <div className="cockpit-panel__header">
-              <div>
-                <div className="cockpit-panel__title">全国{metricOption.label}地图热力（省级）</div>
-                <div className="cockpit-panel__subtitle">
-                  支持滚轮缩放与拖拽 · 点击省份下钻查看城市分布
-                  {selectedProvince && (
-                    <Tag
-                      closable
-                      color="processing"
-                      style={{ marginLeft: 8, fontWeight: 400 }}
-                      onClose={() => setSelectedProvince(null)}
-                    >
-                      当前：{selectedProvince}
-                    </Tag>
-                  )}
-                </div>
-              </div>
-              {selectedProvince && (
-                <Button size="small" icon={<ArrowLeftOutlined />} onClick={() => setSelectedProvince(null)}>
-                  返回全国
-                </Button>
-              )}
-            </div>
-            {mapError ? (
-              <EmptyBlock title="地图加载失败" description={mapError} />
-            ) : loading && !insights ? (
-              <SkeletonRows rows={8} />
-            ) : !mapReady || validProvinces.length === 0 ? (
-              <EmptyBlock title="暂无地图数据" description="当前筛选条件下未命中省级统计数据" />
-            ) : (
-              <div ref={provinceMapRef} style={{ width: '100%', height: 420 }} />
-            )}
-          </div>
-        </Col>
-        <Col xs={24} lg={8}>
-          <div className="cockpit-panel" style={{ height: '100%' }}>
-            <div className="cockpit-panel__header">
-              <div>
-                <div className="cockpit-panel__title">省份{metricOption.label}排行 TOP15</div>
-                <div className="cockpit-panel__subtitle">点击条形图可同步联动左侧地图与城市排行</div>
+      <div className="region-map-grid">
+        <div className="cockpit-panel" style={{ height: '100%' }}>
+          <div className="cockpit-panel__header">
+            <div>
+              <div className="cockpit-panel__title">全国{metricOption.label}地图热力（省级）</div>
+              <div className="cockpit-panel__subtitle">
+                {isSmallScreen ? '点击省份下钻查看城市分布' : '支持滚轮缩放与拖拽 · 点击省份下钻查看城市分布'}
+                {selectedProvince && (
+                  <Tag
+                    closable
+                    color="processing"
+                    style={{ marginLeft: 8, fontWeight: 400 }}
+                    onClose={() => setSelectedProvince(null)}
+                  >
+                    当前：{selectedProvince}
+                  </Tag>
+                )}
               </div>
             </div>
-            {loading && !insights ? (
-              <SkeletonRows rows={8} />
-            ) : topProvinces.length === 0 ? (
-              <EmptyBlock title="暂无排行数据" description="当前筛选条件下无省份统计" />
-            ) : (
-              <div ref={provinceBarRef} style={{ width: '100%', height: 420 }} />
+            {selectedProvince && (
+              <Button size="small" icon={<ArrowLeftOutlined />} onClick={() => setSelectedProvince(null)}>
+                返回全国
+              </Button>
             )}
           </div>
-        </Col>
-      </Row>
+          {mapError ? (
+            <EmptyBlock title="地图加载失败" description={mapError} />
+          ) : loading && !insights ? (
+            <SkeletonRows rows={8} />
+          ) : !mapReady || validProvinces.length === 0 ? (
+            <EmptyBlock title="暂无地图数据" description="当前筛选条件下未命中省级统计数据" />
+          ) : (
+            <div ref={provinceMapRef} className="region-map-chart" />
+          )}
+        </div>
+        <div className="cockpit-panel" style={{ height: '100%' }}>
+          <div className="cockpit-panel__header">
+            <div>
+              <div className="cockpit-panel__title">省份{metricOption.label}排行 TOP15</div>
+              <div className="cockpit-panel__subtitle">点击条形图可同步联动左侧地图与城市排行</div>
+            </div>
+          </div>
+          {loading && !insights ? (
+            <SkeletonRows rows={8} />
+          ) : topProvinces.length === 0 ? (
+            <EmptyBlock title="暂无排行数据" description="当前筛选条件下无省份统计" />
+          ) : (
+            <div ref={provinceBarRef} className="region-bar-chart" />
+          )}
+        </div>
+      </div>
 
       <div className="cockpit-panel">
         <div className="cockpit-panel__header">

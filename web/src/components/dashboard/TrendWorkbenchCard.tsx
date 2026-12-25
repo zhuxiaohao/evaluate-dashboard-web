@@ -388,8 +388,7 @@ export default function TrendWorkbenchCard({
       ) : (
         <div
           ref={expanded ? chartRefZoom : chartRef}
-          className="cockpit-zoom-fill"
-          style={{ width: '100%', height: 318 }}
+          className="cockpit-zoom-fill trend-workbench-chart"
         />
       )}
     </div>

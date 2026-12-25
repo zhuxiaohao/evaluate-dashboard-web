@@ -5,6 +5,7 @@ import { fetchOnlineUsersPage } from '../../api/statistics'
 import type { OnlineUserVO } from '../../types/statistics'
 import { PALETTE } from '../../constants/theme'
 import { usePagedDrawerQuery } from '../../hooks/usePagedDrawerQuery'
+import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 import { formatNumber } from '../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
 import UserTrajectoryDrawer from './UserTrajectoryDrawer'
@@ -43,6 +44,7 @@ function formatLastActive(seconds?: number) {
 
 /** 实时在线用户名单：教师来自心跳，家长由网关请求近似，90 秒窗口 */
 export default function OnlineUsersDrawer({ open, onClose, gardenId, gardenName }: OnlineUsersDrawerProps) {
+  const isSmallScreen = useIsSmallScreen()
   const [role, setRole] = useState<OnlineRole>('ALL')
   const [autoRefresh, setAutoRefresh] = useState(true)
   const [updatedAt, setUpdatedAt] = useState<string>('')
@@ -103,7 +105,6 @@ export default function OnlineUsersDrawer({ open, onClose, gardenId, gardenName 
       width="min(580px, 100vw)"
       open={open}
       title="当前在线用户"
-      styles={{ body: { padding: '16px 20px 24px' } }}
       onClose={onClose}
     >
       <div
@@ -137,7 +138,7 @@ export default function OnlineUsersDrawer({ open, onClose, gardenId, gardenName 
             value={keywordInput}
             onChange={(event) => setKeywordInput(event.target.value)}
             aria-label="搜索在线用户"
-            style={{ flex: '1 1 140px', maxWidth: 190 }}
+            style={{ flex: '1 1 140px', maxWidth: isSmallScreen ? undefined : 190 }}
           />
           <Tooltip title="每 30 秒自动刷新在线名单">
             <span

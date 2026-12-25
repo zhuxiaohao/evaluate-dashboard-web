@@ -60,7 +60,7 @@ export default function ZhjxUsageDrawer({
       title={title}
       open={Boolean(target)}
       onClose={onClose}
-      width="min(920px, calc(100vw - 24px))"
+      width="min(920px, 100vw)"
       destroyOnClose
     >
       {target && (

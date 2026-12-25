@@ -156,7 +156,7 @@ export default function CompareModuleTable({ groups, loading }: CompareModuleTab
         size="small"
         loading={loading}
         pagination={false}
-        scroll={{ x: 760 }}
+        scroll={{ x: isMobile ? 700 : 800 }}
         expandable={{ defaultExpandAllRows: true }}
         dataSource={dataSource}
         columns={columns}

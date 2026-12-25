@@ -332,7 +332,6 @@ export default function ActiveUsersDrawer({
       width="min(1080px, 100%)"
       open={open}
       title={`${copy.title}用户明细`}
-      styles={{ body: { padding: '16px 20px 24px' } }}
       onClose={onClose}
     >
       <div

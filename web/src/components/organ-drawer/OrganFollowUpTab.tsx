@@ -60,7 +60,7 @@ export default function OrganFollowUpTab({
         </div>
         {readAuthToken() ? (
           <Space direction="vertical" size={10} style={{ width: '100%' }}>
-            <Row gutter={10}>
+            <Row gutter={[10, 10]}>
               <Col xs={24} sm={12}>
                 <Select
                   style={{ width: '100%' }}
@@ -73,7 +73,7 @@ export default function OrganFollowUpTab({
                 <Input placeholder="跟进人由当前登录账号自动记录" disabled />
               </Col>
             </Row>
-            <Row gutter={10}>
+            <Row gutter={[10, 10]}>
               <Col xs={24} sm={14}>
                 <Select
                   mode="multiple"
@@ -147,7 +147,7 @@ export default function OrganFollowUpTab({
               }
             />
             <Space direction="vertical" size={10} style={{ width: '100%' }}>
-              <Row gutter={10}>
+              <Row gutter={[10, 10]}>
                 <Col xs={24} sm={12}>
                   <Select
                     style={{ width: '100%' }}

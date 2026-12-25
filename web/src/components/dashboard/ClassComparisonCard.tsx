@@ -222,7 +222,7 @@ export function ClassComparisonCard({
             共 {rows.length} 个班级 · 在班幼儿 {formatNumber(totalStudents)} 人 · 点击带班老师可下钻行为流水
           </div>
         </div>
-        <Space wrap>
+        <div className="class-compare-filters">
           <Select
             value={statusFilter}
             onChange={(v) => setStatusFilter(v)}
@@ -243,13 +243,14 @@ export function ClassComparisonCard({
             />
           )}
           <Input.Search
+            className="class-compare-filters__full"
             allowClear
             placeholder="搜索班级或老师姓名"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             style={{ width: '100%', maxWidth: 220 }}
           />
-        </Space>
+        </div>
       </div>
 
       {loading ? (

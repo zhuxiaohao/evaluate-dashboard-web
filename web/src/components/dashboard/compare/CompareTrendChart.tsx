@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
-import { Grid, Select } from 'antd'
+import { Select } from 'antd'
 import dayjs from 'dayjs'
+import { useIsSmallScreen } from '../../../hooks/useMediaQuery'
 import { CHART_TOOLTIP, PALETTE, TOOLTIP_INK, hexToRgba } from '../../../constants/theme'
 import type { OrganModuleTrendVO, TimeUnit, UserActivityTrendVO } from '../../../types/statistics'
 import type { PeriodPair } from '../../../utils/comparePeriod'
@@ -82,8 +83,7 @@ export default function CompareTrendChart({
 }: CompareTrendChartProps) {
   const [metricKey, setMetricKey] = useState<ChartMetricKey>('prodTotal')
   const zoom = usePanelZoom('双期走势叠加对比')
-  const screens = Grid.useBreakpoint()
-  const isMobile = !screens.md
+  const isMobile = useIsSmallScreen()
 
   const metricMeta = METRIC_OPTIONS.find((m) => m.value === metricKey) ?? METRIC_OPTIONS[0]
 
@@ -199,7 +199,7 @@ export default function CompareTrendChart({
                 : '0.0%'
           const diffColor = diff >= 0 ? TOOLTIP_INK.green : TOOLTIP_INK.amber
           return `
-            <div style="font-size:12px;line-height:1.6;min-width:220px;color:${TOOLTIP_INK.body};">
+            <div style="font-size:12px;line-height:1.6;min-width:160px;max-width:min(260px,78vw);color:${TOOLTIP_INK.body};">
               <div style="font-weight:700;color:${TOOLTIP_INK.title};margin-bottom:4px;border-bottom:1px solid ${TOOLTIP_INK.divider};padding-bottom:4px;">
                 ${escapeHtml(metricMeta.label)} · ${escapeHtml(pt.slot)}
               </div>
@@ -290,8 +290,7 @@ export default function CompareTrendChart({
       ) : (
         <div
           ref={expanded ? chartRefZoom : chartRef}
-          className="cockpit-zoom-fill"
-          style={{ width: '100%', height: isMobile ? 240 : 300 }}
+          className="cockpit-zoom-fill compare-trend-chart"
         />
       )}
     </div>

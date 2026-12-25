@@ -895,7 +895,6 @@ export default function OrganDetailDrawer({
       title={drawerTitle}
       // 高于子模块放大层（遮罩 1000 / 面板 1001），避免放大态下抽屉被盖住
       zIndex={1220}
-      styles={{ body: { padding: '16px 20px 28px' } }}
       onClose={() => {
         timelineTokenRef.current += 1
         setLoading(false)
@@ -917,9 +916,15 @@ export default function OrganDetailDrawer({
       {organ && (
         <div className="drawer-hero">
           <div
-            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              alignItems: 'flex-start',
+              gap: 12,
+            }}
           >
-            <div>
+            <div style={{ minWidth: 0, flex: '1 1 200px' }}>
               <div className="drawer-hero__eyebrow">
                 园所档案 · 编号 {organ.organId}
                 {organ.gardenId ? ` / 园所 ${organ.gardenId}` : ''}

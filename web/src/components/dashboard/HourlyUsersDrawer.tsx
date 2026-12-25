@@ -210,7 +210,6 @@ export default function HourlyUsersDrawer({
       width="min(880px, 100vw)"
       open={open}
       title={`每小时活跃用户明细 · ${hour}时`}
-      styles={{ body: { padding: '16px 20px 24px' } }}
       onClose={onClose}
     >
       <div

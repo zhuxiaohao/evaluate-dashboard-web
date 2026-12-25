@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, Button, Col, Row, Tag } from 'antd'
+import { Alert, Button, Tag } from 'antd'
 import { fetchJncStyleUsage, fetchModuleSemesterCoverage, fetchPeriodCompare } from '../api/statistics'
 import type { CompareBaselineMode, CompareCalcMode, PeriodCompareSummaryVO } from '../types/compare'
 import type {
@@ -671,10 +671,9 @@ export default function CompareDashboardView({
             }
           />
         )}
-        <Row gutter={[12, 12]}>
+        <div className="compare-semester-grid">
           {semesterCards.map((c) => (
-            <Col key={c.title} xs={24} md={8}>
-              <div className="cockpit-signal-card">
+            <div key={c.title} className="cockpit-signal-card">
                 <div className="cockpit-signal-card__head">
                   <span className="cockpit-signal-card__label">
                     {c.title} · <span style={{ fontWeight: 400 }}>{c.label}</span>
@@ -699,9 +698,8 @@ export default function CompareDashboardView({
                 </div>
                 <div style={{ fontSize: 12, color: PALETTE.muted }}>{c.extra}</div>
               </div>
-            </Col>
           ))}
-        </Row>
+        </div>
       </div>
 
       <CompareDimensionTabs

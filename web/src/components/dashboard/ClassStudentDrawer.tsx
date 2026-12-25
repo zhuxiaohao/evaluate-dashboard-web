@@ -7,6 +7,7 @@ import type { ClassStudentStatVO, ClassSummaryVO } from '../../types/statistics'
 import { PALETTE } from '../../constants/theme'
 import { copyText, formatNumber, messageOf } from '../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
+import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 
 const { Text } = Typography
 
@@ -30,6 +31,7 @@ export function ClassStudentDrawer({
   authOnly = true,
   onClose,
 }: ClassStudentDrawerProps) {
+  const isSmallScreen = useIsSmallScreen()
   const [rows, setRows] = useState<ClassStudentStatVO[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -287,7 +289,7 @@ export function ClassStudentDrawer({
             placeholder="搜索幼儿姓名"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            style={{ width: '100%', maxWidth: 220 }}
+            style={{ width: '100%', maxWidth: isSmallScreen ? undefined : 220 }}
           />
           <Space wrap size={12}>
             <Space size={6}>

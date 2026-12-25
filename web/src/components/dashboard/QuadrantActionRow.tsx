@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Button, Col, Progress, Row, Segmented, Switch, message } from 'antd'
+import { Button, Progress, Segmented, Switch, message } from 'antd'
 import { addOrganFollowUp } from '../../api/statistics'
 import { getAuthToken } from '../../api/http'
 import {
@@ -352,8 +352,8 @@ export default function QuadrantActionRow({
         : `前 ${formatNumber(matrix.length)} / ${formatNumber(matrixTotal)} 家`
 
   return (
-    <Row gutter={[14, 14]} align="stretch">
-      <Col xs={24} xl={13}>
+    <div className="quadrant-action-grid">
+      <div>
         {scatterZoom.wrap((expanded) => (
           <div className="cockpit-panel">
             <div className="cockpit-panel__header">
@@ -381,15 +381,14 @@ export default function QuadrantActionRow({
             ) : (
               <div
                 ref={expanded ? scatterRefZoom : scatterRef}
-                className="cockpit-zoom-fill"
-                style={{ width: '100%', height: 344 }}
+                className="cockpit-zoom-fill quadrant-scatter-chart"
               />
             )}
           </div>
         ))}
-      </Col>
+      </div>
 
-      <Col xs={24} xl={11}>
+      <div>
         {listZoom.wrap(() => (
           <div className="cockpit-panel">
             <div className="cockpit-panel__header">
@@ -659,7 +658,7 @@ export default function QuadrantActionRow({
             </div>
           </div>
         ))}
-      </Col>
-    </Row>
+      </div>
+    </div>
   )
 }

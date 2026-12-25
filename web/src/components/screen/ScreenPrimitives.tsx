@@ -139,7 +139,16 @@ export function ScreenPanel({
         <h2>{title}</h2>
         {meta && <span>{meta}</span>}
         {extra && (
-          <div style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <div
+            style={{
+              marginLeft: 'auto',
+              display: 'inline-flex',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 6,
+              maxWidth: '100%',
+            }}
+          >
             {extra}
           </div>
         )}

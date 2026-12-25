@@ -408,7 +408,7 @@ export default function ParentEngagementBand({
             {!trendOption ? (
               <EmptyBlock title="暂无内容发布趋势" description="当前筛选范围内没有已发布内容" compact />
             ) : (
-              <div ref={trendChartRef} style={{ width: '100%', height: 190, marginTop: 6 }} />
+              <div ref={trendChartRef} className="pe-trend-chart" style={{ marginTop: 6 }} />
             )}
             <div style={{ fontSize: 12, color: PALETTE.muted, marginTop: 4 }}>
               家长可见内容合计 {formatNumber(supplyTotal)} · 家长在家分享{' '}

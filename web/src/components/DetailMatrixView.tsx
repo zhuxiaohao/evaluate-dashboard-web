@@ -117,7 +117,7 @@ const MATRIX_BASE_COLUMNS: Columns<OrganMatrixRowVO> = [
   {
     title: '园所',
     fixed: 'left',
-    width: 300,
+    width: 240,
     render: (_: unknown, row: OrganMatrixRowVO) => {
       const organ = displayText(row.organName)
       const garden = displayText(row.gardenName || row.gardenNames)
@@ -165,7 +165,7 @@ const MATRIX_BASE_COLUMNS: Columns<OrganMatrixRowVO> = [
   {
     title: '健康度',
     align: 'center',
-    width: 125,
+    width: 112,
     render: (_: unknown, row: OrganMatrixRowVO) => {
       const tier = row.healthTier ?? 'D'
       const barColor = TIER_HEX[tier] ?? PALETTE.faint
@@ -196,7 +196,7 @@ const MATRIX_BASE_COLUMNS: Columns<OrganMatrixRowVO> = [
   },
   {
     title: '四模块使用',
-    width: 300,
+    width: 250,
     render: (_: unknown, row: OrganMatrixRowVO) => (
       <div className="module-cell-group">
         {MODULE_KEYS.map((key) => {
@@ -735,7 +735,7 @@ export default function DetailMatrixView({
               rowKey={(row) => `${row.organId}-${row.gardenId ?? 0}`}
               size="small"
               loading={matrixLoading}
-              scroll={{ x: 1220 }}
+              scroll={{ x: 1080 }}
               locale={{
                 emptyText: (
                   <div style={{ padding: '12px 0' }}>

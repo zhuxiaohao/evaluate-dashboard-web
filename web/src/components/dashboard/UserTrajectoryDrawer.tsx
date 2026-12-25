@@ -173,7 +173,6 @@ export default function UserTrajectoryDrawer({
       width="min(680px, 100vw)"
       open={open}
       title={`${displayName} · 访问会话轨迹`}
-      styles={{ body: { padding: '16px 20px 24px' } }}
       onClose={onClose}
     >
       <div

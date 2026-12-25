@@ -277,7 +277,7 @@ export default function OpsView({
           rowKey={(r, idx) => `${r.syncTime}-${idx}`}
           loading={syncLoading}
           pagination={{ pageSize: 10, showSizeChanger: false }}
-          scroll={{ x: 640 }}
+          scroll={{ x: 680 }}
           dataSource={syncHistory}
           locale={{ emptyText: '暂无同步执行记录（首次触发同步或定时任务执行后将自动记录）' }}
           columns={[
@@ -361,7 +361,7 @@ export default function OpsView({
           rowKey={(r, idx) => `${r.appCode ?? idx}`}
           loading={sdkLoading}
           pagination={false}
-          scroll={{ x: 640 }}
+          scroll={{ x: 960 }}
           dataSource={sdkHealth}
           rowClassName={(row) =>
             !asNumber(row.activeUsers) || !asNumber(row.pageViewCount) ? 'ops-sdk-row--zero' : ''

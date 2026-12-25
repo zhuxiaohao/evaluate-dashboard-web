@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, Col, Row } from 'antd'
+import { Alert, Button } from 'antd'
 import { fetchCockpitInsights, fetchUserActivityTrend } from '../../api/statistics'
 import type {
   CockpitInsightsVO,
@@ -139,22 +139,18 @@ export default function OverviewView({
         />
       )}
       <CommandHeroBand signals={signals} loading={cockpitLoading} />
-      <Row gutter={[14, 14]} align="stretch">
-        <Col xs={24} xl={15}>
-          <TrendWorkbenchCard
-            trend={trend}
-            activityTrend={activityTrend}
-            queryParams={queryParams}
-            refreshKey={refreshKey}
-            timeUnit={timeUnit}
-            loading={cockpitLoading}
-            onRefresh={onRefresh}
-          />
-        </Col>
-        <Col xs={24} xl={9}>
-          <FunnelDiagnosisCard funnel={funnel} loading={loading} onDrillStep={onDrillFunnelStep} />
-        </Col>
-      </Row>
+      <div className="overview-main-grid">
+        <TrendWorkbenchCard
+          trend={trend}
+          activityTrend={activityTrend}
+          queryParams={queryParams}
+          refreshKey={refreshKey}
+          timeUnit={timeUnit}
+          loading={cockpitLoading}
+          onRefresh={onRefresh}
+        />
+        <FunnelDiagnosisCard funnel={funnel} loading={loading} onDrillStep={onDrillFunnelStep} />
+      </div>
     </div>
   )
 }

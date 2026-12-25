@@ -352,7 +352,6 @@ export default function CoveredGardensDrawer({
       width="min(940px, 100vw)"
       open={open}
       title={`${MODULE_NAME[module]}${coverageStatus === 'silent' ? '沉默园所' : '覆盖园所'}明细 · ${semesterLabel}${versionHint}`}
-      styles={{ body: { padding: '16px 20px 24px' } }}
       onClose={onClose}
     >
       <div

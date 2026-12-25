@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useIsSmallScreen } from '../hooks/useMediaQuery'
 import {
   Alert,
   Button,
@@ -95,6 +96,7 @@ export default function RiskAlertPanel({
   onPriorityView,
 }: RiskAlertPanelProps) {
   const [rule, setRule] = useState<RiskRule>(readRule)
+  const isSmallScreen = useIsSmallScreen()
   const [expanded, setExpanded] = useState(false)
   const [digestOpen, setDigestOpen] = useState(false)
   const [digestLoading, setDigestLoading] = useState(false)
@@ -422,7 +424,7 @@ export default function RiskAlertPanel({
           rowKey={(r) => `${r.organId}-${r.gardenId ?? 0}`}
           loading={digestLoading}
           pagination={false}
-          scroll={{ y: 380, x: 720 }}
+          scroll={{ y: isSmallScreen ? 260 : 380, x: 640 }}
           dataSource={digestRows}
           locale={{ emptyText: '当前筛选范围下暂无 D 级高危园所' }}
           columns={[

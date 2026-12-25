@@ -388,7 +388,7 @@ export default function CompareDimensionTabs({
           loading={organLoading}
           dataSource={organRows}
           columns={organColumns}
-          scroll={{ x: 880 }}
+          scroll={{ x: isMobile ? 820 : 920 }}
           pagination={{
             current: pageNum,
             pageSize,

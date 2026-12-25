@@ -1,4 +1,4 @@
-import { Alert, Col, Row, Space, Tag, Tooltip } from 'antd'
+import { Alert, Space, Tag, Tooltip } from 'antd'
 import { PALETTE } from '../../constants/theme'
 import type { ParentEngagementTrendVO, ParentEngagementVO } from '../../types/statistics'
 import { formatNumber } from '../../utils/format'
@@ -29,7 +29,13 @@ export default function OrganParentTab({
         />
       ) : (
         <Space direction="vertical" size={14} style={{ width: '100%' }}>
-          <Row gutter={[10, 10]}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(128px, 1fr))',
+              gap: 10,
+            }}
+          >
             {[
               { label: '在园学生', value: formatNumber(parentEngagement.studentCount), unit: '人' },
               { label: '家长绑定率', value: (parentEngagement.bindRate ?? 0).toFixed(1), unit: '%' },
@@ -49,19 +55,17 @@ export default function OrganParentTab({
                 unit: '篇',
               },
             ].map((item) => (
-              <Col xs={12} sm={8} md={4} style={{ flex: '1 1 120px' }} key={item.label}>
-                <div className="cockpit-signal-card">
-                  <div className="cockpit-signal-card__head">
-                    <span className="cockpit-signal-card__label">{item.label}</span>
-                  </div>
-                  <div className="cockpit-signal-card__value tabular-nums">
-                    {item.value}
-                    <span className="cockpit-signal-card__unit">{item.unit}</span>
-                  </div>
+              <div className="cockpit-signal-card" key={item.label}>
+                <div className="cockpit-signal-card__head">
+                  <span className="cockpit-signal-card__label">{item.label}</span>
                 </div>
-              </Col>
+                <div className="cockpit-signal-card__value tabular-nums">
+                  {item.value}
+                  <span className="cockpit-signal-card__unit">{item.unit}</span>
+                </div>
+              </div>
             ))}
-          </Row>
+          </div>
 
           <div className="cockpit-signal-card">
             <div className="cockpit-signal-card__head" style={{ marginBottom: 8 }}>
@@ -216,15 +220,17 @@ export default function OrganParentTab({
                   ...sorted.map((t) => (t.parentVisibleRecordCount ?? 0) + (t.publishedPageCount ?? 0)),
                 )
                 return (
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'flex-end',
-                      gap: 6,
-                      height: 100,
-                      marginTop: 8,
-                    }}
-                  >
+                  <div style={{ overflowX: 'auto' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-end',
+                        gap: 6,
+                        height: 100,
+                        marginTop: 8,
+                        minWidth: Math.max(280, sorted.slice(-20).length * 14),
+                      }}
+                    >
                     {sorted.slice(-20).map((item) => {
                       const supply = (item.parentVisibleRecordCount ?? 0) + (item.publishedPageCount ?? 0)
                       return (
@@ -244,6 +250,7 @@ export default function OrganParentTab({
                         </Tooltip>
                       )
                     })}
+                    </div>
                   </div>
                 )
               })()

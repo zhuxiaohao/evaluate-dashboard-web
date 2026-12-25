@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Alert, Button, Col, Progress, Row, Segmented, Space, Table, Tag } from 'antd'
+import { Alert, Button, Progress, Segmented, Space, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import type { ClassSummaryVO, PrincipalModuleBoardVO } from '../../types/statistics'
 import { CHART_TOOLTIP, PALETTE, hexToRgba } from '../../constants/theme'
@@ -586,15 +586,15 @@ export function PrincipalModuleBoards({
       {loading && !board ? (
         <SkeletonRows rows={5} />
       ) : (
-        <Row gutter={[14, 14]} style={{ marginTop: 12 }}>
-          <Col xs={24} lg={11}>
+        <div className="principal-board-grid" style={{ marginTop: 12 }}>
+          <div>
             {chartOption ? (
-              <div ref={chartRef} style={{ width: '100%', height: 280 }} />
+              <div ref={chartRef} className="principal-board-chart" />
             ) : (
               <EmptyBlock title="选定周期暂无模块趋势数据" compact />
             )}
-          </Col>
-          <Col xs={24} lg={13}>
+          </div>
+          <div>
             {classRows.length === 0 ? (
               <EmptyBlock title="暂无班级模块明细" compact />
             ) : (
@@ -607,8 +607,8 @@ export function PrincipalModuleBoards({
                 pagination={{ pageSize: 5, showSizeChanger: false }}
               />
             )}
-          </Col>
-        </Row>
+          </div>
+        </div>
       )}
 
       </div>

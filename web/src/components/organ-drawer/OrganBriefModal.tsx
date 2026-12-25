@@ -93,7 +93,7 @@ export default function OrganBriefModal({
             </div>
           </div>
           <Row gutter={[10, 10]}>
-            <Col xs={24} sm={8}>
+            <Col xs={24} md={8}>
               <div style={{ padding: 10, borderRadius: 6, border: `1px solid ${PALETTE.line}` }}>
                 <div style={{ fontSize: 12.5, color: PALETTE.muted }}>健康度定位</div>
                 <div style={{ fontSize: 18, fontWeight: 700, color: TIER_TEXT_HEX[organ.healthTier ?? 'D'] }}>
@@ -101,7 +101,7 @@ export default function OrganBriefModal({
                 </div>
               </div>
             </Col>
-            <Col xs={24} sm={8}>
+            <Col xs={24} md={8}>
               <div style={{ padding: 10, borderRadius: 6, border: `1px solid ${PALETTE.line}` }}>
                 <div style={{ fontSize: 12.5, color: PALETTE.muted }}>师资活跃与登录</div>
                 <div style={{ fontSize: 18, fontWeight: 700, color: PALETTE.ink }}>
@@ -109,7 +109,7 @@ export default function OrganBriefModal({
                 </div>
               </div>
             </Col>
-            <Col xs={24} sm={8}>
+            <Col xs={24} md={8}>
               <div style={{ padding: 10, borderRadius: 6, border: `1px solid ${PALETTE.line}` }}>
                 <div style={{ fontSize: 12.5, color: PALETTE.muted }}>家长绑定覆盖</div>
                 <div style={{ fontSize: 18, fontWeight: 700, color: PALETTE.teal }}>

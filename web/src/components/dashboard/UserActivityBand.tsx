@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Col, Progress, Row, Segmented, Select, Switch, Tag, Tooltip } from 'antd'
+import { Progress, Segmented, Select, Switch, Tag, Tooltip } from 'antd'
 import type {
   ActiveUserRange,
   HourlyActivityVO,
@@ -377,8 +377,8 @@ export default function UserActivityBand({
             })}
           </div>
 
-          <Row gutter={[14, 14]}>
-            <Col xs={24} xl={10}>
+          <div className="activity-split-grid--retention">
+            <div>
               <div
                 style={{
                   padding: 12,
@@ -470,9 +470,9 @@ export default function UserActivityBand({
                   )}
                 </div>
               </div>
-            </Col>
+            </div>
 
-            <Col xs={24} xl={14}>
+            <div>
               <div
                 style={{
                   padding: 12,
@@ -572,11 +572,11 @@ export default function UserActivityBand({
                   </div>
                 )}
               </div>
-            </Col>
-          </Row>
+            </div>
+          </div>
 
-          <Row gutter={[14, 14]}>
-            <Col xs={24} lg={13}>
+          <div className="activity-split-grid--charts">
+            <div>
               <div
                 style={{
                   padding: '12px 14px',
@@ -660,11 +660,11 @@ export default function UserActivityBand({
                     compact
                   />
                 ) : (
-                  <div ref={hourlyChartRef} style={{ width: '100%', height: 220 }} />
+                  <div ref={hourlyChartRef} className="activity-chart-box" />
                 )}
               </div>
-            </Col>
-            <Col xs={24} lg={11}>
+            </div>
+            <div>
               <div
                 className="uv-minute-card"
                 style={{
@@ -714,11 +714,11 @@ export default function UserActivityBand({
                     compact
                   />
                 ) : (
-                  <div ref={minuteChartRef} style={{ width: '100%', height: 220 }} />
+                  <div ref={minuteChartRef} className="activity-chart-box" />
                 )}
               </div>
-            </Col>
-          </Row>
+            </div>
+          </div>
         </div>
       )}
 

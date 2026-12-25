@@ -160,7 +160,15 @@ export default function SavedViewsMenu({ currentSearch, onApply }: SavedViewsMen
                     // 替代原先无法聚焦的 <span onClick>；删除按钮已 stopPropagation
                     onClick: () => onApply(v.search),
                     label: (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 220 }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 2,
+                          minWidth: 'min(220px, calc(100vw - 48px))',
+                          maxWidth: 'calc(100vw - 32px)',
+                        }}
+                      >
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                           <span
                             title={v.name}

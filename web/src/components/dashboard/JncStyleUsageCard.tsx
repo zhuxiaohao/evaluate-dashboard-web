@@ -382,12 +382,12 @@ export default function JncStyleUsageCard({
         </span>
       }
       listActions={
-        <>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, maxWidth: '100%', alignItems: 'center' }}>
           <Select<0 | 1 | 2>
             size="small"
             value={archiveVersion}
             onChange={(value) => onArchiveVersionChange?.(value)}
-            style={{ width: compact ? 92 : 112 }}
+            style={{ width: compact ? 92 : 112, maxWidth: '100%' }}
             aria-label="成长档案版本筛选"
             options={[
               { label: compact ? '全部版本' : '全部版本', value: 0 },
@@ -411,7 +411,7 @@ export default function JncStyleUsageCard({
                   ]
             }
           />
-        </>
+        </div>
       }
       rows={rows}
       note={

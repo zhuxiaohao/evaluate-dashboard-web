@@ -1190,12 +1190,17 @@
 @media (max-width: 1023px) {
   .login-stage {
     grid-template-columns: minmax(0, 1fr);
-    max-width: 600px;
-    gap: 24px;
+    max-width: 520px;
+    gap: 20px;
   }
 
   .login-showcase {
     gap: 14px;
+  }
+
+  .login-orbital-stage,
+  .login-telemetry-readout {
+    display: none;
   }
 
   .login-orbital-ring {
@@ -1279,6 +1284,22 @@
   .login-bind-actions {
     flex-direction: column-reverse;
     align-items: stretch;
+  }
+
+  .login-segmented .ant-segmented-item-label {
+    font-size: 12px;
+    padding: 0 4px;
+  }
+
+  .login-sms-btn {
+    min-width: 96px;
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+
+  .login-wx-actions {
+    flex-wrap: wrap;
+    gap: 8px;
   }
 }
 

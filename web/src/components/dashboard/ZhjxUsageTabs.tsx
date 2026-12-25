@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert,
   Col,
-  Grid,
   Input,
   Modal,
   Progress,
@@ -16,6 +15,7 @@ import {
   Tooltip,
   message,
 } from 'antd'
+import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 import {
   addOrganFollowUp,
   fetchZhjxContentTree,
@@ -101,8 +101,7 @@ export default function ZhjxUsageTabs({
   const [gradeFilter, setGradeFilter] = useState<number | undefined>(undefined)
   const [semesterFilter, setSemesterFilter] = useState<number | undefined>(undefined)
   const [trajectoryTarget, setTrajectoryTarget] = useState<{ userId: number; userName?: string } | null>(null)
-  const screens = Grid.useBreakpoint()
-  const isMobile = !screens.md
+  const isMobile = useIsSmallScreen()
 
   const [overview, setOverview] = useState<ZhjxOverviewVO | null>(null)
   const [overviewLoading, setOverviewLoading] = useState(false)
@@ -446,7 +445,7 @@ export default function ZhjxUsageTabs({
         <Row gutter={[10, 10]}>
           <Col xs={12} sm={12} md={6}>
             <div style={{ fontSize: 12, color: PALETTE.muted }}>覆盖园所 / 渗透率</div>
-            <div style={{ fontSize: 17, fontWeight: 700, color: PALETTE.ink }} className="tabular-nums">
+            <div style={{ fontSize: 'clamp(15px, 3.8vw, 17px)', fontWeight: 700, color: PALETTE.ink }} className="tabular-nums">
               {overviewLoading && !overview ? '—' : `${formatNumber(overview?.coveredGardens)} 园`}
               <span style={{ fontSize: 12, fontWeight: 500, color: PALETTE.brand, marginLeft: 6 }}>
                 {asNumber(overview?.gardenPenetrationRate).toFixed(1)}%
@@ -455,7 +454,7 @@ export default function ZhjxUsageTabs({
           </Col>
           <Col xs={12} sm={12} md={6}>
             <div style={{ fontSize: 12, color: PALETTE.muted }}>活跃老师 / 园均</div>
-            <div style={{ fontSize: 17, fontWeight: 700, color: PALETTE.ink }} className="tabular-nums">
+            <div style={{ fontSize: 'clamp(15px, 3.8vw, 17px)', fontWeight: 700, color: PALETTE.ink }} className="tabular-nums">
               {overviewLoading && !overview ? '—' : `${formatNumber(overview?.activeTeachers)} 人`}
               <span style={{ fontSize: 12, fontWeight: 500, color: PALETTE.slate, marginLeft: 6 }}>
                 {asNumber(overview?.avgTeachersPerGarden).toFixed(1)} 人/园
@@ -464,7 +463,7 @@ export default function ZhjxUsageTabs({
           </Col>
           <Col xs={12} sm={12} md={6}>
             <div style={{ fontSize: 12, color: PALETTE.muted }}>总点击 / 课件打开率</div>
-            <div style={{ fontSize: 17, fontWeight: 700, color: PALETTE.ink }} className="tabular-nums">
+            <div style={{ fontSize: 'clamp(15px, 3.8vw, 17px)', fontWeight: 700, color: PALETTE.ink }} className="tabular-nums">
               {overviewLoading && !overview ? '—' : formatNumber(overview?.totalClicks)}
               <span style={{ fontSize: 12, fontWeight: 500, color: PALETTE.success, marginLeft: 6 }}>
                 课件 {asNumber(overview?.coursewareRate).toFixed(1)}%
@@ -473,7 +472,7 @@ export default function ZhjxUsageTabs({
           </Col>
           <Col xs={12} sm={12} md={6}>
             <div style={{ fontSize: 12, color: PALETTE.muted }}>累计停留 / 人均单次</div>
-            <div style={{ fontSize: 17, fontWeight: 700, color: PALETTE.ink }} className="tabular-nums">
+            <div style={{ fontSize: 'clamp(15px, 3.8vw, 17px)', fontWeight: 700, color: PALETTE.ink }} className="tabular-nums">
               {overviewLoading && !overview ? (
                 '—'
               ) : hasDurationData ? (
@@ -581,7 +580,7 @@ export default function ZhjxUsageTabs({
         </div>
       </div>
 
-      <Space wrap style={{ marginBottom: 12, width: isMobile ? '100%' : undefined }}>
+      <div className="zhjx-filter-grid" style={{ marginBottom: 12 }}>
         <Select
           allowClear
           size="small"
@@ -623,6 +622,7 @@ export default function ZhjxUsageTabs({
         )}
         {(tab === 'teachers' || tab === 'records') && (
           <Input.Search
+            className="zhjx-filter-grid__full"
             allowClear
             size="small"
             style={{ width: isMobile ? '100%' : 190 }}
@@ -673,7 +673,7 @@ export default function ZhjxUsageTabs({
             ]}
           />
         )}
-      </Space>
+      </div>
 
       <Tabs
         activeKey={tab}

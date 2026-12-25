@@ -50,7 +50,16 @@ export default function OrganActivityTab({
               <div style={{ fontSize: 12.5, fontWeight: 600, color: PALETTE.ink, marginBottom: 8 }}>
                 本园 00~23 时活跃与登录分布（{endDate || '今日'}）
               </div>
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 110 }}>
+              <div style={{ overflowX: 'auto' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-end',
+                    gap: 4,
+                    height: 110,
+                    minWidth: Math.max(336, organHourly.length * 14),
+                  }}
+                >
                 {(() => {
                   const maxH = Math.max(
                     1,
@@ -84,6 +93,7 @@ export default function OrganActivityTab({
                     )
                   })
                 })()}
+                </div>
               </div>
             </div>
           )}

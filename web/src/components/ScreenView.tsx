@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { Button, ConfigProvider, Segmented, Select, message, theme as antdTheme } from 'antd'
 import { CameraOutlined, FilterOutlined, ShareAltOutlined } from '@ant-design/icons'
 import { fetchCockpitInsights, fetchUserActivitySummary } from '../api/statistics'
-import { useMediaQuery } from '../hooks/useMediaQuery'
+import { useMediaQuery, useIsSmallScreen } from '../hooks/useMediaQuery'
 import { MODULES, MODULE_KEYS } from '../constants/modules'
 import { SCREEN, hexToRgba } from '../constants/theme'
 import type {
@@ -162,6 +162,7 @@ export default function ScreenView({
   const [insights, setInsights] = useState<CockpitInsightsVO | null>(null)
   const [activitySummary, setActivitySummary] = useState<UserActivitySummaryVO | null>(null)
   const [screenError, setScreenError] = useState(false)
+  const isSmallScreen = useIsSmallScreen()
   const isMobileScreen = useMediaQuery('(max-width: 1279px), (max-height: 719px)')
 
   const applyMetrics = useCallback(() => {
@@ -727,42 +728,46 @@ export default function ScreenView({
                 )}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-                <Select
-                  size="small"
-                  aria-label="设置自动轮播间隔"
-                  value={carouselSec}
-                  onChange={(v) => setCarouselSec(v)}
-                  getPopupContainer={() => rootRef.current ?? document.body}
-                  style={{ width: 108 }}
-                  options={[
-                    { label: '轮播：关闭', value: 0 },
-                    { label: '轮播：15秒', value: 15 },
-                    { label: '轮播：30秒', value: 30 },
-                  ]}
-                />
-                {carouselSec > 0 && (
-                  <Button
-                    size="small"
-                    ghost
-                    className="screen-meta__btn"
-                    onClick={() => setCarouselPaused((p) => !p)}
-                  >
-                    {carouselPaused ? '继续轮播' : '暂停轮播'}
-                  </Button>
+                {!isSmallScreen && (
+                  <>
+                    <Select
+                      size="small"
+                      aria-label="设置自动轮播间隔"
+                      value={carouselSec}
+                      onChange={(v) => setCarouselSec(v)}
+                      getPopupContainer={() => rootRef.current ?? document.body}
+                      style={{ width: 108 }}
+                      options={[
+                        { label: '轮播：关闭', value: 0 },
+                        { label: '轮播：15秒', value: 15 },
+                        { label: '轮播：30秒', value: 30 },
+                      ]}
+                    />
+                    {carouselSec > 0 && (
+                      <Button
+                        size="small"
+                        ghost
+                        className="screen-meta__btn"
+                        onClick={() => setCarouselPaused((p) => !p)}
+                      >
+                        {carouselPaused ? '继续轮播' : '暂停轮播'}
+                      </Button>
+                    )}
+                    <Select
+                      size="small"
+                      aria-label="设置自动轮询间隔"
+                      value={autoRefreshSec}
+                      onChange={(v) => setAutoRefreshSec(v)}
+                      getPopupContainer={() => rootRef.current ?? document.body}
+                      style={{ width: 108 }}
+                      options={[
+                        { label: '轮询：关闭', value: 0 },
+                        { label: '轮询：1分钟', value: 60 },
+                        { label: '轮询：5分钟', value: 300 },
+                      ]}
+                    />
+                  </>
                 )}
-                <Select
-                  size="small"
-                  aria-label="设置自动轮询间隔"
-                  value={autoRefreshSec}
-                  onChange={(v) => setAutoRefreshSec(v)}
-                  getPopupContainer={() => rootRef.current ?? document.body}
-                  style={{ width: 108 }}
-                  options={[
-                    { label: '轮询：关闭', value: 0 },
-                    { label: '轮询：1分钟', value: 60 },
-                    { label: '轮询：5分钟', value: 300 },
-                  ]}
-                />
                 <Button
                   size="small"
                   ghost
