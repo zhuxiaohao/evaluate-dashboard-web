@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Drawer, Tag, Tooltip } from 'antd'
-import { PALETTE } from '../../constants/theme'
+import { CSS_PALETTE } from '../../constants/theme'
 import type { OrganMatrixRowVO, OrganModuleStatsQuery } from '../../types/statistics'
 import { formatNumber } from '../../utils/format'
 import { trackFeatureView } from '../../hooks/useActivityTracker'
@@ -68,7 +68,7 @@ export default function ZhjxUsageDrawer({
                   trigger={['hover', 'focus', 'click']}
                   title="榜单行按单一时间切片与单一行为类型统计；下方总览为整个筛选周期全量聚合，因此总览数值通常 ≥ 榜单单行"
                 >
-                  <span tabIndex={0} style={{ fontSize: 12, color: PALETTE.muted, cursor: 'help' }}>
+                  <span tabIndex={0} style={{ fontSize: 12, color: CSS_PALETTE.muted, cursor: 'help' }}>
                     榜单单期：
                   </span>
                 </Tooltip>
@@ -81,7 +81,7 @@ export default function ZhjxUsageDrawer({
             {target.durationSeconds !== undefined && target.durationSeconds > 0 && (
               <Tag color="purple">累计 {formatDurationSeconds(target.durationSeconds)}</Tag>
             )}
-            {target.meta && <span style={{ fontSize: 12, color: PALETTE.slate }}>{target.meta}</span>}
+            {target.meta && <span style={{ fontSize: 12, color: CSS_PALETTE.slate }}>{target.meta}</span>}
           </div>
 
           <ZhjxUsageTabs

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Progress, Segmented, Select, Tooltip } from 'antd'
 import { APP_LABEL_MAP } from '../../../constants/modules'
-import { PALETTE } from '../../../constants/theme'
+import { PALETTE, CSS_PALETTE } from '../../../constants/theme'
 import type {
   ModuleBehaviorHotVO,
   UserActivityRetentionVO,
@@ -244,8 +244,8 @@ export default function RetentionCard({
             style={{
               padding: 12,
               borderRadius: 10,
-              border: `1px solid ${PALETTE.line}`,
-              background: PALETTE.surface,
+              border: `1px solid ${CSS_PALETTE.line}`,
+              background: CSS_PALETTE.surface,
               height: '100%',
             }}
           >
@@ -259,11 +259,11 @@ export default function RetentionCard({
                 marginBottom: 10,
               }}
             >
-              <span style={{ fontSize: 13, fontWeight: 600, color: PALETTE.ink, whiteSpace: 'nowrap' }}>
+              <span style={{ fontSize: 13, fontWeight: 600, color: CSS_PALETTE.ink, whiteSpace: 'nowrap' }}>
                 用户留存率
               </span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 12, color: PALETTE.muted }}>
+                <span style={{ fontSize: 12, color: CSS_PALETTE.muted }}>
                   基准日 {retention?.baseDate || '-'}（{formatNumber(retention?.baseUsers)} 人）
                 </span>
                 {onRetentionRoleChange && (
@@ -311,8 +311,8 @@ export default function RetentionCard({
                         marginBottom: 2,
                       }}
                     >
-                      <span style={{ color: PALETTE.slate }}>{item.label}</span>
-                      <span className="tabular-nums" style={{ color: PALETTE.ink, fontWeight: 600 }}>
+                      <span style={{ color: CSS_PALETTE.slate }}>{item.label}</span>
+                      <span className="tabular-nums" style={{ color: CSS_PALETTE.ink, fontWeight: 600 }}>
                         {elapsedDays < item.daysNeeded
                           ? '周期不足暂无'
                           : `${item.rate.toFixed(1)}%（${formatNumber(item.retained)} 人）`}
@@ -339,8 +339,8 @@ export default function RetentionCard({
             style={{
               padding: 12,
               borderRadius: 10,
-              border: `1px solid ${PALETTE.line}`,
-              background: PALETTE.surface,
+              border: `1px solid ${CSS_PALETTE.line}`,
+              background: CSS_PALETTE.surface,
               height: '100%',
             }}
           >
@@ -360,7 +360,7 @@ export default function RetentionCard({
                     { label: '热门页面', value: 'page' },
                   ]}
                 />
-                <span style={{ fontSize: 12, color: PALETTE.muted }}>共 {activeHotList.length} 项</span>
+                <span style={{ fontSize: 12, color: CSS_PALETTE.muted }}>共 {activeHotList.length} 项</span>
               </div>
             </div>
             {activeHotList.length === 0 ? (
@@ -410,7 +410,7 @@ export default function RetentionCard({
                         <span
                           title={appLabel}
                           style={{
-                            color: PALETTE.ink,
+                            color: CSS_PALETTE.ink,
                             fontWeight: 600,
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
@@ -422,7 +422,7 @@ export default function RetentionCard({
                         <Tooltip
                           title={`PV ${formatNumber(item.pv)}（总访问/操作次数） / UV ${formatNumber(item.uv)}（去重人数） · 访问深度 ${depth} 次/人`}
                         >
-                          <span className="tabular-nums" style={{ color: PALETTE.slate, flexShrink: 0 }}>
+                          <span className="tabular-nums" style={{ color: CSS_PALETTE.slate, flexShrink: 0 }}>
                             {formatNumber(item.pv)} 次 · {formatNumber(item.uv)} 人（{depth}次/人）
                           </span>
                         </Tooltip>

@@ -3,7 +3,7 @@ import { DownloadOutlined, SwapOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import type { CompareBaselineMode, CompareCalcMode } from '../../../types/compare'
 import type { PeriodPair } from '../../../utils/comparePeriod'
-import { PALETTE } from '../../../constants/theme'
+import { CSS_PALETTE } from '../../../constants/theme'
 import { useIsSmallScreen } from '../../../hooks/useMediaQuery'
 
 const { RangePicker } = DatePicker
@@ -52,7 +52,7 @@ export default function CompareControlBar({
             className="cockpit-panel__title"
             style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}
           >
-            <SwapOutlined style={{ color: PALETTE.info }} />
+            <SwapOutlined style={{ color: CSS_PALETTE.info }} />
             <span>全模块周期数据对比工作台</span>
             <Tag
               color="blue"

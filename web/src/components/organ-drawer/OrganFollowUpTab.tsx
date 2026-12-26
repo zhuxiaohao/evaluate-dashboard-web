@@ -3,7 +3,7 @@ import { Alert, Button, Col, Input, Row, Select, Space, Tag, Timeline, message }
 import { addOrganFollowUp } from '../../api/statistics'
 import { FOLLOW_UP_STATUS_META } from '../../constants/copy'
 import { getAuthToken as readAuthToken, requestLogin } from '../../api/http'
-import { PALETTE } from '../../constants/theme'
+import { PALETTE, CSS_PALETTE } from '../../constants/theme'
 import type { OrganFollowUpStatus, OrganFollowUpVO } from '../../types/statistics'
 import { messageOf } from '../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
@@ -51,11 +51,11 @@ export default function OrganFollowUpTab({
         style={{
           padding: 12,
           borderRadius: 8,
-          background: PALETTE.surface,
-          border: `1px solid ${PALETTE.line}`,
+          background: CSS_PALETTE.surface,
+          border: `1px solid ${CSS_PALETTE.line}`,
         }}
       >
-        <div style={{ fontSize: 13, fontWeight: 600, color: PALETTE.ink, marginBottom: 10 }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color: CSS_PALETTE.ink, marginBottom: 10 }}>
           登记本次回访与跟进结论
         </div>
         {readAuthToken() ? (
@@ -199,8 +199,8 @@ export default function OrganFollowUpTab({
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <Tag color={opt?.color || 'default'}>{opt?.label || item.status}</Tag>
-                    <strong style={{ fontSize: 12.5, color: PALETTE.ink }}>{item.operator}</strong>
-                    <span style={{ fontSize: 12.5, color: PALETTE.muted }}>{item.createTime}</span>
+                    <strong style={{ fontSize: 12.5, color: CSS_PALETTE.ink }}>{item.operator}</strong>
+                    <span style={{ fontSize: 12.5, color: CSS_PALETTE.muted }}>{item.createTime}</span>
                     {item.nextVisitDate && (
                       <Tag color="cyan" style={{ marginInlineEnd: 0 }}>
                         约访 {item.nextVisitDate}
@@ -217,9 +217,9 @@ export default function OrganFollowUpTab({
                     </div>
                   )}
                   {item.remark ? (
-                    <div style={{ marginTop: 4, fontSize: 12.5, color: PALETTE.ink }}>{item.remark}</div>
+                    <div style={{ marginTop: 4, fontSize: 12.5, color: CSS_PALETTE.ink }}>{item.remark}</div>
                   ) : (
-                    <div style={{ marginTop: 4, fontSize: 12, color: PALETTE.muted }}>
+                    <div style={{ marginTop: 4, fontSize: 12, color: CSS_PALETTE.muted }}>
                       沟通备忘仅登录后可查看
                     </div>
                   )}

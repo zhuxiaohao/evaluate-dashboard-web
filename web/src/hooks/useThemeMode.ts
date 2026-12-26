@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { THEME_META_COLOR } from '../constants/theme'
 
 /** 主题模式 */
 export type ThemeMode = 'light' | 'dark'
@@ -28,6 +29,10 @@ function readInitialThemeMode(): ThemeMode {
 function applyThemeToDocument(mode: ThemeMode): void {
   if (typeof document === 'undefined') return
   document.documentElement.dataset.theme = mode
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  if (meta) {
+    meta.setAttribute('content', mode === 'dark' ? THEME_META_COLOR.dark : THEME_META_COLOR.light)
+  }
 }
 
 export interface ThemeModeContextValue {

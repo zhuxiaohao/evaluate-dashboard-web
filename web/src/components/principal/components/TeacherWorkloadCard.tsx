@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Alert, Button, Input, Table, Tooltip, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { PALETTE } from '../../../constants/theme'
+import { CSS_PALETTE } from '../../../constants/theme'
 import type { TeacherDailyStatVO } from '../../../types/statistics'
 import { formatNumber } from '../../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../../ui/StateBlocks'
@@ -79,7 +79,10 @@ export default function TeacherWorkloadCard({
         render: (v: number) => {
           const minutes = Number(v || 0)
           return (
-            <span className="tabular-nums" style={{ color: minutes > 0 ? PALETTE.ink : PALETTE.muted }}>
+            <span
+              className="tabular-nums"
+              style={{ color: minutes > 0 ? CSS_PALETTE.ink : CSS_PALETTE.muted }}
+            >
               {minutes.toFixed(1)} 分钟
             </span>
           )

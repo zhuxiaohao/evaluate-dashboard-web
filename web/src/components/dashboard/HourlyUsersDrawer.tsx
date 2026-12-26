@@ -3,7 +3,7 @@ import { Drawer, Input, Segmented, Select, Table, type TableProps } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
 import { fetchHourlyActiveUsers } from '../../api/statistics'
 import type { HourlyActiveUserVO } from '../../types/statistics'
-import { PALETTE } from '../../constants/theme'
+import { PALETTE, CSS_PALETTE } from '../../constants/theme'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 import { usePagedDrawerQuery } from '../../hooks/usePagedDrawerQuery'
 import { displayText, formatNumber } from '../../utils/format'
@@ -124,7 +124,7 @@ export default function HourlyUsersDrawer({
                     padding: 0,
                     border: 0,
                     background: 'transparent',
-                    color: PALETTE.info,
+                    color: CSS_PALETTE.info,
                     textAlign: 'left',
                     cursor: 'pointer',
                     overflow: 'hidden',
@@ -137,7 +137,7 @@ export default function HourlyUsersDrawer({
               ) : (
                 <span
                   style={{
-                    color: PALETTE.ink,
+                    color: CSS_PALETTE.ink,
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
@@ -251,7 +251,7 @@ export default function HourlyUsersDrawer({
         />
       </div>
 
-      <div style={{ marginTop: 10, fontSize: 12.5, color: PALETTE.muted, lineHeight: 1.7 }}>
+      <div style={{ marginTop: 10, fontSize: 12.5, color: CSS_PALETTE.muted, lineHeight: 1.7 }}>
         日期 {targetDate} · 时段 {hour}:00 ~ {hour}:59
         {scopeLabel ? ` · 范围：${scopeLabel}` : ''} · 按行为日志统计该小时内有交互的用户
       </div>

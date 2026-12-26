@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Progress, Space, Tag, Tooltip } from 'antd'
 import type { ClassSummaryVO } from '../../types/statistics'
-import { PALETTE } from '../../constants/theme'
+import { PALETTE, CSS_PALETTE } from '../../constants/theme'
 import { formatNumber } from '../../utils/format'
 import { EmptyBlock } from '../ui/StateBlocks'
 
@@ -82,7 +82,7 @@ export default function ClassPrescriptionCard({ rows }: { rows: ClassSummaryVO[]
           {prescriptions.slice(0, 12).map(({ cls, items, bindRate }) => (
             <div key={`${cls.gardenId}-${cls.classId}`} className="class-prescription__item">
               <div className="class-prescription__head">
-                <strong style={{ color: PALETTE.ink }}>{cls.className || `班级#${cls.classId}`}</strong>
+                <strong style={{ color: CSS_PALETTE.ink }}>{cls.className || `班级#${cls.classId}`}</strong>
                 <Tooltip title="已绑定家长幼儿数 / 在班幼儿数">
                   <span className="class-prescription__bind">
                     绑定率 {bindRate.toFixed(0)}%

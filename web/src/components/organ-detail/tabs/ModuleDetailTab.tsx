@@ -1,6 +1,6 @@
 import { Segmented, Select, Table, Tag, Tooltip } from 'antd'
 import { MODULES } from '../../../constants/modules'
-import { PALETTE } from '../../../constants/theme'
+import { CSS_PALETTE } from '../../../constants/theme'
 import type { ModuleKey, OrganMatrixRowVO, TeacherDailyStatVO } from '../../../types/statistics'
 import { asNumber, displayName, formatNumber, type DetailRow } from '../../../utils/format'
 import ZhjxUsageTabs from '../../dashboard/ZhjxUsageTabs'
@@ -84,8 +84,8 @@ export default function ModuleDetailTab({
         </div>
       )}
       {ranked.length > 0 && (
-        <div style={{ padding: 10, borderRadius: 10, border: `1px solid ${PALETTE.line}` }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: PALETTE.ink, marginBottom: 6 }}>
+        <div style={{ padding: 10, borderRadius: 10, border: `1px solid ${CSS_PALETTE.line}` }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: CSS_PALETTE.ink, marginBottom: 6 }}>
             班级维度产出 Top 6 横评
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
@@ -102,7 +102,7 @@ export default function ModuleDetailTab({
                     flex: 1,
                     height: 7,
                     borderRadius: 99,
-                    background: PALETTE.lineSoft,
+                    background: CSS_PALETTE.lineSoft,
                     overflow: 'hidden',
                   }}
                 >
@@ -116,7 +116,7 @@ export default function ModuleDetailTab({
                 </div>
                 <strong
                   className="tabular-nums"
-                  style={{ width: 48, textAlign: 'right', color: PALETTE.ink }}
+                  style={{ width: 48, textAlign: 'right', color: CSS_PALETTE.ink }}
                 >
                   {formatNumber(item.val)}
                 </strong>
@@ -161,9 +161,9 @@ export default function ModuleDetailTab({
               marginBottom: 10,
             }}
           >
-            <div style={{ fontSize: 13, fontWeight: 600, color: PALETTE.ink }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: CSS_PALETTE.ink }}>
               {zhjxSubMode === 'rank' ? '热门课程活动排行' : '智慧教学教师/时段/流水明细'}{' '}
-              <span style={{ fontSize: 12, fontWeight: 400, color: PALETTE.muted }}>
+              <span style={{ fontSize: 12, fontWeight: 400, color: CSS_PALETTE.muted }}>
                 {zhjxSubMode === 'rank' ? '（按点击量排序）' : '（当前园所范围）'}
               </span>
             </div>

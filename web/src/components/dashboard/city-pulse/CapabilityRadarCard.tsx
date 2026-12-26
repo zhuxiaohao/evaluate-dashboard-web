@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Segmented, Select } from 'antd'
-import { PALETTE } from '../../../constants/theme'
+import { CSS_PALETTE } from '../../../constants/theme'
 import type { CockpitInsightsVO, OrganMatrixRowVO } from '../../../types/statistics'
 import { EmptyBlock, SkeletonRows } from '../../ui/StateBlocks'
 import { usePanelZoom } from '../../ui/usePanelZoom'
@@ -78,7 +78,7 @@ export default function CapabilityRadarCard({ matrix, matrixTotal, insights, raw
             style={{ minWidth: 110, flex: 1 }}
             options={rawCities.map((c) => ({ label: c.city, value: c.city }))}
           />
-          <span style={{ fontSize: 12, color: PALETTE.muted, alignSelf: 'center' }}>vs</span>
+          <span style={{ fontSize: 12, color: CSS_PALETTE.muted, alignSelf: 'center' }}>vs</span>
           <Select
             size="small"
             value={activeCityB?.city}

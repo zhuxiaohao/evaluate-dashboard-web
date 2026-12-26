@@ -1,6 +1,6 @@
 import { Space, Tooltip } from 'antd'
 import { HEALTH_SCORE_FORMULA_TEXT } from '../constants/copy'
-import { PALETTE, TIER_HEX, TIER_TEXT_HEX } from '../constants/theme'
+import { PALETTE, TIER_HEX, TIER_TEXT_HEX, CSS_PALETTE, CSS_TIER_TEXT } from '../constants/theme'
 import type { ModuleKey, OrganMatrixRowVO, SalespersonSummaryVO } from '../types/statistics'
 import { asNumber, formatNumber } from '../utils/format'
 
@@ -36,14 +36,14 @@ export function renderHealthDistribution(row: SalespersonSummaryVO) {
             style={{
               width: `${(count / total) * 100}%`,
               background: TIER_HEX[labels[index]],
-              borderRight: index < labels.length - 1 ? `1px solid ${PALETTE.surface}` : undefined,
+              borderRight: index < labels.length - 1 ? `1px solid ${CSS_PALETTE.surface}` : undefined,
             }}
           />
         ))}
       </div>
       <Space size={10} className="mini-stack-legend tabular-nums" style={{ marginTop: 4 }}>
         {counts.map((count, index) => (
-          <span key={labels[index]} style={{ color: TIER_TEXT_HEX[labels[index]] }}>
+          <span key={labels[index]} style={{ color: CSS_TIER_TEXT[labels[index]] }}>
             {labels[index]}:{count}
           </span>
         ))}

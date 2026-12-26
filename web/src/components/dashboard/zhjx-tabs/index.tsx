@@ -13,7 +13,7 @@ import {
   fetchZhjxUsageRecords,
 } from '../../../api/statistics'
 import { BIZ_TYPE_LABELS } from '../../../constants/modules'
-import { PALETTE } from '../../../constants/theme'
+import { CSS_PALETTE } from '../../../constants/theme'
 import { trackFeatureView } from '../../../hooks/useActivityTracker'
 import { useIsSmallScreen } from '../../../hooks/useMediaQuery'
 import type {
@@ -408,7 +408,7 @@ export default function ZhjxUsageTabs({
             />
             <Space size={6}>
               <Switch size="small" checked={onlyValidDuration} onChange={setOnlyValidDuration} />
-              <span style={{ fontSize: 12, color: PALETTE.slate }}>仅看有效停留</span>
+              <span style={{ fontSize: 12, color: CSS_PALETTE.slate }}>仅看有效停留</span>
             </Space>
           </>
         )}

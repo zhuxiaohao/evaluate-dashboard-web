@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Switch, Tooltip } from 'antd'
-import { PALETTE } from '../../../constants/theme'
+import { CSS_PALETTE } from '../../../constants/theme'
 import type { HourlyActivityVO, UserActivitySummaryVO } from '../../../types/statistics'
 import { asNumber, formatNumber } from '../../../utils/format'
 import { EmptyBlock } from '../../ui/StateBlocks'
@@ -83,8 +83,8 @@ export default function HourlyHeatmapCard({
         style={{
           padding: '12px 14px',
           borderRadius: 10,
-          border: `1px solid ${PALETTE.line}`,
-          background: PALETTE.surface,
+          border: `1px solid ${CSS_PALETTE.line}`,
+          background: CSS_PALETTE.surface,
         }}
       >
         <div className="activity-hourly-head">
@@ -115,15 +115,15 @@ export default function HourlyHeatmapCard({
           <div className="activity-hourly-summary tabular-nums">
             <span>
               当日去重：活跃教师{' '}
-              <strong style={{ color: PALETTE.ink }}>
+              <strong style={{ color: CSS_PALETTE.ink }}>
                 {formatNumber(summary?.activeTeachers ?? hourlyTotals.activeTeachers)}
               </strong>{' '}
               · 活跃家长{' '}
-              <strong style={{ color: PALETTE.ink }}>
+              <strong style={{ color: CSS_PALETTE.ink }}>
                 {formatNumber(summary?.activeParents ?? hourlyTotals.activeParents)}
               </strong>{' '}
               ｜ 登录教师{' '}
-              <strong style={{ color: PALETTE.ink }}>
+              <strong style={{ color: CSS_PALETTE.ink }}>
                 {formatNumber(
                   summary?.dailyLoginUsers != null &&
                     (summary.dailyLoginUsers > 0 || hourlyTotals.teacherLoginUsers === 0)
@@ -132,15 +132,19 @@ export default function HourlyHeatmapCard({
                 )}
               </strong>{' '}
               · 登录家长{' '}
-              <strong style={{ color: PALETTE.ink }}>
+              <strong style={{ color: CSS_PALETTE.ink }}>
                 {formatNumber(summary?.dailyParentLoginUsers || hourlyTotals.parentLoginUsers)}
               </strong>
             </span>
             <span>
               登录人次 教师{' '}
-              <strong style={{ color: PALETTE.ink }}>{formatNumber(hourlyTotals.teacherLoginCount)}</strong> ·
-              家长{' '}
-              <strong style={{ color: PALETTE.ink }}>{formatNumber(hourlyTotals.parentLoginCount)}</strong>
+              <strong style={{ color: CSS_PALETTE.ink }}>
+                {formatNumber(hourlyTotals.teacherLoginCount)}
+              </strong>{' '}
+              · 家长{' '}
+              <strong style={{ color: CSS_PALETTE.ink }}>
+                {formatNumber(hourlyTotals.parentLoginCount)}
+              </strong>
             </span>
           </div>
         </Tooltip>

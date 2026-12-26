@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { Tooltip } from 'antd'
-import { PALETTE } from '../../constants/theme'
+import { PALETTE, CSS_PALETTE } from '../../constants/theme'
 import { formatNumber } from '../../utils/format'
 import { PanelZoomTrigger } from '../ui/usePanelZoom'
 
@@ -168,7 +168,7 @@ export default function ContentInsightCard({
             >
               <span
                 className="insight-delta"
-                style={{ color: deltaUp ? PALETTE.success : PALETTE.dangerStrong }}
+                style={{ color: deltaUp ? CSS_PALETTE.success : CSS_PALETTE.dangerStrong }}
               >
                 {deltaUp ? '↑' : '↓'}
                 {formatDeltaText(delta ?? 0)}
@@ -201,17 +201,17 @@ export default function ContentInsightCard({
             <div className="insight-block">
               <div className="insight-block__head insight-trend-head">
                 <span className="insight-trend-head__title">{trendTitle}</span>
-                <span className="insight-trend-head__peak" style={{ color: PALETTE.faint }}>
+                <span className="insight-trend-head__peak" style={{ color: CSS_PALETTE.faint }}>
                   峰值 {formatNumber(Math.max(...weeks, 0))}
                 </span>
                 <span className="insight-legend">
                   <span className="insight-legend__item">
-                    <i style={{ background: PALETTE.brand }} />
+                    <i style={{ background: CSS_PALETTE.brand }} />
                     本学期
                   </span>
                   {hasPrev ? (
                     <span className="insight-legend__item">
-                      <i style={{ background: PALETTE.lineStrong }} />
+                      <i style={{ background: CSS_PALETTE.lineStrong }} />
                       上学期同期
                     </span>
                   ) : null}
@@ -235,7 +235,7 @@ export default function ContentInsightCard({
                             className="insight-bar__col"
                             style={{
                               height: `${Math.max(4, (prev / max) * 100)}%`,
-                              background: PALETTE.lineStrong,
+                              background: CSS_PALETTE.lineStrong,
                             }}
                           />
                         ) : null}
@@ -243,7 +243,7 @@ export default function ContentInsightCard({
                           className="insight-bar__col"
                           style={{
                             height: `${Math.max(4, (value / max) * 100)}%`,
-                            background: PALETTE.brand,
+                            background: CSS_PALETTE.brand,
                           }}
                         />
                       </div>
@@ -300,7 +300,7 @@ export default function ContentInsightCard({
                               className="insight-r__fill"
                               style={{
                                 width: `${clamp(row.ratio)}%`,
-                                background: row.tone ?? PALETTE.brand,
+                                background: row.tone ?? CSS_PALETTE.brand,
                               }}
                             />
                           )}

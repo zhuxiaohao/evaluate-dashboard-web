@@ -3,7 +3,7 @@ import { Button, Drawer, Input, Pagination, Segmented, Switch, Tooltip } from 'a
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { fetchOnlineUsersPage } from '../../api/statistics'
 import type { OnlineUserVO } from '../../types/statistics'
-import { PALETTE } from '../../constants/theme'
+import { PALETTE, CSS_PALETTE } from '../../constants/theme'
 import { usePagedDrawerQuery } from '../../hooks/usePagedDrawerQuery'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 import { formatNumber } from '../../utils/format'
@@ -142,7 +142,7 @@ export default function OnlineUsersDrawer({ open, onClose, gardenId, gardenName 
                 alignItems: 'center',
                 gap: 4,
                 fontSize: 12.5,
-                color: PALETTE.muted,
+                color: CSS_PALETTE.muted,
               }}
             >
               <Switch size="small" checked={autoRefresh} onChange={setAutoRefresh} aria-label="自动刷新" />
@@ -169,7 +169,7 @@ export default function OnlineUsersDrawer({ open, onClose, gardenId, gardenName 
           gap: 8,
           flexWrap: 'wrap',
           fontSize: 12.5,
-          color: PALETTE.muted,
+          color: CSS_PALETTE.muted,
           lineHeight: 1.7,
         }}
       >
@@ -203,7 +203,7 @@ export default function OnlineUsersDrawer({ open, onClose, gardenId, gardenName 
         </div>
       ) : (
         <div style={{ marginTop: 12 }}>
-          <div style={{ fontSize: 12, color: PALETTE.slate, marginBottom: 6 }}>
+          <div style={{ fontSize: 12, color: CSS_PALETTE.slate, marginBottom: 6 }}>
             当前在线共 {formatNumber(total)} 人
           </div>
           <div role="list">
@@ -216,7 +216,7 @@ export default function OnlineUsersDrawer({ open, onClose, gardenId, gardenName 
                   alignItems: 'center',
                   gap: 10,
                   padding: '9px 2px',
-                  borderBottom: `1px solid ${PALETTE.lineSoft}`,
+                  borderBottom: `1px solid ${CSS_PALETTE.lineSoft}`,
                 }}
               >
                 <span
@@ -239,7 +239,7 @@ export default function OnlineUsersDrawer({ open, onClose, gardenId, gardenName 
                         border: 0,
                         background: 'transparent',
                         fontSize: 13,
-                        color: PALETTE.info,
+                        color: CSS_PALETTE.info,
                         cursor: 'pointer',
                         textAlign: 'left',
                         overflow: 'hidden',
@@ -254,7 +254,7 @@ export default function OnlineUsersDrawer({ open, onClose, gardenId, gardenName 
                     <div
                       style={{
                         fontSize: 13,
-                        color: PALETTE.ink,
+                        color: CSS_PALETTE.ink,
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
                         whiteSpace: 'nowrap',
@@ -263,7 +263,7 @@ export default function OnlineUsersDrawer({ open, onClose, gardenId, gardenName 
                       {row.userName || '—'}
                     </div>
                   )}
-                  <div style={{ fontSize: 12.5, color: PALETTE.muted, marginTop: 2 }}>
+                  <div style={{ fontSize: 12.5, color: CSS_PALETTE.muted, marginTop: 2 }}>
                     {ROLE_COPY[row.roleType ?? 'UNKNOWN'] ?? '未分类'}
                     {row.gardenName ? ` · ${row.gardenName}` : ''}
                     {row.userPhone ? ` · ${row.userPhone}` : ''}
@@ -271,7 +271,7 @@ export default function OnlineUsersDrawer({ open, onClose, gardenId, gardenName 
                 </div>
                 <span
                   className="tabular-nums"
-                  style={{ fontSize: 12.5, color: PALETTE.muted, flex: '0 0 auto' }}
+                  style={{ fontSize: 12.5, color: CSS_PALETTE.muted, flex: '0 0 auto' }}
                 >
                   {formatLastActive(row.lastActiveSeconds)}
                 </span>

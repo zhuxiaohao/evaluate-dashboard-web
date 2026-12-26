@@ -1,5 +1,5 @@
 import { Tooltip } from 'antd'
-import { PALETTE } from '../../../constants/theme'
+import { CSS_PALETTE } from '../../../constants/theme'
 import type { CompareMetricRow } from '../../../types/compare'
 import { formatNumber } from '../../../utils/format'
 
@@ -38,7 +38,7 @@ export default function CompareKpiStrip({ items }: CompareKpiStripProps) {
               <span className="cockpit-signal-card__label">{item.name}</span>
               {item.trackingHint && (
                 <Tooltip title={item.trackingHint}>
-                  <span style={{ fontSize: 12, color: PALETTE.warning }}>口径提示 ⓘ</span>
+                  <span style={{ fontSize: 12, color: CSS_PALETTE.warning }}>口径提示 ⓘ</span>
                 </Tooltip>
               )}
             </div>

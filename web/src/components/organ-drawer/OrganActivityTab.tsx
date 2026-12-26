@@ -1,5 +1,5 @@
 import { Space, Tooltip } from 'antd'
-import { PALETTE } from '../../constants/theme'
+import { CSS_PALETTE } from '../../constants/theme'
 import type { HourlyActivityVO, UserActivitySummaryVO } from '../../types/statistics'
 import { asNumber, formatNumber } from '../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
@@ -46,8 +46,8 @@ export default function OrganActivityTab({
             ))}
           </div>
           {organHourly.length > 0 && (
-            <div style={{ padding: 12, borderRadius: 10, border: `1px solid ${PALETTE.line}` }}>
-              <div style={{ fontSize: 12.5, fontWeight: 600, color: PALETTE.ink, marginBottom: 8 }}>
+            <div style={{ padding: 12, borderRadius: 10, border: `1px solid ${CSS_PALETTE.line}` }}>
+              <div style={{ fontSize: 12.5, fontWeight: 600, color: CSS_PALETTE.ink, marginBottom: 8 }}>
                 本园 00~23 时活跃与登录分布（{endDate || '今日'}）
               </div>
               <div style={{ overflowX: 'auto' }}>
@@ -84,7 +84,7 @@ export default function OrganActivityTab({
                               style={{
                                 width: '100%',
                                 height: act > 0 ? `${Math.max(4, (act / maxH) * 100)}%` : '0%',
-                                background: PALETTE.teal,
+                                background: CSS_PALETTE.teal,
                                 borderRadius: '2px 2px 0 0',
                               }}
                             />

@@ -7,7 +7,7 @@ import {
   RiseOutlined,
   SafetyCertificateOutlined,
 } from '@ant-design/icons'
-import { PALETTE, TIER_HEX } from '../../constants/theme'
+import { PALETTE, TIER_HEX, CSS_PALETTE } from '../../constants/theme'
 import type {
   OrganMatrixRowVO,
   OrganModuleStatsQuery,
@@ -148,7 +148,7 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
           <div className="health-score__track ui-track-full">
             <span
               className="health-score__fill"
-              style={{ width: `${Math.min(100, kpi.activeRate)}%`, background: PALETTE.brand }}
+              style={{ width: `${Math.min(100, kpi.activeRate)}%`, background: CSS_PALETTE.brand }}
             />
           </div>
         </div>
@@ -180,7 +180,7 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
           <div className="health-score__track ui-track-full">
             <span
               className="health-score__fill"
-              style={{ width: `${Math.min(100, kpi.riskRate)}%`, background: PALETTE.danger }}
+              style={{ width: `${Math.min(100, kpi.riskRate)}%`, background: CSS_PALETTE.danger }}
             />
           </div>
         </div>

@@ -1,6 +1,6 @@
 import { Tag } from 'antd'
 import { BookOutlined } from '@ant-design/icons'
-import { PALETTE } from '../../constants/theme'
+import { CSS_PALETTE } from '../../constants/theme'
 import type { OrganMatrixRowVO, OrganModuleStatsQuery } from '../../types/statistics'
 import ZhjxUsageTabs from './ZhjxUsageTabs'
 
@@ -16,7 +16,7 @@ export default function ZhjxInsightPanel({ queryParams, onSelectOrgan }: ZhjxIns
       <div className="cockpit-panel__header">
         <div>
           <div className="cockpit-panel__title">
-            <BookOutlined style={{ color: PALETTE.info, marginRight: 6 }} />
+            <BookOutlined style={{ color: CSS_PALETTE.info, marginRight: 6 }} />
             智慧教学使用明细诊断
             <Tag color="blue" style={{ marginLeft: 8, fontWeight: 400 }}>
               内容结构 · 园所 · 教师 · 时段 · 流水

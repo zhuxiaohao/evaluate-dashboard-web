@@ -1,5 +1,5 @@
 import { Alert, Space, Tag, Tooltip } from 'antd'
-import { PALETTE } from '../../constants/theme'
+import { CSS_PALETTE } from '../../constants/theme'
 import type { ParentEngagementTrendVO, ParentEngagementVO } from '../../types/statistics'
 import { formatNumber } from '../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
@@ -158,10 +158,10 @@ export default function OrganParentTab({
                       marginBottom: 3,
                     }}
                   >
-                    <span style={{ color: PALETTE.ink, fontWeight: 500 }}>{step.label}</span>
+                    <span style={{ color: CSS_PALETTE.ink, fontWeight: 500 }}>{step.label}</span>
                     <span
                       className="tabular-nums"
-                      style={{ color: step.pending ? PALETTE.muted : PALETTE.teal }}
+                      style={{ color: step.pending ? CSS_PALETTE.muted : CSS_PALETTE.teal }}
                     >
                       {step.text}
                     </span>
@@ -170,7 +170,7 @@ export default function OrganParentTab({
                     style={{
                       height: 7,
                       borderRadius: 999,
-                      background: PALETTE.lineSoft,
+                      background: CSS_PALETTE.lineSoft,
                       overflow: 'hidden',
                     }}
                   >
@@ -178,7 +178,7 @@ export default function OrganParentTab({
                       style={{
                         width: `${step.pending ? 0 : step.rate}%`,
                         height: '100%',
-                        background: PALETTE.teal,
+                        background: CSS_PALETTE.teal,
                         borderRadius: 999,
                       }}
                     />
@@ -242,7 +242,7 @@ export default function OrganParentTab({
                               style={{
                                 flex: 1,
                                 height: supply > 0 ? `${Math.max(3, (supply / maxVal) * 100)}%` : '0%',
-                                background: PALETTE.teal,
+                                background: CSS_PALETTE.teal,
                                 borderRadius: '3px 3px 0 0',
                                 minWidth: 4,
                               }}

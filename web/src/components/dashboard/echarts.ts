@@ -13,7 +13,13 @@ import {
   VisualMapComponent,
 } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
-import { DARK_HEATMAP_BLUE_SCALE, DARK_PALETTE, HEATMAP_BLUE_SCALE, PALETTE } from '../../constants/theme'
+import {
+  DARK_HEATMAP_BLUE_SCALE,
+  DARK_PALETTE,
+  HEATMAP_BLUE_SCALE,
+  PALETTE,
+  hexToRgba,
+} from '../../constants/theme'
 
 // 同步一次性注册全部所需图表与组件，避免异步分片注册导致 BarView 等 layout 处理器未就绪报错
 registerECharts([
@@ -108,6 +114,39 @@ function adaptOptionForDarkMode(node: unknown, key?: string): unknown {
   for (const k of Object.keys(src)) {
     if (k === 'tooltip' || k === 'formatter' || k === 'rich') {
       out[k] = src[k]
+    } else if (k === 'dataZoom' && Array.isArray(src[k])) {
+      out[k] = src[k].map((dz) => {
+        if (!dz || typeof dz !== 'object') return dz
+        const item = adaptOptionForDarkMode(dz, k) as Record<string, unknown>
+        if (item.type === 'slider') {
+          return {
+            ...item,
+            backgroundColor: hexToRgba(DARK_PALETTE.surface, 0.45),
+            borderColor: DARK_PALETTE.lineStrong,
+            fillerColor: hexToRgba(DARK_PALETTE.brand, 0.22),
+            dataBackground: {
+              lineStyle: { color: DARK_PALETTE.lineStrong },
+              areaStyle: { color: hexToRgba(DARK_PALETTE.muted, 0.12) },
+            },
+            selectedDataBackground: {
+              lineStyle: { color: DARK_PALETTE.brand },
+              areaStyle: { color: hexToRgba(DARK_PALETTE.brand, 0.24) },
+            },
+            handleStyle: {
+              color: DARK_PALETTE.surfaceSubtle,
+              borderColor: DARK_PALETTE.brand,
+            },
+            moveHandleStyle: {
+              color: DARK_PALETTE.lineStrong,
+            },
+            textStyle: {
+              ...((item.textStyle as Record<string, unknown>) ?? {}),
+              color: DARK_PALETTE.muted,
+            },
+          }
+        }
+        return item
+      })
     } else if (k === 'splitArea' && src[k] && typeof src[k] === 'object') {
       const sa = src[k] as Record<string, unknown>
       out[k] = {

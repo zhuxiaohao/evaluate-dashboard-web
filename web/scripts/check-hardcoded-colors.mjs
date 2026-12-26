@@ -470,11 +470,16 @@ function checkKpiAccentContrast() {
 /** #47：index.html 首帧色无法读 CSS 变量，逐值登记并与令牌同值断言。 */
 function checkBootColors() {
   const html = readFileSync(join(projectRoot, 'index.html'), 'utf8')
+  const darkBgCanvas = tokensCssSrc.match(
+    /\[data-theme='dark'\]\s*\{[\s\S]*?--bg-canvas:\s*(#[0-9a-fA-F]{6})/,
+  )?.[1]
   const tokenMap = {
     '#050b18': cssHex('screen-canvas'),
     '#112244': cssHex('screen-panel'),
     '#16294f': cssHex('screen-panel-soft'),
     '#f4f7fb': cssHex('canvas'),
+    '#f6f8fc': cssHex('bg-canvas'),
+    '#070b14': darkBgCanvas,
     '#e2e8f0': cssHex('line'),
     '#eef2f7': cssHex('line-soft'),
     '#ffffff': cssHex('surface'),

@@ -1,7 +1,14 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { Button, Space, Tag, Tooltip, type TableProps } from 'antd'
 import { BIZ_TYPE_LABELS } from '../../../constants/modules'
-import { CHART_TOOLTIP, HEATMAP_BLUE_SCALE, PALETTE, TOOLTIP_INK, hexToRgba } from '../../../constants/theme'
+import {
+  CHART_TOOLTIP,
+  HEATMAP_BLUE_SCALE,
+  PALETTE,
+  TOOLTIP_INK,
+  hexToRgba,
+  CSS_PALETTE,
+} from '../../../constants/theme'
 import type {
   OrganMatrixRowVO,
   ZhjxContentNodeVO,
@@ -249,7 +256,7 @@ export function buildZhjxContentColumns(isMobile: boolean): TableProps<ZhjxConte
       render: (_, r) => (
         <span className="tabular-nums">
           {formatNumber(r.coursewareCount)} /{' '}
-          <span style={{ color: PALETTE.brand }}>{asNumber(r.conversionRate).toFixed(1)}%</span>
+          <span style={{ color: CSS_PALETTE.brand }}>{asNumber(r.conversionRate).toFixed(1)}%</span>
         </span>
       ),
     },
@@ -264,7 +271,7 @@ export function buildZhjxContentColumns(isMobile: boolean): TableProps<ZhjxConte
           </span>
         ) : (
           <Tooltip title="需智慧教学播放端接入停留心跳，当前仅统计打开次数">
-            <span style={{ color: PALETTE.muted }}>—</span>
+            <span style={{ color: CSS_PALETTE.muted }}>—</span>
           </Tooltip>
         ),
     },
@@ -285,8 +292,8 @@ export function buildZhjxGardenColumns(params: {
       width: isMobile ? 190 : 240,
       render: (_, r) => (
         <div>
-          <div style={{ fontWeight: 600, color: PALETTE.ink }}>{r.gardenName || '-'}</div>
-          <div style={{ fontSize: 12, color: PALETTE.muted }}>{r.organName || '-'}</div>
+          <div style={{ fontWeight: 600, color: CSS_PALETTE.ink }}>{r.gardenName || '-'}</div>
+          <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>{r.organName || '-'}</div>
         </div>
       ),
     },
@@ -317,7 +324,9 @@ export function buildZhjxGardenColumns(params: {
           <Tag color={DEPTH_TAG_COLORS[r.depthLabel || '偶发尝试'] || 'default'} bordered={false}>
             {r.depthLabel || '偶发尝试'}
           </Tag>
-          <span style={{ fontSize: 12, color: PALETTE.muted }}>{asNumber(r.conversionRate).toFixed(0)}%</span>
+          <span style={{ fontSize: 12, color: CSS_PALETTE.muted }}>
+            {asNumber(r.conversionRate).toFixed(0)}%
+          </span>
         </Space>
       ),
     },
@@ -331,7 +340,7 @@ export function buildZhjxGardenColumns(params: {
           <span className="tabular-nums">{formatDurationSeconds(v)}</span>
         ) : (
           <Tooltip title="需智慧教学播放端接入停留心跳，当前仅统计打开次数">
-            <span style={{ color: PALETTE.muted }}>—</span>
+            <span style={{ color: CSS_PALETTE.muted }}>—</span>
           </Tooltip>
         ),
     },
@@ -416,7 +425,7 @@ export function buildZhjxTeacherColumns(params: {
             {r.teacherName || '-'}
           </Button>
         ) : (
-          <span style={{ fontWeight: 600, color: PALETTE.ink }}>{r.teacherName || '-'}</span>
+          <span style={{ fontWeight: 600, color: CSS_PALETTE.ink }}>{r.teacherName || '-'}</span>
         ),
     },
     {
@@ -424,8 +433,8 @@ export function buildZhjxTeacherColumns(params: {
       width: 220,
       render: (_, r) => (
         <div>
-          <div style={{ color: PALETTE.ink }}>{r.gardenName || '-'}</div>
-          <div style={{ fontSize: 12, color: PALETTE.muted }}>{r.organName || '-'}</div>
+          <div style={{ color: CSS_PALETTE.ink }}>{r.gardenName || '-'}</div>
+          <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>{r.organName || '-'}</div>
         </div>
       ),
     },
@@ -460,7 +469,7 @@ export function buildZhjxTeacherColumns(params: {
           </span>
         ) : (
           <Tooltip title="需智慧教学播放端接入停留心跳，当前仅统计打开次数">
-            <span style={{ color: PALETTE.muted }}>—</span>
+            <span style={{ color: CSS_PALETTE.muted }}>—</span>
           </Tooltip>
         ),
     },
@@ -491,8 +500,8 @@ export function buildZhjxRecordColumns(): TableProps<ZhjxUsageRecordVO>['columns
       width: 180,
       render: (_, r) => (
         <div>
-          <div style={{ fontWeight: 600, color: PALETTE.ink }}>{r.teacherName || '-'}</div>
-          <div style={{ fontSize: 12, color: PALETTE.muted }}>{r.gardenName || '-'}</div>
+          <div style={{ fontWeight: 600, color: CSS_PALETTE.ink }}>{r.teacherName || '-'}</div>
+          <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>{r.gardenName || '-'}</div>
         </div>
       ),
     },

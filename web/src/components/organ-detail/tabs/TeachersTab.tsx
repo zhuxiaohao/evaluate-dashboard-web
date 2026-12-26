@@ -3,7 +3,7 @@ import { Button, Input, Space, Table, message } from 'antd'
 import { DownloadOutlined } from '@ant-design/icons'
 import { getAuthToken } from '../../../api/http'
 import { exportTeacherDailyStats } from '../../../api/statistics'
-import { PALETTE } from '../../../constants/theme'
+import { CSS_PALETTE } from '../../../constants/theme'
 import type { OrganMatrixRowVO, TeacherDailyStatVO, TimeUnit } from '../../../types/statistics'
 import { downloadBlob, exportFilename } from '../../../utils/download'
 import { formatNumber, messageOf } from '../../../utils/format'
@@ -80,7 +80,7 @@ export default function TeachersTab({
         style={{
           fontSize: 13,
           fontWeight: 600,
-          color: PALETTE.ink,
+          color: CSS_PALETTE.ink,
           marginBottom: 8,
           display: 'flex',
           justifyContent: 'space-between',
@@ -91,7 +91,7 @@ export default function TeachersTab({
       >
         <span>
           全园教师多模块操作与时长明细{' '}
-          <span style={{ fontSize: 12, fontWeight: 400, color: PALETTE.muted }}>
+          <span style={{ fontSize: 12, fontWeight: 400, color: CSS_PALETTE.muted }}>
             （共 {formatNumber(teacherTotal)} 名教师）
           </span>
         </span>

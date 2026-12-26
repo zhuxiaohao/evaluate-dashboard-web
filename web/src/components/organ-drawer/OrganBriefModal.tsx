@@ -2,7 +2,7 @@ import { Alert, Button, Col, Modal, Row, Space, message } from 'antd'
 import { CopyOutlined, PrinterOutlined } from '@ant-design/icons'
 import { TIER_LABELS } from '../../constants/copy'
 import { MODULES } from '../../constants/modules'
-import { PALETTE, TIER_TEXT_HEX } from '../../constants/theme'
+import { CSS_PALETTE, CSS_TIER_TEXT } from '../../constants/theme'
 import type { OrganMatrixRowVO, TimeUnit } from '../../types/statistics'
 import { asNumber, copyText, displayText, formatNumber, messageOf } from '../../utils/format'
 
@@ -77,15 +77,15 @@ export default function OrganBriefModal({
             style={{
               padding: 12,
               borderRadius: 8,
-              background: PALETTE.surface,
-              border: `1px solid ${PALETTE.line}`,
+              background: CSS_PALETTE.surface,
+              border: `1px solid ${CSS_PALETTE.line}`,
             }}
           >
-            <div style={{ fontSize: 15, fontWeight: 700, color: PALETTE.ink }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: CSS_PALETTE.ink }}>
               {displayText(organ.organName)}
               {organ.gardenName && organ.gardenName !== organ.organName ? ` · ${organ.gardenName}` : ''}
             </div>
-            <div style={{ fontSize: 12, color: PALETTE.muted, marginTop: 4 }}>
+            <div style={{ fontSize: 12, color: CSS_PALETTE.muted, marginTop: 4 }}>
               统计周期：{startDate && endDate ? `${startDate} ~ ${endDate}` : '全周期累计'} · 区域：
               {[organ.provinceName, organ.cityName, organ.areaName].filter(Boolean).join(' / ') || '—'} ·
               负责人：
@@ -94,25 +94,25 @@ export default function OrganBriefModal({
           </div>
           <Row gutter={[10, 10]}>
             <Col xs={24} md={8}>
-              <div style={{ padding: 10, borderRadius: 6, border: `1px solid ${PALETTE.line}` }}>
-                <div style={{ fontSize: 12.5, color: PALETTE.muted }}>健康度定位</div>
-                <div style={{ fontSize: 18, fontWeight: 700, color: TIER_TEXT_HEX[organ.healthTier ?? 'D'] }}>
+              <div style={{ padding: 10, borderRadius: 6, border: `1px solid ${CSS_PALETTE.line}` }}>
+                <div style={{ fontSize: 12.5, color: CSS_PALETTE.muted }}>健康度定位</div>
+                <div style={{ fontSize: 18, fontWeight: 700, color: CSS_TIER_TEXT[organ.healthTier ?? 'D'] }}>
                   {formatNumber(organ.healthScore)} 分 · {organ.healthTier ?? 'D'}级
                 </div>
               </div>
             </Col>
             <Col xs={24} md={8}>
-              <div style={{ padding: 10, borderRadius: 6, border: `1px solid ${PALETTE.line}` }}>
-                <div style={{ fontSize: 12.5, color: PALETTE.muted }}>师资活跃与登录</div>
-                <div style={{ fontSize: 18, fontWeight: 700, color: PALETTE.ink }}>
+              <div style={{ padding: 10, borderRadius: 6, border: `1px solid ${CSS_PALETTE.line}` }}>
+                <div style={{ fontSize: 12.5, color: CSS_PALETTE.muted }}>师资活跃与登录</div>
+                <div style={{ fontSize: 18, fontWeight: 700, color: CSS_PALETTE.ink }}>
                   {formatNumber(organ.activeTeachers)} / {formatNumber(organ.teacherCount)} 人
                 </div>
               </div>
             </Col>
             <Col xs={24} md={8}>
-              <div style={{ padding: 10, borderRadius: 6, border: `1px solid ${PALETTE.line}` }}>
-                <div style={{ fontSize: 12.5, color: PALETTE.muted }}>家长绑定覆盖</div>
-                <div style={{ fontSize: 18, fontWeight: 700, color: PALETTE.teal }}>
+              <div style={{ padding: 10, borderRadius: 6, border: `1px solid ${CSS_PALETTE.line}` }}>
+                <div style={{ fontSize: 12.5, color: CSS_PALETTE.muted }}>家长绑定覆盖</div>
+                <div style={{ fontSize: 18, fontWeight: 700, color: CSS_PALETTE.teal }}>
                   {asNumber(organ.studentCount) > 0
                     ? `${Math.round((asNumber(organ.boundStudentCount) / asNumber(organ.studentCount)) * 100)}%`
                     : '—'}
@@ -124,7 +124,7 @@ export default function OrganBriefModal({
             style={{
               padding: 12,
               borderRadius: 8,
-              border: `1px solid ${PALETTE.line}`,
+              border: `1px solid ${CSS_PALETTE.line}`,
               fontSize: 12.5,
               lineHeight: 1.8,
             }}
@@ -170,14 +170,14 @@ export default function OrganBriefModal({
               const rawTotal = items.reduce((s, it) => s + it.val, 0)
               if (rawTotal <= 0) {
                 return (
-                  <div style={{ marginTop: 10, fontSize: 12.5, color: PALETTE.muted }}>
+                  <div style={{ marginTop: 10, fontSize: 12.5, color: CSS_PALETTE.muted }}>
                     四模块产出结构占比：本周期暂无模块产出
                   </div>
                 )
               }
               return (
                 <div style={{ marginTop: 10 }}>
-                  <div style={{ fontSize: 12.5, color: PALETTE.muted, marginBottom: 4 }}>
+                  <div style={{ fontSize: 12.5, color: CSS_PALETTE.muted, marginBottom: 4 }}>
                     四模块产出结构占比
                   </div>
                   <div
@@ -187,7 +187,7 @@ export default function OrganBriefModal({
                       height: 8,
                       borderRadius: 4,
                       overflow: 'hidden',
-                      background: PALETTE.surface,
+                      background: CSS_PALETTE.surface,
                     }}
                   >
                     {items.map((it) => (
@@ -206,7 +206,7 @@ export default function OrganBriefModal({
                       gap: 10,
                       marginTop: 6,
                       fontSize: 12,
-                      color: PALETTE.slate,
+                      color: CSS_PALETTE.slate,
                     }}
                   >
                     {items.map((it) => (

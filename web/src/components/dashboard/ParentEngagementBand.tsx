@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Progress, Tag, Tooltip } from 'antd'
 import type { ParentEngagementVO, ParentEngagementTrendVO } from '../../types/statistics'
 import { GROUP_COPY } from '../../constants/copy'
-import { CHART_TOOLTIP, PALETTE, hexToRgba } from '../../constants/theme'
+import { CHART_TOOLTIP, PALETTE, hexToRgba, CSS_PALETTE } from '../../constants/theme'
 import { formatNumber } from '../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
 import { useEChart, type EChartOption } from './echarts'
@@ -302,7 +302,7 @@ export default function ParentEngagementBand({
                   </div>
                   <div
                     className="cockpit-signal-card__value tabular-nums"
-                    style={{ color: card.value === '—' ? PALETTE.muted : PALETTE.teal }}
+                    style={{ color: card.value === '—' ? CSS_PALETTE.muted : CSS_PALETTE.teal }}
                   >
                     {card.value}
                     <span className="cockpit-signal-card__unit">{card.unit}</span>
@@ -313,7 +313,7 @@ export default function ParentEngagementBand({
           </div>
 
           {pending ? (
-            <div style={{ marginTop: 8, fontSize: 12.5, lineHeight: 1.5, color: PALETTE.muted }}>
+            <div style={{ marginTop: 8, fontSize: 12.5, lineHeight: 1.5, color: CSS_PALETTE.muted }}>
               这四项只统计家长端产生的登录与内容浏览记录（含网关家长日活兜底）。统计周期内一条都没有，
               因此显示「—」而不是 0；家长下次登录或打开家园内容后会自动出数，绑定率与内容供给不受影响。
             </div>
@@ -325,11 +325,11 @@ export default function ParentEngagementBand({
               marginTop: 12,
               padding: '10px 12px',
               borderRadius: 10,
-              border: `1px solid ${PALETTE.line}`,
-              background: PALETTE.surface,
+              border: `1px solid ${CSS_PALETTE.line}`,
+              background: CSS_PALETTE.surface,
             }}
           >
-            <div style={{ fontSize: 12, fontWeight: 600, color: PALETTE.ink, marginBottom: 8 }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: CSS_PALETTE.ink, marginBottom: 8 }}>
               家园共育四段转化漏斗（绑定 → 激活 → 浏览 → 互动）
             </div>
             <div className="pe-funnel">
@@ -385,10 +385,10 @@ export default function ParentEngagementBand({
               ].map((step) => (
                 <div key={step.label}>
                   <div className="pe-funnel__head">
-                    <span className="pe-funnel__label" style={{ color: PALETTE.slate }}>
+                    <span className="pe-funnel__label" style={{ color: CSS_PALETTE.slate }}>
                       {step.label}
                     </span>
-                    <span className="pe-funnel__value tabular-nums" style={{ color: PALETTE.ink }}>
+                    <span className="pe-funnel__value tabular-nums" style={{ color: CSS_PALETTE.ink }}>
                       {step.desc}
                     </span>
                   </div>
@@ -411,7 +411,7 @@ export default function ParentEngagementBand({
             ) : (
               <div ref={trendChartRef} className="pe-trend-chart" style={{ marginTop: 6 }} />
             )}
-            <div style={{ fontSize: 12, color: PALETTE.muted, marginTop: 4 }}>
+            <div style={{ fontSize: 12, color: CSS_PALETTE.muted, marginTop: 4 }}>
               家长可见内容合计 {formatNumber(supplyTotal)} · 家长在家分享{' '}
               {formatNumber(engagement?.homeShareCount)} 篇
               {pending

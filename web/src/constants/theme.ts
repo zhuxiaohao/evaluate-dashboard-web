@@ -248,3 +248,52 @@ export const DARK_PALETTE = {
   warning: '#FBBF24',
   danger: '#F87171',
 } as const
+
+/**
+ * React DOM 内联样式专用语义色令牌（直接映射 tokens.css CSS 变量，自动响应浅色/深色主题）。
+ * 严禁在 React JSX 的 style={{ color / background }} 中使用静态浅色 PALETTE 十六进制常量。
+ */
+export const CSS_PALETTE = {
+  brand: 'var(--brand)',
+  brandStrong: 'var(--brand-strong)',
+  info: 'var(--info)',
+  teal: 'var(--teal)',
+  success: 'var(--success)',
+  warning: 'var(--warning)',
+  warningStrong: 'var(--warning-strong)',
+  danger: 'var(--danger)',
+  dangerStrong: 'var(--danger-strong)',
+  violet: 'var(--violet)',
+  ink: 'var(--ink)',
+  ink2: 'var(--ink-2)',
+  slate: 'var(--slate)',
+  muted: 'var(--muted)',
+  faint: 'var(--faint)',
+  line: 'var(--line)',
+  lineSoft: 'var(--line-soft)',
+  lineStrong: 'var(--line-strong)',
+  canvas: 'var(--canvas)',
+  surface: 'var(--surface)',
+} as const
+
+/** React DOM 健康分层文字专用 CSS 变量映射 */
+export const CSS_TIER_TEXT: Record<'A' | 'B' | 'C' | 'D', string> = {
+  A: 'var(--tier-a-text)',
+  B: 'var(--tier-b-text)',
+  C: 'var(--tier-c-text)',
+  D: 'var(--tier-d-text)',
+}
+
+/** 浏览器 theme-color 元标签浅/深主题色（与 index.html 首帧脚本及 tokens.css --bg-canvas 同值） */
+export const THEME_META_COLOR = {
+  light: '#F6F8FC',
+  dark: '#070B14',
+} as const
+
+/** React DOM 模块文字专用 CSS 变量映射 */
+export const CSS_MODULE_TEXT: Record<'zhjx' | 'tysg' | 'jnc' | 'gcjl', string> = {
+  zhjx: 'var(--info)',
+  tysg: 'var(--tier-a-text)',
+  jnc: 'var(--violet)',
+  gcjl: 'var(--tier-c-text)',
+}

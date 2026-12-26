@@ -7,9 +7,9 @@ import {
   PALETTE,
   TIER_HEX,
   TIER_SYMBOL,
-  TIER_TEXT_HEX,
   TOOLTIP_INK,
   hexToRgba,
+  CSS_TIER_TEXT,
 } from '../../constants/theme'
 import type {
   CockpitInsightsVO,
@@ -434,7 +434,7 @@ export default function QuadrantActionRow({
                           <span
                             className="cockpit-tier-pill"
                             style={{
-                              color: TIER_TEXT_HEX[item.row.healthTier ?? 'D'],
+                              color: CSS_TIER_TEXT[item.row.healthTier ?? 'D'],
                               borderColor: hexToRgba(TIER_HEX[item.row.healthTier ?? 'D'], 0.32),
                               background: hexToRgba(TIER_HEX[item.row.healthTier ?? 'D'], 0.09),
                             }}
@@ -593,7 +593,7 @@ export default function QuadrantActionRow({
                         <span
                           className="cockpit-tier-pill"
                           style={{
-                            color: TIER_TEXT_HEX[item.row.healthTier ?? 'A'],
+                            color: CSS_TIER_TEXT[item.row.healthTier ?? 'A'],
                             borderColor: hexToRgba(TIER_HEX[item.row.healthTier ?? 'A'], 0.32),
                             background: hexToRgba(TIER_HEX[item.row.healthTier ?? 'A'], 0.09),
                           }}

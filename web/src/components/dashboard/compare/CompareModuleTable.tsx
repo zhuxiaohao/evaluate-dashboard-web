@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Grid, Segmented, Space, Table, Tag, Tooltip } from 'antd'
 import type { TableProps } from 'antd'
-import { PALETTE } from '../../../constants/theme'
+import { CSS_PALETTE } from '../../../constants/theme'
 import type { CompareMetricRow } from '../../../types/compare'
 import { formatNumber } from '../../../utils/format'
 
@@ -62,7 +62,7 @@ export default function CompareModuleTable({ groups, loading }: CompareModuleTab
       width: isMobile ? 148 : 240,
       render: (val: string, record) => {
         if (record.children) {
-          return <strong style={{ color: PALETTE.ink }}>{val}</strong>
+          return <strong style={{ color: CSS_PALETTE.ink }}>{val}</strong>
         }
         return (
           <Space size={6} wrap>
@@ -96,7 +96,7 @@ export default function CompareModuleTable({ groups, loading }: CompareModuleTab
       width: 130,
       render: (_, record) =>
         record.children ? null : (
-          <span className="tabular-nums" style={{ color: PALETTE.muted }}>
+          <span className="tabular-nums" style={{ color: CSS_PALETTE.muted }}>
             {renderValue(record, record.prev)}
             {record.kind !== 'rate' && record.unit ? ` ${record.unit}` : ''}
           </span>

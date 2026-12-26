@@ -4,7 +4,7 @@ import { CopyOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { fetchClassStudentStats } from '../../api/statistics'
 import type { ClassStudentStatVO, ClassSummaryVO } from '../../types/statistics'
-import { PALETTE } from '../../constants/theme'
+import { PALETTE, CSS_PALETTE } from '../../constants/theme'
 import { copyText, formatNumber, messageOf } from '../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
@@ -197,11 +197,14 @@ export function ClassStudentDrawer({
       sorter: (a, b) => a.gcjlCount - b.gcjlCount,
       render: (_, r) => (
         <div>
-          <span className="tabular-nums" style={{ color: r.gcjlCount > 0 ? PALETTE.ink : PALETTE.warning }}>
+          <span
+            className="tabular-nums"
+            style={{ color: r.gcjlCount > 0 ? CSS_PALETTE.ink : CSS_PALETTE.warning }}
+          >
             {formatNumber(r.gcjlCount)} 篇
           </span>
           {r.lastObserveTime && (
-            <div style={{ fontSize: 12, color: PALETTE.muted }}>最近：{r.lastObserveTime}</div>
+            <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>最近：{r.lastObserveTime}</div>
           )}
         </div>
       ),
@@ -241,7 +244,11 @@ export function ClassStudentDrawer({
       defaultSortOrder: 'descend',
       sorter: (a, b) => a.totalOutput - b.totalOutput,
       render: (v: number) => (
-        <Text strong className="tabular-nums" style={{ color: v > 0 ? PALETTE.brand : PALETTE.muted }}>
+        <Text
+          strong
+          className="tabular-nums"
+          style={{ color: v > 0 ? CSS_PALETTE.brand : CSS_PALETTE.muted }}
+        >
           {formatNumber(v)}
         </Text>
       ),
@@ -263,13 +270,13 @@ export function ClassStudentDrawer({
           </div>
           <div className="cockpit-telemetry-pill">
             <span>已绑定家长</span>
-            <strong className="tabular-nums" style={{ color: PALETTE.teal }}>
+            <strong className="tabular-nums" style={{ color: CSS_PALETTE.teal }}>
               {formatNumber(stats.bound)} 人
             </strong>
           </div>
           <div className="cockpit-telemetry-pill">
             <span>观察记录覆盖率</span>
-            <strong className="tabular-nums" style={{ color: PALETTE.success }}>
+            <strong className="tabular-nums" style={{ color: CSS_PALETTE.success }}>
               {stats.observedRate}%
             </strong>
           </div>
@@ -277,7 +284,7 @@ export function ClassStudentDrawer({
             <span>周期零记录幼儿</span>
             <strong
               className="tabular-nums"
-              style={{ color: stats.unattended > 0 ? PALETTE.warning : PALETTE.success }}
+              style={{ color: stats.unattended > 0 ? CSS_PALETTE.warning : CSS_PALETTE.success }}
             >
               {formatNumber(stats.unattended)} 人
             </strong>

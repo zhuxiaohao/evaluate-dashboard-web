@@ -2,7 +2,7 @@ import { Button, Select, Space, Tag, Tooltip, type TableProps } from 'antd'
 import { StarOutlined } from '@ant-design/icons'
 import { FOLLOW_UP_STATUS_META, HEALTH_SCORE_FORMULA_TEXT, TIER_LABELS } from '../../constants/copy'
 import { MODULES, MODULE_KEYS, SUMMARY_COUNT_KEYS } from '../../constants/modules'
-import { PALETTE, TIER_HEX, TIER_TEXT_HEX } from '../../constants/theme'
+import { PALETTE, TIER_HEX, TIER_TEXT_HEX, CSS_PALETTE } from '../../constants/theme'
 import type { OrganFollowUpStatus, OrganMatrixRowVO, SalespersonSummaryVO } from '../../types/statistics'
 import { asNumber, displayText, formatNumber } from '../../utils/format'
 import { MODULE_CELL_DETAIL, MODULE_CELL_VALUE, renderHealthDistribution } from '../cardShared'
@@ -25,7 +25,7 @@ export const SUMMARY_COLUMNS: TableColumns<SalespersonSummaryVO> = [
     fixed: 'left',
     render: (value: string) => (
       <Space size={6}>
-        <span style={{ fontWeight: 600, color: PALETTE.ink }}>{value || '—'}</span>
+        <span style={{ fontWeight: 600, color: CSS_PALETTE.ink }}>{value || '—'}</span>
         {value === '未分配' && <Tag bordered={false}>待补齐</Tag>}
       </Space>
     ),
@@ -48,7 +48,7 @@ export const SUMMARY_COLUMNS: TableColumns<SalespersonSummaryVO> = [
       return (
         <span className="tabular-nums">
           <strong>{formatNumber(row.activeOrgans)}</strong>{' '}
-          <span style={{ color: PALETTE.muted, fontSize: 12 }}>({rate}%)</span>
+          <span style={{ color: CSS_PALETTE.muted, fontSize: 12 }}>({rate}%)</span>
         </span>
       )
     },
@@ -120,7 +120,7 @@ const MATRIX_BASE_COLUMNS: TableColumns<OrganMatrixRowVO> = [
       <div>
         <Tag bordered={false}>{displayText(value)}</Tag>
         {row.createByName && (
-          <div style={{ fontSize: 12, color: PALETTE.muted, marginTop: 2 }}>
+          <div style={{ fontSize: 12, color: CSS_PALETTE.muted, marginTop: 2 }}>
             建档：{displayText(row.createByName)}
           </div>
         )}
@@ -170,7 +170,7 @@ const MATRIX_BASE_COLUMNS: TableColumns<OrganMatrixRowVO> = [
             <Tooltip key={key} title={`${MODULES[key].label}：${MODULE_CELL_DETAIL[key](row)}`}>
               <span className={`module-cell${value === 0 ? ' module-cell--empty' : ''}`}>
                 <i style={{ background: MODULES[key].color }} aria-hidden="true" />
-                <span style={{ fontSize: 12, color: PALETTE.muted }}>{MODULES[key].short}</span>
+                <span style={{ fontSize: 12, color: CSS_PALETTE.muted }}>{MODULES[key].short}</span>
                 <span className="tabular-nums">{formatNumber(value)}</span>
               </span>
             </Tooltip>

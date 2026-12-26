@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Card, Drawer, Input, Pagination, Table, Tabs, Tag, Tooltip, type TableProps } from 'antd'
 import { BankOutlined, SearchOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons'
 import { fetchGardenLoginSummary, fetchGardenLoginUsersPage } from '../api/statistics'
-import { PALETTE } from '../constants/theme'
+import { PALETTE, CSS_PALETTE } from '../constants/theme'
 import type { GardenLoginSummaryVO, GardenLoginUserVO } from '../types/statistics'
 import { asNumber, displayText, formatNumber } from '../utils/format'
 import KpiCard from './ui/KpiCard'
@@ -30,7 +30,7 @@ const USER_COLUMNS: Columns<GardenLoginUserVO> = [
     title: '姓名',
     dataIndex: 'userName',
     width: 110,
-    render: (value: string) => <span style={{ color: PALETTE.ink }}>{displayText(value)}</span>,
+    render: (value: string) => <span style={{ color: CSS_PALETTE.ink }}>{displayText(value)}</span>,
   },
   {
     title: '手机',
@@ -265,7 +265,7 @@ export default function GardenLoginSection({ query, isSmallScreen }: GardenLogin
         align: 'right',
         width: 130,
         render: (_: unknown, row) => (
-          <span className="tabular-nums" style={{ color: PALETTE.info }}>
+          <span className="tabular-nums" style={{ color: CSS_PALETTE.info }}>
             <strong>{formatNumber(row.teacherLoginCount)}</strong> 人 · {formatNumber(row.teacherLoginDays)}{' '}
             人天
           </span>
@@ -276,7 +276,7 @@ export default function GardenLoginSection({ query, isSmallScreen }: GardenLogin
         align: 'right',
         width: 130,
         render: (_: unknown, row) => (
-          <span className="tabular-nums" style={{ color: PALETTE.teal }}>
+          <span className="tabular-nums" style={{ color: CSS_PALETTE.teal }}>
             <strong>{formatNumber(row.parentLoginCount)}</strong> 人 · {formatNumber(row.parentLoginDays)}{' '}
             人天
           </span>
@@ -359,13 +359,13 @@ export default function GardenLoginSection({ query, isSmallScreen }: GardenLogin
                     </div>
                     <div className="data-card__row">
                       <span className="data-card__label">教师登录</span>
-                      <span className="tabular-nums" style={{ color: PALETTE.info }}>
+                      <span className="tabular-nums" style={{ color: CSS_PALETTE.info }}>
                         {formatNumber(row.teacherLoginCount)} 人 · {formatNumber(row.teacherLoginDays)} 人天
                       </span>
                     </div>
                     <div className="data-card__row">
                       <span className="data-card__label">家长登录</span>
-                      <span className="tabular-nums" style={{ color: PALETTE.teal }}>
+                      <span className="tabular-nums" style={{ color: CSS_PALETTE.teal }}>
                         {formatNumber(row.parentLoginCount)} 人 · {formatNumber(row.parentLoginDays)} 人天
                       </span>
                     </div>
@@ -461,14 +461,14 @@ export default function GardenLoginSection({ query, isSmallScreen }: GardenLogin
                           padding: 0,
                           border: 0,
                           background: 'transparent',
-                          color: PALETTE.info,
+                          color: CSS_PALETTE.info,
                           cursor: 'pointer',
                         }}
                       >
                         {displayText(value)}
                       </button>
                     ) : (
-                      <span style={{ color: PALETTE.ink }}>{displayText(value)}</span>
+                      <span style={{ color: CSS_PALETTE.ink }}>{displayText(value)}</span>
                     )
                   },
                 }

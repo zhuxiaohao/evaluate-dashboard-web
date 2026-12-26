@@ -1,6 +1,6 @@
 import { Alert, Button, Drawer, Modal, Space, Tag, Timeline, Tooltip, Typography } from 'antd'
 import { PRINCIPAL_GLOSSARY_ITEMS } from '../../../constants/principalGlossary'
-import { PALETTE } from '../../../constants/theme'
+import { CSS_PALETTE } from '../../../constants/theme'
 import type {
   ClassSummaryVO,
   OrganMatrixRowVO,
@@ -75,11 +75,15 @@ export default function PrincipalModals({
           {PRINCIPAL_GLOSSARY_ITEMS.map((item) => (
             <div key={item.term} className="principal-glossary-item">
               <Text strong>{item.term}</Text>
-              <div style={{ marginTop: 4, color: PALETTE.slate }}>{item.plainMeaning}</div>
+              <div style={{ marginTop: 4, color: CSS_PALETTE.slate }}>{item.plainMeaning}</div>
               {item.formula && (
-                <div style={{ marginTop: 4, fontSize: 12, color: PALETTE.brand }}>公式：{item.formula}</div>
+                <div style={{ marginTop: 4, fontSize: 12, color: CSS_PALETTE.brand }}>
+                  公式：{item.formula}
+                </div>
               )}
-              <div style={{ marginTop: 2, fontSize: 12.5, color: PALETTE.muted }}>来源：{item.source}</div>
+              <div style={{ marginTop: 2, fontSize: 12.5, color: CSS_PALETTE.muted }}>
+                来源：{item.source}
+              </div>
             </div>
           ))}
         </Space>
@@ -150,7 +154,7 @@ export default function PrincipalModals({
                       <div
                         style={{
                           fontSize: 12.5,
-                          color: PALETTE.slate,
+                          color: CSS_PALETTE.slate,
                           marginTop: 2,
                           wordBreak: 'break-word',
                         }}

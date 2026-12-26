@@ -1,5 +1,5 @@
 import { Col, Row, Tooltip, Progress } from 'antd'
-import { PALETTE } from '../../../constants/theme'
+import { PALETTE, CSS_PALETTE } from '../../../constants/theme'
 import type { ZhjxOverviewVO } from '../../../types/statistics'
 import { asNumber, formatNumber } from '../../../utils/format'
 import { formatDurationSeconds } from '../zhjx/zhjxHelpers'
@@ -75,51 +75,51 @@ export default function OverviewTab({
         marginBottom: 14,
         padding: isMobile ? 10 : 12,
         borderRadius: 10,
-        background: PALETTE.canvas,
-        border: `1px solid ${PALETTE.lineSoft}`,
+        background: CSS_PALETTE.canvas,
+        border: `1px solid ${CSS_PALETTE.lineSoft}`,
       }}
     >
       <Row gutter={[10, 10]}>
         <Col xs={12} sm={12} md={6}>
-          <div style={{ fontSize: 12, color: PALETTE.muted }}>覆盖园所 / 渗透率</div>
+          <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>覆盖园所 / 渗透率</div>
           <div
-            style={{ fontSize: 'clamp(15px, 3.8vw, 17px)', fontWeight: 700, color: PALETTE.ink }}
+            style={{ fontSize: 'clamp(15px, 3.8vw, 17px)', fontWeight: 700, color: CSS_PALETTE.ink }}
             className="tabular-nums"
           >
             {overviewLoading && !overview ? '—' : `${formatNumber(overview?.coveredGardens)} 园`}
-            <span style={{ fontSize: 12, fontWeight: 500, color: PALETTE.brand, marginLeft: 6 }}>
+            <span style={{ fontSize: 12, fontWeight: 500, color: CSS_PALETTE.brand, marginLeft: 6 }}>
               {asNumber(overview?.gardenPenetrationRate).toFixed(1)}%
             </span>
           </div>
         </Col>
         <Col xs={12} sm={12} md={6}>
-          <div style={{ fontSize: 12, color: PALETTE.muted }}>活跃老师 / 园均</div>
+          <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>活跃老师 / 园均</div>
           <div
-            style={{ fontSize: 'clamp(15px, 3.8vw, 17px)', fontWeight: 700, color: PALETTE.ink }}
+            style={{ fontSize: 'clamp(15px, 3.8vw, 17px)', fontWeight: 700, color: CSS_PALETTE.ink }}
             className="tabular-nums"
           >
             {overviewLoading && !overview ? '—' : `${formatNumber(overview?.activeTeachers)} 人`}
-            <span style={{ fontSize: 12, fontWeight: 500, color: PALETTE.slate, marginLeft: 6 }}>
+            <span style={{ fontSize: 12, fontWeight: 500, color: CSS_PALETTE.slate, marginLeft: 6 }}>
               {asNumber(overview?.avgTeachersPerGarden).toFixed(1)} 人/园
             </span>
           </div>
         </Col>
         <Col xs={12} sm={12} md={6}>
-          <div style={{ fontSize: 12, color: PALETTE.muted }}>总点击 / 课件打开率</div>
+          <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>总点击 / 课件打开率</div>
           <div
-            style={{ fontSize: 'clamp(15px, 3.8vw, 17px)', fontWeight: 700, color: PALETTE.ink }}
+            style={{ fontSize: 'clamp(15px, 3.8vw, 17px)', fontWeight: 700, color: CSS_PALETTE.ink }}
             className="tabular-nums"
           >
             {overviewLoading && !overview ? '—' : formatNumber(overview?.totalClicks)}
-            <span style={{ fontSize: 12, fontWeight: 500, color: PALETTE.success, marginLeft: 6 }}>
+            <span style={{ fontSize: 12, fontWeight: 500, color: CSS_PALETTE.success, marginLeft: 6 }}>
               课件 {asNumber(overview?.coursewareRate).toFixed(1)}%
             </span>
           </div>
         </Col>
         <Col xs={12} sm={12} md={6}>
-          <div style={{ fontSize: 12, color: PALETTE.muted }}>累计停留 / 人均单次</div>
+          <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>累计停留 / 人均单次</div>
           <div
-            style={{ fontSize: 'clamp(15px, 3.8vw, 17px)', fontWeight: 700, color: PALETTE.ink }}
+            style={{ fontSize: 'clamp(15px, 3.8vw, 17px)', fontWeight: 700, color: CSS_PALETTE.ink }}
             className="tabular-nums"
           >
             {overviewLoading && !overview ? (
@@ -127,13 +127,13 @@ export default function OverviewTab({
             ) : hasDurationData ? (
               <>
                 {formatDurationSeconds(overview?.totalDurationSeconds)}
-                <span style={{ fontSize: 12, fontWeight: 500, color: PALETTE.violet, marginLeft: 6 }}>
+                <span style={{ fontSize: 12, fontWeight: 500, color: CSS_PALETTE.violet, marginLeft: 6 }}>
                   均 {formatDurationSeconds(overview?.avgDurationSeconds)}
                 </span>
               </>
             ) : (
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                <span style={{ fontSize: 14, color: PALETTE.muted }}>—（待采集）</span>
+                <span style={{ fontSize: 14, color: CSS_PALETTE.muted }}>—（待采集）</span>
                 <Tooltip
                   trigger={['hover', 'focus', 'click']}
                   title="需智慧教学播放端接入停留心跳，当前仅统计打开次数"
@@ -148,7 +148,7 @@ export default function OverviewTab({
                       cursor: 'pointer',
                       fontSize: 12,
                       lineHeight: 1,
-                      color: PALETTE.muted,
+                      color: CSS_PALETTE.muted,
                       minWidth: 20,
                       minHeight: 20,
                       display: 'inline-flex',
@@ -164,7 +164,7 @@ export default function OverviewTab({
           </div>
         </Col>
       </Row>
-      <div style={{ marginTop: 10, paddingTop: 10, borderTop: `1px dashed ${PALETTE.line}` }}>
+      <div style={{ marginTop: 10, paddingTop: 10, borderTop: `1px dashed ${CSS_PALETTE.line}` }}>
         <Row gutter={[8, 8]}>
           {funnelSteps.map((step) => (
             <Col
@@ -187,7 +187,7 @@ export default function OverviewTab({
                   alignItems: 'baseline',
                   gap: 6,
                   fontSize: 12,
-                  color: PALETTE.slate,
+                  color: CSS_PALETTE.slate,
                 }}
               >
                 <span
@@ -200,7 +200,12 @@ export default function OverviewTab({
                   <Tooltip trigger={['hover', 'focus', 'click']} title={step.tip}>
                     <span
                       tabIndex={0}
-                      style={{ color: PALETTE.muted, cursor: 'help', whiteSpace: 'nowrap', flexShrink: 0 }}
+                      style={{
+                        color: CSS_PALETTE.muted,
+                        cursor: 'help',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0,
+                      }}
                     >
                       —
                     </span>
@@ -222,7 +227,7 @@ export default function OverviewTab({
           ))}
         </Row>
         {isActivityScoped && (
-          <div style={{ marginTop: 6, fontSize: 12, color: PALETTE.muted }}>
+          <div style={{ marginTop: 6, fontSize: 12, color: CSS_PALETTE.muted }}>
             单活动口径仅统计活动级行为；课程浏览、主题进入请从「热门课程」维度查看
           </div>
         )}

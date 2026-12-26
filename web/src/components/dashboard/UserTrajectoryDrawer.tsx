@@ -17,7 +17,7 @@ import type { TableProps } from 'antd'
 import { ClockCircleOutlined, LoginOutlined } from '@ant-design/icons'
 import { fetchUserVisitTrajectory } from '../../api/statistics'
 import { BIZ_TYPE_LABELS } from '../../constants/modules'
-import { PALETTE } from '../../constants/theme'
+import { PALETTE, CSS_PALETTE } from '../../constants/theme'
 import type { UserDailySummaryVO, UserPageDurationVO, UserVisitTrajectoryVO } from '../../types/statistics'
 import { displayText, formatDurationSeconds, formatNumber, messageOf } from '../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
@@ -163,7 +163,7 @@ export default function UserTrajectoryDrawer({
             ))}
           </Space>
         ) : (
-          <span style={{ color: PALETTE.muted }}>—</span>
+          <span style={{ color: CSS_PALETTE.muted }}>—</span>
         ),
     },
   ]
@@ -186,7 +186,7 @@ export default function UserTrajectoryDrawer({
           flexWrap: 'wrap',
         }}
       >
-        <div style={{ fontSize: 12, color: PALETTE.muted }}>
+        <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>
           {data?.gardenName ? `${data.gardenName} · ` : ''}
           {data ? `${data.startDate} ~ ${data.endDate}` : '按 sessionId 与 30 分钟空闲窗口归并'}
         </div>
@@ -235,12 +235,15 @@ export default function UserTrajectoryDrawer({
                 style={{
                   padding: '10px 12px',
                   borderRadius: 8,
-                  background: PALETTE.canvas,
-                  border: `1px solid ${PALETTE.lineSoft}`,
+                  background: CSS_PALETTE.canvas,
+                  border: `1px solid ${CSS_PALETTE.lineSoft}`,
                 }}
               >
-                <div style={{ fontSize: 12, color: PALETTE.muted }}>{item.label}</div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: PALETTE.ink }} className="tabular-nums">
+                <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>{item.label}</div>
+                <div
+                  style={{ fontSize: 15, fontWeight: 700, color: CSS_PALETTE.ink }}
+                  className="tabular-nums"
+                >
                   {item.value}
                 </div>
               </div>
@@ -270,8 +273,8 @@ export default function UserTrajectoryDrawer({
                           style={{
                             padding: '10px 12px',
                             borderRadius: 8,
-                            border: `1px solid ${PALETTE.lineSoft}`,
-                            background: PALETTE.canvas,
+                            border: `1px solid ${CSS_PALETTE.lineSoft}`,
+                            background: CSS_PALETTE.canvas,
                           }}
                         >
                           <div
@@ -292,9 +295,9 @@ export default function UserTrajectoryDrawer({
                                 {item.pageTitle || item.pageKey}
                               </Text>
                             </Space>
-                            <span style={{ fontSize: 12, color: PALETTE.ink }} className="tabular-nums">
+                            <span style={{ fontSize: 12, color: CSS_PALETTE.ink }} className="tabular-nums">
                               {formatDurationSeconds(item.durationSeconds)}
-                              <span style={{ color: PALETTE.brand, marginLeft: 6 }}>
+                              <span style={{ color: CSS_PALETTE.brand, marginLeft: 6 }}>
                                 {Number(item.durationPct || 0).toFixed(1)}%
                               </span>
                             </span>
@@ -307,7 +310,7 @@ export default function UserTrajectoryDrawer({
                             strokeColor={PALETTE.brand}
                           />
                           <div
-                            style={{ fontSize: 12, color: PALETTE.muted, marginTop: 4 }}
+                            style={{ fontSize: 12, color: CSS_PALETTE.muted, marginTop: 4 }}
                             className="tabular-nums"
                           >
                             访问 {formatNumber(item.visitCount)} 次 · 平均单次{' '}
@@ -358,7 +361,7 @@ export default function UserTrajectoryDrawer({
                         >
                           仅看 {selectedDay}
                         </Tag>
-                        <span style={{ fontSize: 12, color: PALETTE.muted }}>点击按天明细可切换日期</span>
+                        <span style={{ fontSize: 12, color: CSS_PALETTE.muted }}>点击按天明细可切换日期</span>
                       </div>
                     )}
                     {visibleSessions.length === 0 ? (
@@ -400,7 +403,10 @@ export default function UserTrajectoryDrawer({
                                   {formatDurationSeconds(session.durationSeconds)}
                                   {session.durationEstimated ? '（估算）' : ''}
                                 </Tag>
-                                <span style={{ fontSize: 12, color: PALETTE.muted }} className="tabular-nums">
+                                <span
+                                  style={{ fontSize: 12, color: CSS_PALETTE.muted }}
+                                  className="tabular-nums"
+                                >
                                   {session.startTime} ~ {session.endTime.slice(11)}
                                 </span>
                               </div>
@@ -454,7 +460,7 @@ export default function UserTrajectoryDrawer({
                                         }}
                                       >
                                         <span
-                                          style={{ fontSize: 12, color: PALETTE.muted }}
+                                          style={{ fontSize: 12, color: CSS_PALETTE.muted }}
                                           className="tabular-nums"
                                         >
                                           {evt.eventTime.slice(11)}
@@ -497,7 +503,7 @@ export default function UserTrajectoryDrawer({
                                         </Text>
                                         {evt.durationSeconds > 0 && (
                                           <span
-                                            style={{ fontSize: 12.5, color: PALETTE.teal }}
+                                            style={{ fontSize: 12.5, color: CSS_PALETTE.teal }}
                                             className="tabular-nums"
                                           >
                                             停留 {formatDurationSeconds(evt.durationSeconds)}
@@ -508,7 +514,7 @@ export default function UserTrajectoryDrawer({
                                         <div
                                           style={{
                                             fontSize: 12,
-                                            color: PALETTE.slate,
+                                            color: CSS_PALETTE.slate,
                                             wordBreak: 'break-all',
                                           }}
                                         >

@@ -139,6 +139,15 @@
   /* 彩色实底前景白字与断网横幅底色：不随深浅主题反转 */
   --on-accent: #ffffff;
   --banner-danger-bg: #b91c1c;
+  /* A4 打印报告专用固定浅色令牌：防止深色模式下打出黑纸 */
+  --print-surface: #ffffff;
+  --print-canvas: #f4f7fb;
+  --print-ink: #0f172a;
+  --print-ink-2: #1e293b;
+  --print-slate: #475569;
+  --print-muted: #5f6d7f;
+  --print-line: #e2e8f0;
+  --print-brand: #4f46e5;
   --border: rgba(15, 23, 42, 0.08);
   --border-strong: rgba(15, 23, 42, 0.14);
   --brand-2: #6366f1;

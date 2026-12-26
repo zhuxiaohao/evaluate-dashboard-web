@@ -3,7 +3,7 @@ import { Button, Drawer, Input, Segmented, Table, Tooltip, type TableProps } fro
 import { HistoryOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons'
 import { fetchActiveUserDetail } from '../../api/statistics'
 import type { ActiveUserRange, UserActiveDetailVO } from '../../types/statistics'
-import { PALETTE } from '../../constants/theme'
+import { PALETTE, CSS_PALETTE } from '../../constants/theme'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 import { usePagedDrawerQuery } from '../../hooks/usePagedDrawerQuery'
 import { asNumber, displayText, formatNumber } from '../../utils/format'
@@ -165,7 +165,7 @@ export default function ActiveUsersDrawer({
                   padding: '4px 0',
                   border: 0,
                   background: 'transparent',
-                  color: PALETTE.info,
+                  color: CSS_PALETTE.info,
                   textAlign: 'left',
                   font: 'inherit',
                   cursor: 'pointer',
@@ -202,7 +202,7 @@ export default function ActiveUsersDrawer({
             <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <span
                 style={{
-                  color: PALETTE.ink,
+                  color: CSS_PALETTE.ink,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
@@ -249,7 +249,7 @@ export default function ActiveUsersDrawer({
             <span
               className="tabular-nums"
               style={{
-                color: asNumber(value) > 0 ? PALETTE.ink : PALETTE.muted,
+                color: asNumber(value) > 0 ? CSS_PALETTE.ink : CSS_PALETTE.muted,
                 fontWeight: asNumber(value) > 0 ? 600 : 400,
               }}
             >
@@ -319,7 +319,7 @@ export default function ActiveUsersDrawer({
               轨迹
             </Button>
           ) : (
-            <span style={{ color: PALETTE.muted }}>—</span>
+            <span style={{ color: CSS_PALETTE.muted }}>—</span>
           ),
       },
     ]
@@ -363,11 +363,11 @@ export default function ActiveUsersDrawer({
         />
       </div>
 
-      <div style={{ marginTop: 10, fontSize: 12.5, color: PALETTE.muted, lineHeight: 1.7 }}>
+      <div style={{ marginTop: 10, fontSize: 12.5, color: CSS_PALETTE.muted, lineHeight: 1.7 }}>
         {copy.hint} · 窗口 {startDate} ~ {endDate}
         {scopeLabel ? ` · 范围：${scopeLabel}` : ''} ·
         登录次数：教师取登录日志、家长取家长端登录埋点（仅覆盖已接入埋点的园所） ·{' '}
-        <span style={{ color: PALETTE.info }}>
+        <span style={{ color: CSS_PALETTE.info }}>
           点击用户姓名或<span style={{ whiteSpace: 'nowrap' }}>「轨迹」</span>可查看访问明细与停留时长
         </span>
       </div>

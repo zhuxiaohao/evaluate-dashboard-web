@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Segmented } from 'antd'
-import { PALETTE } from '../../../constants/theme'
+import { CSS_PALETTE } from '../../../constants/theme'
 import type { MinuteOnlineVO } from '../../../types/statistics'
 import { asNumber } from '../../../utils/format'
 import { EmptyBlock } from '../../ui/StateBlocks'
@@ -38,12 +38,12 @@ export default function OnlinePulseCard({
         style={{
           padding: '12px 14px',
           borderRadius: 10,
-          border: `1px solid ${PALETTE.line}`,
-          background: PALETTE.surface,
+          border: `1px solid ${CSS_PALETTE.line}`,
+          background: CSS_PALETTE.surface,
         }}
       >
         <div className="uv-minute-head">
-          <span className="uv-minute-title" style={{ fontSize: 13, fontWeight: 600, color: PALETTE.ink }}>
+          <span className="uv-minute-title" style={{ fontSize: 13, fontWeight: 600, color: CSS_PALETTE.ink }}>
             近 {onlineMinutes} 分钟实时在线人数走势
           </span>
           <div className="uv-minute-acts">
@@ -60,7 +60,7 @@ export default function OnlinePulseCard({
                 ]}
               />
             )}
-            <span className="uv-minute-hint" style={{ fontSize: 12.5, color: PALETTE.muted }}>
+            <span className="uv-minute-hint" style={{ fontSize: 12.5, color: CSS_PALETTE.muted }}>
               {minuteRoleSplitReady ? '每分钟心跳去重 · 堆叠为教师/家长' : '每分钟心跳去重'}
             </span>
             <button

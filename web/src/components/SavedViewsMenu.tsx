@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Button, Dropdown, Input, Modal, Space, Tag, Tooltip, message } from 'antd'
 import { BookOutlined, DeleteOutlined, SaveOutlined } from '@ant-design/icons'
-import { PALETTE } from '../constants/theme'
+import { CSS_PALETTE } from '../constants/theme'
 
 const STORAGE_KEY = 'dashboard.saved-views.v1'
 
@@ -183,11 +183,14 @@ export default function SavedViewsMenu({ currentSearch, onApply }: SavedViewsMen
                             {v.name}
                           </span>
                           {v.search === currentSearch && <Tag color="success">当前已命中</Tag>}
-                          <span style={{ marginLeft: 'auto', fontSize: 11, color: PALETTE.muted }}>
+                          <span style={{ marginLeft: 'auto', fontSize: 11, color: CSS_PALETTE.muted }}>
                             {v.createdAt}
                           </span>
                         </div>
-                        <div style={{ fontSize: 11, color: PALETTE.muted }} title={summarizeSearch(v.search)}>
+                        <div
+                          style={{ fontSize: 11, color: CSS_PALETTE.muted }}
+                          title={summarizeSearch(v.search)}
+                        >
                           {summarizeSearch(v.search)}
                         </div>
                         <Button
@@ -230,7 +233,7 @@ export default function SavedViewsMenu({ currentSearch, onApply }: SavedViewsMen
             onChange={(e) => setName(e.target.value)}
             onPressEnter={save}
           />
-          <div style={{ fontSize: 12, color: PALETTE.muted }}>
+          <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>
             将保存当前负责人、城市、机构、园所、健康等级、周期、粒度、排序及开关状态。
           </div>
           {currentSearch && <Tag color="processing">条件已就绪</Tag>}

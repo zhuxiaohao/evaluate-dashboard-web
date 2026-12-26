@@ -1,6 +1,6 @@
 import { useMemo, type MutableRefObject } from 'react'
 import { Button, Tag, Tooltip } from 'antd'
-import { PALETTE } from '../../../constants/theme'
+import { CSS_PALETTE } from '../../../constants/theme'
 import type { TeacherDailyStatVO } from '../../../types/statistics'
 import { asNumber, displayText, formatNumber } from '../../../utils/format'
 
@@ -15,9 +15,9 @@ export function useTeacherColumns(openTimelineRef: MutableRefObject<(teacher: Te
         fixed: 'left' as const,
         render: (v: unknown, row: TeacherDailyStatVO) => (
           <div>
-            <strong style={{ color: PALETTE.ink }}>{displayText(v)}</strong>
+            <strong style={{ color: CSS_PALETTE.ink }}>{displayText(v)}</strong>
             {row.gardenName && (
-              <div style={{ fontSize: 12, color: PALETTE.muted }}>{displayText(row.gardenName)}</div>
+              <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>{displayText(row.gardenName)}</div>
             )}
           </div>
         ),
@@ -30,7 +30,7 @@ export function useTeacherColumns(openTimelineRef: MutableRefObject<(teacher: Te
         sorter: (a: TeacherDailyStatVO, b: TeacherDailyStatVO) =>
           asNumber(a.loginCount) - asNumber(b.loginCount),
         render: (v: unknown) => (
-          <span style={{ color: PALETTE.info, fontWeight: 600 }}>{formatNumber(v)} 次</span>
+          <span style={{ color: CSS_PALETTE.info, fontWeight: 600 }}>{formatNumber(v)} 次</span>
         ),
       },
       {
@@ -115,7 +115,7 @@ export function useTeacherColumns(openTimelineRef: MutableRefObject<(teacher: Te
         dataIndex: 'lastActiveTime',
         width: 102,
         render: (v: unknown) => (
-          <span style={{ fontSize: 12.5, color: PALETTE.slate }}>
+          <span style={{ fontSize: 12.5, color: CSS_PALETTE.slate }}>
             {typeof v === 'string' && v ? v.slice(0, 10) : '-'}
           </span>
         ),

@@ -1,7 +1,7 @@
 import { Button, Select, Tag } from 'antd'
 import { FileTextOutlined } from '@ant-design/icons'
 import { TIER_LABELS } from '../../../constants/copy'
-import { PALETTE, TIER_HEX, TIER_TEXT_HEX, hexToRgba } from '../../../constants/theme'
+import { PALETTE, TIER_HEX, TIER_TEXT_HEX, hexToRgba, CSS_TIER_TEXT } from '../../../constants/theme'
 import type { OrganBenchmarkVO, OrganMatrixRowVO } from '../../../types/statistics'
 import { asNumber, displayText, formatNumber } from '../../../utils/format'
 
@@ -68,7 +68,7 @@ export default function OrganHeroHeader({
           bordered={false}
           className="drawer-hero__tag"
           style={{
-            color: TIER_TEXT_HEX[organ.healthTier ?? 'D'],
+            color: CSS_TIER_TEXT[organ.healthTier ?? 'D'],
             background: hexToRgba(TIER_HEX[organ.healthTier ?? 'D'], 0.1),
           }}
         >

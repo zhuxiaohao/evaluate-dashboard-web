@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as statsApi from '../api/statistics'
 import * as httpModule from '../api/http'
 import { resolveViewMode } from '../constants/nav'
+import { ThemeModeProvider } from '../hooks/useThemeMode'
 import type { OrganMatrixRowVO } from '../types/statistics'
 import DetailMatrixView from './DetailMatrixView'
 import OrganDetailDrawer from './OrganDetailDrawer'
@@ -322,7 +323,11 @@ describe('五大核心视图集成测试', () => {
     })
     vi.spyOn(statsApi, 'fetchTeacherDailyStats').mockResolvedValue({ rows: [], total: 0 })
 
-    render(<PrincipalDashboardView onLogout={vi.fn()} />)
+    render(
+      <ThemeModeProvider>
+        <PrincipalDashboardView onLogout={vi.fn()} />
+      </ThemeModeProvider>,
+    )
     await waitFor(() => {
       expect(screen.getByText('旗下分园横向对比')).toBeTruthy()
       expect(screen.getByText('第二分园')).toBeTruthy()
@@ -391,7 +396,11 @@ describe('五大核心视图集成测试', () => {
       bindRate: 80,
     })
 
-    render(<PrincipalDashboardView onLogout={vi.fn()} />)
+    render(
+      <ThemeModeProvider>
+        <PrincipalDashboardView onLogout={vi.fn()} />
+      </ThemeModeProvider>,
+    )
     await waitFor(() => {
       // 有 fallbackActiveParents=30 时不应显示"数据积累中"
       expect(screen.queryByText(/数据积累中/)).toBeNull()

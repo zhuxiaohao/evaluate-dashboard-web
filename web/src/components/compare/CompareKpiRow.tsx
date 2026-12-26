@@ -1,7 +1,7 @@
 import { Alert, Button, Tag } from 'antd'
 import type { CompareMetricRow } from '../../types/compare'
 import { formatNumber } from '../../utils/format'
-import { PALETTE } from '../../constants/theme'
+import { CSS_PALETTE } from '../../constants/theme'
 import CompareKpiStrip from '../dashboard/compare/CompareKpiStrip'
 import type { SemesterCard } from './helpers'
 
@@ -68,7 +68,7 @@ export default function CompareKpiRow({
                   <Tag bordered={false}>暂无同期</Tag>
                 )}
               </div>
-              <div style={{ fontSize: 12, color: PALETTE.muted }}>{c.extra}</div>
+              <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>{c.extra}</div>
             </div>
           ))}
         </div>

@@ -1,16 +1,19 @@
-import { Button, Dropdown, Select, Tag, type MenuProps } from 'antd'
+import { Button, Dropdown, Select, Tag, Tooltip, type MenuProps } from 'antd'
 import {
   BookOutlined,
   CameraOutlined,
   FilePdfOutlined,
   LogoutOutlined,
+  MoonOutlined,
   MoreOutlined,
   ReloadOutlined,
+  SunOutlined,
   SwapOutlined,
   TeamOutlined,
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
-import { PALETTE } from '../../../constants/theme'
+import { CSS_PALETTE } from '../../../constants/theme'
+import { useThemeMode } from '../../../hooks/useThemeMode'
 import type { PrincipalScopeVO } from '../../../types/statistics'
 
 interface PrincipalHeaderProps {
@@ -47,11 +50,12 @@ export default function PrincipalHeader({
   onSwitchPlatform,
   onLogout,
 }: PrincipalHeaderProps) {
+  const { isDark, toggleThemeMode } = useThemeMode()
   return (
     <header className="principal-header">
       <div className="principal-header__inner">
         <div className="principal-header__left">
-          <TeamOutlined aria-hidden="true" style={{ fontSize: 22, color: PALETTE.brand }} />
+          <TeamOutlined aria-hidden="true" style={{ fontSize: 22, color: CSS_PALETTE.brand }} />
           <div>
             <h1 className="principal-header__title">
               {activeGardenName} · 园长数据工作台
@@ -98,6 +102,12 @@ export default function PrincipalHeader({
                       onClick: onSaveScreenshot,
                     },
                     { key: 'glossary', icon: <BookOutlined />, label: '指标口径', onClick: onOpenGlossary },
+                    {
+                      key: 'theme',
+                      icon: isDark ? <SunOutlined /> : <MoonOutlined />,
+                      label: isDark ? '切换为浅色主题' : '切换为深色主题',
+                      onClick: toggleThemeMode,
+                    },
                     ...(onSwitchPlatform && scope?.roleLabel === '平台预览'
                       ? [
                           {
@@ -135,6 +145,13 @@ export default function PrincipalHeader({
               >
                 保存截图
               </Button>
+              <Tooltip title={isDark ? '切换为浅色主题' : '切换为深色主题'}>
+                <Button
+                  icon={isDark ? <SunOutlined /> : <MoonOutlined />}
+                  onClick={toggleThemeMode}
+                  aria-label={isDark ? '切换为浅色主题' : '切换为深色主题'}
+                />
+              </Tooltip>
               <Button icon={<ReloadOutlined />} onClick={onRefresh}>
                 刷新
               </Button>

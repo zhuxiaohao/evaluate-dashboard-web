@@ -135,6 +135,19 @@
 }
 
 @media print {
+  :root,
+  [data-theme='dark'] {
+    color-scheme: light;
+    --surface: var(--print-surface);
+    --canvas: var(--print-canvas);
+    --ink: var(--print-ink);
+    --ink-2: var(--print-ink-2);
+    --slate: var(--print-slate);
+    --muted: var(--print-muted);
+    --line: var(--print-line);
+    --brand: var(--print-brand);
+  }
+
   @page {
     size: A4 portrait;
     margin: 14mm 12mm;

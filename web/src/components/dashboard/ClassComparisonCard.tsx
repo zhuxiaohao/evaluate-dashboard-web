@@ -4,7 +4,7 @@ import type { ColumnsType } from 'antd/es/table'
 import type { ClassSummaryVO, ClassTeacherItemVO } from '../../types/statistics'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
 import { formatNumber } from '../../utils/format'
-import { PALETTE } from '../../constants/theme'
+import { CSS_PALETTE } from '../../constants/theme'
 
 const { Text } = Typography
 
@@ -76,7 +76,7 @@ export function ClassComparisonCard({
       render: (val: string, record) => (
         <div>
           <Text strong>{val || `班级#${record.classId}`}</Text>
-          <div style={{ fontSize: 12, color: PALETTE.muted }}>
+          <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>
             {[record.stageName, record.gardenName].filter(Boolean).join(' · ')}
           </div>
         </div>
@@ -206,7 +206,11 @@ export function ClassComparisonCard({
       defaultSortOrder: 'descend',
       sorter: (a, b) => a.totalOutput - b.totalOutput,
       render: (v: number) => (
-        <Text strong className="tabular-nums" style={{ color: v > 0 ? PALETTE.brand : PALETTE.muted }}>
+        <Text
+          strong
+          className="tabular-nums"
+          style={{ color: v > 0 ? CSS_PALETTE.brand : CSS_PALETTE.muted }}
+        >
           {formatNumber(v)}
         </Text>
       ),
