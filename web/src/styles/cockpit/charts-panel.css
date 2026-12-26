@@ -221,8 +221,27 @@
 .cockpit-telemetry-pill__val--success {
   color: var(--success) !important;
 }
-.trend-more-select {
-  width: 128px;
+.trend-mode-bar {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.trend-mode-bar::-webkit-scrollbar {
+  display: none;
+}
+.trend-mode-bar .ant-segmented {
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--line-soft);
+  border: 0;
+}
+.trend-mode-bar .ant-segmented-item-label {
+  padding: 2px 10px;
+  font-size: var(--fs-label);
+  line-height: 1.4;
+}
+.trend-mode-bar .ant-segmented-item-selected {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
 }
 /* 家长共育四段漏斗：宽卡 4 列、中宽 2 列、窄卡单列。
    格子够窄时（<250px）标签与数值必然打架，改成标签独占一行、数值右对齐换行 */

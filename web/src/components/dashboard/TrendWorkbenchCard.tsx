@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, Segmented, Select, Tooltip } from 'antd'
+import { Alert, Button, Segmented, Tooltip } from 'antd'
 import dayjs from 'dayjs'
 import { fetchModuleTrend, fetchOrganLoginTrend, fetchUserActivityTrend } from '../../api/statistics'
 import type {
@@ -39,23 +39,17 @@ const PERIOD_AVG_LABEL: Record<TimeUnit, string> = {
   YEAR: '年均',
 }
 
-/** 趋势工作台高频主视角 */
-const PRIMARY_TREND_OPTIONS: { label: string; value: TrendMode }[] = [
+/** 趋势工作台全部平铺视角 */
+const TREND_MODE_OPTIONS: { label: string; value: TrendMode }[] = [
   { label: '模块操作', value: 'behavior' },
   { label: '日活登录', value: 'dauVsLogin' },
   { label: '周期环比', value: 'wow' },
   { label: '活跃时长', value: 'activity' },
+  { label: '登录趋势', value: 'liveLogin' },
+  { label: '用户对比', value: 'compare' },
+  { label: '产出峰值', value: 'output' },
+  { label: '照片视频', value: 'media' },
 ]
-
-/** 趋势工作台扩展视角 */
-const SECONDARY_TREND_OPTIONS: { label: string; value: TrendMode }[] = [
-  { label: '登录趋势分析', value: 'liveLogin' },
-  { label: '用户与园所对比', value: 'compare' },
-  { label: '产出总量与峰值', value: 'output' },
-  { label: '照片与视频', value: 'media' },
-]
-
-const PRIMARY_MODE_SET = new Set<TrendMode>(PRIMARY_TREND_OPTIONS.map((item) => item.value))
 
 export default function TrendWorkbenchCard({
   trend,
@@ -320,26 +314,17 @@ export default function TrendWorkbenchCard({
                   : `${TIME_UNIT_LABEL[timeUnit]}粒度 · 共 ${sorted.length} 个统计周期（最近：${summary.latestPeriod}）`}
           </div>
         </div>
-        <div className="cockpit-panel__actions">
-          <Segmented
-            size="small"
-            value={PRIMARY_MODE_SET.has(mode) ? mode : ''}
-            onChange={(val) => {
-              if (val) setMode(val as TrendMode)
-            }}
-            options={PRIMARY_TREND_OPTIONS}
-          />
-          <Select
-            size="small"
-            aria-label="更多趋势视角"
-            className="trend-more-select"
-            placeholder="更多视角"
-            value={PRIMARY_MODE_SET.has(mode) ? undefined : mode}
-            onChange={(val) => setMode(val as TrendMode)}
-            options={SECONDARY_TREND_OPTIONS}
-          />
-          {zoom.zoomButton}
-        </div>
+        <div className="cockpit-panel__actions">{zoom.zoomButton}</div>
+      </div>
+
+      <div className="trend-mode-bar">
+        <Segmented
+          size="small"
+          aria-label="趋势分析视角"
+          value={mode}
+          onChange={(val) => setMode(val as TrendMode)}
+          options={TREND_MODE_OPTIONS}
+        />
       </div>
 
       <div className="cockpit-telemetry-strip">
