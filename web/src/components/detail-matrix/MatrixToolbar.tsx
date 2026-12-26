@@ -42,6 +42,22 @@ export default function MatrixToolbar({
 }: MatrixToolbarProps) {
   return (
     <div className="matrix-toolbar">
+      <div className="matrix-tier-pills" role="group" aria-label="健康等级快捷筛选">
+        {(['A', 'B', 'C', 'D'] as const).map((tier) => {
+          const active = healthTier === tier
+          return (
+            <button
+              key={tier}
+              type="button"
+              className={`matrix-tier-pill matrix-tier-pill--${tier.toLowerCase()}${active ? ' matrix-tier-pill--active' : ''}`}
+              aria-pressed={active}
+              onClick={() => onHealthTierChange(active ? undefined : tier)}
+            >
+              {tier} 级
+            </button>
+          )
+        })}
+      </div>
       <Tooltip title="仅查看尚未登记跟进记录的园所">
         <label className="matrix-toolbar__switch">
           <Switch size="small" checked={onlyUnfollowed} onChange={onOnlyUnfollowedChange} />

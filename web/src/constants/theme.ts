@@ -227,3 +227,21 @@ export const SCREEN_MODULE_COLORS: Record<'zhjx' | 'tysg' | 'jnc' | 'gcjl', stri
   jnc: screenTone('violet'),
   gcjl: screenTone('warning'),
 }
+
+/** 深色主题通用令牌（与 tokens.css 的 [data-theme='dark'] 同值，供 AntD ConfigProvider 与 ECharts 联动） */
+export const DARK_PALETTE = {
+  canvas: '#070B14',
+  surface: '#0F172A',
+  surfaceSubtle: '#162033',
+  line: '#1E293B',
+  lineStrong: '#334155',
+  ink: '#F8FAFC',
+  slate: '#CBD5E1',
+  muted: '#94A3B8',
+  brand: '#818CF8',
+  brand2: '#6366F1',
+  info: '#60A5FA',
+  success: '#34D399',
+  warning: '#FBBF24',
+  danger: '#F87171',
+} as const

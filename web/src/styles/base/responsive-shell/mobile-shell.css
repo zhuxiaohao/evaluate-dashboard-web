@@ -12,6 +12,15 @@
   .topbar-action-btn__text {
     display: none;
   }
+  .topbar-cmd-btn__text,
+  .topbar-cmd-btn__kbd {
+    display: none;
+  }
+  .topbar-cmd-btn.ant-btn {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
 }
 
 @media (max-width: 767px) {
@@ -27,6 +36,7 @@
   }
   .app-topbar__inner,
   .app-workspace .app-topbar__inner {
+    height: auto;
     min-height: 52px;
     padding: 8px 12px;
     gap: 8px;

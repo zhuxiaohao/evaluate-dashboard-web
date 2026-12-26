@@ -9,13 +9,17 @@ import {
   ExpandOutlined,
   LogoutOutlined,
   MenuOutlined,
+  MoonOutlined,
   MoreOutlined,
   QuestionCircleOutlined,
   ReloadOutlined,
+  SearchOutlined,
+  SunOutlined,
   TeamOutlined,
 } from '@ant-design/icons'
 import { VIEW_LABELS, type ViewMode } from '../constants/nav'
 import { PALETTE, SCREEN } from '../constants/theme'
+import { useThemeMode } from '../hooks/useThemeMode'
 import { getSwrStatus, subscribeSwrStatus, type SwrStatus } from '../api/swrCache'
 import { captureElementAsPng } from '../utils/screenshot'
 import MetricGlossaryDrawer from './ui/MetricGlossaryDrawer'
@@ -43,6 +47,9 @@ interface AppHeaderProps {
   onLogout?: () => void
   onExportPack?: () => void
   exportingPack?: boolean
+  glossaryOpen?: boolean
+  onGlossaryOpenChange?: (open: boolean) => void
+  onOpenCommandPalette?: () => void
 }
 
 function formatTime(date: Date | null): string {
@@ -71,11 +78,20 @@ function AppHeaderComponent({
   onLogout,
   onExportPack,
   exportingPack = false,
+  glossaryOpen: controlledGlossaryOpen,
+  onGlossaryOpenChange,
+  onOpenCommandPalette,
 }: AppHeaderProps) {
+  const { isDark, toggleThemeMode } = useThemeMode()
   const [fullscreen, setFullscreen] = useState(() => Boolean(document.fullscreenElement))
   const [swrStatus, setSwrStatus] = useState<SwrStatus>(getSwrStatus)
   const [capturing, setCapturing] = useState(false)
-  const [glossaryOpen, setGlossaryOpen] = useState(false)
+  const [innerGlossaryOpen, setInnerGlossaryOpen] = useState(false)
+  const glossaryOpen = controlledGlossaryOpen ?? innerGlossaryOpen
+  const setGlossaryOpen = (next: boolean) => {
+    if (controlledGlossaryOpen === undefined) setInnerGlossaryOpen(next)
+    onGlossaryOpenChange?.(next)
+  }
   const isScreen = viewMode === 'screen'
 
   const handleSaveScreenshot = async () => {
@@ -239,7 +255,10 @@ function AppHeaderComponent({
 
         <div className="app-topbar__right">
           <div className="topbar-status">
-            <span className={`live-dot${loading ? ' live-dot--busy' : ''}`} aria-hidden="true" />
+            <span
+              className={`live-dot${loading ? ' live-dot--busy' : ' live-dot--pulse'}`}
+              aria-hidden="true"
+            />
             <span className="topbar-status__text" role="status">
               {loading
                 ? '加载中…'
@@ -283,6 +302,27 @@ function AppHeaderComponent({
             </>
           ) : (
             <>
+              {onOpenCommandPalette && (
+                <Tooltip title="打开全局命令面板（⌘K / Ctrl+K）">
+                  <Button
+                    className="topbar-cmd-btn"
+                    onClick={onOpenCommandPalette}
+                    aria-label="打开全局命令面板"
+                  >
+                    <SearchOutlined aria-hidden="true" />
+                    <span className="topbar-cmd-btn__text">搜索视图或筛选…</span>
+                    <kbd className="topbar-cmd-btn__kbd">⌘K</kbd>
+                  </Button>
+                </Tooltip>
+              )}
+              <Tooltip title={isDark ? '切换为浅色主题' : '切换为深色主题'}>
+                <Button
+                  className="topbar-icon-btn"
+                  icon={isDark ? <SunOutlined /> : <MoonOutlined />}
+                  onClick={toggleThemeMode}
+                  aria-label={isDark ? '切换为浅色主题' : '切换为深色主题'}
+                />
+              </Tooltip>
               {!isSmallScreen && isLoggedIn && onExportPack && (
                 <Tooltip title="导出运营驾驶舱综合汇报包（4 Sheet Excel）">
                   <Button

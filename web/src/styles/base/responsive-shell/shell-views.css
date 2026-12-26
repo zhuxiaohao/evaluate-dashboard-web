@@ -148,11 +148,14 @@
   flex-wrap: wrap;
 }
 
-/* 紧贴顶栏底部的全宽无圆角筛选副栏（消除 8px 悬浮穿帮缝与双层白卡） */
+/* 紧贴顶栏底部的无框无缝毛玻璃吸顶副栏 */
 .workspace-subbar {
   width: 100%;
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  box-shadow: none;
 }
 .workspace-subbar__inner {
   max-width: var(--workspace-max-w);

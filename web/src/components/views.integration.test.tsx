@@ -2,11 +2,13 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as statsApi from '../api/statistics'
 import * as httpModule from '../api/http'
+import { resolveViewMode } from '../constants/nav'
 import type { OrganMatrixRowVO } from '../types/statistics'
 import DetailMatrixView from './DetailMatrixView'
 import OrganDetailDrawer from './OrganDetailDrawer'
 import { PrincipalDashboardView } from './PrincipalDashboardView'
 import ScreenView from './ScreenView'
+import ContentView from './views/ContentView'
 import OverviewView from './views/OverviewView'
 import OpsView from './views/OpsView'
 import RiskAlertPanel from './RiskAlertPanel'
@@ -416,5 +418,52 @@ describe('五大核心视图集成测试', () => {
     const exitBtn = screen.getByText(/退出城市下钻（杭州市）/)
     fireEvent.click(exitBtn)
     expect(onCityChange).toHaveBeenCalledWith('', true)
+  })
+
+  it('resolveViewMode 兼容历史 ?view=zhjx 深链并映射至 content', () => {
+    expect(resolveViewMode('zhjx')).toBe('content')
+    expect(resolveViewMode('chart')).toBe('overview')
+    expect(resolveViewMode('content')).toBe('content')
+  })
+
+  it('ContentView 同页三段式同时渲染内容三卡与智慧教学深度分析', async () => {
+    vi.spyOn(statsApi, 'fetchJncStyleUsage').mockResolvedValue(null as never)
+    vi.spyOn(statsApi, 'fetchModuleSemesterCoverage').mockResolvedValue(null as never)
+    vi.spyOn(statsApi, 'fetchZhjxOverview').mockResolvedValue({
+      totalClicks: 120,
+      activeGardens: 12,
+      activeTeachers: 28,
+      funnel: [],
+    } as never)
+    vi.spyOn(statsApi, 'fetchZhjxTabCounts').mockResolvedValue({
+      courseCount: 10,
+      gardenCount: 12,
+      teacherCount: 28,
+      recordCount: 100,
+    } as never)
+    vi.spyOn(statsApi, 'fetchZhjxHourlyHeatmap').mockResolvedValue({
+      weekday: [],
+      weekend: [],
+      matrix: [],
+    } as never)
+    vi.spyOn(statsApi, 'fetchZhjxContentTree').mockResolvedValue([])
+    vi.spyOn(statsApi, 'fetchZhjxCourseGardens').mockResolvedValue({ rows: [], total: 0 })
+    render(
+      <ContentView
+        active
+        matrix={[sampleOrgan]}
+        matrixTotal={1}
+        loading={false}
+        queryParams={{ startDate: '2026-12-01', endDate: '2026-12-10', timeUnit: 'DAY' }}
+        onSelectOrgan={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('四大核心业务模块全景')).toBeTruthy()
+    expect(screen.getByText(/一、内容生产与使用/)).toBeTruthy()
+    expect(screen.getByText(/二、智慧教学深度分析/)).toBeTruthy()
+    expect(screen.getByText(/三、六维能力均衡对比/)).toBeTruthy()
+    await waitFor(() => {
+      expect(screen.getByText(/智慧教学使用明细诊断/)).toBeTruthy()
+    })
   })
 })

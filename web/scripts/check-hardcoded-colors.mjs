@@ -53,6 +53,8 @@ const DYNAMIC_VARS = new Set([
   '--beam-angle',
   '--spot-x',
   '--spot-y',
+  '--stagger-i',
+  '--city-chart-h',
   '--accent',
   '--accent-rgb',
 ])
@@ -185,7 +187,14 @@ function scanFile(path, { allowHex = false, allowRgbaLiterals = false } = {}) {
     const s = line.trim()
     if (!s) return
     if (path === cssPath || path.replaceAll('\\', '/').endsWith('/styles/base/tokens.css')) {
-      if (s.startsWith(':root') && s.includes('{')) inRootBlock = true
+      if (
+        (s.startsWith(':root') ||
+          s.startsWith("[data-theme='dark']") ||
+          s.startsWith('[data-theme="dark"]')) &&
+        s.includes('{')
+      ) {
+        inRootBlock = true
+      }
       if (inRootBlock && s.startsWith('--')) {
         if (s.includes('}')) inRootBlock = false
         return

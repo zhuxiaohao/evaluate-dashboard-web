@@ -1,4 +1,4 @@
-import { Suspense, useRef } from 'react'
+import { Suspense, useCallback, useRef, useState } from 'react'
 import { Alert, Button, message } from 'antd'
 import { requestLogin } from './api/http'
 import { useAuthSession } from './app/hooks/useAuthSession'
@@ -15,6 +15,7 @@ import {
 import AppFooter from './components/AppFooter'
 import AppHeader from './components/AppHeader'
 import AppSidebar from './components/AppSidebar'
+import CommandPaletteModal from './components/CommandPaletteModal'
 import EmptyDataGuide from './components/EmptyDataGuide'
 import FilterBar from './components/FilterBar'
 import SavedViewsMenu from './components/SavedViewsMenu'
@@ -23,6 +24,7 @@ import NetworkStatusBanner from './components/ui/NetworkStatusBanner'
 import { ViewSkeleton } from './components/ui/StateBlocks'
 import { useActivityTracker } from './hooks/useActivityTracker'
 import { useNetworkStatus } from './hooks/useNetworkStatus'
+import { useThemeMode } from './hooks/useThemeMode'
 import { VIEW_META } from './utils/dashboardInit'
 
 /** 智慧教育运营数据中心主应用外壳 */
@@ -30,7 +32,19 @@ export default function App() {
   const auth = useAuthSession()
   const filters = useUrlFilterSync()
   const layout = useSidebarLayout()
+  const { isDark, toggleThemeMode } = useThemeMode()
+  const [cmdOpen, setCmdOpen] = useState(false)
+  const [glossaryOpen, setGlossaryOpen] = useState(false)
+  const [filterDrawerOpen, setFilterDrawerOpen] = useState(false)
   useActivityTracker(10000, auth.hasToken)
+
+  const { changeViewMode, setScrollTarget, viewMode } = filters
+  const handleJumpZhjxBand = useCallback(() => {
+    setScrollTarget('zhjx-band')
+    if (viewMode !== 'content') {
+      changeViewMode('content')
+    }
+  }, [changeViewMode, setScrollTarget, viewMode])
 
   const data = useDashboardCoreData({
     portalMode: auth.portalMode,
@@ -104,6 +118,9 @@ export default function App() {
       onLogout={() => auth.handleLogout('admin')}
       onExportPack={data.handleExportPack}
       exportingPack={data.exportingPack}
+      glossaryOpen={glossaryOpen}
+      onGlossaryOpenChange={setGlossaryOpen}
+      onOpenCommandPalette={() => setCmdOpen(true)}
     />
   )
 
@@ -114,6 +131,8 @@ export default function App() {
         <SavedViewsMenu currentSearch={filters.currentSearch} onApply={filters.applySavedView} />
         <FilterBar
           compact
+          advancedOpen={filterDrawerOpen}
+          onAdvancedOpenChange={setFilterDrawerOpen}
           salesperson={filters.salesperson}
           salespersonOptions={data.salespersonOptions}
           onSalespersonChange={(value) => {
@@ -323,6 +342,14 @@ export default function App() {
               filters.setPageNum(1)
               filters.changeViewMode('detail')
             },
+            onSelectHealthTierFromOverview: (tier) => {
+              filters.setHealthTier(tier)
+              filters.setSortBy(tier === 'D' || tier === 'C' ? 'healthAsc' : 'activeDesc')
+              filters.setPageNum(1)
+              filters.changeViewMode('detail')
+            },
+            scrollTarget: filters.scrollTarget,
+            onScrollTargetConsumed: filters.clearScrollTarget,
           })}
 
           <AppFooter />
@@ -373,6 +400,17 @@ export default function App() {
           onFollowUpSubmitted={data.applyFollowUpUpdate}
         />
       </Suspense>
+      <CommandPaletteModal
+        open={cmdOpen}
+        onOpenChange={setCmdOpen}
+        onSelectView={filters.changeViewMode}
+        onJumpZhjxBand={handleJumpZhjxBand}
+        onOpenPrincipal={() => auth.setPortalMode('principal')}
+        onOpenFilterDrawer={showFilterBar ? () => setFilterDrawerOpen(true) : undefined}
+        onOpenGlossary={() => setGlossaryOpen(true)}
+        isDark={isDark}
+        onToggleTheme={toggleThemeMode}
+      />
     </>
   )
 }

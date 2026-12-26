@@ -13,6 +13,7 @@ import {
   VisualMapComponent,
 } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
+import { DARK_PALETTE, PALETTE } from '../../constants/theme'
 
 // 同步一次性注册全部所需图表与组件，避免异步分片注册导致 BarView 等 layout 处理器未就绪报错
 registerECharts([
@@ -60,20 +61,79 @@ function isCoarsePointer(): boolean {
     : false
 }
 
+/** 浅色中性色在深色模式下的高对比度映射表（仅转换中性色与轴线底色，不影响大屏专属色） */
+const DARK_COLOR_MAP: Record<string, string> = {
+  [PALETTE.ink.toLowerCase()]: DARK_PALETTE.ink,
+  [PALETTE.ink2.toLowerCase()]: DARK_PALETTE.slate,
+  [PALETTE.slate.toLowerCase()]: DARK_PALETTE.slate,
+  [PALETTE.muted.toLowerCase()]: DARK_PALETTE.muted,
+  [PALETTE.faint.toLowerCase()]: DARK_PALETTE.muted,
+  [PALETTE.line.toLowerCase()]: DARK_PALETTE.line,
+  [PALETTE.lineSoft.toLowerCase()]: DARK_PALETTE.surfaceSubtle,
+  [PALETTE.lineStrong.toLowerCase()]: DARK_PALETTE.lineStrong,
+  [PALETTE.surface.toLowerCase()]: DARK_PALETTE.surface,
+  [PALETTE.canvas.toLowerCase()]: DARK_PALETTE.canvas,
+}
+
+const DARK_SKIP_COLOR_KEYS = new Set(['backgroundColor', 'borderColor'])
+
+function isDocumentDarkMode(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark'
+}
+
+/** 递归把浅色中性文字/网格/边框色适配到深色模式，保留业务主色与大屏专属色不变 */
+function adaptOptionForDarkMode(node: unknown, key?: string): unknown {
+  if (typeof node === 'string') {
+    if (key === 'color' || key === 'areaColor' || key === 'shadowColor' || key === 'borderColor') {
+      if (key === 'borderColor' && node.toLowerCase() === PALETTE.surface.toLowerCase()) {
+        return DARK_PALETTE.surface
+      }
+      if (DARK_SKIP_COLOR_KEYS.has(key)) return node
+      return DARK_COLOR_MAP[node.toLowerCase()] ?? node
+    }
+    return node
+  }
+  if (Array.isArray(node)) {
+    return node.map((item) => adaptOptionForDarkMode(item, key))
+  }
+  if (!node || typeof node !== 'object') return node
+  if (node instanceof Date || node instanceof RegExp) return node
+  const proto = Object.getPrototypeOf(node)
+  if (proto !== Object.prototype && proto !== null) return node
+  const src = node as Record<string, unknown>
+  const out: Record<string, unknown> = {}
+  for (const k of Object.keys(src)) {
+    if (k === 'tooltip' || k === 'formatter' || k === 'rich') {
+      out[k] = src[k]
+    } else if (k === 'areaStyle' && src[k] && typeof src[k] === 'object') {
+      out[k] = src[k]
+    } else {
+      out[k] = adaptOptionForDarkMode(src[k], k)
+    }
+  }
+  return out
+}
+
 export function withMotionPreference(option: EChartOption): EChartOption {
   const raw = option as Record<string, unknown>
   const base =
     prefersReducedMotion() || raw.animation !== true
       ? ({ ...raw, animation: false } as Record<string, unknown>)
       : { ...raw }
-  if (isCoarsePointer() && base.tooltip && typeof base.tooltip === 'object' && !Array.isArray(base.tooltip)) {
-    base.tooltip = {
-      ...(base.tooltip as Record<string, unknown>),
+  const themed = isDocumentDarkMode() ? (adaptOptionForDarkMode(base) as Record<string, unknown>) : base
+  if (
+    isCoarsePointer() &&
+    themed.tooltip &&
+    typeof themed.tooltip === 'object' &&
+    !Array.isArray(themed.tooltip)
+  ) {
+    themed.tooltip = {
+      ...(themed.tooltip as Record<string, unknown>),
       triggerOn: 'click',
       confine: true,
     }
   }
-  return base as EChartOption
+  return themed as EChartOption
 }
 
 /** 给 canvas 容器补读屏等价描述；调用方自带 aria-label 时不覆盖。 */
@@ -216,6 +276,18 @@ export function useEChart(
     }
     applyOption(instance, option, preserveZoom && !keyChanged)
   }, [applyOption, option, preserveZoom, zoomKey])
+
+  // 监听根节点 data-theme 切换，实时刷新当前图表配色
+  useEffect(() => {
+    if (typeof MutationObserver === 'undefined' || typeof document === 'undefined') return
+    const observer = new MutationObserver(() => {
+      const instance = chartRef.current
+      if (!instance || instance.isDisposed() || !optionRef.current) return
+      applyOption(instance, optionRef.current, preserveZoom)
+    })
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => observer.disconnect()
+  }, [applyOption, preserveZoom])
 
   // 不在 effect cleanup 里 dispose：StrictMode 会模拟执行一次 cleanup，
   // 若在此销毁实例，ref 回调不会随之重跑，数据已就绪的图表会永久空白

@@ -3,7 +3,6 @@ import {
   AlertOutlined,
   AppstoreOutlined,
   BlockOutlined,
-  BookOutlined,
   CloudSyncOutlined,
   DesktopOutlined,
   EnvironmentOutlined,
@@ -19,7 +18,6 @@ export type ViewMode =
   | 'overview'
   | 'compare'
   | 'content'
-  | 'zhjx'
   | 'activity'
   | 'gardenLogin'
   | 'parent'
@@ -65,14 +63,8 @@ export const NAV_GROUPS: NavGroupConfig[] = [
       {
         key: 'content',
         label: '模块与内容',
-        tooltip: '成长档案风格、学期覆盖与六维能力对比',
+        tooltip: '四大核心业务模块：童影拾光/观察记录/成长档案学期覆盖、智慧教学深度分析与六维能力雷达',
         icon: <BlockOutlined />,
-      },
-      {
-        key: 'zhjx',
-        label: '智慧教学',
-        tooltip: '课程、园所、教师使用明细与访问流水',
-        icon: <BookOutlined />,
       },
       {
         key: 'activity',
@@ -136,7 +128,6 @@ const VALID_VIEW_SET = new Set<ViewMode>([
   'overview',
   'compare',
   'content',
-  'zhjx',
   'activity',
   'gardenLogin',
   'parent',
@@ -152,7 +143,6 @@ export const VIEW_LABELS: Record<ViewMode, string> = {
   overview: '运营概览',
   compare: '数据对比',
   content: '模块与内容',
-  zhjx: '智慧教学',
   activity: '用户活跃',
   gardenLogin: '园所活跃用户',
   parent: '家长参与',
@@ -163,10 +153,11 @@ export const VIEW_LABELS: Record<ViewMode, string> = {
   ops: '同步与运维',
 }
 
-/** 解析 URL 中的 view 参数，兼容历史 chart 深链并默认落在运营概览 */
+/** 解析 URL 中的 view 参数，兼容历史 chart/zhjx 深链并默认落在运营概览 */
 export function resolveViewMode(raw?: string | null): ViewMode {
   if (!raw) return 'overview'
   if (raw === 'chart') return 'overview'
+  if (raw === 'zhjx') return 'content'
   if (VALID_VIEW_SET.has(raw as ViewMode)) return raw as ViewMode
   return 'overview'
 }

@@ -14,7 +14,6 @@ import type { SortBy } from './hooks/useUrlFilterSync'
 
 const OverviewView = lazy(() => import('../components/views/OverviewView'))
 const ContentView = lazy(() => import('../components/views/ContentView'))
-const ZhjxView = lazy(() => import('../components/views/ZhjxView'))
 const ActivityView = lazy(() => import('../components/views/ActivityView'))
 const GardenLoginSection = lazy(() => import('../components/GardenLoginSection'))
 const ParentView = lazy(() => import('../components/views/ParentView'))
@@ -73,6 +72,9 @@ export interface ViewRenderContext {
   onPageChange: (page: number, size: number) => void
   onDrillFunnelStep: (stepKey: string) => void
   onPriorityRiskView: () => void
+  onSelectHealthTierFromOverview?: (tier: 'A' | 'B' | 'C' | 'D') => void
+  scrollTarget?: string | null
+  onScrollTargetConsumed?: () => void
 }
 
 /** 渲染当前激活的懒加载业务视图 */
@@ -102,6 +104,7 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
           refreshKey={ctx.refreshKey}
           onRefresh={ctx.onRefresh}
           onDrillFunnelStep={ctx.onDrillFunnelStep}
+          onSelectHealthTier={ctx.onSelectHealthTierFromOverview}
         />,
       )
     case 'content':
@@ -116,10 +119,10 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
           onRefresh={ctx.onRefresh}
           onSelectOrgan={ctx.onSelectOrgan}
           onSelectCity={ctx.onSelectCity}
+          scrollTarget={ctx.scrollTarget}
+          onScrollTargetConsumed={ctx.onScrollTargetConsumed}
         />,
       )
-    case 'zhjx':
-      return wrap(<ZhjxView queryParams={ctx.queryParams} onSelectOrgan={ctx.onSelectOrgan} />)
     case 'activity':
       return wrap(
         <ActivityView

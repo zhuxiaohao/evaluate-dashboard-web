@@ -32,6 +32,7 @@ interface OverviewViewProps {
   refreshKey?: number
   onRefresh?: () => void
   onDrillFunnelStep?: (stepKey: string) => void
+  onSelectHealthTier?: (tier: 'A' | 'B' | 'C' | 'D') => void
 }
 
 /** 运营概览视图：聚焦全盘核心指标、趋势工作台与生命周期漏斗 */
@@ -48,6 +49,7 @@ export default function OverviewView({
   refreshKey = 0,
   onRefresh,
   onDrillFunnelStep,
+  onSelectHealthTier,
 }: OverviewViewProps) {
   const [insights, setInsights] = useState<CockpitInsightsVO | null>(null)
   const [activityTrend, setActivityTrend] = useState<UserActivityTrendVO[]>([])
@@ -138,7 +140,7 @@ export default function OverviewView({
           }
         />
       )}
-      <CommandHeroBand signals={signals} loading={cockpitLoading} />
+      <CommandHeroBand signals={signals} loading={cockpitLoading} onSelectTier={onSelectHealthTier} />
       <div className="overview-main-grid">
         <TrendWorkbenchCard
           trend={trend}

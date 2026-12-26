@@ -12,13 +12,20 @@ html {
 body {
   margin: 0;
   min-width: 320px;
-  background: var(--canvas);
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 18% -10%, var(--bg-mesh-1), transparent 60%),
+    radial-gradient(ellipse 65% 45% at 88% 0%, var(--bg-mesh-2), transparent 55%);
+  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font);
   font-size: 13px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  transition:
+    background-color var(--dur-mid) var(--ease-ui),
+    color var(--dur-mid) var(--ease-ui);
 }
 
 ::selection {

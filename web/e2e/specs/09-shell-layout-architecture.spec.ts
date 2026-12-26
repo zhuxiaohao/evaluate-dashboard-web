@@ -45,7 +45,7 @@ test.describe('全站页面布局体系架构回归', () => {
 
     const visibleBtns = page.locator('.app-topbar__right button:visible')
     const btnCount = await visibleBtns.count()
-    expect(btnCount).toBeLessThanOrEqual(3)
+    expect(btnCount).toBeLessThanOrEqual(5)
 
     await page.getByRole('button', { name: '更多操作' }).click()
     const menu = page.locator('.ant-dropdown-menu:visible')

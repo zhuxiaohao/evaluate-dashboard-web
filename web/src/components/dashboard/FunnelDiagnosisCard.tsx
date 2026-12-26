@@ -33,7 +33,7 @@ export default function FunnelDiagnosisCard({ funnel, loading, onDrillStep }: Fu
   }, [steps])
 
   return zoom.wrap(() => (
-    <div className="cockpit-panel">
+    <div className="cockpit-panel lux-card">
       <div className="cockpit-panel__header">
         <div>
           <div className="cockpit-panel__title">使用转化漏斗</div>
@@ -78,7 +78,7 @@ export default function FunnelDiagnosisCard({ funnel, loading, onDrillStep }: Fu
 
               <div className="cockpit-funnel-track">
                 <div
-                  className="cockpit-funnel-fill"
+                  className="cockpit-funnel-fill funnel-fill"
                   style={{
                     width: `${Math.max(step.overallRate, step.count > 0 ? 4 : 0)}%`,
                     background: STEP_COLORS[idx],

@@ -1,0 +1,115 @@
+/* ==========================================================================
+   Design System 2.0 微动效、玻璃卡片与无障碍降级体系
+   ========================================================================== */
+@keyframes staggerFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stagger-in {
+  animation: staggerFadeUp 480ms var(--ease-out-expo) backwards;
+  animation-delay: calc(var(--stagger-i, 0) * 45ms);
+}
+
+@keyframes funnelScaleX {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.funnel-fill {
+  transform-origin: left center;
+  animation: funnelScaleX 620ms var(--ease-out-expo) backwards;
+  animation-delay: calc(var(--stagger-i, 0) * 55ms);
+}
+
+@keyframes liveRadarPulse {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.live-dot--pulse {
+  position: relative;
+}
+
+.live-dot--pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--success);
+  animation: liveRadarPulse 2.2s ease-out infinite;
+}
+
+/* 旗舰级毛玻璃卡片与悬浮光晕 */
+.lux-card {
+  position: relative;
+  border-radius: var(--radius-card);
+  background: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  transition:
+    transform 240ms var(--ease-out-expo),
+    border-color 240ms var(--ease-out-expo),
+    box-shadow 240ms var(--ease-out-expo);
+}
+
+@media (hover: hover) {
+  .lux-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--spotlight-border);
+    box-shadow: var(--shadow-hover);
+  }
+}
+
+.lux-card--static:hover {
+  transform: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 全局无障碍减弱动效降级 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .stagger-in,
+  .funnel-fill {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .lux-card:hover {
+    transform: none !important;
+  }
+}

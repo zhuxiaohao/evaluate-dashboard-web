@@ -7,6 +7,81 @@
   gap: var(--gap-section);
 }
 
+/* 模块与内容：同页三段式锚点条与双口径徽章 */
+.content-scope-anchor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px 2px 0;
+}
+.content-scope-anchor-bar__title {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--ink);
+  margin-right: var(--space-1);
+}
+.content-scope-anchor-bar__btn {
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--ink-2);
+  border-radius: var(--radius-pill);
+  padding: 4px 12px;
+  font-family: inherit;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-ui),
+    background-color var(--dur-fast) var(--ease-ui),
+    color var(--dur-fast) var(--ease-ui);
+}
+.content-scope-anchor-bar__btn:hover {
+  border-color: var(--spotlight-border);
+  color: var(--brand);
+}
+.content-scope-anchor-bar__btn--primary {
+  background: var(--brand-soft);
+  border-color: var(--brand-line);
+  color: var(--brand-strong);
+}
+.content-band {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-card);
+  scroll-margin-top: 120px;
+}
+.content-band__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.content-band__title {
+  margin: 0;
+  font-size: var(--fs-card-title);
+  font-weight: 600;
+  color: var(--ink);
+}
+.content-band__scope-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.content-band__scope-tag--semester {
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+.content-band__scope-tag--period {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
 /* 加载失败才保留暖色，且只留在图标上，底色回到中性 */
 .cockpit-alert.ant-alert-warning {
   border-color: var(--line);
@@ -129,6 +204,30 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+}
+.cockpit-tier-bar-btn {
+  border: 0;
+  padding: 0;
+  height: 100%;
+  cursor: pointer;
+  transition: opacity var(--dur-fast) var(--ease-ui);
+}
+.cockpit-tier-bar-btn:hover {
+  opacity: 0.85;
+}
+.cockpit-tier-legend-btn {
+  border: 0;
+  background: transparent;
+  padding: 2px 5px;
+  border-radius: var(--radius-xs);
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-ui);
+}
+.cockpit-tier-legend-btn:hover {
+  background: var(--surface-subtle);
 }
 .cockpit-tier-dot {
   width: 7px;
@@ -291,6 +390,19 @@
 }
 .region-city-chart {
   width: 100%;
+  height: 320px;
+}
+.region-city-chart--sm {
+  height: 240px;
+}
+.region-city-chart--md {
+  height: 320px;
+}
+.region-city-chart--lg {
+  height: 400px;
+}
+.region-city-chart--xl {
+  height: 480px;
 }
 .cockpit-panel__header {
   display: flex;

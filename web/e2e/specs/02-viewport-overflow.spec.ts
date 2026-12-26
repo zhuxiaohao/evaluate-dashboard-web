@@ -7,7 +7,7 @@ import {
 import { setupMockApi } from '../fixtures/mockApi'
 import { VIEWPORTS } from '../fixtures/viewports'
 
-const CORE_VIEWS = ['overview', 'detail', 'region', 'compare', 'risk', 'content', 'zhjx'] as const
+const CORE_VIEWS = ['overview', 'detail', 'region', 'compare', 'risk', 'content'] as const
 
 test.describe('全站核心视图 7 档视口零横向溢出', () => {
   for (const vp of VIEWPORTS) {

@@ -72,6 +72,10 @@ interface FilterBarProps {
   loading: boolean
   /** 紧凑模式：只保留高频筛选，其余收进「更多筛选」抽屉 */
   compact?: boolean
+  /** 受控的高级筛选抽屉开关状态 */
+  advancedOpen?: boolean
+  /** 高级筛选抽屉开关状态变化回调 */
+  onAdvancedOpenChange?: (open: boolean) => void
 }
 
 export default function FilterBar({
@@ -95,8 +99,15 @@ export default function FilterBar({
   onReset,
   loading: _loading,
   compact = false,
+  advancedOpen: controlledAdvancedOpen,
+  onAdvancedOpenChange,
 }: FilterBarProps) {
-  const [advancedOpen, setAdvancedOpen] = useState(false)
+  const [innerAdvancedOpen, setInnerAdvancedOpen] = useState(false)
+  const advancedOpen = controlledAdvancedOpen ?? innerAdvancedOpen
+  const setAdvancedOpen = (next: boolean) => {
+    if (controlledAdvancedOpen === undefined) setInnerAdvancedOpen(next)
+    onAdvancedOpenChange?.(next)
+  }
   /** 判断当前是否存在已生效筛选或搜索词 */
   const hasAnyFilter = activeFilters.length > 0 || Boolean(gardenInput.trim())
 

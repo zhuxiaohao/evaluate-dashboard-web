@@ -221,7 +221,7 @@ export default function ParentEngagementBand({
   ]
 
   return (
-    <div className="cockpit-panel">
+    <div className="cockpit-panel lux-card">
       <div className="cockpit-panel__header">
         <div>
           <div className="cockpit-panel__title">家长参与度</div>

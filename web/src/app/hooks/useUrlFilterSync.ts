@@ -48,6 +48,10 @@ export function useUrlFilterSync() {
   const [onlyStarred, setOnlyStarred] = useState(() => initialSearch.get('starred') === '1')
   const [starredOrgans, setStarredOrgans] = useState<string[]>(readStarredOrgans)
   const [viewMode, setViewMode] = useState<ViewMode>(() => initialParsed.viewMode)
+  const [scrollTarget, setScrollTarget] = useState<string | null>(() =>
+    initialSearch.get('view') === 'zhjx' ? 'zhjx-band' : null,
+  )
+  const clearScrollTarget = useCallback(() => setScrollTarget(null), [])
   const [leaving, setLeaving] = useState(false)
   const [pendingMode, setPendingMode] = useState<ViewMode | null>(null)
   const leaveTimerRef = useRef<number | null>(null)
@@ -406,6 +410,9 @@ export function useUrlFilterSync() {
     starredOrgans,
     toggleStarOrgan,
     viewMode,
+    scrollTarget,
+    setScrollTarget,
+    clearScrollTarget,
     leaving,
     pendingMode,
     changeViewMode,

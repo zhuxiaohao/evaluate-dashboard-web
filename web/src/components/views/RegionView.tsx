@@ -342,7 +342,14 @@ export default function RegionView({
     }
   })
 
-  const cityChartHeight = Math.max(220, Math.min(isSmallScreen ? 360 : 480, cityRows.length * 32 + 48))
+  const cityChartSizeClass =
+    cityRows.length <= 5
+      ? 'region-city-chart--sm'
+      : cityRows.length <= 9
+        ? 'region-city-chart--md'
+        : cityRows.length <= 13
+          ? 'region-city-chart--lg'
+          : 'region-city-chart--xl'
 
   return (
     <div className="cockpit-shell">
@@ -475,7 +482,7 @@ export default function RegionView({
         ) : cityRows.length === 0 ? (
           <EmptyBlock title="暂无城市数据" description="当前范围下暂无城市分布统计" />
         ) : (
-          <div ref={cityBarRef} className="region-city-chart" style={{ height: cityChartHeight }} />
+          <div ref={cityBarRef} className={`region-city-chart ${cityChartSizeClass}`} />
         )}
       </div>
 

@@ -9,8 +9,10 @@ type SortBy = NonNullable<OrganModuleStatsQuery['sortBy']>
 export const VIEW_META: Record<Exclude<ViewMode, 'screen'>, { title: string; hint: string }> = {
   overview: { title: '运营概览', hint: '全盘核心指标、使用趋势与生命周期漏斗' },
   compare: { title: '数据对比', hint: '全模块同比、环比与自定义周期对比' },
-  content: { title: '模块与内容', hint: '成长档案风格、学期覆盖与六维能力对比' },
-  zhjx: { title: '智慧教学', hint: '课程、园所、教师使用明细、热力图、热门榜与访问流水' },
+  content: {
+    title: '模块与内容',
+    hint: '四大核心业务模块：童影拾光/观察记录/成长档案学期覆盖、智慧教学深度分析与六维能力雷达',
+  },
   activity: { title: '用户活跃', hint: 'DAU/MAU、留存率、模块热度、分时活跃与实时在线' },
   gardenLogin: { title: '园所活跃用户', hint: '统计周期内各园所教师与家长活跃覆盖、人天与脱敏名单' },
   parent: { title: '家长参与', hint: '家长绑定率、家长可见记录、成长档案与家园分享' },

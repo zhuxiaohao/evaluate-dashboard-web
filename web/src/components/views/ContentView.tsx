@@ -19,6 +19,7 @@ import type {
 import { messageOf } from '../../utils/format'
 import CapabilityCityPulseRow from '../dashboard/CapabilityCityPulseRow'
 import ContentInsightSection from '../dashboard/ContentInsightSection'
+import ZhjxInsightPanel from '../dashboard/ZhjxInsightPanel'
 import { normalizeZhjxActivities, normalizeZhjxCourses } from './zhjxNormalizers'
 import '../../styles/cockpit.css'
 
@@ -36,9 +37,11 @@ interface ContentViewProps {
   onRefresh?: () => void
   onSelectOrgan: (organ: OrganMatrixRowVO) => void
   onSelectCity?: (city: string) => void
+  scrollTarget?: string | null
+  onScrollTargetConsumed?: () => void
 }
 
-/** 模块与内容视图：成长档案风格、学期覆盖、四模块能力雷达与热门课程活动 */
+/** 模块与内容视图：同页三段式（学期覆盖三卡 + 智慧教学深度分析 + 六维能力雷达） */
 export default function ContentView({
   active = true,
   matrix,
@@ -49,6 +52,8 @@ export default function ContentView({
   onRefresh,
   onSelectOrgan,
   onSelectCity,
+  scrollTarget,
+  onScrollTargetConsumed,
 }: ContentViewProps) {
   const [insights, setInsights] = useState<CockpitInsightsVO | null>(null)
   const [insightsLoading, setInsightsLoading] = useState(false)
@@ -276,6 +281,20 @@ export default function ContentView({
     }
   }, [active, semesterQueryParams, refreshKey])
 
+  const scrollToSection = (sectionId: string) => {
+    const target = document.getElementById(sectionId)
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  useEffect(() => {
+    if (!active || !scrollTarget) return
+    const timer = window.setTimeout(() => {
+      scrollToSection(scrollTarget)
+      onScrollTargetConsumed?.()
+    }, 120)
+    return () => window.clearTimeout(timer)
+  }, [active, scrollTarget, onScrollTargetConsumed])
+
   const effectiveTotal = Math.max(matrixTotal, insights?.sampleCount ?? 0, matrix.length)
   const mergedError =
     [insightsError, coursesError, styleUsageError, tysgCoverageError, gcjlCoverageError]
@@ -301,38 +320,105 @@ export default function ContentView({
           }
         />
       )}
-      <ContentInsightSection
-        styleUsage={styleUsage}
-        styleUsageLoading={styleUsageLoading}
-        styleUsageError={styleUsageError}
-        archiveVersion={archiveVersion}
-        onArchiveVersionChange={setArchiveVersion}
-        tysgCoverage={tysgCoverage}
-        tysgCoverageLoading={tysgCoverageLoading}
-        tysgCoverageError={tysgCoverageError}
-        gcjlCoverage={gcjlCoverage}
-        gcjlCoverageLoading={gcjlCoverageLoading}
-        gcjlCoverageError={gcjlCoverageError}
-        scope={semesterQueryParams}
-        studentPageCountGt={JNC_DEEP_PAGE_GT}
-      />
-      <CapabilityCityPulseRow
-        matrix={matrix}
-        matrixTotal={effectiveTotal}
-        insights={insights}
-        activities={activities}
-        courses={courses}
-        loading={loading || insightsLoading}
-        coursesLoading={coursesLoading}
-        activitiesLoading={activitiesLoading}
-        selectedProvince={selectedProvince}
-        onSelectedProvinceChange={setSelectedProvince}
-        onSelectCity={onSelectCity}
-        queryParams={queryParams}
-        onSelectOrgan={onSelectOrgan}
-        showRegion={false}
-        showZhjxHot={false}
-      />
+
+      <nav className="content-scope-anchor-bar" aria-label="模块与内容分区导航">
+        <span className="content-scope-anchor-bar__title">四大核心业务模块全景</span>
+        <button
+          type="button"
+          className="content-scope-anchor-bar__btn content-scope-anchor-bar__btn--primary"
+          onClick={() => scrollToSection('semester-band')}
+        >
+          ① 内容生产三卡（固定学期口径）
+        </button>
+        <button
+          type="button"
+          className="content-scope-anchor-bar__btn"
+          onClick={() => scrollToSection('zhjx-band')}
+        >
+          ② 智慧教学深度分析（跟随顶部时间区间）
+        </button>
+        <button
+          type="button"
+          className="content-scope-anchor-bar__btn"
+          onClick={() => scrollToSection('radar-band')}
+        >
+          ③ 六维能力均衡对比
+        </button>
+      </nav>
+
+      <section id="semester-band" className="content-band">
+        <div className="content-band__head">
+          <h2 className="content-band__title">一、内容生产与使用（童影拾光 · 观察记录 · 成长档案）</h2>
+          <span className="content-band__scope-tag content-band__scope-tag--semester">
+            固定学期口径 · 不受顶部自定义日期影响
+          </span>
+        </div>
+        <ContentInsightSection
+          styleUsage={styleUsage}
+          styleUsageLoading={styleUsageLoading}
+          styleUsageError={styleUsageError}
+          archiveVersion={archiveVersion}
+          onArchiveVersionChange={setArchiveVersion}
+          tysgCoverage={tysgCoverage}
+          tysgCoverageLoading={tysgCoverageLoading}
+          tysgCoverageError={tysgCoverageError}
+          gcjlCoverage={gcjlCoverage}
+          gcjlCoverageLoading={gcjlCoverageLoading}
+          gcjlCoverageError={gcjlCoverageError}
+          scope={semesterQueryParams}
+          studentPageCountGt={JNC_DEEP_PAGE_GT}
+        />
+      </section>
+
+      <section id="zhjx-band" className="content-band">
+        <div className="content-band__head">
+          <h2 className="content-band__title">二、智慧教学深度分析</h2>
+          <span className="content-band__scope-tag content-band__scope-tag--period">
+            跟随顶部时间区间 · 支持课程→主题→活动三级下钻
+          </span>
+        </div>
+        <ZhjxInsightPanel queryParams={queryParams} onSelectOrgan={onSelectOrgan} />
+        <CapabilityCityPulseRow
+          matrix={[]}
+          matrixTotal={0}
+          activities={activities}
+          courses={courses}
+          loading={false}
+          coursesLoading={coursesLoading}
+          activitiesLoading={activitiesLoading}
+          queryParams={queryParams}
+          onSelectOrgan={onSelectOrgan}
+          showRadar={false}
+          showRegion={false}
+          showZhjxHot
+        />
+      </section>
+
+      <section id="radar-band" className="content-band">
+        <div className="content-band__head">
+          <h2 className="content-band__title">三、六维能力均衡对比</h2>
+          <span className="content-band__scope-tag content-band__scope-tag--period">
+            A/B 标杆 vs C/D 待跟进 / 双域对比
+          </span>
+        </div>
+        <CapabilityCityPulseRow
+          matrix={matrix}
+          matrixTotal={effectiveTotal}
+          insights={insights}
+          activities={activities}
+          courses={courses}
+          loading={loading || insightsLoading}
+          coursesLoading={coursesLoading}
+          activitiesLoading={activitiesLoading}
+          selectedProvince={selectedProvince}
+          onSelectedProvinceChange={setSelectedProvince}
+          onSelectCity={onSelectCity}
+          queryParams={queryParams}
+          onSelectOrgan={onSelectOrgan}
+          showRegion={false}
+          showZhjxHot={false}
+        />
+      </section>
     </div>
   )
 }
