@@ -136,6 +136,9 @@
   --surface-solid: #ffffff;
   --surface-subtle: #f1f5f9;
   --glass: rgba(255, 255, 255, 0.82);
+  /* 彩色实底前景白字与断网横幅底色：不随深浅主题反转 */
+  --on-accent: #ffffff;
+  --banner-danger-bg: #b91c1c;
   --border: rgba(15, 23, 42, 0.08);
   --border-strong: rgba(15, 23, 42, 0.14);
   --brand-2: #6366f1;
@@ -190,12 +193,15 @@
   --faint: #94a3b8;
 
   --brand: #818cf8;
+  --brand-rgb: 129, 140, 248;
   --brand-2: #6366f1;
   --brand-strong: #c7d2fe;
   --brand-soft: rgba(var(--screen-brand-rgb), 0.16);
   --brand-soft-2: rgba(var(--screen-brand-rgb), 0.16);
+  --brand-tint-soft: rgba(var(--brand-rgb), 0.14);
   --brand-line: rgba(var(--screen-brand-rgb), 0.34);
   --info: #60a5fa;
+  --info-rgb: 96, 165, 250;
   --info-soft: rgba(var(--screen-cyan-rgb), 0.16);
   --teal: #2dd4bf;
   --teal-soft: rgba(45, 212, 191, 0.14);

@@ -8,10 +8,10 @@ const MAX_SCALE = 2
 /** 计算大屏等比缩放指标、监听顶栏尺寸并控制桌面端滚动锁定 */
 export function useScreenFullscreen(rootRef: RefObject<HTMLDivElement | null>) {
   const isMobileScreen = useMediaQuery('(max-width: 1279px), (max-height: 719px)')
-  const topRef = useRef(68)
+  const topRef = useRef(56)
   const rafRef = useRef(0)
-  const metricsRef = useRef({ scale: 1, canvasWidth: 1600, stageWidth: 1600, stageHeight: 1080, top: 68 })
-  const [viewportTop, setViewportTop] = useState(68)
+  const metricsRef = useRef({ scale: 1, canvasWidth: 1600, stageWidth: 1600, stageHeight: 1080, top: 56 })
+  const [viewportTop, setViewportTop] = useState(56)
 
   const applyMetrics = useCallback(() => {
     const root = rootRef.current

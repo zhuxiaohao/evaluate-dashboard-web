@@ -35,8 +35,8 @@ class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryStat
             alignItems: 'center',
             justifyContent: 'center',
             padding: 24,
-            background: PALETTE.canvas,
-            color: PALETTE.ink,
+            background: 'var(--bg-canvas)',
+            color: 'var(--ink)',
           }}
         >
           <Result

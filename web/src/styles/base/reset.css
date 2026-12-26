@@ -1,3 +1,10 @@
+:root {
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+}
+
 *,
 *::before,
 *::after {
@@ -7,6 +14,7 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-block-start: 76px;
+  background-color: var(--bg-canvas);
 }
 
 body {
@@ -314,22 +322,21 @@ html.zoom-scroll-locked body {
   width: calc(100% - var(--zoom-sb-comp, 0px)) !important;
 }
 
-::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--line-strong);
-  border-radius: 999px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--slate);
-  background-clip: padding-box;
+@media (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: var(--radius-pill);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--muted);
+  }
 }
 
 .tabular-nums {

@@ -25,6 +25,24 @@ import '../../styles/cockpit.css'
 
 const ACTIVITY_FETCH_LIMIT = 200
 const JNC_DEEP_PAGE_GT = 6
+type ContentBandId = 'semester-band' | 'zhjx-band' | 'radar-band'
+const CONTENT_BANDS: { id: ContentBandId; label: string; title: string }[] = [
+  {
+    id: 'semester-band',
+    label: '① 内容生产三卡（学期）',
+    title: '固定学期口径 · 不受顶部自定义日期影响',
+  },
+  {
+    id: 'zhjx-band',
+    label: '② 智慧教学分析（周期）',
+    title: '跟随顶部时间区间 · 支持课程→主题→活动三级下钻',
+  },
+  {
+    id: 'radar-band',
+    label: '③ 六维能力对比',
+    title: 'A/B 标杆 vs C/D 待跟进 / 双域对比',
+  },
+]
 
 /** 模块与内容页入参 */
 interface ContentViewProps {
@@ -74,6 +92,8 @@ export default function ContentView({
   const [gcjlCoverageLoading, setGcjlCoverageLoading] = useState(false)
   const [gcjlCoverageError, setGcjlCoverageError] = useState<string | null>(null)
   const [selectedProvince, setSelectedProvince] = useState<string | null>(null)
+  /** 当前高亮的内容分区锚点（随点击与页面滚动自动同步） */
+  const [activeBand, setActiveBand] = useState<ContentBandId>('semester-band')
   const lastInsightsKeyRef = useRef('')
   const lastCoursesKeyRef = useRef('')
   const lastActivitiesKeyRef = useRef('')
@@ -281,7 +301,8 @@ export default function ContentView({
     }
   }, [active, semesterQueryParams, refreshKey])
 
-  const scrollToSection = (sectionId: string) => {
+  const scrollToSection = (sectionId: ContentBandId) => {
+    setActiveBand(sectionId)
     const target = document.getElementById(sectionId)
     target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -289,11 +310,36 @@ export default function ContentView({
   useEffect(() => {
     if (!active || !scrollTarget) return
     const timer = window.setTimeout(() => {
-      scrollToSection(scrollTarget)
+      if (CONTENT_BANDS.some((band) => band.id === scrollTarget)) {
+        scrollToSection(scrollTarget as ContentBandId)
+      } else {
+        document.getElementById(scrollTarget)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
       onScrollTargetConsumed?.()
     }, 120)
     return () => window.clearTimeout(timer)
   }, [active, scrollTarget, onScrollTargetConsumed])
+
+  useEffect(() => {
+    if (!active || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+        const nextId = visible[0]?.target.id as ContentBandId | undefined
+        if (nextId && CONTENT_BANDS.some((band) => band.id === nextId)) {
+          setActiveBand(nextId)
+        }
+      },
+      { rootMargin: '-120px 0px -55% 0px', threshold: 0 },
+    )
+    for (const band of CONTENT_BANDS) {
+      const el = document.getElementById(band.id)
+      if (el) observer.observe(el)
+    }
+    return () => observer.disconnect()
+  }, [active])
 
   const effectiveTotal = Math.max(matrixTotal, insights?.sampleCount ?? 0, matrix.length)
   const mergedError =
@@ -323,30 +369,21 @@ export default function ContentView({
 
       <nav className="content-scope-anchor-bar" aria-label="模块与内容分区导航">
         <span className="content-scope-anchor-bar__title">四大核心业务模块全景</span>
-        <button
-          type="button"
-          className="content-scope-anchor-bar__btn content-scope-anchor-bar__btn--primary"
-          title="固定学期口径 · 不受顶部自定义日期影响"
-          onClick={() => scrollToSection('semester-band')}
-        >
-          ① 内容生产三卡（学期）
-        </button>
-        <button
-          type="button"
-          className="content-scope-anchor-bar__btn"
-          title="跟随顶部时间区间 · 支持课程→主题→活动三级下钻"
-          onClick={() => scrollToSection('zhjx-band')}
-        >
-          ② 智慧教学分析（周期）
-        </button>
-        <button
-          type="button"
-          className="content-scope-anchor-bar__btn"
-          title="A/B 标杆 vs C/D 待跟进 / 双域对比"
-          onClick={() => scrollToSection('radar-band')}
-        >
-          ③ 六维能力对比
-        </button>
+        {CONTENT_BANDS.map((band) => {
+          const isCurrent = activeBand === band.id
+          return (
+            <button
+              key={band.id}
+              type="button"
+              aria-current={isCurrent ? 'location' : undefined}
+              className={`content-scope-anchor-bar__btn${isCurrent ? ' content-scope-anchor-bar__btn--primary' : ''}`}
+              title={band.title}
+              onClick={() => scrollToSection(band.id)}
+            >
+              {band.label}
+            </button>
+          )
+        })}
       </nav>
 
       <section id="semester-band" className="content-band">

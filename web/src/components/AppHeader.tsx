@@ -18,7 +18,7 @@ import {
   TeamOutlined,
 } from '@ant-design/icons'
 import { VIEW_LABELS, type ViewMode } from '../constants/nav'
-import { PALETTE, SCREEN } from '../constants/theme'
+import { DARK_PALETTE, PALETTE, SCREEN } from '../constants/theme'
 import { useThemeMode } from '../hooks/useThemeMode'
 import { getSwrStatus, subscribeSwrStatus, type SwrStatus } from '../api/swrCache'
 import { captureElementAsPng } from '../utils/screenshot'
@@ -51,6 +51,12 @@ interface AppHeaderProps {
   onGlossaryOpenChange?: (open: boolean) => void
   onOpenCommandPalette?: () => void
 }
+
+/** 判断当前运行环境是否为 Apple 平台以展示对应快捷键文案 */
+const IS_MAC =
+  typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent)
+const CMD_SHORTCUT_KBD = IS_MAC ? '⌘K' : 'Ctrl K'
+const CMD_SHORTCUT_TIP = IS_MAC ? '打开全局命令面板（⌘K）' : '打开全局命令面板（Ctrl+K）'
 
 function formatTime(date: Date | null): string {
   if (!date) return '等待数据'
@@ -102,11 +108,8 @@ function AppHeaderComponent({
       const target = isScreen
         ? (document.getElementById('main-content') ?? document.body)
         : (document.querySelector<HTMLElement>('.app-shell') ?? document.getElementById('main-content'))
-      const ok = await captureElementAsPng(
-        target,
-        VIEW_LABELS[viewMode] || '页面',
-        isScreen ? SCREEN.canvas : PALETTE.canvas,
-      )
+      const bg = isScreen ? SCREEN.canvas : isDark ? DARK_PALETTE.canvas : PALETTE.canvas
+      const ok = await captureElementAsPng(target, VIEW_LABELS[viewMode] || '页面', bg)
       hide()
       if (ok) message.success('已保存当前页面截图')
       else message.warning('未找到可截图的页面区域')
@@ -313,7 +316,7 @@ function AppHeaderComponent({
           ) : (
             <>
               {onOpenCommandPalette && (
-                <Tooltip title="打开全局命令面板（⌘K / Ctrl+K）">
+                <Tooltip title={CMD_SHORTCUT_TIP}>
                   <Button
                     className="topbar-cmd-btn"
                     onClick={onOpenCommandPalette}
@@ -321,7 +324,7 @@ function AppHeaderComponent({
                   >
                     <SearchOutlined aria-hidden="true" />
                     <span className="topbar-cmd-btn__text">搜索视图或筛选…</span>
-                    <kbd className="topbar-cmd-btn__kbd">⌘K</kbd>
+                    <kbd className="topbar-cmd-btn__kbd">{CMD_SHORTCUT_KBD}</kbd>
                   </Button>
                 </Tooltip>
               )}

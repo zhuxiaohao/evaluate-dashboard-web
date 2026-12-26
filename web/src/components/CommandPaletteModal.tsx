@@ -56,6 +56,7 @@ export default function CommandPaletteModal({
   const [keyword, setKeyword] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const inputRef = useRef<InputRef>(null)
+  const listRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -178,6 +179,12 @@ export default function CommandPaletteModal({
     setActiveIndex(0)
   }, [keyword])
 
+  useEffect(() => {
+    if (!open) return
+    const activeEl = listRef.current?.querySelector<HTMLElement>(`[data-cmd-index="${activeIndex}"]`)
+    activeEl?.scrollIntoView?.({ block: 'nearest' })
+  }, [activeIndex, open])
+
   const runItem = (item: CommandItem) => {
     onOpenChange(false)
     item.action()
@@ -237,7 +244,7 @@ export default function CommandPaletteModal({
         />
         <span className="topbar-cmd-btn__kbd">ESC</span>
       </div>
-      <div className="cmd-palette__list" role="listbox" aria-label="可执行命令列表">
+      <div ref={listRef} className="cmd-palette__list" role="listbox" aria-label="可执行命令列表">
         {grouped.length === 0 ? (
           <div className="cmd-palette__empty">未找到匹配项，请尝试输入「智慧教学」「明细」或「深色」</div>
         ) : (
@@ -252,6 +259,7 @@ export default function CommandPaletteModal({
                   <button
                     key={item.id}
                     type="button"
+                    data-cmd-index={idx}
                     role="option"
                     aria-selected={active}
                     className={`cmd-palette__item${active ? ' cmd-palette__item--active' : ''}`}

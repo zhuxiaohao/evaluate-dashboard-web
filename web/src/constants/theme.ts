@@ -43,6 +43,9 @@ export const PALETTE = {
 /** 智慧教学热力图五档蓝阶色板 */
 export const HEATMAP_BLUE_SCALE = ['#f1f5f9', '#bfdbfe', '#60a5fa', '#2563eb', '#1e3a8a'] as const
 
+/** 深色模式热力图与地图五档蓝阶色板（低值融入深蓝面板，避免刺眼纯白） */
+export const DARK_HEATMAP_BLUE_SCALE = ['#162033', '#1e3a5f', '#2563eb', '#60a5fa', '#93c5fd'] as const
+
 /** 健康分层「图形专用」色：色条、圆点、分布条、散点等，不用于文字。 */
 export const TIER_HEX: Record<'A' | 'B' | 'C' | 'D', string> = {
   A: PALETTE.tierA,

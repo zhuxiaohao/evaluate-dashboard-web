@@ -13,7 +13,7 @@ import {
   VisualMapComponent,
 } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
-import { DARK_PALETTE, PALETTE } from '../../constants/theme'
+import { DARK_HEATMAP_BLUE_SCALE, DARK_PALETTE, HEATMAP_BLUE_SCALE, PALETTE } from '../../constants/theme'
 
 // 同步一次性注册全部所需图表与组件，避免异步分片注册导致 BarView 等 layout 处理器未就绪报错
 registerECharts([
@@ -73,6 +73,9 @@ const DARK_COLOR_MAP: Record<string, string> = {
   [PALETTE.lineStrong.toLowerCase()]: DARK_PALETTE.lineStrong,
   [PALETTE.surface.toLowerCase()]: DARK_PALETTE.surface,
   [PALETTE.canvas.toLowerCase()]: DARK_PALETTE.canvas,
+  [HEATMAP_BLUE_SCALE[0].toLowerCase()]: DARK_HEATMAP_BLUE_SCALE[0],
+  [HEATMAP_BLUE_SCALE[1].toLowerCase()]: DARK_HEATMAP_BLUE_SCALE[1],
+  [HEATMAP_BLUE_SCALE[4].toLowerCase()]: DARK_HEATMAP_BLUE_SCALE[4],
 }
 
 const DARK_SKIP_COLOR_KEYS = new Set(['backgroundColor', 'borderColor'])
@@ -105,6 +108,14 @@ function adaptOptionForDarkMode(node: unknown, key?: string): unknown {
   for (const k of Object.keys(src)) {
     if (k === 'tooltip' || k === 'formatter' || k === 'rich') {
       out[k] = src[k]
+    } else if (k === 'splitArea' && src[k] && typeof src[k] === 'object') {
+      const sa = src[k] as Record<string, unknown>
+      out[k] = {
+        ...sa,
+        areaStyle: {
+          color: ['rgba(148, 163, 184, 0.04)', 'rgba(148, 163, 184, 0.08)'],
+        },
+      }
     } else if (k === 'areaStyle' && src[k] && typeof src[k] === 'object') {
       out[k] = src[k]
     } else {

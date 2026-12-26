@@ -89,10 +89,20 @@
 }
 
 .panel-card.ant-card {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   box-shadow: var(--shadow-card);
   overflow: hidden;
+}
+@media (max-width: 767px) {
+  .panel-card.ant-card {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--surface-solid);
+  }
 }
 .panel-card .ant-card-head {
   border-bottom: 1px solid var(--line-soft);

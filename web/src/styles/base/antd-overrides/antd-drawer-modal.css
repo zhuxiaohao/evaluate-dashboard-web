@@ -75,15 +75,36 @@
   align-items: center;
   gap: 16px;
 }
+@keyframes skeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
 .skeleton-line {
   flex: 1;
   height: 11px;
   border-radius: 6px;
-  background: var(--line-soft);
+  background: linear-gradient(90deg, var(--line-soft) 25%, var(--line) 50%, var(--line-soft) 75%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.6s ease-in-out infinite;
 }
 /* 奇数行（1-based）首段用深一档静态色，形成两档色阶；几何与 flex 比例不变 */
 .skeleton-line--tint {
-  background: var(--line);
+  background: linear-gradient(90deg, var(--line) 25%, var(--line-soft) 50%, var(--line) 75%);
+  background-size: 200% 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-line,
+  .skeleton-line--tint {
+    animation: none;
+    background: var(--line-soft);
+  }
+  .skeleton-line--tint {
+    background: var(--line);
+  }
 }
 .skeleton-line--lg {
   flex: 1.8;

@@ -2,13 +2,23 @@
    表格：统一表头、悬停、健康分
    ========================================================================== */
 .dash-card.ant-card {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   box-shadow: var(--shadow-card);
   /* 与同行的漏斗卡等高：卡片铺满列高，图表区随剩余空间伸展 */
   height: 100%;
   display: flex;
   flex-direction: column;
+}
+@media (max-width: 767px) {
+  .dash-card.ant-card {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--surface-solid);
+  }
 }
 .dash-card .ant-card-head {
   border-bottom: 1px solid var(--line-soft);
@@ -50,6 +60,34 @@
 }
 .panel-card .ant-table-wrapper .ant-table-tbody > tr.ant-table-row-selected > td {
   background: var(--brand-soft) !important;
+}
+.ant-table-wrapper .ant-table-cell-fix-left,
+.ant-table-wrapper .ant-table-cell-fix-right {
+  background: var(--surface-solid);
+}
+.ant-table-wrapper .ant-table-thead > tr > th.ant-table-cell-fix-left,
+.ant-table-wrapper .ant-table-thead > tr > th.ant-table-cell-fix-right {
+  background: var(--surface-subtle);
+}
+.ant-table-wrapper .ant-table-tbody > tr:hover > td.ant-table-cell-fix-left,
+.ant-table-wrapper .ant-table-tbody > tr:hover > td.ant-table-cell-fix-right {
+  background: var(--line-soft);
+}
+.ant-table-wrapper .ant-table-tbody > tr.ant-table-row-selected > td.ant-table-cell-fix-left,
+.ant-table-wrapper .ant-table-tbody > tr.ant-table-row-selected > td.ant-table-cell-fix-right {
+  background: var(--brand-soft);
+}
+[data-theme='dark'] .ant-table-wrapper .ant-table-cell-fix-left,
+[data-theme='dark'] .ant-table-wrapper .ant-table-cell-fix-right {
+  background: var(--surface-solid);
+}
+[data-theme='dark'] .ant-table-wrapper .ant-table-thead > tr > th.ant-table-cell-fix-left,
+[data-theme='dark'] .ant-table-wrapper .ant-table-thead > tr > th.ant-table-cell-fix-right {
+  background: var(--surface-subtle);
+}
+[data-theme='dark'] .ant-table-wrapper .ant-table-tbody > tr:hover > td.ant-table-cell-fix-left,
+[data-theme='dark'] .ant-table-wrapper .ant-table-tbody > tr:hover > td.ant-table-cell-fix-right {
+  background: var(--line-soft);
 }
 
 .health-score {
