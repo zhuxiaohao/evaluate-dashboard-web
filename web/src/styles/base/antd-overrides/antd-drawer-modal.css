@@ -33,7 +33,7 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-md);
-  font-size: 21px;
+  font-size: var(--fs-title);
   color: var(--brand);
   background: var(--brand-soft);
   border: 1px solid var(--brand-line);

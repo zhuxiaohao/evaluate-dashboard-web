@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Tooltip } from 'antd'
 import type { OrganFunnelVO } from '../../types/statistics'
-import { FUNNEL_STEP_COLORS_LIGHT, FUNNEL_STEP_TEXT_LIGHT, PALETTE } from '../../constants/theme'
+import { FUNNEL_STEP_COLORS_LIGHT, FUNNEL_STEP_TEXT_LIGHT } from '../../constants/theme'
 import { GROUP_COPY } from '../../constants/copy'
 import { formatNumber } from '../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
@@ -38,15 +38,13 @@ export default function FunnelDiagnosisCard({ funnel, loading, onDrillStep }: Fu
         <div>
           <div className="cockpit-panel__title">使用转化漏斗</div>
           <Tooltip title="口径：L1 建档机构（当前存量）、L2 已开通应用授权（当前存量，不代表账号可用）；L3 周期内有登录、L4 周期内有核心业务产出、L5 周期内有≥2个模块产出。L2→L3 流失含『已授权但未激活』与账号不可用两类">
-            <div className="cockpit-panel__subtitle">L1/L2 为当前存量，L3-L5 为所选周期 ⓘ</div>
+            <div className="cockpit-panel__subtitle">
+              L1/L2 存量 · L3-L5 周期 ⓘ · 多模块深度率{' '}
+              <strong className="tabular-nums">{l1ToL5Rate.toFixed(1)}%</strong>
+            </div>
           </Tooltip>
         </div>
-        <div className="cockpit-panel__actions">
-          <span className="cockpit-chip cockpit-chip--slate tabular-nums">
-            多模块深度率 {l1ToL5Rate.toFixed(1)}%
-          </span>
-          {zoom.zoomButton}
-        </div>
+        <div className="cockpit-panel__actions">{zoom.zoomButton}</div>
       </div>
 
       {loading && !steps.length ? (
@@ -58,9 +56,8 @@ export default function FunnelDiagnosisCard({ funnel, loading, onDrillStep }: Fu
           {steps.map((step, idx) => (
             <div
               key={step.key}
-              className="cockpit-funnel-step"
+              className={`cockpit-funnel-step${onDrillStep ? ' cockpit-funnel-step--clickable' : ''}`}
               onClick={onDrillStep ? () => onDrillStep(step.key) : undefined}
-              style={onDrillStep ? { cursor: 'pointer' } : undefined}
               title={onDrillStep ? `点击下钻查看 ${step.label} 相关园所` : undefined}
             >
               <div className="cockpit-funnel-step__head">
@@ -94,14 +91,14 @@ export default function FunnelDiagnosisCard({ funnel, loading, onDrillStep }: Fu
                   <span>
                     较上层转化{' '}
                     <strong
-                      style={{ color: (step.prevStepRate ?? 0) >= 60 ? PALETTE.success : PALETTE.warning }}
+                      className={(step.prevStepRate ?? 0) >= 60 ? 'funnel-rate--good' : 'funnel-rate--warn'}
                     >
                       {step.prevStepRate !== null ? `${step.prevStepRate.toFixed(1)}%` : '0.0%'}
                     </strong>
                   </span>
                   <span>
                     减少{' '}
-                    <strong style={{ color: step.dropFromPrev > 0 ? PALETTE.danger : PALETTE.muted }}>
+                    <strong className={step.dropFromPrev > 0 ? 'funnel-drop--danger' : 'funnel-drop--muted'}>
                       {formatNumber(step.dropFromPrev)}
                     </strong>{' '}
                     家
@@ -120,7 +117,7 @@ export default function FunnelDiagnosisCard({ funnel, loading, onDrillStep }: Fu
                   {bottleneck.key}（{bottleneck.label}）
                 </strong>
                 ，较上层{GROUP_COPY.funnelLossPrefix}{' '}
-                <strong className="tabular-nums" style={{ color: PALETTE.tierTextD }}>
+                <strong className="tabular-nums cockpit-bottleneck-box__num">
                   {formatNumber(bottleneck.dropFromPrev)} 家
                 </strong>
                 （上层转化率{' '}

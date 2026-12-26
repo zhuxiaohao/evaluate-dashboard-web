@@ -281,12 +281,7 @@ export function PrincipalModuleBoards({
     width: 130,
     render: (val: string, record: ClassSummaryVO) =>
       onSelectClass ? (
-        <Button
-          type="link"
-          size="small"
-          style={{ padding: 0, fontWeight: 600 }}
-          onClick={() => onSelectClass(record)}
-        >
+        <Button type="link" size="small" className="ui-btn-link-tight" onClick={() => onSelectClass(record)}>
           {val}
         </Button>
       ) : (
@@ -343,16 +338,16 @@ export function PrincipalModuleBoards({
         const total = asNumber(r.studentCount)
         const pct = total > 0 ? Math.min(100, Math.round((covered / total) * 100)) : 0
         return (
-          <Space size={8} style={{ width: '100%' }}>
+          <Space size={8} className="ui-w-full">
             <Progress
               aria-label={`${r.className || `班级#${r.classId}`}幼儿覆盖率`}
               percent={pct}
               size="small"
-              style={{ width: 92, margin: 0 }}
+              className="ui-progress-inline"
               showInfo={false}
               strokeColor={pct >= 60 ? PALETTE.success : PALETTE.warning}
             />
-            <span className="tabular-nums" style={{ fontSize: 12 }}>
+            <span className="tabular-nums ui-fs-label">
               {covered}/{total} ({pct}%)
             </span>
           </Space>
@@ -373,7 +368,7 @@ export function PrincipalModuleBoards({
       render: (_, r) => {
         const uncovered = Math.max(0, asNumber(r.studentCount) - asNumber(r.gcjlCoveredStudents))
         return (
-          <span className="tabular-nums" style={{ color: uncovered > 0 ? PALETTE.warning : PALETTE.success }}>
+          <span className={`tabular-nums ${uncovered > 0 ? 'ui-text-warning' : 'ui-text-success'}`}>
             {formatNumber(uncovered)} 人
           </span>
         )
@@ -416,16 +411,16 @@ export function PrincipalModuleBoards({
         const total = asNumber(r.jncPageCount)
         const pct = total > 0 ? Math.min(100, Math.round((edited / total) * 100)) : 0
         return (
-          <Space size={8} style={{ width: '100%' }}>
+          <Space size={8} className="ui-w-full">
             <Progress
               aria-label={`${r.className || `班级#${r.classId}`}成长档案编辑率`}
               percent={pct}
               size="small"
-              style={{ width: 92, margin: 0 }}
+              className="ui-progress-inline"
               showInfo={false}
               strokeColor={pct >= jncAvgEditRate ? PALETTE.brand : PALETTE.warning}
             />
-            <span className="tabular-nums" style={{ fontSize: 12 }}>
+            <span className="tabular-nums ui-fs-label">
               {edited}/{total} ({pct}%)
             </span>
           </Space>
@@ -439,10 +434,7 @@ export function PrincipalModuleBoards({
       render: (_, r) => {
         const pendingPages = Math.max(0, asNumber(r.jncPageCount) - asNumber(r.jncEditedPages))
         return (
-          <span
-            className="tabular-nums"
-            style={{ color: pendingPages > 0 ? PALETTE.warning : PALETTE.success }}
-          >
+          <span className={`tabular-nums ${pendingPages > 0 ? 'ui-text-warning' : 'ui-text-success'}`}>
             {formatNumber(pendingPages)} 页
           </span>
         )
@@ -496,7 +488,6 @@ export function PrincipalModuleBoards({
           <Alert
             type="warning"
             showIcon
-            style={{ marginBottom: 10 }}
             message={`当前有 ${silentClasses.length} 个沉默班级尚未发布动态`}
             description={`待提醒班级及负责人：${silentClasses.slice(0, 8).join('、')}${silentClasses.length > 8 ? ` 等 ${silentClasses.length} 个班级` : ''}`}
           />
@@ -516,13 +507,13 @@ export function PrincipalModuleBoards({
               </div>
               <div className="cockpit-telemetry-pill">
                 <span>在园分享 vs 在家上传</span>
-                <strong className="tabular-nums" style={{ color: PALETTE.teal }}>
+                <strong className="tabular-nums ui-text-teal">
                   {formatNumber(tysgAgg.gardenShare)} / {formatNumber(tysgAgg.homeShare)}
                 </strong>
               </div>
               <div className="cockpit-telemetry-pill">
                 <span>班级活跃覆盖率</span>
-                <strong className="tabular-nums" style={{ color: PALETTE.brand }}>
+                <strong className="tabular-nums ui-text-brand">
                   {tysgAgg.coverage}%（{tysgAgg.activeClasses}/{classRows.length} 班）
                 </strong>
               </div>
@@ -535,23 +526,19 @@ export function PrincipalModuleBoards({
               </div>
               <div className="cockpit-telemetry-pill">
                 <span>幼儿观察覆盖率</span>
-                <strong className="tabular-nums" style={{ color: PALETTE.success }}>
+                <strong className="tabular-nums ui-text-success">
                   {gcjlAgg.studentCoverage.toFixed(1)}%（{formatNumber(gcjlAgg.coveredStudents)}/
                   {formatNumber(gcjlAgg.totalStudents)} 人）
                 </strong>
               </div>
               <div className="cockpit-telemetry-pill">
                 <span>家长可见率</span>
-                <strong className="tabular-nums" style={{ color: PALETTE.info }}>
-                  {gcjlAgg.visibleRate.toFixed(1)}%
-                </strong>
+                <strong className="tabular-nums ui-text-info">{gcjlAgg.visibleRate.toFixed(1)}%</strong>
               </div>
               <div className="cockpit-telemetry-pill">
                 <span>AI专业辅教使用</span>
-                <strong className="tabular-nums" style={{ color: PALETTE.warning }}>
-                  {formatNumber(gcjlAgg.aiUse)} 次
-                </strong>
-                <span style={{ fontSize: 12, color: PALETTE.muted }}>
+                <strong className="tabular-nums ui-text-warning">{formatNumber(gcjlAgg.aiUse)} 次</strong>
+                <span className="ui-text-muted">
                   润色 {formatNumber(gcjlAgg.aiPolish)} · 师策 {formatNumber(gcjlAgg.aiTeacher)} · 家策{' '}
                   {formatNumber(gcjlAgg.aiParent)}
                 </span>
@@ -565,21 +552,17 @@ export function PrincipalModuleBoards({
               </div>
               <div className="cockpit-telemetry-pill">
                 <span>已编辑完成率</span>
-                <strong className="tabular-nums" style={{ color: PALETTE.brand }}>
+                <strong className="tabular-nums ui-text-brand">
                   {jncAgg.editRate.toFixed(1)}%（{formatNumber(jncAgg.editedPages)} 页）
                 </strong>
               </div>
               <div className="cockpit-telemetry-pill">
                 <span>已发布批次</span>
-                <strong className="tabular-nums" style={{ color: PALETTE.success }}>
-                  {formatNumber(jncAgg.batches)} 批
-                </strong>
+                <strong className="tabular-nums ui-text-success">{formatNumber(jncAgg.batches)} 批</strong>
               </div>
               <div className="cockpit-telemetry-pill">
                 <span>AI 评语与分析使用</span>
-                <strong className="tabular-nums" style={{ color: PALETTE.teal }}>
-                  {formatNumber(jncAgg.aiUse)} 次
-                </strong>
+                <strong className="tabular-nums ui-text-teal">{formatNumber(jncAgg.aiUse)} 次</strong>
               </div>
             </>
           )}
@@ -588,7 +571,7 @@ export function PrincipalModuleBoards({
         {loading && !board ? (
           <SkeletonRows rows={5} />
         ) : (
-          <div className="principal-board-grid" style={{ marginTop: 12 }}>
+          <div className="principal-board-grid">
             <div>
               {chartOption ? (
                 <div ref={chartRef} className="principal-board-chart" />

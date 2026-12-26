@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, Input, Segmented, Select, Space, Table, Tag } from 'antd'
+import { Alert, Button, Input, Segmented, Select, Table, Tag } from 'antd'
 import { ArrowLeftOutlined } from '@ant-design/icons'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 import { fetchCockpitInsights } from '../../api/statistics'
@@ -364,34 +364,26 @@ export default function RegionView({
         />
       )}
 
-      <div className="cockpit-panel" style={{ padding: '12px 16px' }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 10,
-          }}
-        >
-          <Space size={16} wrap>
-            <span style={{ fontSize: 13, color: PALETTE.slate }}>
-              覆盖省份：<strong style={{ color: PALETTE.ink }}>{validProvinces.length}</strong> 个
-            </span>
-            <span style={{ fontSize: 13, color: PALETTE.slate }}>
-              覆盖园所：<strong style={{ color: PALETTE.ink }}>{formatNumber(summaryTotals.total)}</strong> 家
-            </span>
-            <span style={{ fontSize: 13, color: PALETTE.slate }}>
-              活跃园所：
-              <strong style={{ color: PALETTE.ink }}>{formatNumber(summaryTotals.activeCount)}</strong> 家
-            </span>
-            <span style={{ fontSize: 12, color: PALETTE.muted }}>点击地图或省份排行可下钻城市</span>
-          </Space>
+      <div className="view-summary-strip">
+        <div className="view-summary-strip__metrics">
+          <span className="view-summary-strip__item">
+            覆盖省份：<strong>{validProvinces.length}</strong> 个
+          </span>
+          <span className="view-summary-strip__item">
+            覆盖园所：<strong>{formatNumber(summaryTotals.total)}</strong> 家
+          </span>
+          <span className="view-summary-strip__item">
+            活跃园所：<strong>{formatNumber(summaryTotals.activeCount)}</strong> 家
+          </span>
+          <span className="view-summary-strip__hint">点击地图或省份排行可下钻城市</span>
+        </div>
+        <div className="view-summary-strip__control">
           {isSmallScreen ? (
             <Select
               size="small"
+              aria-label="选择区域统计指标"
               value={metric}
-              style={{ width: '100%' }}
+              className="ui-w-full"
               onChange={(v) => setMetric(v as RegionMetricKey)}
               options={METRIC_OPTIONS.map((o) => ({ label: o.label, value: o.value }))}
             />
@@ -407,7 +399,7 @@ export default function RegionView({
       </div>
 
       <div className="region-map-grid">
-        <div className="cockpit-panel" style={{ height: '100%' }}>
+        <div className="cockpit-panel">
           <div className="cockpit-panel__header">
             <div>
               <div className="cockpit-panel__title">全国{metricOption.label}地图热力（省级）</div>
@@ -417,7 +409,7 @@ export default function RegionView({
                   <Tag
                     closable
                     color="processing"
-                    style={{ marginLeft: 8, fontWeight: 400 }}
+                    className="cockpit-panel__inline-tag"
                     onClose={() => setSelectedProvince(null)}
                   >
                     当前：{selectedProvince}
@@ -441,7 +433,7 @@ export default function RegionView({
             <div ref={provinceMapRef} className="region-map-chart" />
           )}
         </div>
-        <div className="cockpit-panel" style={{ height: '100%' }}>
+        <div className="cockpit-panel">
           <div className="cockpit-panel__header">
             <div>
               <div className="cockpit-panel__title">省份{metricOption.label}排行 TOP15</div>
@@ -483,7 +475,7 @@ export default function RegionView({
         ) : cityRows.length === 0 ? (
           <EmptyBlock title="暂无城市数据" description="当前范围下暂无城市分布统计" />
         ) : (
-          <div ref={cityBarRef} style={{ width: '100%', height: cityChartHeight }} />
+          <div ref={cityBarRef} className="region-city-chart" style={{ height: cityChartHeight }} />
         )}
       </div>
 
@@ -496,7 +488,7 @@ export default function RegionView({
                 <Tag
                   closable
                   color="processing"
-                  style={{ marginLeft: 8, fontWeight: 400 }}
+                  className="cockpit-panel__inline-tag"
                   onClose={() => setSelectedProvince(null)}
                 >
                   已筛选：{selectedProvince}
@@ -510,7 +502,7 @@ export default function RegionView({
           <Input
             allowClear
             size="small"
-            style={{ width: '100%', maxWidth: 220 }}
+            className="cockpit-panel__search"
             placeholder="搜索省份或城市…"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}

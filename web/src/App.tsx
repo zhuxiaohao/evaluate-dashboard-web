@@ -50,7 +50,6 @@ export default function App() {
     setPageNum: filters.setPageNum,
   })
 
-  const headerShellRef = useRef<HTMLDivElement>(null)
   const mainRef = useRef<HTMLElement>(null)
   const network = useNetworkStatus(() => {
     message.info('网络已恢复，正在刷新数据')
@@ -88,25 +87,63 @@ export default function App() {
   const showFilterBar = !isScreenMode && filters.viewMode !== 'ops'
 
   const headerElement = (
-    <div ref={headerShellRef}>
-      <AppHeader
-        viewMode={filters.viewMode}
-        pendingMode={filters.pendingMode}
-        viewHint={filters.viewMode !== 'screen' ? VIEW_META[filters.viewMode].hint : undefined}
-        sampleCount={data.needMatrix ? data.matrixTotal : null}
-        onViewModeChange={filters.changeViewMode}
-        onRefresh={data.triggerRefresh}
-        loading={data.loading}
-        updatedAt={data.updatedAt}
-        isLoggedIn={auth.hasToken}
-        isSmallScreen={layout.isSmallScreen}
-        isDrawerNav={layout.isDrawerNav}
-        onOpenMobileMenu={() => layout.setMobileMenuOpen(true)}
-        onOpenPrincipal={() => auth.setPortalMode('principal')}
-        onLogout={() => auth.handleLogout('admin')}
-        onExportPack={data.handleExportPack}
-        exportingPack={data.exportingPack}
-      />
+    <AppHeader
+      viewMode={filters.viewMode}
+      pendingMode={filters.pendingMode}
+      viewHint={filters.viewMode !== 'screen' ? VIEW_META[filters.viewMode].hint : undefined}
+      sampleCount={data.needMatrix ? data.matrixTotal : null}
+      onViewModeChange={filters.changeViewMode}
+      onRefresh={data.triggerRefresh}
+      loading={data.loading}
+      updatedAt={data.updatedAt}
+      isLoggedIn={auth.hasToken}
+      isSmallScreen={layout.isSmallScreen}
+      isDrawerNav={layout.isDrawerNav}
+      onOpenMobileMenu={() => layout.setMobileMenuOpen(true)}
+      onOpenPrincipal={() => auth.setPortalMode('principal')}
+      onLogout={() => auth.handleLogout('admin')}
+      onExportPack={data.handleExportPack}
+      exportingPack={data.exportingPack}
+    />
+  )
+
+  /** 紧贴顶栏底部的全宽筛选副栏（非大屏且当前视图需要筛选时渲染） */
+  const subbarElement = showFilterBar && (
+    <div className="workspace-subbar workspace-toolbar" role="region" aria-label="数据筛选工具栏">
+      <div className="workspace-subbar__inner">
+        <SavedViewsMenu currentSearch={filters.currentSearch} onApply={filters.applySavedView} />
+        <FilterBar
+          compact
+          salesperson={filters.salesperson}
+          salespersonOptions={data.salespersonOptions}
+          onSalespersonChange={(value) => {
+            filters.setSalesperson(value)
+            filters.setPageNum(1)
+          }}
+          cityInput={filters.cityInput}
+          onCityChange={(value, commit) => filters.handleTextFilter('city', value, commit)}
+          dateRange={filters.dateRange}
+          onDateRangeChange={(range) => {
+            filters.setDateRange(range)
+            filters.setPageNum(1)
+          }}
+          resetKey={filters.filterResetKey}
+          timeUnit={filters.timeUnit}
+          onTimeUnitChange={(value) => {
+            filters.setTimeUnit(value)
+            filters.setPageNum(1)
+          }}
+          organInput={filters.organInput}
+          onOrganChange={(value, commit) => filters.handleTextFilter('organ', value, commit)}
+          gardenInput={filters.gardenInput}
+          onGardenChange={(value, commit) => filters.handleTextFilter('garden', value, commit)}
+          healthTier={filters.effectiveHealthTier}
+          onHealthTierChange={filters.setHealthTier}
+          activeFilters={filters.activeFilters}
+          onReset={filters.resetFilters}
+          loading={data.loading}
+        />
+      </div>
     </div>
   )
 
@@ -178,43 +215,6 @@ export default function App() {
         </ChartErrorBoundary>
       ) : (
         <>
-          {showFilterBar && (
-            <div className="workspace-toolbar" role="region" aria-label="数据筛选工具栏">
-              <SavedViewsMenu currentSearch={filters.currentSearch} onApply={filters.applySavedView} />
-              <FilterBar
-                compact
-                salesperson={filters.salesperson}
-                salespersonOptions={data.salespersonOptions}
-                onSalespersonChange={(value) => {
-                  filters.setSalesperson(value)
-                  filters.setPageNum(1)
-                }}
-                cityInput={filters.cityInput}
-                onCityChange={(value, commit) => filters.handleTextFilter('city', value, commit)}
-                dateRange={filters.dateRange}
-                onDateRangeChange={(range) => {
-                  filters.setDateRange(range)
-                  filters.setPageNum(1)
-                }}
-                resetKey={filters.filterResetKey}
-                timeUnit={filters.timeUnit}
-                onTimeUnitChange={(value) => {
-                  filters.setTimeUnit(value)
-                  filters.setPageNum(1)
-                }}
-                organInput={filters.organInput}
-                onOrganChange={(value, commit) => filters.handleTextFilter('organ', value, commit)}
-                gardenInput={filters.gardenInput}
-                onGardenChange={(value, commit) => filters.handleTextFilter('garden', value, commit)}
-                healthTier={filters.effectiveHealthTier}
-                onHealthTierChange={filters.setHealthTier}
-                activeFilters={filters.activeFilters}
-                onReset={filters.resetFilters}
-                loading={data.loading}
-              />
-            </div>
-          )}
-
           {data.error && !data.errorHidden && filters.viewMode !== 'ops' && (
             <Alert
               type="error"
@@ -356,6 +356,7 @@ export default function App() {
           />
           <div className="app-workspace">
             {headerElement}
+            {subbarElement}
             {mainElement}
           </div>
         </div>

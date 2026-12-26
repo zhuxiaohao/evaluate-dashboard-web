@@ -92,7 +92,7 @@
   margin-bottom: 12px;
 }
 .drawer-tabs .ant-tabs-tab {
-  font-size: 12.5px;
+  font-size: var(--fs-label);
 }
 
 /* 成长档案页签的筛选条：版本切换 + 深度使用口径说明 */

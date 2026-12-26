@@ -7,7 +7,7 @@
   align-items: center;
   gap: 10px;
   padding: 9px 13px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   border: 1px solid rgba(var(--screen-line-rgb), 0.22);
   background: rgba(17, 34, 68, 0.76);
   backdrop-filter: blur(12px);
@@ -80,7 +80,7 @@
   width: 32px;
   height: 32px;
   flex-shrink: 0;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -191,7 +191,7 @@
 
 .login-telemetry-readout {
   padding: 13px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   border: 1px solid rgba(var(--accent-rgb), 0.26);
   background: linear-gradient(135deg, rgba(17, 34, 68, 0.78) 0%, rgba(17, 34, 68, 0.48) 100%);
   transition: border-color 260ms var(--ease);
@@ -206,7 +206,7 @@
 }
 
 .login-telemetry-readout__name {
-  font-size: 13.5px;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--accent);
   transition: color 240ms var(--ease);
@@ -219,7 +219,7 @@
 
 .login-telemetry-readout__desc {
   margin: 6px 0 0;
-  font-size: 12.5px;
+  font-size: var(--fs-label);
   line-height: 1.6;
   color: var(--screen-text-faint);
 }

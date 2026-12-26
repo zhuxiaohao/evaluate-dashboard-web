@@ -169,13 +169,16 @@
 }
 
 .cockpit-panel__title {
-  font-size: 14px;
+  font-size: var(--fs-card-title);
   font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
   color: var(--ink);
 }
 .cockpit-panel__subtitle {
-  margin-top: 3px;
-  font-size: 12px;
+  margin-top: 2px;
+  font-size: var(--fs-label);
+  line-height: 1.45;
   color: var(--muted);
 }
 
@@ -189,8 +192,13 @@
 
 .cockpit-telemetry-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+@container workspace (max-width: 1024px) {
+  .cockpit-telemetry-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .cockpit-telemetry-pill {
   padding: 8px 12px;
@@ -200,12 +208,21 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 12px;
+  font-size: var(--fs-label);
   color: var(--muted);
 }
 .cockpit-telemetry-pill strong {
-  font-size: 14px;
+  font-size: var(--fs-body);
   color: var(--ink);
+}
+.cockpit-telemetry-pill__val--warning {
+  color: var(--warning) !important;
+}
+.cockpit-telemetry-pill__val--success {
+  color: var(--success) !important;
+}
+.trend-more-select {
+  width: 128px;
 }
 /* 家长共育四段漏斗：宽卡 4 列、中宽 2 列、窄卡单列。
    格子够窄时（<250px）标签与数值必然打架，改成标签独占一行、数值右对齐换行 */
@@ -252,8 +269,11 @@
 .cockpit-funnel-list {
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 10px;
   flex: 1;
+}
+.cockpit-funnel-step--clickable {
+  cursor: pointer;
 }
 .cockpit-funnel-step__head {
   display: flex;
@@ -290,41 +310,57 @@
 }
 .cockpit-funnel-track {
   width: 100%;
-  height: 8px;
-  border-radius: 999px;
+  height: 6px;
+  border-radius: var(--radius-pill);
   background: var(--line-soft);
   overflow: hidden;
 }
 .cockpit-funnel-fill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   transition: width 0.4s var(--ease);
 }
 .cockpit-funnel-transition {
-  margin-top: 5px;
+  margin-top: 3px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: var(--fs-label);
+  color: var(--muted);
+}
+.funnel-rate--good {
+  color: var(--success);
+}
+.funnel-rate--warn {
+  color: var(--warning);
+}
+.funnel-drop--danger {
+  color: var(--danger);
+}
+.funnel-drop--muted {
   color: var(--muted);
 }
 .cockpit-bottleneck-box {
   margin-top: auto;
-  padding: 12px;
-  border-radius: var(--radius-md);
-  background: var(--warning-soft);
-  border: 1px solid var(--warning-line);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--kpi-tint);
+  border: 0;
+  border-left: 3px solid var(--warning);
 }
 .cockpit-bottleneck-box__title {
-  font-size: 12px;
+  font-size: var(--fs-label);
   font-weight: 600;
   color: var(--warning-strong);
   margin-bottom: 3px;
 }
 .cockpit-bottleneck-box__body {
-  font-size: 12px;
+  font-size: var(--fs-label);
   line-height: 1.55;
-  color: var(--warning-strong);
+  color: var(--slate);
+}
+.cockpit-bottleneck-box__num {
+  color: var(--tier-d-text);
 }
 .cockpit-activity-list {
   display: flex;
@@ -516,7 +552,7 @@
   gap: 7px;
 }
 .cockpit-workbench-item__name {
-  font-size: 12.5px;
+  font-size: var(--fs-label);
   font-weight: 600;
   color: var(--ink);
   overflow: hidden;
@@ -571,7 +607,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--fs-label);
   color: var(--ink);
 }
 .cockpit-sp-row__tiers {

@@ -133,6 +133,7 @@ function AppSidebarComponent({
 
   return (
     <aside className={`app-sidebar${collapsed ? ' app-sidebar--collapsed' : ''}`} onClick={handleAsideClick}>
+      <SidebarBrand compact={collapsed} />
       <div className="app-sidebar__top">
         <Tooltip title={collapsed ? '展开菜单' : '收起菜单'} placement="right">
           <button
@@ -146,7 +147,6 @@ function AppSidebarComponent({
           </button>
         </Tooltip>
       </div>
-      <SidebarBrand compact={collapsed} />
       <SidebarMenu visualMode={visualMode} compact={collapsed} onSelect={handleSelect} />
     </aside>
   )

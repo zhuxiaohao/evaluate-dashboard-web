@@ -65,7 +65,7 @@
   }
 
   .login-hero-copy__desc {
-    font-size: 12.5px;
+    font-size: var(--fs-label);
   }
 
   .login-dock {

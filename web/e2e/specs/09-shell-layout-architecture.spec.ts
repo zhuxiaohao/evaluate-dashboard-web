@@ -161,4 +161,94 @@ test.describe('全站页面布局体系架构回归', () => {
       expect(errors).toEqual([])
     })
   }
+
+  test('左上角品牌区接缝对齐、粘性副栏零缝隙与 12 列栅格比例', async ({ page }) => {
+    const errors = attachErrorCollector(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await setupMockApi(page, { authenticated: true })
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+
+    const brandBox = await page.locator('.app-sidebar__brand').boundingBox()
+    const topbarBox = await page.locator('header.app-topbar').boundingBox()
+    expect(brandBox && topbarBox).toBeTruthy()
+    expect(
+      Math.abs((brandBox?.y ?? 0) + (brandBox?.height ?? 0) - ((topbarBox?.y ?? 0) + (topbarBox?.height ?? 0))),
+    ).toBeLessThanOrEqual(1)
+
+    const heroGridBox = await page.locator('.cockpit-hero-grid').boundingBox()
+    const heroAnchorBox = await page.locator('.cockpit-hero-anchor').boundingBox()
+    const heroKpisBox = await page.locator('.cockpit-hero-kpis').boundingBox()
+    expect(heroGridBox && heroAnchorBox && heroKpisBox).toBeTruthy()
+    const anchorRatio = (heroAnchorBox?.width ?? 0) / Math.max(heroGridBox?.width ?? 1, 1)
+    expect(anchorRatio).toBeGreaterThanOrEqual(0.31)
+    expect(anchorRatio).toBeLessThanOrEqual(0.35)
+    expect(
+      Math.abs(
+        (heroAnchorBox?.y ?? 0) +
+          (heroAnchorBox?.height ?? 0) -
+          ((heroKpisBox?.y ?? 0) + (heroKpisBox?.height ?? 0)),
+      ),
+    ).toBeLessThanOrEqual(2)
+
+    const mainGrid = page.locator('.overview-main-grid')
+    const mainGridBox = await mainGrid.boundingBox()
+    const mainLeftBox = await mainGrid.locator(':scope > *').nth(0).boundingBox()
+    const mainRightBox = await mainGrid.locator(':scope > *').nth(1).boundingBox()
+    expect(mainGridBox && mainLeftBox && mainRightBox).toBeTruthy()
+    const funnelRatio = (mainRightBox?.width ?? 0) / Math.max(mainGridBox?.width ?? 1, 1)
+    expect(funnelRatio).toBeGreaterThanOrEqual(0.31)
+    expect(funnelRatio).toBeLessThanOrEqual(0.35)
+    expect(
+      Math.abs(
+        (mainLeftBox?.y ?? 0) +
+          (mainLeftBox?.height ?? 0) -
+          ((mainRightBox?.y ?? 0) + (mainRightBox?.height ?? 0)),
+      ),
+    ).toBeLessThanOrEqual(2)
+
+    const pills = await page
+      .locator('.cockpit-telemetry-strip .cockpit-telemetry-pill')
+      .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
+    expect(pills).toHaveLength(4)
+    expect(Math.max(...pills) - Math.min(...pills)).toBeLessThanOrEqual(2)
+
+    const trendHead = page.locator('.overview-main-grid .cockpit-panel__header').first()
+    const trendHeadBox = await trendHead.boundingBox()
+    expect(trendHeadBox?.height ?? 0).toBeLessThanOrEqual(76)
+
+    await page.evaluate(() => window.scrollTo(0, 500))
+    await page.waitForTimeout(150)
+    const scrolledTopbar = await page.locator('header.app-topbar').boundingBox()
+    const scrolledSubbar = await page.locator('.workspace-subbar').boundingBox()
+    expect(scrolledTopbar && scrolledSubbar).toBeTruthy()
+    expect(
+      Math.abs((scrolledSubbar?.y ?? 0) - ((scrolledTopbar?.y ?? 0) + (scrolledTopbar?.height ?? 0))),
+    ).toBeLessThanOrEqual(1)
+    expect(errors).toEqual([])
+  })
+
+  test('RegionView 画布摘要条与 OpsView 四视口零溢出', async ({ page }) => {
+    const errors = attachErrorCollector(page)
+    await setupMockApi(page, { authenticated: true })
+    for (const vp of [
+      { width: 1440, height: 900, id: '1440x900' },
+      { width: 1280, height: 800, id: '1280x800' },
+      { width: 768, height: 1024, id: '768x1024' },
+      { width: 390, height: 844, id: '390x844' },
+    ]) {
+      await page.setViewportSize({ width: vp.width, height: vp.height })
+      await page.goto('/?view=region')
+      await page.waitForLoadState('networkidle')
+      await page.waitForTimeout(200)
+      await expect(page.locator('.view-summary-strip')).toHaveCount(1)
+      await expectNoHorizontalOverflow(page, `region-${vp.id}`)
+
+      await page.goto('/?view=ops')
+      await page.waitForLoadState('networkidle')
+      await page.waitForTimeout(200)
+      await expectNoHorizontalOverflow(page, `ops-${vp.id}`)
+    }
+    expect(errors).toEqual([])
+  })
 })

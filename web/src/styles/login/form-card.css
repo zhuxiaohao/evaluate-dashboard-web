@@ -92,11 +92,11 @@
   width: 40px;
   height: 40px;
   flex-shrink: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 19px;
+  font-size: var(--fs-title);
   color: var(--screen-brand);
   background: rgba(var(--screen-brand-rgb), 0.14);
   border: 1px solid rgba(var(--screen-brand-rgb), 0.34);
@@ -113,7 +113,7 @@
 
 .login-dock__sub {
   margin: 3px 0 0;
-  font-size: 12.5px;
+  font-size: var(--fs-label);
   color: var(--screen-text-muted);
   line-height: 1.45;
 }
@@ -156,7 +156,7 @@
 
 /* Ant Design 深色控件精细打磨 */
 .login-dock .ant-alert {
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .login-dock .login-segmented.ant-segmented {
@@ -202,7 +202,7 @@
 }
 
 .login-dock .ant-form-item-label > label {
-  font-size: 12.5px;
+  font-size: var(--fs-label);
   font-weight: 500;
   color: var(--screen-text-muted);
 }
@@ -212,7 +212,7 @@
   background: rgba(5, 11, 24, 0.72);
   border-color: rgba(var(--screen-line-rgb), 0.24);
   color: var(--screen-text);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   transition:
     border-color 180ms var(--ease),
     box-shadow 180ms var(--ease),
@@ -290,7 +290,7 @@
   margin-top: 4px;
   border: none;
   border-radius: 11px;
-  font-size: 14.5px;
+  font-size: var(--fs-card-title);
   font-weight: 600;
   letter-spacing: 0.08em;
   color: var(--surface);

@@ -3,7 +3,6 @@ import { Button, Grid, Input, Segmented, Select, Space, Table, Tag, message } fr
 import { DownloadOutlined } from '@ant-design/icons'
 import type { TableProps } from 'antd'
 import { fetchOrganComparePage } from '../../../api/statistics'
-import { PALETTE } from '../../../constants/theme'
 import type { OrganPeriodCompareRowVO } from '../../../types/compare'
 import type {
   CockpitCityItemVO,
@@ -180,8 +179,8 @@ export default function CompareDimensionTabs({
       fixed: isMobile ? undefined : 'left',
       render: (_, r) => (
         <div>
-          <div style={{ fontWeight: 600, color: PALETTE.ink }}>{displayText(r.organName)}</div>
-          <div style={{ fontSize: 12, color: PALETTE.muted }}>
+          <div className="ui-fw-600 ui-text-ink">{displayText(r.organName)}</div>
+          <div className="ui-text-muted">
             {displayText(r.gardenName)} · {r.cityName || '-'} · {r.salesperson || '未分配'}
           </div>
         </div>
@@ -194,7 +193,7 @@ export default function CompareDimensionTabs({
       render: (_, r) => (
         <Space size={4} className="tabular-nums">
           <span>{r.currHealthScore}</span>
-          <span style={{ color: PALETTE.muted, fontSize: 12 }}>({r.prevHealthScore})</span>
+          <span className="ui-text-muted">({r.prevHealthScore})</span>
           <Tag
             bordered={false}
             color={r.deltaHealth > 0 ? 'success' : r.deltaHealth < 0 ? 'error' : 'default'}
@@ -211,7 +210,7 @@ export default function CompareDimensionTabs({
       render: (_, r) => (
         <Space size={4} className="tabular-nums">
           <strong>{formatNumber(r.currProdTotal)}</strong>
-          <span style={{ color: PALETTE.muted, fontSize: 12 }}>vs {formatNumber(r.prevProdTotal)}</span>
+          <span className="ui-text-muted">vs {formatNumber(r.prevProdTotal)}</span>
           <Tag bordered={false} color={r.deltaProd > 0 ? 'success' : r.deltaProd < 0 ? 'error' : 'default'}>
             {r.deltaProd > 0 ? `+${formatNumber(r.deltaProd)}` : formatNumber(r.deltaProd)}
             {r.prodDeltaPct !== null && r.prodDeltaPct !== undefined
@@ -228,7 +227,7 @@ export default function CompareDimensionTabs({
       render: (_, r) => (
         <span className="tabular-nums">
           {formatNumber(r.currLoginCount)} /{' '}
-          <span style={{ color: PALETTE.muted }}>{formatNumber(r.prevLoginCount)}</span>
+          <span className="ui-text-muted">{formatNumber(r.prevLoginCount)}</span>
         </span>
       ),
     },
@@ -239,7 +238,7 @@ export default function CompareDimensionTabs({
       render: (_, r) => (
         <span className="tabular-nums">
           {formatNumber(r.currAiUseCount)} /{' '}
-          <span style={{ color: PALETTE.muted }}>{formatNumber(r.prevAiUseCount)}</span>
+          <span className="ui-text-muted">{formatNumber(r.prevAiUseCount)}</span>
         </span>
       ),
     },
@@ -286,20 +285,14 @@ export default function CompareDimensionTabs({
 
   return (
     <div className="cockpit-panel">
-      <div className="cockpit-panel__header" style={{ flexWrap: 'wrap', gap: 10 }}>
+      <div className="cockpit-panel__header">
         <div>
           <div className="cockpit-panel__title">维度异动归因分析</div>
           <div className="cockpit-panel__subtitle">
             定位整体涨跌的真实贡献来源：支持按园所、负责人、省/市区域排查
           </div>
         </div>
-        <div
-          style={
-            isMobile
-              ? { display: 'flex', flexDirection: 'column', width: '100%', gap: 8 }
-              : { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }
-          }
-        >
+        <div className={isMobile ? 'compare-dim-controls--mobile' : 'compare-dim-controls'}>
           <Segmented
             size="small"
             block={isMobile}
@@ -317,7 +310,7 @@ export default function CompareDimensionTabs({
                 size="small"
                 allowClear
                 placeholder="搜园所 / 机构 / 城市 / 负责人"
-                style={{ width: isMobile ? '100%' : 210 }}
+                className="compare-dim-controls__search"
                 value={searchInput}
                 onChange={(e) => {
                   setSearchInput(e.target.value)
@@ -339,7 +332,7 @@ export default function CompareDimensionTabs({
                   setSortBy(v)
                   setPageNum(1)
                 }}
-                style={{ width: isMobile ? '100%' : 150 }}
+                className="compare-dim-controls__sort"
                 options={[
                   { label: '产出增量最高', value: 'deltaProdDesc' },
                   { label: '产出下滑最多', value: 'deltaProdAsc' },
@@ -420,7 +413,7 @@ export default function CompareDimensionTabs({
               render: (_, r) => (
                 <span className="tabular-nums">
                   {formatNumber(r.currActiveOrgans)} /{' '}
-                  <span style={{ color: PALETTE.muted }}>{formatNumber(r.prevActiveOrgans)}</span>
+                  <span className="ui-text-muted">{formatNumber(r.prevActiveOrgans)}</span>
                 </span>
               ),
             },
@@ -430,7 +423,7 @@ export default function CompareDimensionTabs({
               render: (_, r) => (
                 <span className="tabular-nums">
                   {formatNumber(r.currLogin)} /{' '}
-                  <span style={{ color: PALETTE.muted }}>{formatNumber(r.prevLogin)}</span>
+                  <span className="ui-text-muted">{formatNumber(r.prevLogin)}</span>
                 </span>
               ),
             },
@@ -440,7 +433,7 @@ export default function CompareDimensionTabs({
               render: (_, r) => (
                 <span className="tabular-nums">
                   <strong>{formatNumber(r.currProd)}</strong> /{' '}
-                  <span style={{ color: PALETTE.muted }}>{formatNumber(r.prevProd)}</span>
+                  <span className="ui-text-muted">{formatNumber(r.prevProd)}</span>
                 </span>
               ),
             },
@@ -478,7 +471,7 @@ export default function CompareDimensionTabs({
               render: (_, r) => (
                 <span className="tabular-nums">
                   {r.currActiveRate.toFixed(1)}% /{' '}
-                  <span style={{ color: PALETTE.muted }}>{r.prevActiveRate.toFixed(1)}%</span>
+                  <span className="ui-text-muted">{r.prevActiveRate.toFixed(1)}%</span>
                 </span>
               ),
             },
@@ -488,7 +481,7 @@ export default function CompareDimensionTabs({
               render: (_, r) => (
                 <span className="tabular-nums">
                   {r.currAvgHealth.toFixed(1)} /{' '}
-                  <span style={{ color: PALETTE.muted }}>{r.prevAvgHealth.toFixed(1)}</span>
+                  <span className="ui-text-muted">{r.prevAvgHealth.toFixed(1)}</span>
                 </span>
               ),
             },
@@ -498,7 +491,7 @@ export default function CompareDimensionTabs({
               render: (_, r) => (
                 <span className="tabular-nums">
                   <strong>{formatNumber(r.currProd)}</strong> /{' '}
-                  <span style={{ color: PALETTE.muted }}>{formatNumber(r.prevProd)}</span>
+                  <span className="ui-text-muted">{formatNumber(r.prevProd)}</span>
                 </span>
               ),
             },

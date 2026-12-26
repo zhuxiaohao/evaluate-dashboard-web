@@ -7,7 +7,7 @@ import {
   RiseOutlined,
   SafetyCertificateOutlined,
 } from '@ant-design/icons'
-import { PALETTE, TIER_HEX, TIER_TEXT_HEX } from '../../constants/theme'
+import { PALETTE, TIER_HEX } from '../../constants/theme'
 import type {
   OrganMatrixRowVO,
   OrganModuleStatsQuery,
@@ -112,7 +112,7 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
       icon: <DatabaseOutlined />,
       accent: PALETTE.brand,
       footer: (
-        <div style={{ marginTop: 10 }}>
+        <div className="ui-mt-2">
           <div className="mini-stack">
             {(['A', 'B', 'C', 'D'] as const).map((tier) => (
               <span
@@ -122,9 +122,9 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
               />
             ))}
           </div>
-          <div className="mini-stack-legend" style={{ marginTop: 5 }}>
+          <div className="mini-stack-legend ui-mt-1">
             {(['A', 'B', 'C', 'D'] as const).map((tier) => (
-              <span key={tier} style={{ color: TIER_TEXT_HEX[tier] }}>
+              <span key={tier} className={`ui-text-tier-${tier.toLowerCase()}`}>
                 {tier} <b>{formatNumber(kpi.tiers[tier])}</b>
               </span>
             ))}
@@ -140,22 +140,12 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
       icon: <RiseOutlined />,
       accent: PALETTE.brand,
       footer: (
-        <div style={{ marginTop: 12 }}>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              fontSize: 12.5,
-              color: PALETTE.muted,
-              marginBottom: 4,
-            }}
-          >
+        <div className="ui-mt-3">
+          <div className="ui-row--between ui-text-muted ui-mb-1">
             <span>产出覆盖率</span>
-            <span className="tabular-nums" style={{ fontWeight: 700, color: PALETTE.ink }}>
-              {kpi.activeRate.toFixed(1)}%
-            </span>
+            <span className="tabular-nums ui-fw-700 ui-text-ink">{kpi.activeRate.toFixed(1)}%</span>
           </div>
-          <div className="health-score__track" style={{ width: '100%', height: 4 }}>
+          <div className="health-score__track ui-track-full">
             <span
               className="health-score__fill"
               style={{ width: `${Math.min(100, kpi.activeRate)}%`, background: PALETTE.brand }}
@@ -182,22 +172,12 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
       icon: <AlertOutlined />,
       accent: PALETTE.dangerStrong,
       footer: (
-        <div style={{ marginTop: 12 }}>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              fontSize: 12,
-              color: PALETTE.muted,
-              marginBottom: 4,
-            }}
-          >
+        <div className="ui-mt-3">
+          <div className="ui-row--between ui-text-muted ui-mb-1">
             <span>D 级占比</span>
-            <span className="tabular-nums" style={{ fontWeight: 700, color: PALETTE.dangerStrong }}>
-              {kpi.riskRate.toFixed(1)}%
-            </span>
+            <span className="tabular-nums ui-fw-700 ui-text-danger-strong">{kpi.riskRate.toFixed(1)}%</span>
           </div>
-          <div className="health-score__track" style={{ width: '100%', height: 4 }}>
+          <div className="health-score__track ui-track-full">
             <span
               className="health-score__fill"
               style={{ width: `${Math.min(100, kpi.riskRate)}%`, background: PALETTE.danger }}
@@ -284,7 +264,7 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
                 },
               ]}
               onRow={(row) => ({
-                style: { cursor: 'pointer' },
+                className: 'ui-clickable',
                 title: `点击筛选负责人：${row.salesperson || '未分配'}`,
                 onClick: () => onToggleSalesperson(row.salesperson || '未分配'),
               })}
@@ -322,7 +302,7 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
           className="panel-card"
           styles={{ body: { padding: '6px 10px 8px' } }}
           title={
-            <span style={{ fontSize: 12, color: PALETTE.muted }}>
+            <span className="ui-text-muted">
               {onlyUnfollowed
                 ? `当前未跟进筛选共 ${formatNumber(matrixTotal)} 条（本页展示 ${formatNumber(matrix.length)} 条）`
                 : `按条件筛选后共 ${formatNumber(matrixTotal)} 条园所记录`}
@@ -370,8 +350,8 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
               }}
               locale={{
                 emptyText: (
-                  <div style={{ padding: '12px 0' }}>
-                    <div style={{ marginBottom: 8 }}>
+                  <div className="ui-table-empty">
+                    <div className="ui-table-empty__msg">
                       {onlyUnfollowed ? '当前筛选条件下没有未跟进园所' : '当前筛选条件下没有匹配的园所记录'}
                     </div>
                     {(onlyUnfollowed || onlyMultiGarden || onlyStarred || healthTier) && (

@@ -1,9 +1,9 @@
 /* NF-03 数据新鲜度看板 */
 .sync-freshness {
   padding: 12px 16px;
-  border: 1px solid var(--line-soft);
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
-  background: var(--canvas);
+  background: var(--kpi-tint);
 }
 
 .sync-freshness__title {
@@ -25,9 +25,9 @@
   justify-content: space-between;
   gap: 10px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--surface);
-  border: 1px solid var(--line-soft);
+  border: 1px solid transparent;
 }
 
 .sync-freshness__label {
@@ -52,4 +52,7 @@
 /* 埋点 SDK 上报掉零高亮（issues/125 U-02） */
 .ops-sdk-row--zero td {
   background: var(--danger-soft);
+}
+.ops-days-select {
+  width: 108px;
 }

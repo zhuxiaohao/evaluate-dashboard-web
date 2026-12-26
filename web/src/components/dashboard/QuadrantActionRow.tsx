@@ -4,7 +4,6 @@ import { addOrganFollowUp } from '../../api/statistics'
 import { getAuthToken } from '../../api/http'
 import {
   CHART_TOOLTIP,
-  MODULE_TEXT_HEX,
   PALETTE,
   TIER_HEX,
   TIER_SYMBOL,
@@ -580,21 +579,13 @@ export default function QuadrantActionRow({
                           </span>
                         </div>
                         <div className="cockpit-workbench-item__meta tabular-nums">
-                          <span style={{ color: MODULE_TEXT_HEX.zhjx }}>
-                            教 {formatNumber(item.row.zhjxCount)}
-                          </span>{' '}
-                          ·{' '}
-                          <span style={{ color: MODULE_TEXT_HEX.tysg }}>
+                          <span className="ui-text-module-zhjx">教 {formatNumber(item.row.zhjxCount)}</span> ·{' '}
+                          <span className="ui-text-module-tysg">
                             拾 {formatNumber(item.row.tysgRecordCount)}
                           </span>{' '}
                           ·{' '}
-                          <span style={{ color: MODULE_TEXT_HEX.jnc }}>
-                            档 {formatNumber(item.row.jncPageCount)}
-                          </span>{' '}
-                          ·{' '}
-                          <span style={{ color: MODULE_TEXT_HEX.gcjl }}>
-                            观 {formatNumber(item.row.gcjlCount)}
-                          </span>{' '}
+                          <span className="ui-text-module-jnc">档 {formatNumber(item.row.jncPageCount)}</span>{' '}
+                          · <span className="ui-text-module-gcjl">观 {formatNumber(item.row.gcjlCount)}</span>{' '}
                           · 辅教 {formatNumber(item.aiCount)}
                         </div>
                       </div>
@@ -633,7 +624,7 @@ export default function QuadrantActionRow({
                       <div key={`${sp.salesperson || 'unassigned'}-${spIdx}`} className="cockpit-sp-row">
                         <div className="cockpit-sp-row__top">
                           <strong>{sp.salesperson || '未分配'}</strong>
-                          <span className="tabular-nums" style={{ fontSize: 12, color: PALETTE.slate }}>
+                          <span className="tabular-nums ui-text-muted">
                             活跃 {formatNumber(sp.activeOrgans)} / {formatNumber(sp.totalOrgans)} 家 · 操作{' '}
                             <strong>{formatNumber(deliverables)}</strong> 次
                           </span>
@@ -646,10 +637,10 @@ export default function QuadrantActionRow({
                           trailColor={PALETTE.line}
                         />
                         <div className="cockpit-sp-row__tiers tabular-nums">
-                          <span style={{ color: TIER_TEXT_HEX.A }}>A {formatNumber(sp.tierA)}</span>
-                          <span style={{ color: TIER_TEXT_HEX.B }}>B {formatNumber(sp.tierB)}</span>
-                          <span style={{ color: TIER_TEXT_HEX.C }}>C {formatNumber(sp.tierC)}</span>
-                          <span style={{ color: TIER_TEXT_HEX.D }}>D {formatNumber(sp.tierD)}</span>
+                          <span className="ui-text-tier-a">A {formatNumber(sp.tierA)}</span>
+                          <span className="ui-text-tier-b">B {formatNumber(sp.tierB)}</span>
+                          <span className="ui-text-tier-c">C {formatNumber(sp.tierC)}</span>
+                          <span className="ui-text-tier-d">D {formatNumber(sp.tierD)}</span>
                           <span>登录 {formatNumber(sp.loginCount)} 次</span>
                         </div>
                       </div>

@@ -76,12 +76,12 @@
 }
 
 .app-sidebar__brand {
-  height: 60px;
+  height: var(--topbar-height);
   padding: 0 16px;
   display: flex;
   align-items: center;
   gap: 10px;
-  border-bottom: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line);
   flex-shrink: 0;
 }
 
@@ -203,7 +203,11 @@
 }
 
 .app-sidebar__top {
-  padding: 10px 10px 0;
+  padding: 6px 10px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line-soft);
   flex-shrink: 0;
 }
 
@@ -306,7 +310,7 @@
 /* 浅色视图（健康诊断 / 园所明细）用白底顶栏，避免深色条压在浅色页上 */
 .app-topbar--light {
   background: var(--surface);
-  border-bottom-color: var(--line);
+  border-bottom-color: var(--line-soft);
 }
 .app-topbar--light .app-brand__name {
   color: var(--ink);

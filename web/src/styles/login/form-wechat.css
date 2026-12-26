@@ -117,7 +117,7 @@
   z-index: 1;
   width: 160px;
   height: 200px;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   overflow: hidden;
   background: var(--surface);
 }
@@ -144,7 +144,7 @@
 
 .login-wx-side__hint {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--fs-label);
   line-height: 1.55;
   color: var(--screen-text-faint);
 }

@@ -61,7 +61,7 @@
   .topbar-status {
     display: none;
   }
-  .workspace-toolbar {
+  .workspace-subbar__inner {
     flex-direction: column;
     align-items: stretch;
     padding: 10px 12px;

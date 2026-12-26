@@ -116,7 +116,7 @@
 }
 @media (max-width: 767px) {
   .cockpit-panel {
-    padding: 14px 12px;
+    padding: 14px;
   }
   .cockpit-hero-anchor {
     padding: 14px;
@@ -277,12 +277,6 @@
    响应式
    ========================================================================== */
 /* 断点统一为 1279 / 1023 / 767 / 479px（严格从大到小排列，避免层叠覆盖） */
-@media (max-width: 1279px) {
-  .cockpit-telemetry-strip {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 1023px) {
   .drawer-stat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -317,12 +311,6 @@
     width: 100%;
   }
   .filter-field--date {
-    grid-column: 1 / -1;
-  }
-  .cockpit-telemetry-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .cockpit-telemetry-strip > :last-child {
     grid-column: 1 / -1;
   }
   .cockpit-panel__header {
@@ -364,7 +352,7 @@
     display: none;
   }
   .kpi-card__value {
-    font-size: 25px;
+    font-size: var(--fs-kpi);
   }
   .app-topbar__title {
     font-size: 15px;

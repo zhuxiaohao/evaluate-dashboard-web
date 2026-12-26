@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, Segmented, Tooltip } from 'antd'
+import { Alert, Button, Segmented, Select, Tooltip } from 'antd'
 import dayjs from 'dayjs'
 import { fetchModuleTrend, fetchOrganLoginTrend, fetchUserActivityTrend } from '../../api/statistics'
-import { PALETTE } from '../../constants/theme'
 import type {
   OrganLoginTrendVO,
   OrganModuleStatsQuery,
@@ -39,6 +38,24 @@ const PERIOD_AVG_LABEL: Record<TimeUnit, string> = {
   MONTH: '月均',
   YEAR: '年均',
 }
+
+/** 趋势工作台高频主视角 */
+const PRIMARY_TREND_OPTIONS: { label: string; value: TrendMode }[] = [
+  { label: '模块操作', value: 'behavior' },
+  { label: '日活登录', value: 'dauVsLogin' },
+  { label: '周期环比', value: 'wow' },
+  { label: '活跃时长', value: 'activity' },
+]
+
+/** 趋势工作台扩展视角 */
+const SECONDARY_TREND_OPTIONS: { label: string; value: TrendMode }[] = [
+  { label: '登录趋势分析', value: 'liveLogin' },
+  { label: '用户与园所对比', value: 'compare' },
+  { label: '产出总量与峰值', value: 'output' },
+  { label: '照片与视频', value: 'media' },
+]
+
+const PRIMARY_MODE_SET = new Set<TrendMode>(PRIMARY_TREND_OPTIONS.map((item) => item.value))
 
 export default function TrendWorkbenchCard({
   trend,
@@ -306,42 +323,42 @@ export default function TrendWorkbenchCard({
         <div className="cockpit-panel__actions">
           <Segmented
             size="small"
-            value={mode}
+            value={PRIMARY_MODE_SET.has(mode) ? mode : ''}
+            onChange={(val) => {
+              if (val) setMode(val as TrendMode)
+            }}
+            options={PRIMARY_TREND_OPTIONS}
+          />
+          <Select
+            size="small"
+            aria-label="更多趋势视角"
+            className="trend-more-select"
+            placeholder="更多视角"
+            value={PRIMARY_MODE_SET.has(mode) ? undefined : mode}
             onChange={(val) => setMode(val as TrendMode)}
-            options={[
-              { label: '模块操作内容', value: 'behavior' },
-              { label: '日活与登录对比', value: 'dauVsLogin' },
-              { label: '登录趋势分析', value: 'liveLogin' },
-              { label: '周期环比', value: 'wow' },
-              { label: '活跃与时长', value: 'activity' },
-              { label: '用户与园所对比', value: 'compare' },
-              { label: '产出总量与峰值', value: 'output' },
-              { label: '照片与视频', value: 'media' },
-            ]}
+            options={SECONDARY_TREND_OPTIONS}
           />
           {zoom.zoomButton}
         </div>
       </div>
 
       <div className="cockpit-telemetry-strip">
-        <div className="cockpit-telemetry-pill">
-          <span>最近一期登录教师</span>
-          <strong className="tabular-nums">{formatNumber(userActivities.summary.latestUv)} 人</strong>
-        </div>
-        <div className="cockpit-telemetry-pill">
-          <span>最近一期登录次数</span>
-          <strong className="tabular-nums">{formatNumber(userActivities.summary.latestPv)} 次</strong>
-        </div>
+        <Tooltip title={`最近一期登录次数：${formatNumber(userActivities.summary.latestPv)} 次`}>
+          <div className="cockpit-telemetry-pill">
+            <span>最近一期登录教师</span>
+            <strong className="tabular-nums">{formatNumber(userActivities.summary.latestUv)} 人</strong>
+          </div>
+        </Tooltip>
         <div className="cockpit-telemetry-pill">
           <span>人均登录频次</span>
-          <strong className="tabular-nums" style={{ color: PALETTE.warning }}>
+          <strong className="tabular-nums cockpit-telemetry-pill__val--warning">
             {userActivities.summary.latestVisitsPerUser.toFixed(1)} 次/人
           </strong>
         </div>
         <Tooltip title="基于前端与小程序真实交互心跳及页面停留采集的实测人均在线时长，未接入采集前的历史周期计为 0">
           <div className="cockpit-telemetry-pill">
             <span>周期实测人均时长 ⓘ</span>
-            <strong className="tabular-nums" style={{ color: PALETTE.success }}>
+            <strong className="tabular-nums cockpit-telemetry-pill__val--success">
               {realDurationSummary.avgMinutes.toFixed(1)} 分钟/人
             </strong>
           </div>

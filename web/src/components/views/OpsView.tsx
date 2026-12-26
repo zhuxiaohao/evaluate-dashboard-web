@@ -175,7 +175,7 @@ export default function OpsView({
               aria-label="选择同步天数"
               value={syncDays}
               onChange={setSyncDays}
-              style={{ width: 108 }}
+              className="ops-days-select"
               options={[
                 { label: '近 1 天', value: 1 },
                 { label: '近 7 天', value: 7 },
@@ -223,7 +223,6 @@ export default function OpsView({
         <Alert
           type={isLoggedIn ? 'success' : 'info'}
           showIcon
-          style={{ marginBottom: 14 }}
           message={
             isLoggedIn
               ? '已登录平台管理员账号，可直接触发日汇总数据补算'
@@ -238,7 +237,7 @@ export default function OpsView({
           }
         />
 
-        <div className="sync-freshness" style={{ marginBottom: 14 }}>
+        <div className="sync-freshness">
           <div className="sync-freshness__title">当前平台各数据源时效口径</div>
           <div className="sync-freshness__grid">
             <div className="sync-freshness__item">
@@ -349,12 +348,7 @@ export default function OpsView({
           </Space>
         </div>
         {sdkHealth.some((r) => !asNumber(r.activeUsers) || !asNumber(r.pageViewCount)) && (
-          <Alert
-            type="warning"
-            showIcon
-            style={{ marginBottom: 10 }}
-            message="检测到核心端上报量掉零，请排查对应端采集或鉴权状态"
-          />
+          <Alert type="warning" showIcon message="检测到核心端上报量掉零，请排查对应端采集或鉴权状态" />
         )}
         <Table<SdkHealthVO>
           size="small"

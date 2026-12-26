@@ -113,6 +113,149 @@ body {
   background: var(--line);
   flex-shrink: 0;
 }
+/* 通用轻量语义排版工具类 */
+.ui-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ui-row--between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.ui-row--wrap {
+  flex-wrap: wrap;
+}
+.ui-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.ui-text-muted {
+  font-size: var(--fs-label);
+  color: var(--muted);
+}
+.ui-text-slate {
+  font-size: var(--fs-body);
+  color: var(--slate);
+}
+.ui-text-danger {
+  color: var(--danger);
+}
+.ui-text-danger-strong {
+  color: var(--danger-strong);
+}
+.ui-text-success {
+  color: var(--success);
+}
+.ui-text-warning {
+  color: var(--warning);
+}
+.ui-text-brand {
+  color: var(--brand);
+}
+.ui-text-info {
+  color: var(--info);
+}
+.ui-text-teal {
+  color: var(--teal);
+}
+.ui-text-ink {
+  color: var(--ink);
+}
+.ui-text-tier-a {
+  color: var(--tier-a-text);
+}
+.ui-text-tier-b {
+  color: var(--tier-b-text);
+}
+.ui-text-tier-c {
+  color: var(--tier-c-text);
+}
+.ui-text-tier-d {
+  color: var(--tier-d-text);
+}
+.ui-text-module-zhjx {
+  color: var(--module-zhjx);
+}
+.ui-text-module-tysg {
+  color: var(--module-tysg);
+}
+.ui-text-module-jnc {
+  color: var(--module-jnc);
+}
+.ui-text-module-gcjl {
+  color: var(--module-gcjl);
+}
+.ui-clickable {
+  cursor: pointer;
+}
+.ui-btn-link-tight.ant-btn {
+  padding: 0;
+  font-weight: 600;
+}
+.ui-table-empty {
+  padding: 12px 0;
+}
+.ui-table-empty__msg {
+  margin-bottom: 8px;
+}
+.ui-progress-inline {
+  width: 92px;
+  margin: 0;
+}
+.ui-w-full {
+  width: 100%;
+}
+.ui-mt-1 {
+  margin-top: 5px;
+}
+.ui-mt-2 {
+  margin-top: 10px;
+}
+.ui-mt-3 {
+  margin-top: 12px;
+}
+.ui-mb-1 {
+  margin-bottom: 4px;
+}
+.ui-fw-600 {
+  font-weight: 600;
+}
+.ui-fw-700 {
+  font-weight: 700;
+}
+.ui-fs-label {
+  font-size: var(--fs-label);
+}
+.ui-track-full {
+  width: 100%;
+  height: 4px;
+}
+.compare-dim-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.compare-dim-controls__search {
+  width: 210px;
+}
+.compare-dim-controls__sort {
+  width: 150px;
+}
+.compare-dim-controls--mobile {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: var(--space-2);
+}
+.compare-dim-controls--mobile .compare-dim-controls__search,
+.compare-dim-controls--mobile .compare-dim-controls__sort {
+  width: 100%;
+}
 @media (pointer: coarse), (max-width: 767px) {
   .ant-input,
   .ant-input-number-input,

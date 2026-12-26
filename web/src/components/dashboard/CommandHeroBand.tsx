@@ -1,7 +1,7 @@
 import { Tooltip } from 'antd'
 import type { CockpitSignals, DeltaMetric } from './metrics'
 import { TIER_LABELS } from '../../constants/copy'
-import { PALETTE, TIER_HEX } from '../../constants/theme'
+import { TIER_HEX } from '../../constants/theme'
 import { formatNumber } from '../../utils/format'
 import { SkeletonRows } from '../ui/StateBlocks'
 
@@ -42,7 +42,8 @@ export default function CommandHeroBand({ signals, loading }: CommandHeroBandPro
     { key: 'D', label: TIER_LABELS.D, count: signals.tierD, color: TIER_HEX.D },
   ]
 
-  const sampleScopeLabel = signals.sampleIsFull
+  const sampleScopeLabel = `全盘 ${formatNumber(signals.sampleCount)} 园`
+  const sampleScopeTooltip = signals.sampleIsFull
     ? `全盘 ${formatNumber(signals.sampleCount)} 所园所（含分园）`
     : `前 ${formatNumber(signals.sampleCount)} 所园所样本`
 
@@ -55,11 +56,14 @@ export default function CommandHeroBand({ signals, loading }: CommandHeroBandPro
               <div className="cockpit-hero-anchor__title">园所健康分 ⓘ</div>
             </Tooltip>
             <div className="cockpit-hero-anchor__sub">
-              全盘机构（去重） {formatNumber(signals.totalOrgans)} 所 · 有产出{' '}
-              {formatNumber(signals.activeOrgans)} 所
+              全盘机构 {formatNumber(signals.totalOrgans)} 所 · 有产出 {formatNumber(signals.activeOrgans)} 所
             </div>
           </div>
-          <span className="cockpit-hero-badge">{sampleScopeLabel}</span>
+          <Tooltip title={sampleScopeTooltip}>
+            <span className="cockpit-hero-badge tabular-nums">
+              {signals.sampleIsFull ? sampleScopeLabel : `前 ${formatNumber(signals.sampleCount)} 园`}
+            </span>
+          </Tooltip>
         </div>
 
         <div className="cockpit-hero-anchor__scores">
@@ -118,18 +122,15 @@ export default function CommandHeroBand({ signals, loading }: CommandHeroBandPro
         <div className="cockpit-signal-card">
           <div className="cockpit-signal-card__head">
             <span className="cockpit-signal-card__label">机构登录覆盖率</span>
-            <span className="cockpit-chip cockpit-chip--slate tabular-nums">
-              多模块深度率（机构） {signals.l5Rate.toFixed(1)}%
-            </span>
           </div>
           <div className="cockpit-signal-card__value tabular-nums">
             {signals.l3Rate.toFixed(1)}
             <span className="cockpit-signal-card__unit">%</span>
           </div>
-          <div className="cockpit-signal-card__foot">
-            <span>已授权未登录</span>
-            <strong className="tabular-nums" style={{ color: PALETTE.danger }}>
-              {formatNumber(signals.authDropCount)} 所
+          <div className="cockpit-signal-card__foot tabular-nums">
+            <span className="cockpit-signal-card__foot-meta">多模块深度率 {signals.l5Rate.toFixed(1)}%</span>
+            <strong className="cockpit-signal-card__foot-end ui-text-danger">
+              未登录 {formatNumber(signals.authDropCount)} 所
             </strong>
           </div>
         </div>
@@ -143,12 +144,14 @@ export default function CommandHeroBand({ signals, loading }: CommandHeroBandPro
             {formatNumber(signals.totalActiveTeachers)}
             <span className="cockpit-signal-card__unit">人次</span>
           </div>
-          <div className="cockpit-signal-card__foot">
-            <span>登录总次数：{formatNumber(signals.totalLogins)} 次</span>
+          <div className="cockpit-signal-card__foot tabular-nums">
+            <span className="cockpit-signal-card__foot-meta">
+              累计登录 {formatNumber(signals.totalLogins)} 次
+            </span>
             <Tooltip title="日均人均登录 = 周期内累计登录次数 ÷ 各日活跃教师人次的累计和（非去重教师人数），反映活跃日人均登录频次">
-              <span className="cockpit-chip cockpit-chip--slate tabular-nums">
-                日均人均登录 {signals.loginPerTeacher.toFixed(2)} 次/人·日
-              </span>
+              <strong className="cockpit-signal-card__foot-end ui-text-ink">
+                人均 {signals.loginPerTeacher.toFixed(2)} 次/日
+              </strong>
             </Tooltip>
           </div>
         </div>
@@ -162,20 +165,20 @@ export default function CommandHeroBand({ signals, loading }: CommandHeroBandPro
             {formatNumber(signals.totalAiUse)}
             <span className="cockpit-signal-card__unit">次</span>
           </div>
-          <div className="cockpit-signal-card__foot">
+          <div className="cockpit-signal-card__foot tabular-nums">
             <Tooltip title="AI 调用强度（次/百次操作）= AI 辅教调用次数 ÷ 四模块操作量合计 × 100，反映调用强度，非用户覆盖率">
-              <span>调用强度 ⓘ</span>
+              <span className="cockpit-signal-card__foot-meta">调用强度 ⓘ</span>
             </Tooltip>
-            <span className="cockpit-chip cockpit-chip--slate tabular-nums">
-              {signals.aiCallRate.toFixed(1)} 次/百次操作
-            </span>
+            <strong className="cockpit-signal-card__foot-end ui-text-ink">
+              {signals.aiCallRate.toFixed(1)} 次/百次
+            </strong>
           </div>
         </div>
 
         <div className="cockpit-signal-card">
           <div className="cockpit-signal-card__head">
             <Tooltip title="四模块操作量合计（混合口径）= 智慧教学次数 + 童影拾光动态数 + 成长档案页数 + 观察记录篇数。四类量纲不同，仅用于观察趋势，不可作为同质总量对外引用">
-              <span className="cockpit-signal-card__label">四模块操作量合计（混合口径） ⓘ</span>
+              <span className="cockpit-signal-card__label">四模块操作量 ⓘ</span>
             </Tooltip>
             {renderDeltaPill(signals.deltaDeliverables)}
           </div>
@@ -183,19 +186,16 @@ export default function CommandHeroBand({ signals, loading }: CommandHeroBandPro
             {formatNumber(signals.totalDeliverables)}
             <span className="cockpit-signal-card__unit">次操作</span>
           </div>
-          <div className="cockpit-signal-card__foot">
-            <Tooltip
-              title={`全盘拾光照片 ${formatNumber(signals.totalTysgPhoto)} 张 · 视频 ${formatNumber(signals.totalTysgVideo)} 条`}
-            >
-              <span>
-                峰值：<strong className="tabular-nums">{signals.peakPeriod}</strong> · 照片{' '}
-                {formatNumber(signals.totalTysgPhoto)} · 视频 {formatNumber(signals.totalTysgVideo)}
-              </span>
-            </Tooltip>
-            <span className="cockpit-chip cockpit-chip--slate tabular-nums">
-              峰值操作 {formatNumber(signals.peakValue)} 次
-            </span>
-          </div>
+          <Tooltip
+            title={`全盘拾光照片 ${formatNumber(signals.totalTysgPhoto)} 张 · 视频 ${formatNumber(signals.totalTysgVideo)} 条`}
+          >
+            <div className="cockpit-signal-card__foot tabular-nums">
+              <span className="cockpit-signal-card__foot-meta">峰值 {signals.peakPeriod}</span>
+              <strong className="cockpit-signal-card__foot-end ui-text-ink">
+                {formatNumber(signals.peakValue)} 次
+              </strong>
+            </div>
+          </Tooltip>
         </div>
       </div>
     </div>
