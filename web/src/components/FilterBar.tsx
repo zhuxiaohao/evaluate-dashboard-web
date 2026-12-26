@@ -97,6 +97,8 @@ export default function FilterBar({
   compact = false,
 }: FilterBarProps) {
   const [advancedOpen, setAdvancedOpen] = useState(false)
+  /** 判断当前是否存在已生效筛选或搜索词 */
+  const hasAnyFilter = activeFilters.length > 0 || Boolean(gardenInput.trim())
 
   const resetButton = (
     <Tooltip title="清空全部筛选条件">
@@ -141,9 +143,21 @@ export default function FilterBar({
                 展开筛选
               </Button>
             </Badge>
-            {resetButton}
+            {hasAnyFilter && resetButton}
           </div>
         </div>
+        {activeFilters.length > 0 && (
+          <div className="filter-active-strip" role="status" aria-label="已生效筛选条件">
+            <span className="filter-active-strip__label">已筛选：</span>
+            <div className="filter-active-strip__tags">
+              {activeFilters.map((filter) => (
+                <Tag key={filter.key} className="filter-active-strip__tag" closable onClose={filter.onClear}>
+                  {filter.label}
+                </Tag>
+              ))}
+            </div>
+          </div>
+        )}
 
         <Drawer
           title="筛选条件"
@@ -151,7 +165,7 @@ export default function FilterBar({
           open={advancedOpen}
           onClose={() => setAdvancedOpen(false)}
           extra={
-            <Button type="link" size="small" onClick={onReset}>
+            <Button type="link" size="small" disabled={!hasAnyFilter} onClick={onReset}>
               清空筛选
             </Button>
           }

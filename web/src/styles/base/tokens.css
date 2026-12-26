@@ -5,6 +5,14 @@
 :root {
   --topbar-collapse-offset: 0px;
   --screen-top: 56px;
+  /* 全站布局与响应式基准 Token */
+  --workspace-max-w: 1560px;
+  --topbar-height: 56px;
+  --toolbar-sticky-top: var(--topbar-height);
+  /* 图表统一 3 档高度阶梯（宽桌面默认 > 1280px） */
+  --chart-h-sm: 260px;
+  --chart-h-md: 320px;
+  --chart-h-lg: 400px;
   /* 放大弹窗打开时 body 的收窄量，起锁前由 usePanelZoom 量好并覆盖；默认 0 */
   --zoom-sb-comp: 0px;
   --brand: #4f46e5;

@@ -1,11 +1,16 @@
 .app-main {
   width: 100%;
-  max-width: none;
-  margin: 0 auto;
-  padding: 16px clamp(14px, 1.8vw, 28px) calc(40px + env(safe-area-inset-bottom));
+  max-width: var(--workspace-max-w);
+  margin-inline: auto;
+  padding: 14px clamp(14px, 1.8vw, 24px) calc(40px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
+}
+
+.app-main--screen {
+  max-width: none;
+  margin-inline: 0;
 }
 
 .app-main .ant-table-wrapper {
@@ -143,29 +148,50 @@
   flex-wrap: wrap;
 }
 
-/* 紧凑页头：标题与筛选合成一行，数据区从 310px 提前到 ~150px（issues/22）。
-   整行放进一张面板里：右侧筛选控件不再悬空贴在画布上。 */
-.page-head--compact {
+/* 合并顶栏标题后的纯筛选工具条：默认单行轻量卡片，桌面端随滚动轻粘附于顶栏下方 */
+.workspace-toolbar {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
-  min-height: 40px;
-  padding: 8px 14px;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  min-height: 44px;
+  padding: 6px 12px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
 }
-.page-head__main {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-width: 0;
+@media (min-width: 1024px) and (min-height: 760px) {
+  .workspace-toolbar {
+    position: sticky;
+    top: calc(var(--topbar-height) + 8px);
+    z-index: 40;
+  }
 }
-.page-head__count {
-  font-size: 13px;
-  font-weight: 500;
+.filter-active-strip {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-soft);
+}
+.filter-active-strip__label {
+  font-size: var(--fs-label);
   color: var(--muted);
   white-space: nowrap;
+}
+.filter-active-strip__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.filter-active-strip__tag.ant-tag {
+  margin-inline-end: 0;
+  font-size: var(--fs-label);
 }
 .filter-inline {
   display: flex;

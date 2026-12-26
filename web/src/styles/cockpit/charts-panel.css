@@ -195,8 +195,8 @@
 .cockpit-telemetry-pill {
   padding: 8px 12px;
   border-radius: var(--radius-sm);
-  background: var(--surface);
-  border: 1px solid var(--line-soft);
+  background: var(--kpi-tint);
+  border: 1px solid transparent;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -451,8 +451,8 @@
   text-align: left;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--kpi-tint);
+  border: 1px solid transparent;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -560,8 +560,8 @@
 .cockpit-sp-row {
   padding: 12px;
   border-radius: var(--radius-md);
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--kpi-tint);
+  border: 1px solid transparent;
   display: flex;
   flex-direction: column;
   gap: 5px;

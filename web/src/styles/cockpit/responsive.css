@@ -1,5 +1,5 @@
 /* ==========================================================================
-   v5 全页面 6 档容器查询栅格与响应式图表高度阶梯（PAGE-02 ~ PAGE-15）
+   全站 4 档容器查询栅格与 3 档统一图表高度 Token（1280 / 1024 / 720 / 480px）
    ========================================================================== */
 .overview-main-grid {
   display: grid;
@@ -19,10 +19,6 @@
   gap: 12px;
   height: 100%;
 }
-.trend-workbench-chart {
-  width: 100%;
-  height: 360px;
-}
 .compare-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -33,10 +29,6 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-}
-.compare-trend-chart {
-  width: 100%;
-  height: 360px;
 }
 .capability-pulse-grid {
   display: grid;
@@ -78,24 +70,11 @@
   gap: 14px;
   align-items: stretch;
 }
-.activity-chart-box {
-  width: 100%;
-  height: 280px;
-}
-.pe-trend-chart {
-  width: 100%;
-  height: 300px;
-}
 .region-map-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
   gap: 14px;
   align-items: stretch;
-}
-.region-map-chart,
-.region-bar-chart {
-  width: 100%;
-  height: 440px;
 }
 .quadrant-action-grid {
   display: grid;
@@ -103,67 +82,34 @@
   gap: 14px;
   align-items: stretch;
 }
-.quadrant-scatter-chart {
-  width: 100%;
-  height: 360px;
-}
 .principal-board-grid {
   display: grid;
   grid-template-columns: minmax(0, 10fr) minmax(0, 14fr);
   gap: 14px;
   align-items: stretch;
 }
-.principal-board-chart {
-  width: 100%;
-  height: 300px;
-}
 .ant-drawer .ant-drawer-body {
   padding: 16px 20px 24px;
 }
-.chart-box--compact {
-  height: 260px;
+.chart-box--compact,
+.activity-chart-box,
+.pe-trend-chart,
+.principal-board-chart {
+  height: var(--chart-h-sm);
   width: 100%;
 }
-.chart-box--standard {
-  height: 320px;
+.chart-box--standard,
+.trend-workbench-chart,
+.compare-trend-chart,
+.quadrant-scatter-chart {
+  height: var(--chart-h-md);
   width: 100%;
 }
-.chart-box--tall {
-  height: 420px;
+.chart-box--tall,
+.region-map-chart,
+.region-bar-chart {
+  height: var(--chart-h-lg);
   width: 100%;
-}
-@container workspace (max-width: 1080px) {
-  .chart-box--compact {
-    height: 240px;
-  }
-  .chart-box--standard {
-    height: 280px;
-  }
-  .chart-box--tall {
-    height: 360px;
-  }
-}
-@container workspace (max-width: 720px) {
-  .chart-box--compact {
-    height: 210px;
-  }
-  .chart-box--standard {
-    height: 240px;
-  }
-  .chart-box--tall {
-    height: 280px;
-  }
-}
-@container workspace (min-width: 1400px) {
-  .chart-box--compact {
-    height: 290px;
-  }
-  .chart-box--standard {
-    height: 360px;
-  }
-  .chart-box--tall {
-    height: 460px;
-  }
 }
 .risk-alert__org {
   min-width: 0;
@@ -172,28 +118,12 @@
   text-overflow: ellipsis;
 }
 
-@container workspace (max-width: 1320px) {
-  .trend-workbench-chart,
-  .compare-trend-chart {
-    height: 320px;
+@container workspace (max-width: 1280px) {
+  .app-main {
+    --chart-h-sm: 248px;
+    --chart-h-md: 300px;
+    --chart-h-lg: 380px;
   }
-  .pe-trend-chart,
-  .principal-board-chart {
-    height: 280px;
-  }
-  .region-map-chart,
-  .region-bar-chart {
-    height: 400px;
-  }
-  .quadrant-scatter-chart {
-    height: 344px;
-  }
-  .activity-chart-box {
-    height: 260px;
-  }
-}
-
-@container workspace (max-width: 1220px) {
   .capability-pulse-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -205,64 +135,33 @@
   }
 }
 
-@container workspace (max-width: 1180px) {
-  .principal-board-grid {
-    grid-template-columns: minmax(0, 1fr);
+@container workspace (max-width: 1024px) {
+  .app-main {
+    --chart-h-sm: 236px;
+    --chart-h-md: 280px;
+    --chart-h-lg: 340px;
   }
-  .principal-board-chart {
-    height: 260px;
-  }
-}
-
-@container workspace (max-width: 1080px) {
   .overview-main-grid,
-  .cockpit-hero-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .trend-workbench-chart,
-  .compare-trend-chart {
-    height: 290px;
-  }
-}
-
-@container workspace (max-width: 1040px) {
+  .cockpit-hero-grid,
   .region-map-grid,
-  .quadrant-action-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .region-map-chart,
-  .region-bar-chart {
-    height: 360px;
-  }
-  .quadrant-scatter-chart {
-    height: 310px;
-  }
-}
-
-@container workspace (max-width: 980px) {
+  .quadrant-action-grid,
+  .principal-board-grid,
   .activity-split-grid--retention,
-  .activity-split-grid--charts {
+  .activity-split-grid--charts,
+  .compare-semester-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .activity-chart-box,
-  .pe-trend-chart {
-    height: 240px;
-  }
-}
-
-@container workspace (max-width: 960px) {
   .compare-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@container workspace (max-width: 880px) {
-  .compare-semester-grid {
-    grid-template-columns: minmax(0, 1fr);
+@container workspace (max-width: 720px) {
+  .app-main {
+    --chart-h-sm: 216px;
+    --chart-h-md: 250px;
+    --chart-h-lg: 290px;
   }
-}
-
-@container workspace (max-width: 767px) {
   .zhjx-filter-grid,
   .class-compare-filters {
     display: grid;
@@ -290,9 +189,6 @@
     flex: 1 1 calc(50% - 6px);
     min-width: 140px;
   }
-}
-
-@container workspace (max-width: 740px) {
   .capability-pulse-grid,
   .capability-pulse-grid--double {
     grid-template-columns: minmax(0, 1fr);
@@ -300,9 +196,6 @@
   .capability-pulse-grid > :last-child:nth-child(odd) {
     grid-column: auto;
   }
-}
-
-@container workspace (max-width: 600px) {
   .garden-login-toolbar {
     flex-direction: column;
     align-items: stretch;
@@ -310,46 +203,15 @@
   .garden-login-toolbar__search {
     width: 100%;
   }
-  .trend-workbench-chart,
-  .compare-trend-chart {
-    height: 240px;
-  }
-  .region-map-chart {
-    height: 280px;
-  }
-  .region-bar-chart {
-    height: 300px;
-  }
-  .quadrant-scatter-chart {
-    height: 260px;
-  }
-  .activity-chart-box,
-  .pe-trend-chart,
-  .principal-board-chart {
-    height: 220px;
-  }
 }
 
-@container workspace (max-width: 440px) {
-  .cockpit-hero-kpis {
-    grid-template-columns: minmax(0, 1fr);
+@container workspace (max-width: 480px) {
+  .app-main {
+    --chart-h-sm: 200px;
+    --chart-h-md: 224px;
+    --chart-h-lg: 260px;
   }
-  .trend-workbench-chart,
-  .compare-trend-chart {
-    height: 220px;
-  }
-  .region-map-chart {
-    height: 260px;
-  }
-  .activity-chart-box {
-    height: 200px;
-  }
-  .pe-trend-chart {
-    height: 210px;
-  }
-}
-
-@container workspace (max-width: 380px) {
+  .cockpit-hero-kpis,
   .compare-kpi-grid {
     grid-template-columns: minmax(0, 1fr);
   }

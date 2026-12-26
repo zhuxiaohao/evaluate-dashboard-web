@@ -33,7 +33,7 @@
   padding: 9px 11px;
   border-radius: var(--radius-sm);
   background: var(--surface);
-  border: 1px solid rgba(var(--brand-rgb), 0.28);
+  border: 1px solid transparent;
 }
 .drawer-hero__meta {
   margin-top: 8px;

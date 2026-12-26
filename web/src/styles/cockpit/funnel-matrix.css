@@ -366,8 +366,8 @@
   .kpi-card__value {
     font-size: 25px;
   }
-  .page-head__title {
-    font-size: 19px;
+  .app-topbar__title {
+    font-size: 15px;
   }
   .section-heading__title {
     font-size: 15px;
@@ -407,9 +407,9 @@
 
 .class-prescription__item {
   padding: 8px 12px;
-  border: 1px solid var(--line-soft);
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: var(--kpi-tint);
 }
 
 .class-prescription__head {

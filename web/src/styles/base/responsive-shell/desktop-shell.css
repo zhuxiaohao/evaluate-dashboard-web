@@ -238,11 +238,44 @@
   min-width: 0;
 }
 
-.app-topbar__crumb {
-  font-size: 15px;
-  font-weight: 600;
+.app-topbar__heading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.app-topbar__title {
+  margin: 0;
+  font-size: var(--fs-title);
+  font-weight: 700;
+  line-height: 1.3;
   color: var(--ink);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-topbar__count {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--kpi-tint);
+  border: 1px solid var(--line);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  color: var(--slate);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.topbar-action-btn {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-label);
 }
 
 .topbar-back-btn.ant-btn {
@@ -559,14 +592,23 @@
 }
 
 .app-workspace .app-topbar__inner {
-  max-width: none;
-  min-height: 60px;
-  padding: 8px 24px;
+  max-width: var(--workspace-max-w);
+  width: 100%;
+  margin-inline: auto;
+  min-height: var(--topbar-height);
+  padding: 8px clamp(14px, 1.8vw, 24px);
 }
 
 .app-workspace .app-main {
-  max-width: none;
+  max-width: var(--workspace-max-w);
   width: 100%;
-  margin: 0;
-  padding: 16px clamp(14px, 1.8vw, 28px) calc(40px + env(safe-area-inset-bottom));
+  margin-inline: auto;
+  padding: 14px clamp(14px, 1.8vw, 24px) calc(40px + env(safe-area-inset-bottom));
+}
+
+/* 深色运营大屏保持 100% 全宽铺满 */
+.app-workspace .app-main--screen,
+.app-topbar:not(.app-topbar--light) .app-topbar__inner {
+  max-width: none;
+  margin-inline: 0;
 }

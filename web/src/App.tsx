@@ -24,7 +24,6 @@ import { ViewSkeleton } from './components/ui/StateBlocks'
 import { useActivityTracker } from './hooks/useActivityTracker'
 import { useNetworkStatus } from './hooks/useNetworkStatus'
 import { VIEW_META } from './utils/dashboardInit'
-import { formatNumber } from './utils/format'
 
 /** 智慧教育运营数据中心主应用外壳 */
 export default function App() {
@@ -93,6 +92,8 @@ export default function App() {
       <AppHeader
         viewMode={filters.viewMode}
         pendingMode={filters.pendingMode}
+        viewHint={filters.viewMode !== 'screen' ? VIEW_META[filters.viewMode].hint : undefined}
+        sampleCount={data.needMatrix ? data.matrixTotal : null}
         onViewModeChange={filters.changeViewMode}
         onRefresh={data.triggerRefresh}
         loading={data.loading}
@@ -177,55 +178,42 @@ export default function App() {
         </ChartErrorBoundary>
       ) : (
         <>
-          <div className="page-head page-head--compact">
-            <div className="page-head__main">
-              <h1
-                className="page-head__title"
-                title={filters.viewMode !== 'screen' ? VIEW_META[filters.viewMode].hint : undefined}
-              >
-                {filters.viewMode !== 'screen' ? VIEW_META[filters.viewMode].title : ''}
-              </h1>
-              {data.needMatrix && (
-                <span className="page-head__count tabular-nums">{formatNumber(data.matrixTotal)} 家</span>
-              )}
+          {showFilterBar && (
+            <div className="workspace-toolbar" role="region" aria-label="数据筛选工具栏">
+              <SavedViewsMenu currentSearch={filters.currentSearch} onApply={filters.applySavedView} />
+              <FilterBar
+                compact
+                salesperson={filters.salesperson}
+                salespersonOptions={data.salespersonOptions}
+                onSalespersonChange={(value) => {
+                  filters.setSalesperson(value)
+                  filters.setPageNum(1)
+                }}
+                cityInput={filters.cityInput}
+                onCityChange={(value, commit) => filters.handleTextFilter('city', value, commit)}
+                dateRange={filters.dateRange}
+                onDateRangeChange={(range) => {
+                  filters.setDateRange(range)
+                  filters.setPageNum(1)
+                }}
+                resetKey={filters.filterResetKey}
+                timeUnit={filters.timeUnit}
+                onTimeUnitChange={(value) => {
+                  filters.setTimeUnit(value)
+                  filters.setPageNum(1)
+                }}
+                organInput={filters.organInput}
+                onOrganChange={(value, commit) => filters.handleTextFilter('organ', value, commit)}
+                gardenInput={filters.gardenInput}
+                onGardenChange={(value, commit) => filters.handleTextFilter('garden', value, commit)}
+                healthTier={filters.effectiveHealthTier}
+                onHealthTierChange={filters.setHealthTier}
+                activeFilters={filters.activeFilters}
+                onReset={filters.resetFilters}
+                loading={data.loading}
+              />
             </div>
-            {showFilterBar && (
-              <>
-                <SavedViewsMenu currentSearch={filters.currentSearch} onApply={filters.applySavedView} />
-                <FilterBar
-                  compact
-                  salesperson={filters.salesperson}
-                  salespersonOptions={data.salespersonOptions}
-                  onSalespersonChange={(value) => {
-                    filters.setSalesperson(value)
-                    filters.setPageNum(1)
-                  }}
-                  cityInput={filters.cityInput}
-                  onCityChange={(value, commit) => filters.handleTextFilter('city', value, commit)}
-                  dateRange={filters.dateRange}
-                  onDateRangeChange={(range) => {
-                    filters.setDateRange(range)
-                    filters.setPageNum(1)
-                  }}
-                  resetKey={filters.filterResetKey}
-                  timeUnit={filters.timeUnit}
-                  onTimeUnitChange={(value) => {
-                    filters.setTimeUnit(value)
-                    filters.setPageNum(1)
-                  }}
-                  organInput={filters.organInput}
-                  onOrganChange={(value, commit) => filters.handleTextFilter('organ', value, commit)}
-                  gardenInput={filters.gardenInput}
-                  onGardenChange={(value, commit) => filters.handleTextFilter('garden', value, commit)}
-                  healthTier={filters.effectiveHealthTier}
-                  onHealthTierChange={filters.setHealthTier}
-                  activeFilters={filters.activeFilters}
-                  onReset={filters.resetFilters}
-                  loading={data.loading}
-                />
-              </>
-            )}
-          </div>
+          )}
 
           {data.error && !data.errorHidden && filters.viewMode !== 'ops' && (
             <Alert

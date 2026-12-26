@@ -5,6 +5,13 @@
   .app-workspace .app-main {
     padding: 14px 16px calc(36px + env(safe-area-inset-bottom));
   }
+  .topbar-action-btn {
+    width: 32px;
+    padding: 0;
+  }
+  .topbar-action-btn__text {
+    display: none;
+  }
 }
 
 @media (max-width: 767px) {
@@ -38,7 +45,7 @@
     padding: 12px 12px calc(32px + env(safe-area-inset-bottom));
     gap: 12px;
   }
-  .app-topbar__crumb {
+  .app-topbar__title {
     font-size: 14px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -54,15 +61,11 @@
   .topbar-status {
     display: none;
   }
-  .page-head--compact {
+  .workspace-toolbar {
     flex-direction: column;
     align-items: stretch;
     padding: 10px 12px;
     gap: 8px;
-  }
-  .page-head__main {
-    flex: 1 1 auto;
-    min-width: 0;
   }
   .filter-inline {
     margin-left: 0;
@@ -98,13 +101,10 @@
   }
 }
 
-@container workspace (max-width: 1120px) {
+@container workspace (max-width: 1024px) {
   .filter-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-}
-
-@container workspace (max-width: 1020px) {
   .kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -116,7 +116,7 @@
   }
 }
 
-@container workspace (max-width: 479px) {
+@container workspace (max-width: 480px) {
   .filter-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -126,13 +126,10 @@
   }
 }
 
-@container workspace (max-width: 359px) {
+@media (max-width: 359px) {
   .kpi-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-@media (max-width: 359px) {
   .module-cell-group--card {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

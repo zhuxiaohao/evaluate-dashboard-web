@@ -27,6 +27,10 @@ interface AppHeaderProps {
   viewMode: ViewMode
   /** 过渡期目标视图 */
   pendingMode?: ViewMode | null
+  /** 当前视图一句话说明（挂载于 h1 title 属性） */
+  viewHint?: string
+  /** 样本总数（仅 needMatrix 视图传入，显示于标题右侧胶囊） */
+  sampleCount?: number | null
   onViewModeChange: (mode: ViewMode) => void
   onRefresh: () => void
   loading: boolean
@@ -53,6 +57,8 @@ function formatTime(date: Date | null): string {
 
 function AppHeaderComponent({
   viewMode,
+  viewHint,
+  sampleCount,
   onViewModeChange,
   onRefresh,
   loading,
@@ -119,6 +125,76 @@ function AppHeaderComponent({
     }
   }
 
+  /** 构建顶栏「更多操作」统一下拉菜单 */
+  const moreMenuItems: MenuProps['items'] = [
+    {
+      key: 'glossary',
+      icon: <QuestionCircleOutlined />,
+      label: '指标口径说明',
+      onClick: () => setGlossaryOpen(true),
+    },
+    {
+      key: 'screenshot',
+      icon: <CameraOutlined />,
+      label: capturing ? '正在生成截图…' : '保存当前页面为图片',
+      disabled: capturing,
+      onClick: () => void handleSaveScreenshot(),
+    },
+    ...(!isSmallScreen
+      ? [
+          {
+            key: 'fullscreen',
+            icon: fullscreen ? <CompressOutlined /> : <ExpandOutlined />,
+            label: fullscreen ? '退出全屏' : '全屏查看',
+            onClick: toggleFullscreen,
+          },
+        ]
+      : []),
+    ...(isSmallScreen && isLoggedIn && !isScreen && onExportPack
+      ? [
+          {
+            key: 'exportPack',
+            icon: <DownloadOutlined />,
+            label: exportingPack ? '正在导出汇报包…' : '导出汇报包 (.xlsx)',
+            disabled: exportingPack,
+            onClick: onExportPack,
+          },
+        ]
+      : []),
+    ...(!isScreen
+      ? [
+          {
+            key: 'ops',
+            icon: <CloudSyncOutlined />,
+            label: '同步与运维',
+            onClick: () => onViewModeChange('ops'),
+          },
+        ]
+      : []),
+    ...(onOpenPrincipal
+      ? [
+          {
+            key: 'principal',
+            icon: <TeamOutlined />,
+            label: '切换至园长工作台',
+            onClick: onOpenPrincipal,
+          },
+        ]
+      : []),
+    ...(isLoggedIn && onLogout
+      ? [
+          { type: 'divider' as const },
+          {
+            key: 'logout',
+            icon: <LogoutOutlined />,
+            label: '退出登录',
+            danger: true,
+            onClick: onLogout,
+          },
+        ]
+      : []),
+  ]
+
   return (
     <header className={`app-topbar${isScreen ? '' : ' app-topbar--light'}`}>
       <div className="app-topbar__inner">
@@ -148,7 +224,16 @@ function AppHeaderComponent({
               <span className="app-brand__sub">运营大屏</span>
             </span>
           ) : (
-            <span className="app-topbar__crumb">{VIEW_LABELS[viewMode]}</span>
+            <div className="app-topbar__heading">
+              <h1 className="app-topbar__title" title={viewHint}>
+                {VIEW_LABELS[viewMode]}
+              </h1>
+              {typeof sampleCount === 'number' && (
+                <span className="app-topbar__count tabular-nums">
+                  {sampleCount.toLocaleString('zh-CN')} 家
+                </span>
+              )}
+            </div>
           )}
         </div>
 
@@ -166,111 +251,8 @@ function AppHeaderComponent({
             </span>
           </div>
 
-          {isSmallScreen ? (
+          {isScreen ? (
             <>
-              <Tooltip title={loading ? '正在刷新…' : '刷新当前筛选数据'}>
-                <Button
-                  className="topbar-icon-btn"
-                  icon={<ReloadOutlined spin={loading} />}
-                  onClick={onRefresh}
-                  disabled={loading}
-                  aria-label="刷新"
-                />
-              </Tooltip>
-              <Dropdown
-                trigger={['click']}
-                menu={{
-                  items: [
-                    {
-                      key: 'glossary',
-                      icon: <QuestionCircleOutlined />,
-                      label: '指标口径说明',
-                      onClick: () => setGlossaryOpen(true),
-                    },
-                    {
-                      key: 'screenshot',
-                      icon: <CameraOutlined />,
-                      label: capturing ? '正在生成截图…' : '保存当前页面为图片',
-                      disabled: capturing,
-                      onClick: () => void handleSaveScreenshot(),
-                    },
-                    ...(isLoggedIn && !isScreen && onExportPack
-                      ? [
-                          {
-                            key: 'exportPack',
-                            icon: <DownloadOutlined />,
-                            label: exportingPack ? '正在导出汇报包…' : '导出汇报包 (.xlsx)',
-                            disabled: exportingPack,
-                            onClick: onExportPack,
-                          },
-                        ]
-                      : []),
-                    ...(!isScreen
-                      ? [
-                          {
-                            key: 'ops',
-                            icon: <CloudSyncOutlined />,
-                            label: '同步与运维',
-                            onClick: () => onViewModeChange('ops'),
-                          },
-                        ]
-                      : []),
-                    ...(onOpenPrincipal
-                      ? [
-                          {
-                            key: 'principal',
-                            icon: <TeamOutlined />,
-                            label: '切换至园长工作台',
-                            onClick: onOpenPrincipal,
-                          },
-                        ]
-                      : []),
-                    ...(isLoggedIn && onLogout
-                      ? [
-                          { type: 'divider' as const },
-                          {
-                            key: 'logout',
-                            icon: <LogoutOutlined />,
-                            label: '退出登录',
-                            danger: true,
-                            onClick: onLogout,
-                          },
-                        ]
-                      : []),
-                  ] satisfies MenuProps['items'],
-                }}
-              >
-                <Button className="topbar-icon-btn" icon={<MoreOutlined />} aria-label="更多操作" />
-              </Dropdown>
-              <MetricGlossaryDrawer open={glossaryOpen} onOpenChange={setGlossaryOpen} hideTrigger />
-            </>
-          ) : (
-            <>
-              <MetricGlossaryDrawer />
-
-              {isLoggedIn && !isScreen && onExportPack && (
-                <Tooltip title="导出运营驾驶舱综合汇报包（4 Sheet Excel）">
-                  <Button
-                    className="topbar-icon-btn"
-                    icon={<DownloadOutlined />}
-                    loading={exportingPack}
-                    onClick={onExportPack}
-                    aria-label="导出汇报包 (.xlsx)"
-                  />
-                </Tooltip>
-              )}
-
-              {!isScreen && (
-                <Tooltip title="同步与运维">
-                  <Button
-                    className="topbar-icon-btn"
-                    icon={<CloudSyncOutlined />}
-                    onClick={() => onViewModeChange('ops')}
-                    aria-label="前往同步与运维"
-                  />
-                </Tooltip>
-              )}
-
               <Tooltip title={capturing ? '正在生成截图…' : '保存当前页面为图片'}>
                 <Button
                   className="topbar-icon-btn"
@@ -298,29 +280,35 @@ function AppHeaderComponent({
                   aria-label={fullscreen ? '退出全屏' : '全屏查看'}
                 />
               </Tooltip>
-              {onOpenPrincipal && (
-                <Tooltip title="切换至园长工作台">
+            </>
+          ) : (
+            <>
+              {!isSmallScreen && isLoggedIn && onExportPack && (
+                <Tooltip title="导出运营驾驶舱综合汇报包（4 Sheet Excel）">
                   <Button
-                    className="topbar-icon-btn"
-                    icon={<TeamOutlined />}
-                    onClick={onOpenPrincipal}
-                    aria-label="切换至园长工作台"
-                  />
+                    className="topbar-action-btn"
+                    icon={<DownloadOutlined />}
+                    loading={exportingPack}
+                    onClick={onExportPack}
+                    aria-label="导出汇报包 (.xlsx)"
+                  >
+                    <span className="topbar-action-btn__text">导出</span>
+                  </Button>
                 </Tooltip>
               )}
-              {isLoggedIn && onLogout && (
-                <>
-                  <span className="topbar-tool-divider" aria-hidden="true" />
-                  <Tooltip title="退出当前登录">
-                    <Button
-                      className="topbar-icon-btn topbar-icon-btn--danger"
-                      icon={<LogoutOutlined />}
-                      onClick={onLogout}
-                      aria-label="退出登录"
-                    />
-                  </Tooltip>
-                </>
-              )}
+              <Tooltip title={loading ? '正在刷新…' : '刷新当前筛选数据'}>
+                <Button
+                  className="topbar-icon-btn"
+                  icon={<ReloadOutlined spin={loading} />}
+                  onClick={onRefresh}
+                  disabled={loading}
+                  aria-label="刷新"
+                />
+              </Tooltip>
+              <Dropdown trigger={['click']} menu={{ items: moreMenuItems }}>
+                <Button className="topbar-icon-btn" icon={<MoreOutlined />} aria-label="更多操作" />
+              </Dropdown>
+              <MetricGlossaryDrawer open={glossaryOpen} onOpenChange={setGlossaryOpen} hideTrigger />
             </>
           )}
         </div>
