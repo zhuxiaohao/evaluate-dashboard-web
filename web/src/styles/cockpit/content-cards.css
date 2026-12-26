@@ -801,7 +801,7 @@
   }
 }
 
-@container workspace (max-width: 720px) {
+@container workspace (max-width: 767px) {
   .insight-grid {
     grid-template-columns: minmax(0, 1fr);
   }

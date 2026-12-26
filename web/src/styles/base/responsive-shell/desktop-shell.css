@@ -618,9 +618,8 @@
   max-width: var(--content-max-width);
   width: 100%;
   margin-inline: auto;
-  height: var(--header-height);
   min-height: var(--header-height);
-  padding: 0 clamp(14px, 1.8vw, 24px);
+  padding: 6px clamp(14px, 1.8vw, 24px);
 }
 
 .topbar-cmd-btn.ant-btn {

@@ -233,6 +233,28 @@
 .trend-mode-bar__more {
   min-width: 108px;
 }
+@container workspace (max-width: 560px) {
+  .trend-mode-bar {
+    flex-direction: column;
+    align-items: stretch;
+    overflow-x: visible;
+  }
+  .trend-mode-bar .ant-segmented {
+    width: 100%;
+  }
+  .trend-mode-bar .ant-segmented-group {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .trend-mode-bar .ant-segmented-item-label {
+    padding: 0 4px;
+    text-align: center;
+  }
+  .trend-mode-bar__more {
+    width: 100%;
+    min-width: 0;
+  }
+}
 .matrix-tier-pills {
   display: inline-flex;
   align-items: center;

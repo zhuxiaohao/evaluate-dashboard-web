@@ -28,6 +28,12 @@ body {
     color var(--dur-mid) var(--ease-ui);
 }
 
+@media (max-width: 1023px), (hover: none) {
+  body {
+    background-attachment: scroll;
+  }
+}
+
 ::selection {
   background: rgba(var(--brand-rgb), 0.18);
   color: var(--ink);

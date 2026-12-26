@@ -326,23 +326,26 @@ export default function ContentView({
         <button
           type="button"
           className="content-scope-anchor-bar__btn content-scope-anchor-bar__btn--primary"
+          title="固定学期口径 · 不受顶部自定义日期影响"
           onClick={() => scrollToSection('semester-band')}
         >
-          ① 内容生产三卡（固定学期口径）
+          ① 内容生产三卡（学期）
         </button>
         <button
           type="button"
           className="content-scope-anchor-bar__btn"
+          title="跟随顶部时间区间 · 支持课程→主题→活动三级下钻"
           onClick={() => scrollToSection('zhjx-band')}
         >
-          ② 智慧教学深度分析（跟随顶部时间区间）
+          ② 智慧教学分析（周期）
         </button>
         <button
           type="button"
           className="content-scope-anchor-bar__btn"
+          title="A/B 标杆 vs C/D 待跟进 / 双域对比"
           onClick={() => scrollToSection('radar-band')}
         >
-          ③ 六维能力均衡对比
+          ③ 六维能力对比
         </button>
       </nav>
 

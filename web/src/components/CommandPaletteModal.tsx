@@ -218,9 +218,9 @@ export default function CommandPaletteModal({
       onCancel={() => onOpenChange(false)}
       footer={null}
       closable={false}
-      width={560}
+      width="min(560px, calc(100vw - 24px))"
       className="command-palette-modal"
-      styles={{ wrapper: { paddingTop: '10vh' } }}
+      styles={{ wrapper: { paddingTop: 'min(10vh, 72px)' } }}
       destroyOnHidden={false}
     >
       <div className="cmd-palette__search">

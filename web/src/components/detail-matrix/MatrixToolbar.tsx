@@ -1,8 +1,7 @@
-import { Button, Select, Switch, Tooltip } from 'antd'
+import { Button, Dropdown, Select, Switch, Tooltip } from 'antd'
 import { DownloadOutlined } from '@ant-design/icons'
 import { SORT_OPTIONS } from '../../constants/copy'
 import type { OrganModuleStatsQuery } from '../../types/statistics'
-import { HEALTH_TIER_OPTIONS } from './matrixColumns'
 
 interface MatrixToolbarProps {
   onlyUnfollowed: boolean
@@ -73,15 +72,6 @@ export default function MatrixToolbar({
         <span>仅看关注({starredCount})</span>
       </label>
       <Select
-        aria-label="按健康等级筛选"
-        allowClear
-        className="matrix-toolbar__select"
-        placeholder="健康等级"
-        value={healthTier}
-        onChange={onHealthTierChange}
-        options={HEALTH_TIER_OPTIONS}
-      />
-      <Select
         aria-label="排序方式"
         id="matrix-sort-select"
         className="matrix-toolbar__select matrix-toolbar__select--sort"
@@ -89,17 +79,36 @@ export default function MatrixToolbar({
         onChange={onSortByChange}
         options={SORT_OPTIONS}
       />
-      <Button
-        size="small"
-        icon={<DownloadOutlined />}
-        loading={exporting === 'matrix'}
-        onClick={onExportMatrix}
+      <Dropdown
+        trigger={['click']}
+        menu={{
+          items: [
+            {
+              key: 'matrix',
+              icon: <DownloadOutlined />,
+              label: exporting === 'matrix' ? '正在导出矩阵 Excel…' : '导出矩阵 Excel',
+              disabled: exporting === 'matrix',
+              onClick: onExportMatrix,
+            },
+            {
+              key: 'csv',
+              icon: <DownloadOutlined />,
+              label: '导出当前页 CSV',
+              disabled: disableCsv,
+              onClick: onExportCsv,
+            },
+          ],
+        }}
       >
-        矩阵 Excel
-      </Button>
-      <Button size="small" icon={<DownloadOutlined />} onClick={onExportCsv} disabled={disableCsv}>
-        当前页 CSV
-      </Button>
+        <Button
+          size="small"
+          icon={<DownloadOutlined />}
+          loading={exporting === 'matrix'}
+          className="matrix-toolbar__export-btn"
+        >
+          导出
+        </Button>
+      </Dropdown>
     </div>
   )
 }

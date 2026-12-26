@@ -166,6 +166,16 @@ function AppHeaderComponent({
           },
         ]
       : []),
+    ...(isSmallScreen && !isScreen
+      ? [
+          {
+            key: 'theme',
+            icon: isDark ? <SunOutlined /> : <MoonOutlined />,
+            label: isDark ? '切换为浅色主题' : '切换为深色主题',
+            onClick: toggleThemeMode,
+          },
+        ]
+      : []),
     ...(isSmallScreen && isLoggedIn && !isScreen && onExportPack
       ? [
           {
@@ -315,14 +325,16 @@ function AppHeaderComponent({
                   </Button>
                 </Tooltip>
               )}
-              <Tooltip title={isDark ? '切换为浅色主题' : '切换为深色主题'}>
-                <Button
-                  className="topbar-icon-btn"
-                  icon={isDark ? <SunOutlined /> : <MoonOutlined />}
-                  onClick={toggleThemeMode}
-                  aria-label={isDark ? '切换为浅色主题' : '切换为深色主题'}
-                />
-              </Tooltip>
+              {!isSmallScreen && (
+                <Tooltip title={isDark ? '切换为浅色主题' : '切换为深色主题'}>
+                  <Button
+                    className="topbar-icon-btn"
+                    icon={isDark ? <SunOutlined /> : <MoonOutlined />}
+                    onClick={toggleThemeMode}
+                    aria-label={isDark ? '切换为浅色主题' : '切换为深色主题'}
+                  />
+                </Tooltip>
+              )}
               {!isSmallScreen && isLoggedIn && onExportPack && (
                 <Tooltip title="导出运营驾驶舱综合汇报包（4 Sheet Excel）">
                   <Button

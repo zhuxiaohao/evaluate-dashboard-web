@@ -158,7 +158,7 @@
   box-shadow: none;
 }
 .workspace-subbar__inner {
-  max-width: var(--workspace-max-w);
+  max-width: var(--content-max-width);
   width: 100%;
   margin-inline: auto;
   min-height: 44px;
