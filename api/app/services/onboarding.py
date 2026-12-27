@@ -73,9 +73,9 @@ def _build_scope_filters(scoped: dict[str, Any]) -> tuple[list[str], list[Any]]:
     clauses: list[str] = [
         "so.del_flag = 0",
         "so.organ_id != 1",
-        "so.organ_name NOT LIKE '%测试%'",
-        "so.organ_name NOT LIKE '%演示%'",
-        "(sg.garden_name IS NULL OR (sg.garden_name NOT LIKE '%测试%' AND sg.garden_name NOT LIKE '%演示%'))",
+        "so.organ_name NOT LIKE '%%测试%%'",
+        "so.organ_name NOT LIKE '%%演示%%'",
+        "(sg.garden_name IS NULL OR (sg.garden_name NOT LIKE '%%测试%%' AND sg.garden_name NOT LIKE '%%演示%%'))",
     ]
     args: list[Any] = []
     if scoped.get("organId") is not None:

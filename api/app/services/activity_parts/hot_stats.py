@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 from ...auth import apply_data_scope
 from ...repositories import q, stats_wide_repo
-from ..common import cached, resolve_date_format, scope_cache_dict, skip_scope_cache, today_str
+from ..common import cached, resolve_date_format, run_parallel, scope_cache_dict, skip_scope_cache, today_str
 from ._shared import fill_hot_fields
 
 
@@ -61,15 +61,17 @@ def module_hot(query: dict, user: dict | None) -> list[dict]:
         return wide if wide is not None else q("selectModuleBehaviorHot", {"q": q_dict})
 
     def load():
-        curr_rows = _query_raw(scoped)
-        prev_rows = None
         bounds = _prev_period_bounds(scoped)
-        if bounds and curr_rows:
-            prev_q = dict(scoped, startDate=bounds[0], endDate=bounds[1])
+        if not bounds:
+            return _enrich_hot_metrics(_query_raw(scoped), None, "bizType")
+
+        def _load_prev():
             try:
-                prev_rows = _query_raw(prev_q)
+                return _query_raw(dict(scoped, startDate=bounds[0], endDate=bounds[1]))
             except Exception:
-                prev_rows = None
+                return None
+
+        curr_rows, prev_rows = run_parallel([lambda: _query_raw(scoped), _load_prev])
         return _enrich_hot_metrics(curr_rows, prev_rows, "bizType")
 
     return fill_hot_fields(
@@ -100,15 +102,17 @@ def page_hot(query: dict, user: dict | None) -> list[dict]:
         return wide if wide is not None else q("selectPageBehaviorHot", {"q": q_dict})
 
     def load():
-        curr_rows = _query_raw(scoped)
-        prev_rows = None
         bounds = _prev_period_bounds(scoped)
-        if bounds and curr_rows:
-            prev_q = dict(scoped, startDate=bounds[0], endDate=bounds[1])
+        if not bounds:
+            return _enrich_hot_metrics(_query_raw(scoped), None, "bizName")
+
+        def _load_prev():
             try:
-                prev_rows = _query_raw(prev_q)
+                return _query_raw(dict(scoped, startDate=bounds[0], endDate=bounds[1]))
             except Exception:
-                prev_rows = None
+                return None
+
+        curr_rows, prev_rows = run_parallel([lambda: _query_raw(scoped), _load_prev])
         return _enrich_hot_metrics(curr_rows, prev_rows, "bizName")
 
     return fill_hot_fields(

@@ -12,8 +12,18 @@ if str(API_ROOT) not in sys.path:
     sys.path.insert(0, str(API_ROOT))
 
 from app.services.activity_parts.hot_stats import _enrich_hot_metrics, _prev_period_bounds
-from app.services.onboarding import assemble_onboarding_payload, classify_stage
+from app.services.onboarding import _build_scope_filters, assemble_onboarding_payload, classify_stage
 from app.services import organ_core
+
+
+def test_onboarding_scope_sql_percent_escaping():
+    clauses, args = _build_scope_filters({"province": "浙江省", "organName": "测试"})
+    sql = "SELECT * FROM sys_organ so LEFT JOIN sys_garden sg ON sg.organ_id = so.organ_id WHERE " + " AND ".join(
+        clauses
+    ) + " AND DATE(COALESCE(sg.create_time, so.create_time)) >= %s"
+    formatted = sql % tuple(repr(a) for a in args + ["2026-11-27"])
+    assert "NOT LIKE '%测试%'" in formatted
+    assert "NOT LIKE '%演示%'" in formatted
 
 
 def test_classify_stage_boundaries():
