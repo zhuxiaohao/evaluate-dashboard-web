@@ -117,7 +117,7 @@ export default function ScreenView({
     setScreenLoading(true)
     setScreenError(false)
     void Promise.allSettled([
-      fetchCockpitInsights({ ...queryParams, includeScatter: false }, reqCfg),
+      fetchCockpitInsights(queryParams, reqCfg),
       fetchUserActivitySummary(
         {
           organId: queryParams.organId,

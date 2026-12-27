@@ -299,7 +299,7 @@ export default function OpsView({
                   {freshness.text}
                 </Tag>
               </span>
-              <span className="sync-freshness__note">{freshness.detail}</span>
+              <span className="sync-freshness__detail">{freshness.detail}</span>
             </div>
             <div className="sync-freshness__item">
               <span className="sync-freshness__label">用户活跃 / DAU / 在线人数</span>
