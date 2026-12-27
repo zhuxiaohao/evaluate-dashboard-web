@@ -6,7 +6,6 @@ import {
   fetchModuleSemesterCoverage,
   fetchPeriodCompare,
 } from '../../api/statistics'
-import { getAuthToken } from '../../api/http'
 import { downloadBlob, exportFilename } from '../../utils/download'
 import type { CompareBaselineMode, CompareCalcMode, PeriodCompareSummaryVO } from '../../types/compare'
 import type {
@@ -45,6 +44,10 @@ interface CompareDashboardViewProps {
   queryParams: OrganModuleStatsQuery
   refreshKey?: number
   onRefresh?: () => void
+  /** 登录态且非游客只读体验态，具备导出权限 */
+  canManage?: boolean
+  onLoadingChange?: (loading: boolean) => void
+  onLoaded?: () => void
   onSelectOrgan: (organ: OrganMatrixRowVO) => void
 }
 
@@ -55,6 +58,9 @@ export default function CompareDashboardView({
   queryParams,
   refreshKey = 0,
   onRefresh,
+  canManage = false,
+  onLoadingChange,
+  onLoaded,
   onSelectOrgan,
 }: CompareDashboardViewProps) {
   const [baselineMode, setBaselineMode] = useState<CompareBaselineMode>('pop')
@@ -106,8 +112,8 @@ export default function CompareDashboardView({
   const baseScopeKey = useMemo(() => JSON.stringify(baseScope), [baseScope])
 
   const handleExportCompare = () => {
-    if (!getAuthToken()) {
-      message.warning('导出周期对比分析需登录正式账号')
+    if (!canManage) {
+      message.warning('游客体验模式暂不支持导出，请登录正式账号')
       return
     }
     setExportingCompare(true)
@@ -131,6 +137,7 @@ export default function CompareDashboardView({
     let cancelled = false
     setLoading(true)
     setError(null)
+    onLoadingChange?.(true)
 
     const reqCfg = { signal: controller.signal }
 
@@ -156,20 +163,26 @@ export default function CompareDashboardView({
         setPrevActSummary(res?.prevActSummary ?? null)
         setCurrRetention(res?.currRetention ?? null)
         setPrevRetention(res?.prevRetention ?? null)
+        onLoaded?.()
       })
       .catch((err: unknown) => {
         if (cancelled || controller.signal.aborted) return
         setError(messageOf(err))
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) {
+          setLoading(false)
+          onLoadingChange?.(false)
+        }
       })
 
     return () => {
       cancelled = true
       controller.abort()
+      setLoading(false)
+      onLoadingChange?.(false)
     }
-  }, [active, baseScope, periodPair, timeUnit, refreshKey])
+  }, [active, baseScope, periodPair, timeUnit, refreshKey, onLoadingChange, onLoaded])
 
   // 学期口径接口独立加载，切换对比周期或时间粒度时不重复拉取
   useEffect(() => {
@@ -247,11 +260,19 @@ export default function CompareDashboardView({
         customCompareRange={customCompareRange}
         onCustomCompareRangeChange={setCustomCompareRange}
         periodPair={periodPair}
-        canExport={Boolean(getAuthToken())}
         exporting={exportingCompare}
         onExportExcel={handleExportCompare}
         loading={loading}
       />
+
+      {baselineMode === 'custom' && !customCompareRange && (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 14 }}
+          message="请选择自定义对比基线的起止日期，未选择前暂按环比上期对比"
+        />
+      )}
 
       {error && (
         <Alert

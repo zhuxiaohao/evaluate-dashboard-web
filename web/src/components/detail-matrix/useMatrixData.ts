@@ -67,7 +67,7 @@ export function useMatrixData(params: {
   const handleExport = useCallback(
     (kind: 'summary' | 'matrix' | 'csv') => {
       if (!isLoggedIn) {
-        message.warning('导出完整数据需登录平台账号')
+        message.warning('游客体验模式暂不支持导出，请登录正式账号')
         return
       }
       setExporting(kind)
@@ -92,6 +92,13 @@ export function useMatrixData(params: {
                     { title: '健康等级', render: (r: OrganMatrixRowVO) => r.healthTier },
                     { title: '登录次数', render: (r: OrganMatrixRowVO) => r.loginCount },
                     { title: '在职教师', render: (r: OrganMatrixRowVO) => r.teacherCount },
+                    { title: '童影拾光动态', render: (r: OrganMatrixRowVO) => r.tysgRecordCount },
+                    { title: '童影拾光照片', render: (r: OrganMatrixRowVO) => r.tysgPhotoCount },
+                    { title: '童影拾光视频', render: (r: OrganMatrixRowVO) => r.tysgVideoCount },
+                    { title: '观察记录', render: (r: OrganMatrixRowVO) => r.gcjlCount },
+                    { title: '成长档案页数', render: (r: OrganMatrixRowVO) => r.jncPageCount },
+                    { title: '智慧教学互动', render: (r: OrganMatrixRowVO) => r.zhjxCount },
+                    { title: '智能辅教 AI', render: (r: OrganMatrixRowVO) => r.jncAiCount },
                   ],
                   exportFilename('园所模块使用明细当前页', 'csv'),
                 ),

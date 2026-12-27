@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Button, Grid, Input, Segmented, Select, Space, Table, Tag, message } from 'antd'
+import { Alert, Button, Grid, Input, Segmented, Select, Space, Table, Tag, message } from 'antd'
 import { DownloadOutlined } from '@ant-design/icons'
 import type { TableProps } from 'antd'
 import { fetchOrganComparePage } from '../../../api/statistics'
@@ -12,7 +12,7 @@ import type {
 } from '../../../types/statistics'
 import type { PeriodPair } from '../../../utils/comparePeriod'
 import { computeMetricDelta } from '../../../utils/comparePeriod'
-import { asNumber, displayText, formatNumber } from '../../../utils/format'
+import { asNumber, displayText, formatNumber, messageOf } from '../../../utils/format'
 import { downloadCsv, exportFilename } from '../../../utils/download'
 
 type DimTab = 'organ' | 'salesperson' | 'city'
@@ -73,6 +73,8 @@ export default function CompareDimensionTabs({
   const [organRows, setOrganRows] = useState<OrganPeriodCompareRowVO[]>([])
   const [organTotal, setOrganTotal] = useState(0)
   const [organLoading, setOrganLoading] = useState(false)
+  const [organError, setOrganError] = useState<string | null>(null)
+  const [organRetryKey, setOrganRetryKey] = useState(0)
   const screens = Grid.useBreakpoint()
   const isMobile = !screens.md
 
@@ -81,6 +83,7 @@ export default function CompareDimensionTabs({
     const controller = new AbortController()
     let cancelled = false
     setOrganLoading(true)
+    setOrganError(null)
     void fetchOrganComparePage(
       {
         ...queryParams,
@@ -100,11 +103,13 @@ export default function CompareDimensionTabs({
         setOrganRows(Array.isArray(res?.rows) ? res.rows : [])
         setOrganTotal(asNumber(res?.total))
       })
-      .catch(() => {
-        if (!cancelled) {
-          setOrganRows([])
-          setOrganTotal(0)
-        }
+      .catch((err: unknown) => {
+        if (cancelled || controller.signal.aborted) return
+        const isAbort = err instanceof Error && (err.name === 'AbortError' || err.name === 'CanceledError')
+        if (isAbort) return
+        setOrganRows([])
+        setOrganTotal(0)
+        setOrganError(`园所异动榜加载失败：${messageOf(err)}`)
       })
       .finally(() => {
         if (!cancelled) setOrganLoading(false)
@@ -113,7 +118,7 @@ export default function CompareDimensionTabs({
       cancelled = true
       controller.abort()
     }
-  }, [tab, queryParams, periodPair, keyword, sortBy, pageNum, pageSize, refreshKey])
+  }, [tab, queryParams, periodPair, keyword, sortBy, pageNum, pageSize, refreshKey, organRetryKey])
 
   const salespersonRows = useMemo<SalespersonCompareRow[]>(() => {
     const prevMap = new Map(prevSalespersons.map((s) => [s.salesperson || '未分配', s]))
@@ -374,6 +379,21 @@ export default function CompareDimensionTabs({
           )}
         </div>
       </div>
+
+      {tab === 'organ' && organError && (
+        <Alert
+          className="cockpit-alert"
+          type="warning"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message={organError}
+          action={
+            <Button size="small" onClick={() => setOrganRetryKey((key) => key + 1)}>
+              重试
+            </Button>
+          }
+        />
+      )}
 
       {tab === 'organ' && (
         <Table<OrganPeriodCompareRowVO>

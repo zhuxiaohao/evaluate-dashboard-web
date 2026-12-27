@@ -39,10 +39,12 @@ export default function App() {
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false)
   const [subViewLoading, setSubViewLoading] = useState(false)
   useActivityTracker(10000, auth.hasToken)
+  const canManage = auth.hasToken && !auth.guestReadOnly
 
   const data = useDashboardCoreData({
     portalMode: auth.portalMode,
     hasToken: auth.hasToken,
+    canManage,
     viewMode: filters.viewMode,
     queryParams: filters.queryParams,
     startDate: filters.startDate,
@@ -105,7 +107,6 @@ export default function App() {
   const showFilterBar = !isScreenMode && filters.viewMode !== 'ops'
   const headerLoading = data.loading || subViewLoading
   const filterCapabilities = VIEW_FILTER_CAPABILITIES[filters.viewMode]
-  const canManage = auth.hasToken && !auth.guestReadOnly
 
   const headerElement = (
     <AppHeader

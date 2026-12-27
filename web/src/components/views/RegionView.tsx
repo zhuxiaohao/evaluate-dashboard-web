@@ -26,6 +26,8 @@ interface RegionViewProps {
   refreshKey?: number
   onRefresh?: () => void
   onSelectCity?: (city: string) => void
+  onLoadingChange?: (loading: boolean) => void
+  onLoaded?: () => void
 }
 
 export default function RegionView({
@@ -34,6 +36,8 @@ export default function RegionView({
   refreshKey = 0,
   onRefresh,
   onSelectCity,
+  onLoadingChange,
+  onLoaded,
 }: RegionViewProps) {
   const [insights, setInsights] = useState<CockpitInsightsVO | null>(null)
   const [loading, setLoading] = useState(active)
@@ -81,12 +85,14 @@ export default function RegionView({
     const controller = new AbortController()
     let cancelled = false
     setLoading(true)
+    onLoadingChange?.(true)
     void fetchCockpitInsights(queryParams, { signal: controller.signal })
       .then((res) => {
         if (cancelled) return
         lastKeyRef.current = key
         setInsights(res ?? null)
         setError(null)
+        onLoaded?.()
       })
       .catch((err: unknown) => {
         if (cancelled || controller.signal.aborted) return
@@ -94,14 +100,18 @@ export default function RegionView({
         setError(`区域统计加载失败：${messageOf(err)}`)
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) {
+          setLoading(false)
+          onLoadingChange?.(false)
+        }
       })
     return () => {
       cancelled = true
       controller.abort()
       setLoading(false)
+      onLoadingChange?.(false)
     }
-  }, [active, queryParams, refreshKey])
+  }, [active, queryParams, refreshKey, onLoadingChange, onLoaded])
 
   const metricOption = useMemo(
     () => METRIC_OPTIONS.find((o) => o.value === metric) ?? METRIC_OPTIONS[0],

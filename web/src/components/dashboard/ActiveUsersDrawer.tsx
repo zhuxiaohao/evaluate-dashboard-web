@@ -3,7 +3,7 @@ import { Button, Drawer, Input, Segmented, Table, Tooltip, type TableProps } fro
 import { HistoryOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons'
 import { fetchActiveUserDetail } from '../../api/statistics'
 import type { ActiveUserRange, UserActiveDetailVO } from '../../types/statistics'
-import { PALETTE, CSS_PALETTE } from '../../constants/theme'
+import { CSS_PALETTE, roleTextColorCss } from '../../constants/theme'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 import { usePagedDrawerQuery } from '../../hooks/usePagedDrawerQuery'
 import { asNumber, displayText, formatNumber } from '../../utils/format'
@@ -48,12 +48,6 @@ const ROLE_COPY: Record<string, string> = {
 
 const PAGE_SIZE_OPTIONS = ['10', '20', '50']
 const DEFAULT_PAGE_SIZE = 20
-
-function roleTextColor(roleType?: string) {
-  if (roleType === 'PARENT') return PALETTE.violet
-  if (roleType === 'TEACHER') return PALETTE.teal
-  return PALETTE.muted
-}
 
 function shiftDate(date: string, days: number): string {
   const base = new Date(`${date}T00:00:00`)
@@ -142,7 +136,7 @@ export default function ActiveUsersDrawer({
         render: (value: string, row) => {
           const canDrill = row.userId != null
           const roleLine = (
-            <span style={{ fontSize: 12, color: roleTextColor(row.roleType) }}>
+            <span style={{ fontSize: 12, color: roleTextColorCss(row.roleType) }}>
               {ROLE_COPY[row.roleType ?? 'UNKNOWN'] ?? '未分类'}
               {isSmallScreen && row.userPhone ? ` · ${displayText(row.userPhone)}` : ''}
             </span>

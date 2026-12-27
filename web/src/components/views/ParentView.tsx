@@ -21,6 +21,8 @@ interface ParentViewProps {
   queryParams: OrganModuleStatsQuery
   refreshKey?: number
   onRefresh?: () => void
+  onLoadingChange?: (loading: boolean) => void
+  onLoaded?: () => void
 }
 
 /** 家长参与独立视图：绑定率、家长可见记录、已发布成长档案与家园分享 */
@@ -29,6 +31,8 @@ export default function ParentView({
   queryParams,
   refreshKey = 0,
   onRefresh,
+  onLoadingChange,
+  onLoaded,
 }: ParentViewProps) {
   const [engagement, setEngagement] = useState<ParentEngagementVO | null>(null)
   const [trend, setTrend] = useState<ParentEngagementTrendVO[]>([])
@@ -46,6 +50,7 @@ export default function ParentView({
     let cancelled = false
     setLoading(true)
     setError(null)
+    onLoadingChange?.(true)
     const activityScope = {
       organId: queryParams.organId,
       gardenId: queryParams.gardenId,
@@ -75,17 +80,24 @@ export default function ParentView({
         if (sRes.status === 'fulfilled') setSummary(sRes.value ?? null)
         else setSummary(null)
         setError(failures.length ? failures.join('；') : null)
-        if (!failures.length) lastKeyRef.current = key
+        if (!failures.length) {
+          lastKeyRef.current = key
+          onLoaded?.()
+        }
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) {
+          setLoading(false)
+          onLoadingChange?.(false)
+        }
       })
     return () => {
       cancelled = true
       controller.abort()
       setLoading(false)
+      onLoadingChange?.(false)
     }
-  }, [active, queryParams, refreshKey])
+  }, [active, queryParams, refreshKey, onLoadingChange, onLoaded])
 
   return (
     <div className="cockpit-shell">

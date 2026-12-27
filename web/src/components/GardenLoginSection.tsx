@@ -1,10 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Button, Card, Drawer, Input, Pagination, Table, Tabs, Tag, Tooltip, type TableProps } from 'antd'
+import {
+  Alert,
+  Button,
+  Card,
+  Drawer,
+  Input,
+  Pagination,
+  Table,
+  Tabs,
+  Tag,
+  Tooltip,
+  type TableProps,
+} from 'antd'
 import { BankOutlined, SearchOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons'
 import { fetchGardenLoginSummary, fetchGardenLoginUsersPage } from '../api/statistics'
-import { PALETTE, CSS_PALETTE } from '../constants/theme'
+import { CSS_PALETTE, roleTextColorCss } from '../constants/theme'
 import type { GardenLoginSummaryVO, GardenLoginUserVO } from '../types/statistics'
-import { asNumber, displayText, formatNumber } from '../utils/format'
+import { asNumber, displayText, formatNumber, messageOf } from '../utils/format'
 import KpiCard from './ui/KpiCard'
 import SectionHeading from './ui/SectionHeading'
 import { EmptyBlock, SkeletonRows } from './ui/StateBlocks'
@@ -44,9 +56,10 @@ const USER_COLUMNS: Columns<GardenLoginUserVO> = [
     width: 90,
     render: (value: string) => {
       const role = value || 'UNKNOWN'
-      const color = role === 'TEACHER' ? PALETTE.info : role === 'PARENT' ? PALETTE.teal : PALETTE.muted
       return (
-        <span style={{ color }}>{role === 'TEACHER' ? '教师' : role === 'PARENT' ? '家长' : '未分类'}</span>
+        <span style={{ color: roleTextColorCss(role) }}>
+          {role === 'TEACHER' ? '教师' : role === 'PARENT' ? '家长' : '未分类'}
+        </span>
       )
     },
   },
@@ -74,9 +87,18 @@ const USER_COLUMNS: Columns<GardenLoginUserVO> = [
 interface GardenLoginSectionProps {
   query?: LoginQuery
   isSmallScreen?: boolean
+  refreshKey?: number
+  onLoadingChange?: (loading: boolean) => void
+  onLoaded?: () => void
 }
 
-export default function GardenLoginSection({ query, isSmallScreen }: GardenLoginSectionProps) {
+export default function GardenLoginSection({
+  query,
+  isSmallScreen,
+  refreshKey = 0,
+  onLoadingChange,
+  onLoaded,
+}: GardenLoginSectionProps) {
   const [rows, setRows] = useState<GardenLoginSummaryVO[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -87,6 +109,7 @@ export default function GardenLoginSection({ query, isSmallScreen }: GardenLogin
   const [usersPage, setUsersPage] = useState(1)
   const [usersPageSize, setUsersPageSize] = useState(DEFAULT_USER_PAGE_SIZE)
   const [usersLoading, setUsersLoading] = useState(false)
+  const [usersError, setUsersError] = useState<string | null>(null)
   const usersAbortRef = useRef<AbortController | null>(null)
   const [trajectoryTarget, setTrajectoryTarget] = useState<{ userId: number; userName?: string } | null>(null)
   const [keyword, setKeyword] = useState('')
@@ -116,10 +139,12 @@ export default function GardenLoginSection({ query, isSmallScreen }: GardenLogin
     let cancelled = false
     setLoading(true)
     setError(null)
+    onLoadingChange?.(true)
     fetchGardenLoginSummary(stableQuery, { signal: controller.signal })
       .then((res) => {
         if (cancelled) return
         setRows(Array.isArray(res) ? res : [])
+        onLoaded?.()
       })
       .catch((err: unknown) => {
         if (cancelled || controller.signal.aborted) return
@@ -127,13 +152,18 @@ export default function GardenLoginSection({ query, isSmallScreen }: GardenLogin
         setError(err instanceof Error ? err.message : '加载失败')
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) {
+          setLoading(false)
+          onLoadingChange?.(false)
+        }
       })
     return () => {
       cancelled = true
       controller.abort()
+      setLoading(false)
+      onLoadingChange?.(false)
     }
-  }, [stableQuery])
+  }, [stableQuery, refreshKey, onLoadingChange, onLoaded])
 
   const loadUsers = useCallback(
     (gardenId: number, role: 'ALL' | 'TEACHER' | 'PARENT', pageNum = 1, size = DEFAULT_USER_PAGE_SIZE) => {
@@ -141,6 +171,7 @@ export default function GardenLoginSection({ query, isSmallScreen }: GardenLogin
       const controller = new AbortController()
       usersAbortRef.current = controller
       setUsersLoading(true)
+      setUsersError(null)
       fetchGardenLoginUsersPage(
         {
           gardenId,
@@ -157,11 +188,13 @@ export default function GardenLoginSection({ query, isSmallScreen }: GardenLogin
           setUsers(Array.isArray(res?.rows) ? res.rows : [])
           setUsersTotal(asNumber(res?.total))
         })
-        .catch(() => {
-          if (!controller.signal.aborted) {
-            setUsers([])
-            setUsersTotal(0)
-          }
+        .catch((err: unknown) => {
+          if (controller.signal.aborted) return
+          const isAbort = err instanceof Error && (err.name === 'AbortError' || err.name === 'CanceledError')
+          if (isAbort) return
+          setUsers([])
+          setUsersTotal(0)
+          setUsersError(`登录用户明细加载失败：${messageOf(err)}`)
         })
         .finally(() => {
           if (!controller.signal.aborted) setUsersLoading(false)
@@ -171,6 +204,20 @@ export default function GardenLoginSection({ query, isSmallScreen }: GardenLogin
   )
 
   useEffect(() => () => usersAbortRef.current?.abort(), [])
+
+  const dateKey = `${stableQuery.startDate ?? ''}|${stableQuery.endDate ?? ''}`
+  const prevDrawerDateKeyRef = useRef(dateKey)
+  useEffect(() => {
+    if (prevDrawerDateKeyRef.current === dateKey) return
+    prevDrawerDateKeyRef.current = dateKey
+    if (!drawerGarden) return
+    setUsersPage(1)
+    loadUsers(drawerGarden.gardenId, roleTab, 1, usersPageSize)
+  }, [dateKey, drawerGarden, roleTab, usersPageSize, loadUsers])
+
+  const retryUsers = useCallback(() => {
+    if (drawerGarden) loadUsers(drawerGarden.gardenId, roleTab, usersPage, usersPageSize)
+  }, [drawerGarden, loadUsers, roleTab, usersPage, usersPageSize])
 
   const openDrawer = useCallback(
     (row: GardenLoginSummaryVO) => {
@@ -216,7 +263,7 @@ export default function GardenLoginSection({ query, isSmallScreen }: GardenLogin
         unit: '所',
         caption: `占有活跃记录园所 ${totals.pct(totals.teacherGardens).toFixed(1)}%`,
         icon: <TeamOutlined />,
-        accent: PALETTE.info,
+        accent: CSS_PALETTE.info,
       },
       {
         label: '家长活跃园所',
@@ -224,7 +271,7 @@ export default function GardenLoginSection({ query, isSmallScreen }: GardenLogin
         unit: '所',
         caption: `占有活跃记录园所 ${totals.pct(totals.parentGardens).toFixed(1)}%`,
         icon: <BankOutlined />,
-        accent: PALETTE.teal,
+        accent: CSS_PALETTE.teal,
       },
       {
         label: '教师活跃人数',
@@ -232,7 +279,7 @@ export default function GardenLoginSection({ query, isSmallScreen }: GardenLogin
         unit: '人',
         caption: '各园活跃人数累加（跨园可能重复）',
         icon: <UserOutlined />,
-        accent: PALETTE.info,
+        accent: CSS_PALETTE.info,
       },
       {
         label: '家长活跃人数',
@@ -240,7 +287,7 @@ export default function GardenLoginSection({ query, isSmallScreen }: GardenLogin
         unit: '人',
         caption: '名单仅脱敏可见',
         icon: <UserOutlined />,
-        accent: PALETTE.teal,
+        accent: CSS_PALETTE.teal,
       },
     ],
     [totals],
@@ -308,6 +355,7 @@ export default function GardenLoginSection({ query, isSmallScreen }: GardenLogin
     description: error ? '请稍后重试或放宽筛选条件' : '可放宽日期范围后重试；口径为带登录态的请求或心跳',
     compact: true,
   }
+  const isInitialLoading = loading && rows.length === 0
 
   return (
     <section className="detail-section">
@@ -315,8 +363,15 @@ export default function GardenLoginSection({ query, isSmallScreen }: GardenLogin
         title="园所活跃用户"
         description="统计周期内各园所带登录态请求或心跳活跃情况，点击园所查看活跃名单（非严格登录事件）"
       />
-      {loading && rows.length === 0 ? (
-        <SkeletonRows rows={2} />
+      {isInitialLoading ? (
+        <>
+          <div className="kpi-grid">
+            {kpiCards.map((card) => (
+              <KpiCard key={card.label} {...card} loading />
+            ))}
+          </div>
+          <SkeletonRows rows={2} />
+        </>
       ) : rows.length === 0 ? (
         <EmptyBlock {...emptyProps} />
       ) : (
@@ -417,6 +472,19 @@ export default function GardenLoginSection({ query, isSmallScreen }: GardenLogin
         onClose={closeDrawer}
         width="min(860px, 100vw)"
       >
+        {usersError && (
+          <Alert
+            className="cockpit-alert"
+            type="warning"
+            showIcon
+            message={usersError}
+            action={
+              <Button size="small" onClick={retryUsers}>
+                重试
+              </Button>
+            }
+          />
+        )}
         <Tabs
           activeKey={roleTab}
           onChange={onTabChange}
@@ -426,59 +494,65 @@ export default function GardenLoginSection({ query, isSmallScreen }: GardenLogin
             { key: 'PARENT', label: '家长' },
           ]}
         />
-        <Table<GardenLoginUserVO>
-          rowKey={(row) => `${roleTab}-${row.userId}`}
-          size="small"
-          loading={usersLoading}
-          pagination={{
-            current: usersPage,
-            pageSize: usersPageSize,
-            total: usersTotal,
-            size: isSmallScreen ? 'small' : 'default',
-            simple: Boolean(isSmallScreen),
-            showSizeChanger: !isSmallScreen,
-            pageSizeOptions: PAGE_SIZE_OPTIONS,
-            showTotal: (total) => `共 ${total} 人`,
-            onChange: (nextPage, nextPageSize) => {
-              setUsersPage(nextPage)
-              setUsersPageSize(nextPageSize)
-              if (drawerGarden) loadUsers(drawerGarden.gardenId, roleTab, nextPage, nextPageSize)
-            },
-          }}
-          scroll={{ x: isSmallScreen ? 'max-content' : 660 }}
-          dataSource={users}
-          columns={USER_COLUMNS.map((col, idx) =>
-            idx === 0
-              ? {
-                  ...col,
-                  render: (value: string, row: GardenLoginUserVO) => {
-                    const canDrill = row.userId != null
-                    return canDrill ? (
-                      <button
-                        type="button"
-                        onClick={() => setTrajectoryTarget({ userId: row.userId, userName: row.userName })}
-                        style={{
-                          padding: 0,
-                          border: 0,
-                          background: 'transparent',
-                          color: CSS_PALETTE.info,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {displayText(value)}
-                      </button>
-                    ) : (
-                      <span style={{ color: CSS_PALETTE.ink }}>{displayText(value)}</span>
-                    )
-                  },
-                }
-              : col,
-          )}
-          locale={{ emptyText: '该范围内暂无登录用户' }}
-        />
-        <div className="garden-login-list-footnote">
-          共 {formatNumber(usersTotal)} 位登录用户；姓名与手机号按权限脱敏，家长信息一律脱敏。
-        </div>
+        {!usersError && (
+          <>
+            <Table<GardenLoginUserVO>
+              rowKey={(row) => `${roleTab}-${row.userId}`}
+              size="small"
+              loading={usersLoading}
+              pagination={{
+                current: usersPage,
+                pageSize: usersPageSize,
+                total: usersTotal,
+                size: isSmallScreen ? 'small' : 'default',
+                simple: Boolean(isSmallScreen),
+                showSizeChanger: !isSmallScreen,
+                pageSizeOptions: PAGE_SIZE_OPTIONS,
+                showTotal: (total) => `共 ${total} 人`,
+                onChange: (nextPage, nextPageSize) => {
+                  setUsersPage(nextPage)
+                  setUsersPageSize(nextPageSize)
+                  if (drawerGarden) loadUsers(drawerGarden.gardenId, roleTab, nextPage, nextPageSize)
+                },
+              }}
+              scroll={{ x: isSmallScreen ? 'max-content' : 660 }}
+              dataSource={users}
+              columns={USER_COLUMNS.map((col, idx) =>
+                idx === 0
+                  ? {
+                      ...col,
+                      render: (value: string, row: GardenLoginUserVO) => {
+                        const canDrill = row.userId != null
+                        return canDrill ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setTrajectoryTarget({ userId: row.userId, userName: row.userName })
+                            }
+                            style={{
+                              padding: 0,
+                              border: 0,
+                              background: 'transparent',
+                              color: CSS_PALETTE.info,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {displayText(value)}
+                          </button>
+                        ) : (
+                          <span style={{ color: CSS_PALETTE.ink }}>{displayText(value)}</span>
+                        )
+                      },
+                    }
+                  : col,
+              )}
+              locale={{ emptyText: '该范围内暂无登录用户' }}
+            />
+            <div className="garden-login-list-footnote">
+              共 {formatNumber(usersTotal)} 位登录用户；姓名与手机号按权限脱敏，家长信息一律脱敏。
+            </div>
+          </>
+        )}
       </Drawer>
       <UserTrajectoryDrawer
         open={Boolean(trajectoryTarget)}

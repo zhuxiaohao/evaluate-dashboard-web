@@ -276,6 +276,13 @@ export const CSS_PALETTE = {
   surface: 'var(--surface)',
 } as const
 
+/** 教师 / 家长角色文字统一语义色：教师=info、家长=teal，随深浅主题自动提亮 */
+export function roleTextColorCss(roleType?: string): string {
+  if (roleType === 'TEACHER') return CSS_PALETTE.info
+  if (roleType === 'PARENT') return CSS_PALETTE.teal
+  return CSS_PALETTE.muted
+}
+
 /** React DOM 健康分层文字专用 CSS 变量映射 */
 export const CSS_TIER_TEXT: Record<'A' | 'B' | 'C' | 'D', string> = {
   A: 'var(--tier-a-text)',

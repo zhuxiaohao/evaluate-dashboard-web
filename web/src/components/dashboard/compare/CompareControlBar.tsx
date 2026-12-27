@@ -17,7 +17,6 @@ interface CompareControlBarProps {
   onCustomCompareRangeChange: (range: [string, string] | null) => void
   periodPair: PeriodPair
   loading: boolean
-  canExport?: boolean
   exporting?: boolean
   onExportExcel?: () => void
 }
@@ -38,7 +37,6 @@ export default function CompareControlBar({
   onCustomCompareRangeChange,
   periodPair,
   loading,
-  canExport = false,
   exporting = false,
   onExportExcel,
 }: CompareControlBarProps) {
@@ -118,7 +116,7 @@ export default function CompareControlBar({
               ]}
             />
           </Tooltip>
-          {canExport && onExportExcel && (
+          {onExportExcel && (
             <Button size="small" icon={<DownloadOutlined />} loading={exporting} onClick={onExportExcel}>
               导出对比 Excel
             </Button>

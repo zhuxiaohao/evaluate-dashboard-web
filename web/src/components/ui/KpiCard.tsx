@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { Skeleton } from 'antd'
 import type { DeltaMetric } from '../../components/dashboard/metrics'
 import Sparkline from './Sparkline'
+import { KpiSkeleton } from './StateBlocks'
 
 interface KpiCardProps {
   label: string
@@ -13,6 +15,7 @@ interface KpiCardProps {
   series?: number[]
   footer?: ReactNode
   delta?: DeltaMetric
+  loading?: boolean
   onClick?: () => void
 }
 
@@ -32,6 +35,7 @@ export default function KpiCard({
   series,
   footer,
   delta,
+  loading = false,
   onClick,
 }: KpiCardProps) {
   // 软底走 CSS 的 --kpi-tint 中性令牌：强调色只上文字/图形，避免同色叠加压低对比度
@@ -45,7 +49,7 @@ export default function KpiCard({
       onClick={onClick}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
-      aria-label={onClick ? `${label}：${value}${unit ?? ''}` : undefined}
+      aria-label={onClick ? `${label}：${loading ? '加载中' : `${value}${unit ?? ''}`}` : undefined}
       onKeyDown={
         onClick
           ? (event) => {
@@ -66,13 +70,21 @@ export default function KpiCard({
       </div>
 
       <div className="kpi-card__value tabular-nums">
-        {value}
-        {unit && <span className="kpi-unit">{unit}</span>}
+        {loading ? (
+          <KpiSkeleton />
+        ) : (
+          <>
+            {value}
+            {unit && <span className="kpi-unit">{unit}</span>}
+          </>
+        )}
       </div>
 
       <div className="kpi-card__bottom">
-        <div className="kpi-caption">{caption}</div>
-        {delta && delta.dir !== 'flat' && (
+        <div className="kpi-caption">
+          {loading ? <Skeleton.Input active size="small" style={{ width: 132, height: 12 }} /> : caption}
+        </div>
+        {!loading && delta && delta.dir !== 'flat' && (
           <span className={deltaClass(delta)} title={delta.text}>
             <span>{arrow}</span>
             <span className="tabular-nums">{delta.text.replace(/^较上期\s*/, '')}</span>
@@ -80,8 +92,9 @@ export default function KpiCard({
         )}
       </div>
 
-      {footer ??
-        (series && series.length > 0 ? <Sparkline values={series} color={accent} height={34} /> : null)}
+      {!loading &&
+        (footer ??
+          (series && series.length > 0 ? <Sparkline values={series} color={accent} height={34} /> : null))}
     </div>
   )
 }

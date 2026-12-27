@@ -190,7 +190,7 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
           active
           queryParams={ctx.queryParams}
           refreshKey={ctx.refreshKey}
-          hasToken={ctx.hasToken}
+          hasToken={ctx.canManage}
           onRefresh={ctx.onRefresh}
           onLoadingChange={ctx.onViewLoadingChange}
           onLoaded={ctx.onViewLoaded}
@@ -204,10 +204,20 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
           queryParams={ctx.queryParams}
           refreshKey={ctx.refreshKey}
           onRefresh={ctx.onRefresh}
+          onLoadingChange={ctx.onViewLoadingChange}
+          onLoaded={ctx.onViewLoaded}
         />,
       )
     case 'gardenLogin':
-      return wrap(<GardenLoginSection query={ctx.queryParams} isSmallScreen={ctx.isSmallScreen} />)
+      return wrap(
+        <GardenLoginSection
+          query={ctx.queryParams}
+          isSmallScreen={ctx.isSmallScreen}
+          refreshKey={ctx.refreshKey}
+          onLoadingChange={ctx.onViewLoadingChange}
+          onLoaded={ctx.onViewLoaded}
+        />,
+      )
     case 'parent':
       return wrap(
         <ParentView
@@ -215,6 +225,8 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
           queryParams={ctx.queryParams}
           refreshKey={ctx.refreshKey}
           onRefresh={ctx.onRefresh}
+          onLoadingChange={ctx.onViewLoadingChange}
+          onLoaded={ctx.onViewLoaded}
         />,
       )
     case 'region':
@@ -224,6 +236,8 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
           queryParams={ctx.queryParams}
           refreshKey={ctx.refreshKey}
           onRefresh={ctx.onRefresh}
+          onLoadingChange={ctx.onViewLoadingChange}
+          onLoaded={ctx.onViewLoaded}
           onSelectCity={ctx.onSelectCity}
         />,
       )
@@ -251,6 +265,8 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
           canManage={ctx.canManage}
           statDate={ctx.queryParams.endDate}
           refreshKey={ctx.refreshKey}
+          onLoadingChange={ctx.onViewLoadingChange}
+          onLoaded={ctx.onViewLoaded}
         />,
       )
     case 'detail':
@@ -275,7 +291,7 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
           pageNum={ctx.pageNum}
           pageSize={ctx.pageSize}
           queryParams={ctx.queryParams}
-          isLoggedIn={ctx.hasToken}
+          isLoggedIn={ctx.canManage}
           onToggleStar={ctx.onToggleStar}
           onSelectOrgan={ctx.onSelectOrgan}
           onToggleSalesperson={ctx.onToggleSalesperson}
@@ -299,6 +315,9 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
               queryParams={ctx.queryParams}
               refreshKey={ctx.refreshKey}
               onRefresh={ctx.onRefresh}
+              canManage={ctx.canManage}
+              onLoadingChange={ctx.onViewLoadingChange}
+              onLoaded={ctx.onViewLoaded}
               onSelectOrgan={ctx.onSelectOrgan}
             />,
           )}

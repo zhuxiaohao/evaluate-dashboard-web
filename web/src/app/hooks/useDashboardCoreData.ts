@@ -26,6 +26,8 @@ import type { SortBy } from './useUrlFilterSync'
 interface UseDashboardCoreDataParams {
   portalMode: PortalMode
   hasToken: boolean
+  /** 登录态且非游客只读体验态，具备管理写权限 */
+  canManage: boolean
   viewMode: ViewMode
   queryParams: OrganModuleStatsQuery
   startDate?: string
@@ -45,6 +47,7 @@ interface UseDashboardCoreDataParams {
 export function useDashboardCoreData({
   portalMode,
   hasToken,
+  canManage,
   viewMode,
   queryParams,
   startDate,
@@ -360,8 +363,8 @@ export function useDashboardCoreData({
   }, [])
 
   const handleExportPack = useCallback(() => {
-    if (!hasToken) {
-      message.warning('导出综合汇报包需登录正式账号')
+    if (!canManage) {
+      message.warning('游客体验模式暂不支持导出，请登录正式账号')
       return
     }
     setExportingPack(true)
@@ -370,7 +373,7 @@ export function useDashboardCoreData({
       .then(() => message.success('运营驾驶舱综合汇报包（4 Sheet）已开始下载'))
       .catch((err: unknown) => message.error(messageOf(err) || '导出综合汇报包失败'))
       .finally(() => setExportingPack(false))
-  }, [hasToken, queryParams])
+  }, [canManage, queryParams])
 
   const salespersonOptions = useMemo(
     () =>

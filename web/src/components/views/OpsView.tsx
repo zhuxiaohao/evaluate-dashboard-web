@@ -30,6 +30,8 @@ interface OpsViewProps {
   canManage?: boolean
   statDate?: string
   refreshKey?: number
+  onLoadingChange?: (loading: boolean) => void
+  onLoaded?: () => void
 }
 
 export interface SyncFreshnessState {
@@ -64,6 +66,8 @@ export default function OpsView({
   canManage = isLoggedIn,
   statDate,
   refreshKey = 0,
+  onLoadingChange,
+  onLoaded,
 }: OpsViewProps) {
   const [syncLoading, setSyncLoading] = useState(false)
   const [syncTriggerLoading, setSyncTriggerLoading] = useState(false)
@@ -78,6 +82,13 @@ export default function OpsView({
   const [error, setError] = useState<string | null>(null)
   const syncReqIdRef = useRef(0)
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const pageLoading = syncLoading || sdkLoading
+
+  useEffect(() => {
+    onLoadingChange?.(pageLoading)
+  }, [pageLoading, onLoadingChange])
+
+  useEffect(() => () => onLoadingChange?.(false), [onLoadingChange])
 
   const stopPolling = useCallback(() => {
     if (pollTimerRef.current !== null) {
@@ -128,6 +139,7 @@ export default function OpsView({
         if (reqId === syncReqIdRef.current) {
           setSyncHistory(Array.isArray(rows) ? rows : [])
           setError(null)
+          onLoaded?.()
         }
       })
       .catch((err: unknown) => {
@@ -138,7 +150,7 @@ export default function OpsView({
       .finally(() => {
         if (reqId === syncReqIdRef.current) setSyncLoading(false)
       })
-  }, [])
+  }, [onLoaded])
 
   useEffect(() => {
     if (!active) return

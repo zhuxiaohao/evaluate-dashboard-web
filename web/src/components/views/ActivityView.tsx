@@ -28,6 +28,8 @@ interface ActivityViewProps {
   queryParams: OrganModuleStatsQuery
   refreshKey?: number
   onRefresh?: () => void
+  onLoadingChange?: (loading: boolean) => void
+  onLoaded?: () => void
 }
 
 /** 用户活跃独立视图：DAU/MAU、留存率、模块热度、分时活跃与实时在线 */
@@ -36,6 +38,8 @@ export default function ActivityView({
   queryParams,
   refreshKey = 0,
   onRefresh,
+  onLoadingChange,
+  onLoaded,
 }: ActivityViewProps) {
   const [activitySummary, setActivitySummary] = useState<UserActivitySummaryVO | null>(null)
   const [activityRetention, setActivityRetention] = useState<UserActivityRetentionVO | null>(null)
@@ -55,6 +59,13 @@ export default function ActivityView({
   const [error, setError] = useState<string | null>(null)
   const lastMainKeyRef = useRef('')
   const lastRtKeyRef = useRef('')
+  const pageLoading = mainLoading || rtLoading
+
+  useEffect(() => {
+    onLoadingChange?.(pageLoading)
+  }, [pageLoading, onLoadingChange])
+
+  useEffect(() => () => onLoadingChange?.(false), [onLoadingChange])
 
   useEffect(() => {
     if (!active) return
@@ -110,7 +121,10 @@ export default function ActivityView({
           if (hourlyRes.status === 'rejected') failures.push(`分时活跃：${messageOf(hourlyRes.reason)}`)
         }
         setError(failures.length ? failures.join('；') : null)
-        if (!failures.length) lastMainKeyRef.current = key
+        if (!failures.length) {
+          lastMainKeyRef.current = key
+          onLoaded?.()
+        }
       })
       .finally(() => {
         if (!cancelled) setMainLoading(false)
@@ -120,7 +134,7 @@ export default function ActivityView({
       controller.abort()
       setMainLoading(false)
     }
-  }, [active, queryParams, refreshKey])
+  }, [active, queryParams, refreshKey, onLoaded])
 
   useEffect(() => {
     if (!active) return
