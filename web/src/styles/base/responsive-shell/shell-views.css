@@ -204,9 +204,14 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   margin-left: auto;
   min-width: 0;
+}
+@media (min-width: 1281px) {
+  .filter-inline {
+    flex-wrap: nowrap;
+  }
 }
 .filter-inline__presets {
   flex-shrink: 0;
@@ -215,12 +220,23 @@
   flex-shrink: 0;
   font-size: var(--fs-label);
 }
+.filter-inline__date-btn.is-custom-active.ant-btn {
+  border-color: var(--brand);
+  color: var(--brand);
+  background: var(--brand-soft);
+}
 .filter-date-popover .ant-picker {
   width: 260px;
 }
 .filter-inline__search {
   width: min(190px, 100%);
   min-width: 110px;
+}
+@media (min-width: 768px) and (max-width: 1280px) {
+  .filter-inline__search {
+    flex: 1 1 200px;
+    width: auto;
+  }
 }
 .filter-inline__actions {
   display: inline-flex;

@@ -628,6 +628,16 @@
   height: auto;
   white-space: normal;
   text-align: left;
+  color: var(--brand);
+}
+.table-link-btn.ant-btn:not(:disabled):hover {
+  color: var(--brand-strong);
+  text-decoration: underline;
+}
+.table-link-btn.ant-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }
 
 .overview-module-grid {
@@ -636,6 +646,7 @@
   gap: var(--gap-card);
 }
 .overview-module-card {
+  position: relative;
   width: 100%;
   text-align: left;
   font-family: inherit;
@@ -656,6 +667,26 @@
   border-color: var(--spotlight-border);
   box-shadow: var(--shadow-card);
 }
+.overview-module-card__main-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+.overview-module-card__main-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.overview-module-card__main-btn:focus-visible {
+  outline: none;
+}
+.overview-module-card__main-btn:focus-visible::after {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
 .overview-module-card__top {
   display: flex;
   align-items: center;
@@ -671,6 +702,8 @@
   color: var(--ink);
 }
 .overview-module-card__delta {
+  position: relative;
+  z-index: 1;
   font-size: var(--fs-label);
   font-weight: 600;
 }
@@ -696,6 +729,41 @@
 }
 .overview-module-card__cov strong {
   color: var(--ink);
+}
+.overview-module-card__cov-btn {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
+  font-size: var(--fs-label);
+  color: var(--slate);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border-radius: var(--radius-sm);
+}
+.overview-module-card__cov-tip {
+  position: relative;
+  z-index: 1;
+}
+.overview-module-card__cov-btn:hover {
+  color: var(--brand);
+  text-decoration: underline;
+}
+.overview-module-card__cov-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.clean-kpi-card__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--fs-micro);
+  color: var(--brand);
+  white-space: nowrap;
 }
 
 .module-summary-strip {

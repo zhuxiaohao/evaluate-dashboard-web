@@ -11,6 +11,7 @@ import { PrincipalDashboardView } from './PrincipalDashboardView'
 import ScreenView from './ScreenView'
 import ContentView from './views/ContentView'
 import CrossModuleView from './views/CrossModuleView'
+import { buildZhjxHourlyOption } from './dashboard/zhjx/zhjxHelpers'
 import FeatureHotView from './views/FeatureHotView'
 import OverviewView from './views/OverviewView'
 import OpsView from './views/OpsView'
@@ -583,5 +584,119 @@ describe('五大核心视图集成测试', () => {
     render(<OwnerBoardView active queryParams={qp} />)
     await waitFor(() => expect(screen.getByText('负责人绩效明细表')).toBeTruthy())
     expect(screen.queryByText('7日回暖率')).toBeNull()
+  })
+
+  it('Round 4 回归：zhjx tooltip 无 [object Object]，新园透传真实矩阵，D 级跟进率钳位与热度 Tab 联动', async () => {
+    const qp = { startDate: '2026-12-01', endDate: '2026-12-10', timeUnit: 'DAY' as const }
+    const hourlyOpt = buildZhjxHourlyOption({
+      hourly: [{ hour: 9, clickCount: 42, activeTeachers: 5, durationSeconds: 300 }],
+      hourlyHeatmap: null,
+      hourlyViewMode: 'all',
+      isMobile: false,
+    })
+    const tooltipFormatter = (hourlyOpt.tooltip as { formatter?: (params: unknown) => string }).formatter!
+    const html = tooltipFormatter([{ dataIndex: 0 }])
+    expect(html).not.toContain('[object Object]')
+    expect(html).toContain('09:00 ~ 09:59')
+
+    const onSelectOrgan = vi.fn()
+    vi.spyOn(statsApi, 'fetchOrganOnboarding').mockResolvedValue({
+      totalNewOrgans: 2,
+      day7ActivatedRate: 50,
+      day30FullModuleRate: 50,
+      stalledOrganCount: 1,
+      milestones: [],
+      retentionCompare: [],
+      gardens: [
+        {
+          organId: 101,
+          organName: '已入矩阵新园',
+          province: '浙江省',
+          city: '杭州市',
+          salesperson: '张三',
+          openedAt: '2026-12-05',
+          openedDays: 5,
+          classSetupDone: true,
+          parentBindDone: true,
+          firstContentDone: true,
+          firstZhjxDone: true,
+          stageStatus: 'ACTIVATED',
+        },
+        {
+          organId: 202,
+          organName: '未入矩阵新园',
+          province: '浙江省',
+          city: '宁波市',
+          salesperson: '李四',
+          openedAt: '2026-12-06',
+          openedDays: 4,
+          classSetupDone: true,
+          parentBindDone: false,
+          firstContentDone: true,
+          firstZhjxDone: true,
+          stageStatus: 'IN_PROGRESS',
+        },
+      ],
+    })
+    const realRow: OrganMatrixRowVO = {
+      ...sampleOrgan,
+      organId: 101,
+      organName: '已入矩阵新园',
+      healthScore: 82,
+      zhjxCount: 15,
+      tysgRecordCount: 9,
+      studentCount: 120,
+    }
+    render(<OnboardingView active queryParams={qp} matrix={[realRow]} onSelectOrgan={onSelectOrgan} />)
+    await waitFor(() => expect(screen.getByText('已入矩阵新园')).toBeTruthy())
+    fireEvent.click(screen.getByText('已入矩阵新园'))
+    expect(onSelectOrgan).toHaveBeenLastCalledWith(realRow)
+    fireEvent.click(screen.getByText('未入矩阵新园'))
+    const fallbackCall = onSelectOrgan.mock.calls[1][0] as OrganMatrixRowVO
+    expect(fallbackCall.zhjxCount).toBe(0)
+    expect(fallbackCall.tysgRecordCount).toBe(0)
+    expect(fallbackCall.studentCount).toBeUndefined()
+    cleanup()
+
+    vi.spyOn(statsApi, 'fetchSalespersonSummary').mockResolvedValue([
+      {
+        salesperson: '王五',
+        totalOrgans: 10,
+        activeOrgans: 8,
+        tierA: 3,
+        tierB: 3,
+        tierC: 2,
+        tierD: 2,
+        loginCount: 80,
+        zhjxCount: 20,
+        tysgCount: 10,
+        jncCount: 5,
+        gcjlCount: 4,
+        followedDCount: 5,
+        unfollowedDCount: 0,
+      },
+    ])
+    render(<OwnerBoardView active queryParams={qp} />)
+    await waitFor(() => expect(screen.getByText('100.0%')).toBeTruthy())
+    expect(screen.getByText('已跟进 5 / 当前 D 级 2 所')).toBeTruthy()
+    cleanup()
+
+    const hotSpy = vi.spyOn(statsApi, 'fetchModuleBehaviorHot').mockResolvedValue([
+      { appCode: 10005, bizType: 'M1', bizName: '模块一', pv: 100, uv: 20 },
+      { appCode: 10012, bizType: 'M2', bizName: '模块二', pv: 30, uv: 5 },
+    ])
+    vi.spyOn(statsApi, 'fetchPageBehaviorHot').mockResolvedValue([
+      { appCode: 10005, bizType: 'P1', bizName: '页面一', pv: 777, uv: 99 },
+    ])
+    const { rerender } = render(<FeatureHotView active queryParams={qp} refreshKey={0} />)
+    await waitFor(() => expect(screen.getByText('130')).toBeTruthy())
+    fireEvent.click(screen.getByRole('tab', { name: /页面行为热度/ }))
+    await waitFor(() => expect(screen.getByText('Top 10 高频页面')).toBeTruthy())
+    expect(screen.getAllByText('777').length).toBeGreaterThanOrEqual(2)
+    fireEvent.click(screen.getByText('童影拾光'))
+    await waitFor(() => expect(screen.getByText('暂无页面热度数据')).toBeTruthy())
+    hotSpy.mockResolvedValue([{ appCode: 10005, bizType: 'M1', bizName: '模块一', pv: 100, uv: 20 }])
+    rerender(<FeatureHotView active queryParams={{ ...qp, cityName: '杭州市' }} refreshKey={1} />)
+    await waitFor(() => expect(screen.getAllByText('777').length).toBeGreaterThanOrEqual(2))
   })
 })

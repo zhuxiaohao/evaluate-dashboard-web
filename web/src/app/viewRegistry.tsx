@@ -172,6 +172,7 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
         <OnboardingView
           active
           queryParams={ctx.queryParams}
+          matrix={ctx.matrix}
           refreshKey={ctx.refreshKey}
           onRefresh={ctx.onRefresh}
           onSelectOrgan={ctx.onSelectOrgan}

@@ -129,6 +129,7 @@ export default function FilterBar({
   onAdvancedOpenChange,
 }: FilterBarProps) {
   const [innerAdvancedOpen, setInnerAdvancedOpen] = useState(false)
+  const [dateOpen, setDateOpen] = useState(false)
   const advancedOpen = controlledAdvancedOpen ?? innerAdvancedOpen
   const setAdvancedOpen = (next: boolean) => {
     if (controlledAdvancedOpen === undefined) setInnerAdvancedOpen(next)
@@ -139,8 +140,15 @@ export default function FilterBar({
 
   const resetButton = (
     <Tooltip title="清空全部筛选条件">
-      <Button type="text" size="small" icon={<ReloadOutlined />} onClick={onReset} aria-label="清空筛选">
-        清空筛选
+      <Button
+        type="text"
+        size="small"
+        className="filter-reset-btn"
+        icon={<ReloadOutlined />}
+        onClick={onReset}
+        aria-label="清空筛选"
+      >
+        <span className="filter-reset-btn__text">清空筛选</span>
       </Button>
     </Tooltip>
   )
@@ -149,6 +157,7 @@ export default function FilterBar({
     const [s, e] = getPresetDateRange(preset.key)
     return Boolean(dateRange && dateRange[0] === s && dateRange[1] === e)
   })?.key
+  const isCustomDateActive = !activePresetKey && Boolean(dateRange?.[0] && dateRange?.[1])
   const rangeDisplayLabel =
     dateRange?.[0] && dateRange?.[1] ? `${dateRange[0].slice(5)} ~ ${dateRange[1].slice(5)}` : '全部日期'
   const advancedCount = [
@@ -167,7 +176,7 @@ export default function FilterBar({
             className="filter-inline__presets"
             size="small"
             aria-label="快捷日期范围"
-            value={activePresetKey ?? ''}
+            value={activePresetKey}
             onChange={(value) => {
               if (!value) return
               onDateRangeChange(getPresetDateRange(value as PresetDateRangeKind))
@@ -177,6 +186,8 @@ export default function FilterBar({
           <Popover
             trigger="click"
             placement="bottomLeft"
+            open={dateOpen}
+            onOpenChange={setDateOpen}
             content={
               <div className="filter-date-popover">
                 <DatePicker.RangePicker
@@ -186,9 +197,9 @@ export default function FilterBar({
                   presets={DESKTOP_RANGE_PRESETS}
                   value={dateRange?.[0] && dateRange?.[1] ? [dayjs(dateRange[0]), dayjs(dateRange[1])] : null}
                   onChange={(_, dateStrings) => {
-                    onDateRangeChange(
-                      dateStrings[0] && dateStrings[1] ? [dateStrings[0], dateStrings[1]] : null,
-                    )
+                    const hasFullRange = Boolean(dateStrings[0] && dateStrings[1])
+                    onDateRangeChange(hasFullRange ? [dateStrings[0], dateStrings[1]] : null)
+                    if (hasFullRange) setDateOpen(false)
                   }}
                   placeholder={['开始日期', '结束日期']}
                 />
@@ -197,7 +208,7 @@ export default function FilterBar({
           >
             <Button
               size="small"
-              className="filter-inline__date-btn"
+              className={`filter-inline__date-btn${isCustomDateActive ? ' is-custom-active' : ''}`}
               icon={<CalendarOutlined aria-hidden="true" />}
               aria-label="选择自定义日期范围"
             >

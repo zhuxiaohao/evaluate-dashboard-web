@@ -24,10 +24,12 @@ import type {
 import { messageOf } from '../../utils/format'
 import ActiveUsersDrawer from '../dashboard/ActiveUsersDrawer'
 import CommandHeroBand from '../dashboard/CommandHeroBand'
+import CoveredGardensDrawer, { type CoveredModuleKey } from '../dashboard/CoveredGardensDrawer'
 import FunnelDiagnosisCard from '../dashboard/FunnelDiagnosisCard'
 import OverviewModuleSummaryBand from '../dashboard/OverviewModuleSummaryBand'
 import TrendWorkbenchCard from '../dashboard/TrendWorkbenchCard'
 import { computeCockpitSignals } from '../dashboard/metrics'
+import { semesterKeyOf } from '../../utils/semester'
 import '../../styles/cockpit.css'
 
 /** 运营总览页入参 */
@@ -72,9 +74,12 @@ export default function OverviewView({
   const [gcjlCoverage, setGcjlCoverage] = useState<ModuleSemesterCoverageVO | null>(null)
   const [styleUsage, setStyleUsage] = useState<JncStyleUsageSummaryVO | null>(null)
   const [activeDrawerOpen, setActiveDrawerOpen] = useState(false)
-  const [extraLoading, setExtraLoading] = useState(false)
+  const [inspectModule, setInspectModule] = useState<CoveredModuleKey | null>(null)
+  const [coreLoading, setCoreLoading] = useState(false)
+  const [coverageLoading, setCoverageLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const lastKeyRef = useRef('')
+  const lastCoreKeyRef = useRef('')
+  const lastCovKeyRef = useRef('')
 
   const activityScope = useMemo(
     () => ({
@@ -98,11 +103,11 @@ export default function OverviewView({
   useEffect(() => {
     if (!active) return
     const key = `${JSON.stringify(queryParams)}|${refreshKey}`
-    if (lastKeyRef.current === key) return
+    if (lastCoreKeyRef.current === key) return
     const controller = new AbortController()
     const reqCfg = { signal: controller.signal }
     let cancelled = false
-    setExtraLoading(true)
+    setCoreLoading(true)
     setError(null)
     Promise.allSettled([
       fetchCockpitInsights({ ...queryParams, includeScatter: false }, reqCfg),
@@ -116,11 +121,8 @@ export default function OverviewView({
         reqCfg,
       ),
       fetchUserActivitySummary({ ...activityScope, statDate: queryParams.endDate }, reqCfg),
-      fetchModuleSemesterCoverage('TYSG', activityScope, reqCfg),
-      fetchModuleSemesterCoverage('GCJL', activityScope, reqCfg),
-      fetchJncStyleUsage({ ...activityScope, studentPageCountGt: 6 }, reqCfg),
     ])
-      .then(([insightsRes, actRes, actSumRes, tysgRes, gcjlRes, jncRes]) => {
+      .then(([insightsRes, actRes, actSumRes]) => {
         if (cancelled) return
         const failures: string[] = []
         if (insightsRes.status === 'fulfilled') {
@@ -136,28 +138,86 @@ export default function OverviewView({
           if (actRes.status === 'rejected') failures.push(`用户活跃趋势：${messageOf(actRes.reason)}`)
         }
         setActivitySummary(actSumRes.status === 'fulfilled' ? (actSumRes.value ?? null) : null)
-        setTysgCoverage(tysgRes.status === 'fulfilled' ? (tysgRes.value ?? null) : null)
-        setGcjlCoverage(gcjlRes.status === 'fulfilled' ? (gcjlRes.value ?? null) : null)
-        setStyleUsage(jncRes.status === 'fulfilled' ? (jncRes.value ?? null) : null)
         setError(failures.length ? failures.join('；') : null)
-        if (!failures.length) lastKeyRef.current = key
+        if (!failures.length) lastCoreKeyRef.current = key
       })
       .finally(() => {
-        if (!cancelled) setExtraLoading(false)
+        if (!cancelled) setCoreLoading(false)
       })
     return () => {
       cancelled = true
       controller.abort()
-      setExtraLoading(false)
+      setCoreLoading(false)
     }
   }, [active, activityScope, queryParams, refreshKey])
+
+  useEffect(() => {
+    if (!active) return
+    const covKey = `${JSON.stringify(activityScope)}|${refreshKey}`
+    if (lastCovKeyRef.current === covKey) return
+    const controller = new AbortController()
+    const reqCfg = { signal: controller.signal }
+    let cancelled = false
+    setCoverageLoading(true)
+    Promise.allSettled([
+      fetchModuleSemesterCoverage('TYSG', activityScope, reqCfg),
+      fetchModuleSemesterCoverage('GCJL', activityScope, reqCfg),
+      fetchJncStyleUsage({ ...activityScope, studentPageCountGt: 6 }, reqCfg),
+    ])
+      .then(([tysgRes, gcjlRes, jncRes]) => {
+        if (cancelled) return
+        setTysgCoverage(tysgRes.status === 'fulfilled' ? (tysgRes.value ?? null) : null)
+        setGcjlCoverage(gcjlRes.status === 'fulfilled' ? (gcjlRes.value ?? null) : null)
+        setStyleUsage(jncRes.status === 'fulfilled' ? (jncRes.value ?? null) : null)
+        if (
+          tysgRes.status === 'fulfilled' &&
+          gcjlRes.status === 'fulfilled' &&
+          jncRes.status === 'fulfilled'
+        ) {
+          lastCovKeyRef.current = covKey
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setCoverageLoading(false)
+      })
+    return () => {
+      cancelled = true
+      controller.abort()
+      setCoverageLoading(false)
+    }
+  }, [active, activityScope, refreshKey])
+
+  const inspectMeta = useMemo(() => {
+    if (inspectModule === 'TYSG') {
+      const sem = tysgCoverage?.semesters?.find((s) => semesterKeyOf(s) === tysgCoverage.currentSemesterKey)
+      return {
+        label: sem?.semesterLabel || '累计（全部学期）',
+        schoolYearId: sem?.schoolYearId,
+        semesterType: sem?.semesterType,
+      }
+    }
+    if (inspectModule === 'GCJL') {
+      const sem = gcjlCoverage?.semesters?.find((s) => semesterKeyOf(s) === gcjlCoverage.currentSemesterKey)
+      return {
+        label: sem?.semesterLabel || '累计（全部学期）',
+        schoolYearId: sem?.schoolYearId,
+        semesterType: sem?.semesterType,
+      }
+    }
+    const sem = styleUsage?.semesters?.find((s) => semesterKeyOf(s) === styleUsage.currentSemesterKey)
+    return {
+      label: sem?.semesterLabel || '累计（全部学期）',
+      schoolYearId: sem?.schoolYearId,
+      semesterType: sem?.semesterType,
+    }
+  }, [inspectModule, tysgCoverage, gcjlCoverage, styleUsage])
 
   const effectiveTotal = Math.max(matrixTotal, insights?.sampleCount ?? 0, matrix.length)
   const signals = useMemo(
     () => computeCockpitSignals(trend, funnel, spList, matrix, effectiveTotal, insights),
     [trend, funnel, spList, matrix, effectiveTotal, insights],
   )
-  const cockpitLoading = loading || extraLoading
+  const cockpitLoading = loading || coreLoading
 
   return (
     <div className="cockpit-shell">
@@ -192,9 +252,11 @@ export default function OverviewView({
         tysgCoverage={tysgCoverage}
         gcjlCoverage={gcjlCoverage}
         styleUsage={styleUsage}
+        coverageLoading={coverageLoading}
         sampleCount={signals.sampleCount}
         activeOrgans={signals.activeOrgans}
         onNavigateView={onNavigateView}
+        onInspectModule={(mod) => setInspectModule(mod)}
       />
       <div className="overview-main-grid">
         <TrendWorkbenchCard
@@ -214,6 +276,16 @@ export default function OverviewView({
         range="DAY"
         statDate={queryParams.endDate}
         scope={activityScope}
+      />
+      <CoveredGardensDrawer
+        open={inspectModule !== null}
+        onClose={() => setInspectModule(null)}
+        module={inspectModule ?? 'TYSG'}
+        semesterLabel={inspectMeta.label}
+        schoolYearId={inspectMeta.schoolYearId}
+        semesterType={inspectMeta.semesterType}
+        scope={activityScope}
+        studentPageCountGt={inspectModule === 'JNC' ? 6 : undefined}
       />
     </div>
   )

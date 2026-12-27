@@ -58,11 +58,16 @@ export default function CommandHeroBand({
         type="button"
         className="clean-kpi-card clean-kpi-card--interactive lux-card stagger-in"
         style={{ '--stagger-i': 0 } as CSSProperties}
+        title="查看园所明细列表"
         onClick={onOpenGardens}
       >
         <div className="clean-kpi-card__head">
           <span>覆盖在营园所</span>
-          {onOpenGardens && <ArrowUpRightOutlined />}
+          {onOpenGardens && (
+            <span className="clean-kpi-card__hint">
+              查看园所明细 <ArrowUpRightOutlined />
+            </span>
+          )}
         </div>
         <div className="clean-kpi-card__value tabular-nums">
           {formatNumber(signals.totalOrgans)}

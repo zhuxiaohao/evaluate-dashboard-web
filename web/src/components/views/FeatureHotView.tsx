@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, Input, Segmented, Table, Tabs, Tag, Tooltip } from 'antd'
+import { Alert, Button, Input, Segmented, Select, Table, Tabs, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { ArrowRightOutlined } from '@ant-design/icons'
 import { fetchModuleBehaviorHot, fetchPageBehaviorHot } from '../../api/statistics'
@@ -105,12 +105,18 @@ export default function FeatureHotView({
     ).sort((a, b) => a - b)
     return [
       { label: '全部端', value: 'ALL' },
-      ...codes.slice(0, 6).map((code) => ({
+      ...codes.map((code) => ({
         label: APP_LABEL_MAP[code] || `应用 ${code}`,
         value: String(code),
       })),
     ]
   }, [moduleHot, pageHot])
+
+  useEffect(() => {
+    if (clientFilter !== 'ALL' && !appOptions.some((o) => o.value === clientFilter)) {
+      setClientFilter('ALL')
+    }
+  }, [clientFilter, appOptions])
 
   const filteredModules = useMemo(() => {
     if (clientFilter === 'ALL') return moduleHot
@@ -122,17 +128,22 @@ export default function FeatureHotView({
     return pageHot.filter((item) => String(item.appCode) === clientFilter)
   }, [pageHot, clientFilter])
 
+  const activeItems = activeTab === 'module' ? filteredModules : filteredPages
+  const isPageTab = activeTab === 'page'
+  const subjectLabel = isPageTab ? '页面' : '功能'
+  const useSelectForClients = appOptions.length > 7
+
   const stats = useMemo(() => {
-    const totalPv = filteredModules.reduce((sum, item) => sum + asNumber(item.pv), 0)
-    const totalUv = filteredModules.reduce((sum, item) => sum + asNumber(item.uv), 0)
-    const uvMedian = resolveMedian(filteredModules.map((item) => asNumber(item.uv)))
+    const totalPv = activeItems.reduce((sum, item) => sum + asNumber(item.pv), 0)
+    const totalUv = activeItems.reduce((sum, item) => sum + asNumber(item.uv), 0)
+    const uvMedian = resolveMedian(activeItems.map((item) => asNumber(item.uv)))
     const lowThreshold = Math.max(1, uvMedian * 0.15)
-    const highCount = Math.max(filteredModules.length > 0 ? 1 : 0, Math.ceil(filteredModules.length * 0.3))
-    const zombies = filteredModules
+    const highCount = Math.max(activeItems.length > 0 ? 1 : 0, Math.ceil(activeItems.length * 0.3))
+    const zombies = activeItems
       .filter((item) => asNumber(item.uv) < lowThreshold || asNumber(item.pv) < 5)
       .sort((a, b) => asNumber(a.pv) - asNumber(b.pv) || asNumber(a.uv) - asNumber(b.uv))
     return {
-      totalCount: filteredModules.length,
+      totalCount: activeItems.length,
       highCount,
       zombieCount: zombies.length,
       lowThreshold: Math.round(lowThreshold),
@@ -146,11 +157,11 @@ export default function FeatureHotView({
         (item) => item.wowDeltaPct != null && Number.isFinite(Number(item.wowDeltaPct)),
       ),
     }
-  }, [filteredModules, moduleHot, pageHot])
+  }, [activeItems, moduleHot, pageHot])
 
   const topChartRows = useMemo(
-    () => [...filteredModules].sort((a, b) => asNumber(b[metric]) - asNumber(a[metric])).slice(0, 10),
-    [filteredModules, metric],
+    () => [...activeItems].sort((a, b) => asNumber(b[metric]) - asNumber(a[metric])).slice(0, 10),
+    [activeItems, metric],
   )
 
   const chartOption = useMemo<EChartOption | null>(() => {
@@ -213,17 +224,16 @@ export default function FeatureHotView({
   const chartRef = useEChart(chartOption)
 
   const tableRows = useMemo(() => {
-    const source = activeTab === 'module' ? filteredModules : filteredPages
     const kw = keyword.trim().toLowerCase()
     const list = kw
-      ? source.filter((item) =>
+      ? activeItems.filter((item) =>
           `${formatBizLabel(item)} ${item.bizType} ${APP_LABEL_MAP[item.appCode] ?? ''}`
             .toLowerCase()
             .includes(kw),
         )
-      : source
+      : activeItems
     return [...list].sort((a, b) => asNumber(b[metric]) - asNumber(a[metric]))
-  }, [activeTab, filteredModules, filteredPages, keyword, metric])
+  }, [activeItems, keyword, metric])
 
   const columns = useMemo<ColumnsType<ModuleBehaviorHotVO>>(
     () => [
@@ -323,13 +333,24 @@ export default function FeatureHotView({
           </span>
         </div>
         <div className="view-intro-bar__actions">
-          <Segmented
-            size="small"
-            aria-label="按所属端筛选"
-            value={clientFilter}
-            onChange={(val) => setClientFilter(String(val))}
-            options={appOptions}
-          />
+          {useSelectForClients ? (
+            <Select
+              size="small"
+              aria-label="按所属端筛选"
+              value={clientFilter}
+              onChange={(val) => setClientFilter(String(val))}
+              options={appOptions}
+              style={{ minWidth: 150 }}
+            />
+          ) : (
+            <Segmented
+              size="small"
+              aria-label="按所属端筛选"
+              value={clientFilter}
+              onChange={(val) => setClientFilter(String(val))}
+              options={appOptions}
+            />
+          )}
           {onNavigateView && (
             <Button size="small" type="link" onClick={() => onNavigateView('activity')}>
               用户活跃与留存 <ArrowRightOutlined />
@@ -359,22 +380,26 @@ export default function FeatureHotView({
       <div className="kpi-grid">
         <div className="clean-kpi-card lux-card">
           <div className="clean-kpi-card__head">
-            <span>监测功能点总数</span>
+            <span>监测{subjectLabel}点总数</span>
           </div>
           <div className="clean-kpi-card__value tabular-nums">{formatNumber(stats.totalCount)}</div>
-          <div className="clean-kpi-card__sub">页面监测 {formatNumber(filteredPages.length)} 项</div>
+          <div className="clean-kpi-card__sub">
+            {isPageTab
+              ? `模块监测 ${formatNumber(filteredModules.length)} 项`
+              : `页面监测 ${formatNumber(filteredPages.length)} 项`}
+          </div>
         </div>
         <div className="clean-kpi-card lux-card">
           <div className="clean-kpi-card__head">
-            <span>高频核心功能数</span>
+            <span>高频核心{subjectLabel}数</span>
           </div>
           <div className="clean-kpi-card__value tabular-nums">{formatNumber(stats.highCount)}</div>
-          <div className="clean-kpi-card__sub">按 PV 排名前 30% 核心行为</div>
+          <div className="clean-kpi-card__sub">按 PV 排名前 30% 核心{subjectLabel}</div>
         </div>
         <div className="clean-kpi-card lux-card">
           <div className="clean-kpi-card__head">
             <Tooltip title={`判定规则：UV 低于全量中位数 15%（约 ${stats.lowThreshold} 人）或 PV < 5`}>
-              <span>低频 / 僵尸功能 ⓘ</span>
+              <span>低频 / 僵尸{subjectLabel} ⓘ</span>
             </Tooltip>
           </div>
           <div
@@ -390,7 +415,9 @@ export default function FeatureHotView({
             <span>总访问量 PV / UV</span>
           </div>
           <div className="clean-kpi-card__value tabular-nums">{formatNumber(stats.totalPv)}</div>
-          <div className="clean-kpi-card__sub">行为 UV 累计 {formatNumber(stats.totalUv)} 人次</div>
+          <div className="clean-kpi-card__sub">
+            {subjectLabel} UV 累计 {formatNumber(stats.totalUv)} 人次
+          </div>
         </div>
       </div>
 
@@ -398,8 +425,8 @@ export default function FeatureHotView({
         <div className="cockpit-panel">
           <div className="cockpit-panel__header">
             <div>
-              <div className="cockpit-panel__title">Top 10 热门功能排行</div>
-              <div className="cockpit-panel__subtitle">按所选指标降序展示当前端范围最热功能行为</div>
+              <div className="cockpit-panel__title">Top 10 高频{subjectLabel}</div>
+              <div className="cockpit-panel__subtitle">按所选指标降序展示当前端范围最热{subjectLabel}</div>
             </div>
             <Segmented
               size="small"
@@ -412,10 +439,10 @@ export default function FeatureHotView({
               ]}
             />
           </div>
-          {loading && moduleHot.length === 0 ? (
+          {loading && activeItems.length === 0 ? (
             <SkeletonRows rows={6} />
           ) : !chartOption ? (
-            <EmptyBlock title="暂无功能热度数据" compact />
+            <EmptyBlock title={`暂无${subjectLabel}热度数据`} compact />
           ) : (
             <div ref={chartRef} className="chart-box--standard" />
           )}
@@ -424,16 +451,16 @@ export default function FeatureHotView({
         <div className="cockpit-panel">
           <div className="cockpit-panel__header">
             <div>
-              <div className="cockpit-panel__title">低频 / 僵尸功能诊断</div>
+              <div className="cockpit-panel__title">低频 / 僵尸{subjectLabel}诊断</div>
               <div className="cockpit-panel__subtitle">
-                末端 5 项低访问功能（UV 低于中位数 15% 或 PV&lt;5）
+                末端 5 项低访问{subjectLabel}（UV 低于中位数 15% 或 PV&lt;5）
               </div>
             </div>
           </div>
-          {loading && moduleHot.length === 0 ? (
+          {loading && activeItems.length === 0 ? (
             <SkeletonRows rows={5} />
           ) : stats.zombies.length === 0 ? (
-            <EmptyBlock title="当前无低频僵尸功能告警" compact />
+            <EmptyBlock title={`当前无低频僵尸${subjectLabel}告警`} compact />
           ) : (
             <div className="diag-list">
               {stats.zombies.map((item) => (

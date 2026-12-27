@@ -107,6 +107,18 @@ function trendDeliverables(t: OrganModuleTrendVO): number {
   )
 }
 
+/** 计算数值序列后半段日均相对前半段日均的变化百分比（兼容奇偶天数） */
+export function calcHalfDelta(values: number[]): number | null {
+  if (values.length < 2) return null
+  const mid = Math.floor(values.length / 2)
+  const prevSlice = values.slice(0, mid)
+  const currSlice = values.slice(mid)
+  const prevAvg = prevSlice.reduce((s, n) => s + n, 0) / prevSlice.length
+  const currAvg = currSlice.reduce((s, n) => s + n, 0) / currSlice.length
+  if (prevAvg <= 0) return null
+  return Number((((currAvg - prevAvg) / prevAvg) * 100).toFixed(1))
+}
+
 export function computeHalfPeriodDelta(
   sortedTrend: OrganModuleTrendVO[],
   pick: (item: OrganModuleTrendVO) => number,

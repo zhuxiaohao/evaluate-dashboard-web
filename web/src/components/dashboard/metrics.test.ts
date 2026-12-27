@@ -3,6 +3,7 @@ import type { OrganMatrixRowVO, OrganModuleTrendVO } from '../../types/statistic
 import {
   buildFunnelDiagnostics,
   buildOrganDisplayLabel,
+  calcHalfDelta,
   computeCityAggregates,
   computeCockpitSignals,
   computeDailyUserActivities,
@@ -60,6 +61,21 @@ function makeMatrixRow(overrides: Partial<OrganMatrixRowVO> = {}): OrganMatrixRo
     ...overrides,
   }
 }
+
+describe('calcHalfDelta', () => {
+  it('奇数天数等量数据返回 0 而非虚增', () => {
+    expect(calcHalfDelta([10, 10, 10, 10, 10, 10, 10])).toBe(0)
+  })
+
+  it('长度不足或前半段均值为 0 返回 null', () => {
+    expect(calcHalfDelta([10])).toBeNull()
+    expect(calcHalfDelta([0, 0, 5])).toBeNull()
+  })
+
+  it('正确计算前后半段日均变化百分比', () => {
+    expect(calcHalfDelta([10, 10, 10, 15, 15, 15, 15])).toBe(50)
+  })
+})
 
 describe('computeHalfPeriodDelta', () => {
   it('单期数据返回暂无环比', () => {

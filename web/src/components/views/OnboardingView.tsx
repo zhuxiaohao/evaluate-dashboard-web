@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, Progress, Segmented, Table, Tag } from 'antd'
+import { Alert, Button, Progress, Segmented, Table, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { CheckCircleOutlined, ClockCircleOutlined } from '@ant-design/icons'
 import { fetchOrganOnboarding } from '../../api/statistics'
@@ -28,6 +28,8 @@ const STAGE_META: Record<OnboardingGardenRowVO['stageStatus'], { label: string; 
 interface OnboardingViewProps {
   active?: boolean
   queryParams: OrganModuleStatsQuery
+  /** 可选：当前已加载的园所矩阵列表，用于下钻时优先透传真实指标 */
+  matrix?: OrganMatrixRowVO[]
   refreshKey?: number
   onRefresh?: () => void
   onSelectOrgan?: (organ: OrganMatrixRowVO) => void
@@ -45,6 +47,7 @@ function renderMilestoneFlag(done: boolean) {
 export default function OnboardingView({
   active = true,
   queryParams,
+  matrix,
   refreshKey = 0,
   onRefresh,
   onSelectOrgan,
@@ -162,36 +165,44 @@ export default function OnboardingView({
         width: 230,
         ellipsis: true,
         render: (name: string, r) => (
-          <Button
-            type="link"
-            size="small"
-            className="table-link-btn"
-            disabled={!onSelectOrgan}
-            onClick={() =>
-              onSelectOrgan?.({
-                organId: r.organId,
-                organName: name,
-                provinceName: r.province,
-                cityName: r.city,
-                areaName: '',
-                createByName: '',
-                salesperson: r.salesperson,
-                branchGardenQuantity: 1,
-                healthScore: 0,
-                healthTier: r.stageStatus === 'ACTIVATED' ? 'A' : r.stageStatus === 'STALLED' ? 'D' : 'C',
-                loginCount: 0,
-                zhjxCount: r.firstZhjxDone ? 1 : 0,
-                tysgRecordCount: r.firstContentDone ? 1 : 0,
-                tysgPhotoCount: 0,
-                tysgVideoCount: 0,
-                jncPageCount: 0,
-                jncAiCount: 0,
-                gcjlCount: 0,
-              })
-            }
-          >
-            {name}
-          </Button>
+          <Tooltip title="查看该园全量使用明细">
+            <Button
+              type="link"
+              size="small"
+              className="table-link-btn"
+              disabled={!onSelectOrgan}
+              onClick={() => {
+                if (!onSelectOrgan) return
+                const matched = matrix?.find((m) => String(m.organId) === String(r.organId))
+                if (matched) {
+                  onSelectOrgan(matched)
+                  return
+                }
+                onSelectOrgan({
+                  organId: r.organId,
+                  organName: name,
+                  provinceName: r.province,
+                  cityName: r.city,
+                  areaName: '',
+                  createByName: '',
+                  salesperson: r.salesperson,
+                  branchGardenQuantity: 1,
+                  healthScore: 0,
+                  healthTier: r.stageStatus === 'ACTIVATED' ? 'A' : r.stageStatus === 'STALLED' ? 'D' : 'C',
+                  loginCount: 0,
+                  zhjxCount: 0,
+                  tysgRecordCount: 0,
+                  tysgPhotoCount: 0,
+                  tysgVideoCount: 0,
+                  jncPageCount: 0,
+                  jncAiCount: 0,
+                  gcjlCount: 0,
+                })
+              }}
+            >
+              {name}
+            </Button>
+          </Tooltip>
         ),
       },
       { title: '城市', dataIndex: 'city', width: 100, render: (v?: string) => v || '—' },
@@ -245,7 +256,7 @@ export default function OnboardingView({
         ),
       },
     ],
-    [onSelectOrgan],
+    [matrix, onSelectOrgan],
   )
 
   return (

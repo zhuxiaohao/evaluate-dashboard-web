@@ -4,6 +4,7 @@ import type { ColumnsType } from 'antd/es/table'
 import { DownloadOutlined } from '@ant-design/icons'
 import { exportSalespersonSummary, fetchSalespersonSummary } from '../../api/statistics'
 import { CHART_TOOLTIP, CSS_PALETTE, PALETTE, TIER_HEX, TOOLTIP_INK } from '../../constants/theme'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import type { OrganModuleStatsQuery, SalespersonSummaryVO } from '../../types/statistics'
 import { downloadBlob, exportFilename } from '../../utils/download'
 import { asNumber, escapeHtml, formatNumber, messageOf } from '../../utils/format'
@@ -35,6 +36,7 @@ export default function OwnerBoardView({
   const [exporting, setExporting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const lastKeyRef = useRef('')
+  const isNarrowChart = useMediaQuery('(max-width: 900px)')
 
   useEffect(() => {
     if (!active) return
@@ -79,7 +81,7 @@ export default function OwnerBoardView({
       abRate: totalOrgans > 0 ? (tierAB / totalOrgans) * 100 : 0,
       tierD,
       followedD,
-      dFollowRate: tierD > 0 ? (followedD / tierD) * 100 : null,
+      dFollowRate: tierD > 0 ? Math.min(100, (followedD / tierD) * 100) : null,
       hasRebound: rows.some((r) => r.reboundRate7d != null && Number.isFinite(Number(r.reboundRate7d))),
     }
   }, [rows])
@@ -91,7 +93,8 @@ export default function OwnerBoardView({
 
   const tierStackOption = useMemo<EChartOption | null>(() => {
     if (sortedByTotal.length === 0) return null
-    const chartRows = sortedByTotal.slice(0, 12)
+    const chartRows = isNarrowChart ? [...sortedByTotal.slice(0, 12)].reverse() : sortedByTotal.slice(0, 12)
+    const names = chartRows.map((r) => r.salesperson || '未分配')
     return {
       tooltip: {
         ...CHART_TOOLTIP,
@@ -117,23 +120,42 @@ export default function OwnerBoardView({
         textStyle: { color: PALETTE.slate, fontSize: 12 },
       },
       grid: { left: 10, right: 16, top: 34, bottom: 26, containLabel: true },
-      xAxis: {
-        type: 'category',
-        data: chartRows.map((r) => r.salesperson || '未分配'),
-        axisLabel: { color: PALETTE.slate, fontSize: 12, interval: 0, width: 72, overflow: 'truncate' },
-        axisLine: { lineStyle: { color: PALETTE.line } },
-      },
-      yAxis: {
-        type: 'value',
-        splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
-        axisLabel: { color: PALETTE.muted, fontSize: 11 },
-      },
+      xAxis: isNarrowChart
+        ? {
+            type: 'value',
+            splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
+            axisLabel: { color: PALETTE.muted, fontSize: 11 },
+          }
+        : {
+            type: 'category',
+            data: names,
+            axisLabel: {
+              color: PALETTE.slate,
+              fontSize: 12,
+              interval: 0,
+              width: 72,
+              overflow: 'truncate',
+            },
+            axisLine: { lineStyle: { color: PALETTE.line } },
+          },
+      yAxis: isNarrowChart
+        ? {
+            type: 'category',
+            data: names,
+            axisLabel: { color: PALETTE.slate, fontSize: 12, width: 64, overflow: 'truncate' },
+            axisLine: { lineStyle: { color: PALETTE.line } },
+          }
+        : {
+            type: 'value',
+            splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
+            axisLabel: { color: PALETTE.muted, fontSize: 11 },
+          },
       series: [
         {
           name: 'A 级标杆',
           type: 'bar',
           stack: 'tier',
-          barMaxWidth: 28,
+          barMaxWidth: isNarrowChart ? 16 : 28,
           itemStyle: { color: TIER_HEX.A },
           data: chartRows.map((r) => asNumber(r.tierA)),
         },
@@ -141,15 +163,15 @@ export default function OwnerBoardView({
           name: 'B 级稳健',
           type: 'bar',
           stack: 'tier',
-          barMaxWidth: 28,
-          itemStyle: { color: PALETTE.info },
+          barMaxWidth: isNarrowChart ? 16 : 28,
+          itemStyle: { color: TIER_HEX.B },
           data: chartRows.map((r) => asNumber(r.tierB)),
         },
         {
           name: 'C 级预警',
           type: 'bar',
           stack: 'tier',
-          barMaxWidth: 28,
+          barMaxWidth: isNarrowChart ? 16 : 28,
           itemStyle: { color: TIER_HEX.C },
           data: chartRows.map((r) => asNumber(r.tierC)),
         },
@@ -157,13 +179,13 @@ export default function OwnerBoardView({
           name: 'D 级高危',
           type: 'bar',
           stack: 'tier',
-          barMaxWidth: 28,
-          itemStyle: { color: TIER_HEX.D, borderRadius: [4, 4, 0, 0] },
+          barMaxWidth: isNarrowChart ? 16 : 28,
+          itemStyle: { color: TIER_HEX.D, borderRadius: isNarrowChart ? [0, 4, 4, 0] : [4, 4, 0, 0] },
           data: chartRows.map((r) => asNumber(r.tierD)),
         },
       ],
     }
-  }, [sortedByTotal])
+  }, [sortedByTotal, isNarrowChart])
 
   const tierStackRef = useEChart(tierStackOption)
 
@@ -368,7 +390,7 @@ export default function OwnerBoardView({
             {summary.dFollowRate === null ? '—' : `${summary.dFollowRate.toFixed(1)}%`}
           </div>
           <div className="clean-kpi-card__sub">
-            已跟进 {formatNumber(summary.followedD)} / {formatNumber(summary.tierD)} 所
+            已跟进 {formatNumber(summary.followedD)} / 当前 D 级 {formatNumber(summary.tierD)} 所
           </div>
         </div>
       </div>

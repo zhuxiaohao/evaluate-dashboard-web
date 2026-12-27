@@ -144,10 +144,10 @@ export function buildZhjxHourlyOption(params: {
         const row = hourly[idx]
         if (!row) return ''
         return [
-          `<div style="font-weight:600;color:${TOOLTIP_INK};margin-bottom:4px;">${String(row.hour).padStart(2, '0')}:00 ~ ${String(row.hour).padStart(2, '0')}:59</div>`,
-          `<div>访问次数：<strong>${formatNumber(row.clickCount)}</strong> 次</div>`,
-          `<div>活跃老师：<strong>${formatNumber(row.activeTeachers)}</strong> 人</div>`,
-          `<div>累计时长：<strong>${formatDurationSeconds(row.durationSeconds)}</strong></div>`,
+          `<div style="font-weight:600;color:${TOOLTIP_INK.title};margin-bottom:4px;">${String(row.hour).padStart(2, '0')}:00 ~ ${String(row.hour).padStart(2, '0')}:59</div>`,
+          `<div style="color:${TOOLTIP_INK.body};">访问次数：<strong>${formatNumber(row.clickCount)}</strong> 次</div>`,
+          `<div style="color:${TOOLTIP_INK.body};">活跃老师：<strong>${formatNumber(row.activeTeachers)}</strong> 人</div>`,
+          `<div style="color:${TOOLTIP_INK.body};">累计时长：<strong>${formatDurationSeconds(row.durationSeconds)}</strong></div>`,
         ].join('')
       },
     },

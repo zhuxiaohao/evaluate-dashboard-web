@@ -93,16 +93,23 @@
     margin-left: 0;
     width: 100%;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
   }
   .filter-inline__presets {
     grid-column: 1 / -1;
+    width: 100%;
     overflow-x: auto;
   }
+  .filter-inline__presets .ant-segmented-group {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
   .filter-inline__date-btn.ant-btn {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
+    padding-inline: 6px;
+    font-size: var(--fs-micro);
+    justify-content: center;
   }
   .filter-inline__search {
     width: 100%;
@@ -112,7 +119,14 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 6px;
+    gap: 4px;
+  }
+  .filter-reset-btn__text {
+    display: none;
+  }
+  .filter-reset-btn.ant-btn {
+    width: 28px;
+    padding-inline: 0;
   }
   .principal-filter-bar__group {
     width: 100%;
