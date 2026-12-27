@@ -255,7 +255,7 @@ docker run --rm --network host \\
   {node_image} bash -lc 'npm ci --no-audit --no-fund && npm run lint && npm run check:colors && npm run build' 2>&1 | tail -30
 test -f "{remote_dir}/web/dist/index.html"
 echo "FRONTEND_INDEX=$(ls -l "{remote_dir}/web/dist/index.html")"
-ls "{remote_dir}/web/dist/assets" | head -6
+ls "{remote_dir}/web/dist/assets" | head -6 || true
 """
         code, out, err = run_remote(client, fe_script, timeout=3600)
         if code != 0:
