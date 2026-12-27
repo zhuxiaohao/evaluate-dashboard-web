@@ -31,7 +31,7 @@ function SidebarBrand({ compact, onClose }: { compact: boolean; onClose?: () => 
       {!compact && (
         <span className="app-sidebar__brand-text">
           <span className="app-sidebar__brand-name">智慧教育运营数据中心</span>
-          <span className="app-sidebar__brand-sub">四大模块使用统计</span>
+          <span className="app-sidebar__brand-sub">数据看板</span>
         </span>
       )}
       {onClose && (
