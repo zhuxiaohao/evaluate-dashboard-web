@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Button, Dropdown, Input, Modal, Space, Tag, Tooltip, message } from 'antd'
 import { BookOutlined, DeleteOutlined, SaveOutlined } from '@ant-design/icons'
+import { SORT_OPTIONS } from '../constants/copy'
+import { VIEW_LABELS, type ViewMode } from '../constants/nav'
 import { CSS_PALETTE } from '../constants/theme'
 
 const STORAGE_KEY = 'dashboard.saved-views.v1'
@@ -46,14 +48,30 @@ const SEARCH_LABELS: Record<string, string> = {
   view: '视图',
 }
 
-/** 将 URL 查询串压缩为可读的筛选条件摘要 */
-function summarizeSearch(search: string): string {
+const UNIT_LABELS: Record<string, string> = {
+  DAY: '按日',
+  MONTH: '按月',
+  YEAR: '按年',
+}
+
+/** 将 URL 查询串压缩为可读的筛选条件摘要（枚举参数统一映射为中文标签） */
+export function summarizeSearch(search: string): string {
   const params = new URLSearchParams(search)
   const parts: string[] = []
   params.forEach((value, key) => {
     if (key === 'page' || key === 'size' || !value) return
     const label = SEARCH_LABELS[key] ?? key
-    parts.push(value === '1' ? label : `${label}:${value}`)
+    if (key === 'view') {
+      parts.push(`${label}:${VIEW_LABELS[value as ViewMode] ?? value}`)
+    } else if (key === 'sort') {
+      parts.push(`${label}:${SORT_OPTIONS.find((option) => option.value === value)?.label ?? value}`)
+    } else if (key === 'unit') {
+      parts.push(`${label}:${UNIT_LABELS[value] ?? value}`)
+    } else if (key === 'tier') {
+      parts.push(`${label}:${value} 级`)
+    } else {
+      parts.push(value === '1' ? label : `${label}:${value}`)
+    }
   })
   return parts.length ? parts.join(' · ').slice(0, 72) : '默认筛选'
 }

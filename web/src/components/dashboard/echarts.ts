@@ -86,6 +86,16 @@ const DARK_COLOR_MAP: Record<string, string> = {
 
 const DARK_SKIP_COLOR_KEYS = new Set(['backgroundColor', 'borderColor'])
 
+/** 识别浅色五档蓝阶热力色带，暗色模式需整组替换（含 [2]/[3] 位置互换）而不是逐色映射 */
+function isHeatmapBlueScaleArray(arr: unknown[]): boolean {
+  return (
+    arr.length === HEATMAP_BLUE_SCALE.length &&
+    arr.every(
+      (item, idx) => typeof item === 'string' && item.toLowerCase() === HEATMAP_BLUE_SCALE[idx].toLowerCase(),
+    )
+  )
+}
+
 function isDocumentDarkMode(): boolean {
   return typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark'
 }
@@ -103,6 +113,9 @@ function adaptOptionForDarkMode(node: unknown, key?: string): unknown {
     return node
   }
   if (Array.isArray(node)) {
+    if (isHeatmapBlueScaleArray(node)) {
+      return [...DARK_HEATMAP_BLUE_SCALE]
+    }
     return node.map((item) => adaptOptionForDarkMode(item, key))
   }
   if (!node || typeof node !== 'object') return node

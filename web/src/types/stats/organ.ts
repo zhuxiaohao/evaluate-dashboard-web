@@ -51,6 +51,8 @@ export interface OrganMatrixRowVO {
   latestFollowUpStatus?: OrganFollowUpStatus
   latestFollowUpTime?: string
   latestFollowUpOperator?: string
+  /** 新开园所尚未进入当前周期 T-1 聚合宽表（单园明细补查返回空时的临时占位标记） */
+  _unaggregated?: boolean
 }
 
 export interface OrganModuleTrendVO {

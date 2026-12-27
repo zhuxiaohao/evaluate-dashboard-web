@@ -67,9 +67,8 @@ export default function App() {
     if (prevViewModeRef.current === filters.viewMode) return
     prevViewModeRef.current = filters.viewMode
     setSubViewLoading(false)
-    if (filters.scrollTarget) return
     window.scrollTo({ top: 0, behavior: 'auto' })
-  }, [filters.viewMode, filters.scrollTarget])
+  }, [filters.viewMode])
   const network = useNetworkStatus(() => {
     message.info('网络已恢复，正在刷新数据')
     data.triggerRefresh()
@@ -106,6 +105,7 @@ export default function App() {
   const showFilterBar = !isScreenMode && filters.viewMode !== 'ops'
   const headerLoading = data.loading || subViewLoading
   const filterCapabilities = VIEW_FILTER_CAPABILITIES[filters.viewMode]
+  const canManage = auth.hasToken && !auth.guestReadOnly
 
   const headerElement = (
     <AppHeader
@@ -283,6 +283,7 @@ export default function App() {
               matrixLoading: data.matrixLoading,
               isSmallScreen: layout.isSmallScreen,
               hasToken: auth.hasToken,
+              canManage,
               dateRange: filters.dateRange,
               timeUnit: filters.timeUnit,
               queryParams: filters.queryParams,
@@ -367,8 +368,6 @@ export default function App() {
                 filters.setPageNum(1)
                 filters.changeViewMode('detail')
               },
-              scrollTarget: filters.scrollTarget,
-              onScrollTargetConsumed: filters.clearScrollTarget,
             })}
           </div>
 

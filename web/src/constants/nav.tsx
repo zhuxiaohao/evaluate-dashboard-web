@@ -237,30 +237,35 @@ export interface ViewFilterCapabilities {
   healthTier: boolean
 }
 
+/** 仅园所明细矩阵与运营大屏消费全局健康等级筛选（与 useUrlFilterSync.effectiveHealthTier 共用判定） */
+export function supportsHealthTier(viewMode: ViewMode): boolean {
+  return viewMode === 'detail' || viewMode === 'screen'
+}
+
 const DEFAULT_FILTER_CAPABILITIES: ViewFilterCapabilities = {
   dateRange: true,
   timeUnit: true,
-  healthTier: true,
+  healthTier: false,
 }
 
-/** 按视图声明的筛选能力矩阵（默认全部支持，仅对特例视图显式关闭） */
+/** 按视图声明的筛选能力矩阵（默认不展示健康等级，仅支持该维度的视图显式开启） */
 export const VIEW_FILTER_CAPABILITIES: Record<ViewMode, ViewFilterCapabilities> = {
-  overview: DEFAULT_FILTER_CAPABILITIES,
-  compare: DEFAULT_FILTER_CAPABILITIES,
-  content: DEFAULT_FILTER_CAPABILITIES,
-  zhjx: DEFAULT_FILTER_CAPABILITIES,
-  crossModule: DEFAULT_FILTER_CAPABILITIES,
-  featureHot: { dateRange: true, timeUnit: false, healthTier: false },
-  activity: DEFAULT_FILTER_CAPABILITIES,
-  gardenLogin: DEFAULT_FILTER_CAPABILITIES,
-  parent: { dateRange: true, timeUnit: true, healthTier: false },
-  region: DEFAULT_FILTER_CAPABILITIES,
-  detail: DEFAULT_FILTER_CAPABILITIES,
-  risk: DEFAULT_FILTER_CAPABILITIES,
+  overview: { ...DEFAULT_FILTER_CAPABILITIES },
+  compare: { ...DEFAULT_FILTER_CAPABILITIES },
+  content: { ...DEFAULT_FILTER_CAPABILITIES },
+  zhjx: { ...DEFAULT_FILTER_CAPABILITIES },
+  crossModule: { ...DEFAULT_FILTER_CAPABILITIES },
+  featureHot: { ...DEFAULT_FILTER_CAPABILITIES, timeUnit: false },
+  activity: { ...DEFAULT_FILTER_CAPABILITIES },
+  gardenLogin: { ...DEFAULT_FILTER_CAPABILITIES },
+  parent: { ...DEFAULT_FILTER_CAPABILITIES },
+  region: { ...DEFAULT_FILTER_CAPABILITIES },
+  detail: { ...DEFAULT_FILTER_CAPABILITIES, healthTier: supportsHealthTier('detail') },
+  risk: { ...DEFAULT_FILTER_CAPABILITIES },
   onboarding: { dateRange: false, timeUnit: false, healthTier: false },
-  ownerBoard: { dateRange: true, timeUnit: false, healthTier: false },
-  screen: DEFAULT_FILTER_CAPABILITIES,
-  ops: DEFAULT_FILTER_CAPABILITIES,
+  ownerBoard: { ...DEFAULT_FILTER_CAPABILITIES, timeUnit: false },
+  screen: { ...DEFAULT_FILTER_CAPABILITIES, healthTier: supportsHealthTier('screen') },
+  ops: { ...DEFAULT_FILTER_CAPABILITIES },
 }
 
 /** 解析 URL 中的 view 参数，兼容历史 chart 深链并默认落在运营总览 */

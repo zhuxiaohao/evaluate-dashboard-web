@@ -3,7 +3,7 @@ import dayjs from 'dayjs'
 import { message } from 'antd'
 import type { ActiveFilter } from '../../components/FilterBar'
 import { SORT_OPTIONS } from '../../constants/copy'
-import { VIEW_LABELS, resolveViewMode, type ViewMode } from '../../constants/nav'
+import { VIEW_LABELS, resolveViewMode, supportsHealthTier, type ViewMode } from '../../constants/nav'
 import { trackFeatureView } from '../../hooks/useActivityTracker'
 import type { OrganModuleStatsQuery, TimeUnit } from '../../types/statistics'
 import {
@@ -48,10 +48,6 @@ export function useUrlFilterSync() {
   const [onlyStarred, setOnlyStarred] = useState(() => initialSearch.get('starred') === '1')
   const [starredOrgans, setStarredOrgans] = useState<string[]>(readStarredOrgans)
   const [viewMode, setViewMode] = useState<ViewMode>(() => initialParsed.viewMode)
-  const [scrollTarget, setScrollTarget] = useState<string | null>(() =>
-    initialSearch.get('view') === 'zhjx' ? 'zhjx-band' : null,
-  )
-  const clearScrollTarget = useCallback(() => setScrollTarget(null), [])
   const [leaving, setLeaving] = useState(false)
   const [pendingMode, setPendingMode] = useState<ViewMode | null>(null)
   const leaveTimerRef = useRef<number | null>(null)
@@ -110,7 +106,7 @@ export function useUrlFilterSync() {
 
   const startDate = dateRange?.[0]
   const endDate = dateRange?.[1]
-  const effectiveHealthTier = viewMode === 'detail' || viewMode === 'screen' ? healthTier : undefined
+  const effectiveHealthTier = supportsHealthTier(viewMode) ? healthTier : undefined
   const isDefaultDateRange = Boolean(
     dateRange &&
     dateRange[0] === initialDefaultRangeRef.current[0] &&
@@ -410,9 +406,6 @@ export function useUrlFilterSync() {
     starredOrgans,
     toggleStarOrgan,
     viewMode,
-    scrollTarget,
-    setScrollTarget,
-    clearScrollTarget,
     leaving,
     pendingMode,
     changeViewMode,

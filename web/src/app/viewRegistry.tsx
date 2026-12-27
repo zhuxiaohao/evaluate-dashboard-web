@@ -49,6 +49,8 @@ export interface ViewRenderContext {
   matrixLoading: boolean
   isSmallScreen: boolean
   hasToken: boolean
+  /** 登录态且非游客只读体验态，具备管理写权限 */
+  canManage: boolean
   dateRange: [string, string] | null
   timeUnit: TimeUnit
   queryParams: OrganModuleStatsQuery
@@ -82,8 +84,6 @@ export interface ViewRenderContext {
   onSelectHealthTierFromOverview?: (tier: 'A' | 'B' | 'C' | 'D') => void
   onNavigateView?: (mode: ViewMode) => void
   onSelectOwner?: (salesperson: string) => void
-  scrollTarget?: string | null
-  onScrollTargetConsumed?: () => void
 }
 
 /** 渲染当前激活的懒加载业务视图 */
@@ -130,8 +130,6 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
           onSelectOrgan={ctx.onSelectOrgan}
           onSelectCity={ctx.onSelectCity}
           onNavigateView={ctx.onNavigateView}
-          scrollTarget={ctx.scrollTarget}
-          onScrollTargetConsumed={ctx.onScrollTargetConsumed}
         />,
       )
     case 'zhjx':
@@ -239,7 +237,7 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
           loading={ctx.matrixLoading || ctx.summaryLoading}
           queryParams={ctx.queryParams}
           refreshKey={ctx.refreshKey}
-          isLoggedIn={ctx.hasToken}
+          isLoggedIn={ctx.canManage}
           onRefresh={ctx.onRefresh}
           onSelectOrgan={ctx.onSelectOrgan}
           onPriorityView={ctx.onPriorityRiskView}
@@ -250,6 +248,7 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
         <OpsView
           active
           isLoggedIn={ctx.hasToken}
+          canManage={ctx.canManage}
           statDate={ctx.queryParams.endDate}
           refreshKey={ctx.refreshKey}
         />,

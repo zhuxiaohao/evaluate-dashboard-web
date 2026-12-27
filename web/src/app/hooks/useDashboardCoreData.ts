@@ -302,7 +302,15 @@ export function useDashboardCoreData({
           { signal: controller.signal },
         )
           .then((full) => {
-            if (controller.signal.aborted || !full) return
+            if (controller.signal.aborted) return
+            if (!full) {
+              setDrawerOrgan((prev) =>
+                prev && prev.organId === row.organId && (prev.gardenId ?? 0) === (row.gardenId ?? 0)
+                  ? { ...prev, _unaggregated: true }
+                  : prev,
+              )
+              return
+            }
             setDrawerOrgan((prev) =>
               prev && prev.organId === full.organId && (prev.gardenId ?? 0) === (full.gardenId ?? 0)
                 ? full

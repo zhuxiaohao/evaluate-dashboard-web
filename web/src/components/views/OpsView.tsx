@@ -24,15 +24,44 @@ import '../../styles/cockpit.css'
 /** 调度与监控页入参 */
 interface OpsViewProps {
   active?: boolean
+  /** 是否处于登录态（游客只读体验态下仍为 true） */
   isLoggedIn?: boolean
+  /** 是否具备管理写权限（登录态且非游客只读体验态） */
+  canManage?: boolean
   statDate?: string
   refreshKey?: number
+}
+
+export interface SyncFreshnessState {
+  status: 'ok' | 'late' | 'pending' | 'unknown'
+  text: string
+  detail: string
+}
+
+/** 基于最近成功同步时间计算 T-1 数据源时效状态；凌晨 00:00–06:00 的 1 天滞后视为等待今日同步 */
+export function resolveFreshness(syncHistory: SyncHistoryVO[], now = dayjs()): SyncFreshnessState {
+  const latest = syncHistory.find((row) => row.status === 'SUCCESS')?.syncTime
+  if (!latest) return { status: 'unknown', text: '暂无成功同步记录', detail: '请手动触发补算或等待定时任务' }
+  const parsed = dayjs(latest.replace(' ', 'T'))
+  if (!parsed.isValid()) return { status: 'unknown', text: '同步时间格式异常', detail: latest }
+  const expected = now.subtract(1, 'day').startOf('day')
+  const isFresh = !parsed.isBefore(expected)
+  const lagDays = Math.max(0, expected.startOf('day').diff(parsed.startOf('day'), 'day'))
+  const detail = `最近成功同步：${latest}`
+  if (isFresh) {
+    return { status: 'ok', text: '正常（T-1 已产出）', detail }
+  }
+  if (lagDays === 1 && now.hour() < 6) {
+    return { status: 'pending', text: '待今日凌晨同步（昨日已产出）', detail }
+  }
+  return { status: 'late', text: `延迟告警（落后 ${lagDays} 天）`, detail }
 }
 
 /** 调度与监控独立视图：宽表同步状态、手动补算、数据源时效与埋点健康监控 */
 export default function OpsView({
   active = true,
   isLoggedIn = false,
+  canManage = isLoggedIn,
   statDate,
   refreshKey = 0,
 }: OpsViewProps) {
@@ -44,6 +73,8 @@ export default function OpsView({
   const [sdkDateOffset, setSdkDateOffset] = useState(0)
   const [sdkHealth, setSdkHealth] = useState<SdkHealthVO[]>([])
   const [sdkCustomDate, setSdkCustomDate] = useState<string | null>(null)
+  const [sdkError, setSdkError] = useState<string | null>(null)
+  const [sdkReloadKey, setSdkReloadKey] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const syncReqIdRef = useRef(0)
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -58,21 +89,7 @@ export default function OpsView({
   useEffect(() => stopPolling, [stopPolling])
 
   /** 基于最新成功同步记录计算 T-1 数据源时效状态灯 */
-  const freshness = useMemo(() => {
-    const latest = syncHistory.find((row) => row.status === 'SUCCESS')?.syncTime
-    if (!latest)
-      return { status: 'unknown' as const, text: '暂无成功同步记录', detail: '请手动触发补算或等待定时任务' }
-    const parsed = dayjs(latest.replace(' ', 'T'))
-    if (!parsed.isValid()) return { status: 'unknown' as const, text: '同步时间格式异常', detail: latest }
-    const expected = dayjs().subtract(1, 'day').startOf('day')
-    const isFresh = !parsed.isBefore(expected)
-    const lagDays = Math.max(0, expected.startOf('day').diff(parsed.startOf('day'), 'day'))
-    return {
-      status: isFresh ? ('ok' as const) : ('late' as const),
-      text: isFresh ? '正常（T-1 已产出）' : `延迟告警（落后 ${lagDays} 天）`,
-      detail: `最近成功同步：${latest}`,
-    }
-  }, [syncHistory])
+  const freshness = useMemo(() => resolveFreshness(syncHistory), [syncHistory])
 
   /** 手动补算后短轮询同步历史，直到出现新记录 */
   const pollSyncAfterTrigger = useCallback(
@@ -141,12 +158,17 @@ export default function OpsView({
     const controller = new AbortController()
     let cancelled = false
     setSdkLoading(true)
+    setSdkError(null)
     fetchSdkHealthStats(targetDate, { signal: controller.signal })
       .then((rows) => {
         if (!cancelled) setSdkHealth(Array.isArray(rows) ? rows : [])
       })
-      .catch(() => {
-        if (!cancelled) setSdkHealth([])
+      .catch((err: unknown) => {
+        if (cancelled || controller.signal.aborted) return
+        const isAbort = err instanceof Error && (err.name === 'AbortError' || err.name === 'CanceledError')
+        if (isAbort) return
+        setSdkHealth([])
+        setSdkError(`埋点健康数据加载失败：${messageOf(err)}`)
       })
       .finally(() => {
         if (!cancelled) setSdkLoading(false)
@@ -155,7 +177,7 @@ export default function OpsView({
       cancelled = true
       controller.abort()
     }
-  }, [active, statDate, sdkDateOffset, sdkCustomDate, refreshKey])
+  }, [active, statDate, sdkDateOffset, sdkCustomDate, refreshKey, sdkReloadKey])
 
   return (
     <div className="cockpit-shell">
@@ -183,7 +205,7 @@ export default function OpsView({
                 { label: '近 90 天', value: 90 },
               ]}
             />
-            {isLoggedIn ? (
+            {canManage ? (
               <Popconfirm
                 title={`重新同步近 ${syncDays} 天统计数据？`}
                 description="同步期间相关统计结果可能短暂更新，请确认继续。"
@@ -208,7 +230,13 @@ export default function OpsView({
                 </Button>
               </Popconfirm>
             ) : (
-              <Tooltip title="请先登录平台管理员账号后再同步统计数据">
+              <Tooltip
+                title={
+                  isLoggedIn
+                    ? '当前为游客只读体验模式，登录正式管理员账号后可触发补算'
+                    : '请先登录平台管理员账号后再同步统计数据'
+                }
+              >
                 <Button size="small" type="primary" disabled>
                   重新同步
                 </Button>
@@ -221,15 +249,17 @@ export default function OpsView({
         </div>
 
         <Alert
-          type={isLoggedIn ? 'success' : 'info'}
+          type={canManage ? 'success' : isLoggedIn ? 'warning' : 'info'}
           showIcon
           message={
-            isLoggedIn
+            canManage
               ? '已登录平台管理员账号，可直接触发日汇总数据补算'
-              : '当前未检测到登录态，重新登录后可触发日汇总数据手动补算'
+              : isLoggedIn
+                ? '当前为游客只读体验模式，登录正式管理员账号后可触发补算'
+                : '当前未检测到登录态，重新登录后可触发日汇总数据手动补算'
           }
           action={
-            !isLoggedIn ? (
+            !canManage ? (
               <Button size="small" type="primary" onClick={() => requestLogin('admin')}>
                 去登录
               </Button>
@@ -245,7 +275,13 @@ export default function OpsView({
               <span className="sync-freshness__value">
                 <Tag
                   color={
-                    freshness.status === 'ok' ? 'success' : freshness.status === 'late' ? 'error' : 'default'
+                    freshness.status === 'ok'
+                      ? 'success'
+                      : freshness.status === 'pending'
+                        ? 'processing'
+                        : freshness.status === 'late'
+                          ? 'error'
+                          : 'default'
                   }
                 >
                   {freshness.text}
@@ -347,6 +383,19 @@ export default function OpsView({
             />
           </Space>
         </div>
+        {sdkError && (
+          <Alert
+            className="cockpit-alert"
+            type="warning"
+            showIcon
+            message={sdkError}
+            action={
+              <Button size="small" onClick={() => setSdkReloadKey((key) => key + 1)}>
+                重试
+              </Button>
+            }
+          />
+        )}
         {sdkHealth.some((r) => !asNumber(r.activeUsers) || !asNumber(r.pageViewCount)) && (
           <Alert type="warning" showIcon message="检测到核心端上报量掉零，请排查对应端采集或鉴权状态" />
         )}

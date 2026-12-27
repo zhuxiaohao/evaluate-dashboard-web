@@ -8,7 +8,7 @@ import type { CockpitCityItemVO, CockpitInsightsVO, OrganModuleStatsQuery } from
 import { escapeHtml, formatNumber, messageOf } from '../../utils/format'
 import { getMap, registerMap, useEChart, type EChartOption } from '../dashboard/echarts'
 import { aggregateProvinces, normalizeProvinceName, type ProvinceAgg } from '../dashboard/regionAggregation'
-import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
+import { EmptyBlock, KpiSkeleton, SkeletonRows } from '../ui/StateBlocks'
 import '../../styles/cockpit.css'
 
 type RegionMetricKey = 'total' | 'activeCount' | 'totalDeliverables' | 'avgHealth'
@@ -36,15 +36,21 @@ export default function RegionView({
   onSelectCity,
 }: RegionViewProps) {
   const [insights, setInsights] = useState<CockpitInsightsVO | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(active)
   const [error, setError] = useState<string | null>(null)
   const [keyword, setKeyword] = useState('')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(15)
   const isSmallScreen = useIsSmallScreen()
   const [metric, setMetric] = useState<RegionMetricKey>('total')
   const [selectedProvince, setSelectedProvince] = useState<string | null>(null)
   const [mapReady, setMapReady] = useState(() => Boolean(getMap('china')))
   const [mapError, setMapError] = useState<string | null>(null)
   const lastKeyRef = useRef('')
+
+  useEffect(() => {
+    setPage(1)
+  }, [selectedProvince, keyword])
 
   useEffect(() => {
     if (!active || mapReady) return
@@ -109,6 +115,15 @@ export default function RegionView({
 
   const validProvinces = useMemo(() => provinceList.filter((p) => p.name !== '未标注省份'), [provinceList])
 
+  const unlabeledProvince = useMemo(() => provinceList.find((p) => p.name === '未标注省份'), [provinceList])
+
+  useEffect(() => {
+    if (!selectedProvince || !insights || loading) return
+    if (!validProvinces.some((p) => p.name === selectedProvince)) {
+      setSelectedProvince(null)
+    }
+  }, [selectedProvince, insights, loading, validProvinces])
+
   const summaryTotals = useMemo(() => {
     return validProvinces.reduce(
       (acc, p) => {
@@ -141,6 +156,9 @@ export default function RegionView({
     const kw = keyword.trim()
     return kw ? rows.filter((c) => (c.city || '').includes(kw) || (c.province || '').includes(kw)) : rows
   }, [insights?.cities, selectedProvince, keyword])
+
+  const isInitialLoading = loading && !insights
+  const unlabeledTotal = unlabeledProvince?.total ?? 0
 
   const visualMax = useMemo(() => {
     const max = validProvinces.reduce((m, p) => Math.max(m, p[metric]), 0)
@@ -374,15 +392,39 @@ export default function RegionView({
       <div className="view-summary-strip">
         <div className="view-summary-strip__metrics">
           <span className="view-summary-strip__item">
-            覆盖省份：<strong>{validProvinces.length}</strong> 个
+            覆盖省份：
+            {isInitialLoading ? (
+              <KpiSkeleton />
+            ) : (
+              <>
+                <strong>{validProvinces.length}</strong> 个
+              </>
+            )}
           </span>
           <span className="view-summary-strip__item">
-            覆盖园所：<strong>{formatNumber(summaryTotals.total)}</strong> 家
+            覆盖园所：
+            {isInitialLoading ? (
+              <KpiSkeleton />
+            ) : (
+              <>
+                <strong>{formatNumber(summaryTotals.total)}</strong> 家
+              </>
+            )}
           </span>
           <span className="view-summary-strip__item">
-            活跃园所：<strong>{formatNumber(summaryTotals.activeCount)}</strong> 家
+            活跃园所：
+            {isInitialLoading ? (
+              <KpiSkeleton />
+            ) : (
+              <>
+                <strong>{formatNumber(summaryTotals.activeCount)}</strong> 家
+              </>
+            )}
           </span>
-          <span className="view-summary-strip__hint">点击地图或省份排行可下钻城市</span>
+          <span className="view-summary-strip__hint">
+            {unlabeledTotal > 0 ? `含未标注省份 ${formatNumber(unlabeledTotal)} 家 · ` : ''}
+            点击地图或省份排行可下钻城市
+          </span>
         </div>
         <div className="view-summary-strip__control">
           {isSmallScreen ? (
@@ -523,7 +565,19 @@ export default function RegionView({
           <Table<CockpitCityItemVO>
             size="small"
             rowKey={(r) => `${r.province || ''}-${r.city}`}
-            pagination={{ pageSize: 15, showSizeChanger: true }}
+            pagination={{
+              current: page,
+              pageSize,
+              showSizeChanger: true,
+              onChange: (nextPage, nextSize) => {
+                if (nextSize !== pageSize) {
+                  setPageSize(nextSize)
+                  setPage(1)
+                } else {
+                  setPage(nextPage)
+                }
+              },
+            }}
             scroll={{ x: 760 }}
             dataSource={tableRows}
             columns={[

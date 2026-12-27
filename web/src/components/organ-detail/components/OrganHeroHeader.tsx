@@ -23,18 +23,27 @@ export default function OrganHeroHeader({
   onOpenBrief,
   onSwitchGarden,
 }: OrganHeroHeaderProps) {
+  const unaggregated = Boolean(organ._unaggregated)
   const drawerStats = [
     {
       label: '健康评分',
-      value: `${formatNumber(organ.healthScore)} 分`,
-      color: TIER_TEXT_HEX[organ.healthTier ?? 'D'],
+      value: unaggregated ? '—' : `${formatNumber(organ.healthScore)} 分`,
+      color: unaggregated ? PALETTE.muted : TIER_TEXT_HEX[organ.healthTier ?? 'D'],
     },
-    { label: '在职教师', value: `${formatNumber(organ.teacherCount)} 人`, color: PALETTE.info },
-    { label: '教师登录', value: `${formatNumber(organ.loginCount)} 次`, color: PALETTE.brand },
+    {
+      label: '在职教师',
+      value: unaggregated ? '—' : `${formatNumber(organ.teacherCount)} 人`,
+      color: unaggregated ? PALETTE.muted : PALETTE.info,
+    },
+    {
+      label: '教师登录',
+      value: unaggregated ? '—' : `${formatNumber(organ.loginCount)} 次`,
+      color: unaggregated ? PALETTE.muted : PALETTE.brand,
+    },
     {
       label: '智能辅教',
-      value: `${formatNumber(asNumber(organ.aiUseCount ?? organ.jncAiCount))} 次`,
-      color: PALETTE.teal,
+      value: unaggregated ? '—' : `${formatNumber(asNumber(organ.aiUseCount ?? organ.jncAiCount))} 次`,
+      color: unaggregated ? PALETTE.muted : PALETTE.teal,
     },
   ]
 
@@ -74,6 +83,11 @@ export default function OrganHeroHeader({
         >
           {TIER_LABELS[organ.healthTier ?? 'D']}
         </Tag>
+        {unaggregated && (
+          <Tag color="processing" bordered={false} className="drawer-hero__tag">
+            新开园所 · T-1 汇总尚未产出
+          </Tag>
+        )}
         <span className="drawer-hero__meta-text">
           {[organ.provinceName, organ.cityName, organ.areaName].filter(Boolean).join(' / ') || '—'} · 负责人{' '}
           {displayText(organ.salesperson)}
@@ -96,20 +110,26 @@ export default function OrganHeroHeader({
         )}
       </div>
       <div className="drawer-hero__benchmarks">
-        <span className="drawer-hero__bench-item tabular-nums">
-          健康对标 {organ.healthScore} / 60 分标杆线（
-          {organ.healthScore >= 60 ? `+${organ.healthScore - 60}` : `${organ.healthScore - 60}`}）
-        </span>
-        {typeof benchmark?.cityAvgHealth === 'number' && Number.isFinite(benchmark.cityAvgHealth) && (
-          <span className="drawer-hero__bench-item tabular-nums">
-            同城均分 {benchmark.cityAvgHealth.toFixed(1)}（同城 {benchmark.citySampleSize ?? 0} 所）
-          </span>
-        )}
-        {typeof benchmark?.scaleAvgHealth === 'number' && Number.isFinite(benchmark.scaleAvgHealth) && (
-          <span className="drawer-hero__bench-item tabular-nums">
-            {benchmark.scaleLabel || '同规模'}均分 {benchmark.scaleAvgHealth.toFixed(1)}（同规模{' '}
-            {benchmark.scaleSampleSize ?? 0} 所）
-          </span>
+        {unaggregated ? (
+          <span className="drawer-hero__bench-item">新开园所尚未纳入 T-1 汇总，暂无可比基线</span>
+        ) : (
+          <>
+            <span className="drawer-hero__bench-item tabular-nums">
+              健康对标 {organ.healthScore} / 60 分标杆线（
+              {organ.healthScore >= 60 ? `+${organ.healthScore - 60}` : `${organ.healthScore - 60}`}）
+            </span>
+            {typeof benchmark?.cityAvgHealth === 'number' && Number.isFinite(benchmark.cityAvgHealth) && (
+              <span className="drawer-hero__bench-item tabular-nums">
+                同城均分 {benchmark.cityAvgHealth.toFixed(1)}（同城 {benchmark.citySampleSize ?? 0} 所）
+              </span>
+            )}
+            {typeof benchmark?.scaleAvgHealth === 'number' && Number.isFinite(benchmark.scaleAvgHealth) && (
+              <span className="drawer-hero__bench-item tabular-nums">
+                {benchmark.scaleLabel || '同规模'}均分 {benchmark.scaleAvgHealth.toFixed(1)}（同规模{' '}
+                {benchmark.scaleSampleSize ?? 0} 所）
+              </span>
+            )}
+          </>
         )}
         {organOnlineCount !== null && (
           <Tag

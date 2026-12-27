@@ -36,8 +36,6 @@ interface ContentViewProps {
   onSelectOrgan: (organ: OrganMatrixRowVO) => void
   onSelectCity?: (city: string) => void
   onNavigateView?: (mode: 'zhjx' | 'crossModule' | 'detail') => void
-  scrollTarget?: string | null
-  onScrollTargetConsumed?: () => void
 }
 
 /** 四模块全景分析视图：学期覆盖三卡 + 智慧教学快捷概况 + 分园四模块产出对比矩阵 */
@@ -51,8 +49,6 @@ export default function ContentView({
   onRefresh,
   onSelectOrgan,
   onNavigateView,
-  scrollTarget,
-  onScrollTargetConsumed,
 }: ContentViewProps) {
   const [insights, setInsights] = useState<CockpitInsightsVO | null>(null)
   const [insightsError, setInsightsError] = useState<string | null>(null)
@@ -92,11 +88,6 @@ export default function ContentView({
       queryParams.gardenName,
     ],
   )
-
-  useEffect(() => {
-    if (!active || !scrollTarget) return
-    onScrollTargetConsumed?.()
-  }, [active, scrollTarget, onScrollTargetConsumed])
 
   useEffect(() => {
     if (!active) return
