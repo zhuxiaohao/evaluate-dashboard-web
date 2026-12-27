@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, Segmented, Select, Tooltip } from 'antd'
+import { Alert, Button, Segmented, Tooltip } from 'antd'
 import dayjs from 'dayjs'
 import { fetchModuleTrend, fetchOrganLoginTrend, fetchUserActivityTrend } from '../../api/statistics'
 import type {
@@ -39,22 +39,17 @@ const PERIOD_AVG_LABEL: Record<TimeUnit, string> = {
   YEAR: '年均',
 }
 
-/** 趋势工作台：4 个高频主视角 + 4 个扩展视角下拉 */
-const PRIMARY_TREND_OPTIONS: { label: string; value: TrendMode }[] = [
+/** 趋势工作台：平铺展示全部 8 个分析视角 */
+const TREND_OPTIONS: { label: string; value: TrendMode }[] = [
   { label: '模块操作', value: 'behavior' },
   { label: '日活登录', value: 'dauVsLogin' },
   { label: '周期环比', value: 'wow' },
   { label: '活跃时长', value: 'activity' },
-]
-
-const MORE_TREND_OPTIONS: { label: string; value: TrendMode }[] = [
   { label: '登录趋势', value: 'liveLogin' },
   { label: '用户对比', value: 'compare' },
   { label: '产出峰值', value: 'output' },
   { label: '照片视频', value: 'media' },
 ]
-
-const PRIMARY_TREND_SET = new Set<TrendMode>(PRIMARY_TREND_OPTIONS.map((o) => o.value))
 
 export default function TrendWorkbenchCard({
   trend,
@@ -325,21 +320,10 @@ export default function TrendWorkbenchCard({
       <div className="trend-mode-bar">
         <Segmented
           size="small"
-          aria-label="趋势分析主视角"
-          value={PRIMARY_TREND_SET.has(mode) ? mode : undefined}
+          aria-label="趋势分析视角"
+          value={mode}
           onChange={(val) => setMode(val as TrendMode)}
-          options={PRIMARY_TREND_OPTIONS}
-        />
-        <Select
-          size="small"
-          aria-label="更多趋势视角"
-          className="trend-mode-bar__more"
-          placeholder="更多视角…"
-          value={PRIMARY_TREND_SET.has(mode) ? undefined : mode}
-          onChange={(val) => {
-            if (val) setMode(val as TrendMode)
-          }}
-          options={MORE_TREND_OPTIONS}
+          options={TREND_OPTIONS}
         />
       </div>
 

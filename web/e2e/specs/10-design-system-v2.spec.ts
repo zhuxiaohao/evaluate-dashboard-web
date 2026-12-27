@@ -69,15 +69,15 @@ test.describe('Design System 2.0 与四模块合并验收', () => {
     expect(errors).toEqual([])
   })
 
-  test('运营概览趋势工作台收口为 4 主 Tab + 更多视角下拉，英雄卡等级条支持点击下钻', async ({ page }) => {
+  test('运营概览趋势工作台平铺全部 8 个视角，英雄卡等级条支持点击下钻', async ({ page }) => {
     const errors = attachErrorCollector(page)
     await page.setViewportSize({ width: 1440, height: 900 })
     await setupMockApi(page, { authenticated: true })
     await page.goto('/')
     await page.waitForLoadState('networkidle')
 
-    await expect(page.locator('.trend-mode-bar .ant-segmented-item')).toHaveCount(4)
-    await expect(page.locator('.trend-mode-bar__more')).toBeVisible()
+    await expect(page.locator('.trend-mode-bar .ant-segmented-item')).toHaveCount(8)
+    await expect(page.locator('.trend-mode-bar__more')).toHaveCount(0)
     await page.locator('.cockpit-tier-legend-btn').first().click()
     await page.waitForTimeout(350)
     await expect(page).toHaveURL(/view=detail/)
