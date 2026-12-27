@@ -10,8 +10,12 @@ import OrganDetailDrawer from './OrganDetailDrawer'
 import { PrincipalDashboardView } from './PrincipalDashboardView'
 import ScreenView from './ScreenView'
 import ContentView from './views/ContentView'
+import CrossModuleView from './views/CrossModuleView'
+import FeatureHotView from './views/FeatureHotView'
 import OverviewView from './views/OverviewView'
 import OpsView from './views/OpsView'
+import OwnerBoardView from './views/OwnerBoardView'
+import ZhjxView from './views/ZhjxView'
 import RiskAlertPanel from './RiskAlertPanel'
 
 vi.mock('./dashboard/echarts', () => ({
@@ -95,6 +99,13 @@ beforeEach(() => {
   vi.spyOn(statsApi, 'fetchHealthDelta').mockResolvedValue([])
   vi.spyOn(statsApi, 'fetchZhjxActivities').mockResolvedValue([])
   vi.spyOn(statsApi, 'fetchZhjxCourses').mockResolvedValue([])
+  vi.spyOn(statsApi, 'fetchModuleSemesterCoverage').mockResolvedValue(null as never)
+  vi.spyOn(statsApi, 'fetchJncStyleUsage').mockResolvedValue(null as never)
+  vi.spyOn(statsApi, 'fetchZhjxOverview').mockResolvedValue({
+    totalClicks: 120,
+    coveredGardens: 12,
+    activeTeachers: 28,
+  } as never)
   vi.spyOn(statsApi, 'fetchParentEngagement').mockResolvedValue({ dataStatus: 'READY', bindRate: 80 })
   vi.spyOn(statsApi, 'fetchParentEngagementTrend').mockResolvedValue([])
   vi.spyOn(statsApi, 'fetchUserActivitySummary').mockResolvedValue({
@@ -429,34 +440,23 @@ describe('五大核心视图集成测试', () => {
     expect(onCityChange).toHaveBeenCalledWith('', true)
   })
 
-  it('resolveViewMode 兼容历史 ?view=zhjx 深链并映射至 content', () => {
-    expect(resolveViewMode('zhjx')).toBe('content')
+  it('resolveViewMode 支持独立 zhjx 及 Phase 1 新增视图路由', () => {
+    expect(resolveViewMode('zhjx')).toBe('zhjx')
+    expect(resolveViewMode('crossModule')).toBe('crossModule')
+    expect(resolveViewMode('featureHot')).toBe('featureHot')
+    expect(resolveViewMode('ownerBoard')).toBe('ownerBoard')
     expect(resolveViewMode('chart')).toBe('overview')
     expect(resolveViewMode('content')).toBe('content')
   })
 
-  it('ContentView 同页三段式同时渲染内容三卡与智慧教学深度分析', async () => {
+  it('ContentView 渲染内容三卡、智慧教学入口与分园四模块对比矩阵', async () => {
     vi.spyOn(statsApi, 'fetchJncStyleUsage').mockResolvedValue(null as never)
     vi.spyOn(statsApi, 'fetchModuleSemesterCoverage').mockResolvedValue(null as never)
     vi.spyOn(statsApi, 'fetchZhjxOverview').mockResolvedValue({
       totalClicks: 120,
-      activeGardens: 12,
+      coveredGardens: 12,
       activeTeachers: 28,
-      funnel: [],
     } as never)
-    vi.spyOn(statsApi, 'fetchZhjxTabCounts').mockResolvedValue({
-      courseCount: 10,
-      gardenCount: 12,
-      teacherCount: 28,
-      recordCount: 100,
-    } as never)
-    vi.spyOn(statsApi, 'fetchZhjxHourlyHeatmap').mockResolvedValue({
-      weekday: [],
-      weekend: [],
-      matrix: [],
-    } as never)
-    vi.spyOn(statsApi, 'fetchZhjxContentTree').mockResolvedValue([])
-    vi.spyOn(statsApi, 'fetchZhjxCourseGardens').mockResolvedValue({ rows: [], total: 0 })
     render(
       <ContentView
         active
@@ -465,14 +465,63 @@ describe('五大核心视图集成测试', () => {
         loading={false}
         queryParams={{ startDate: '2026-12-01', endDate: '2026-12-10', timeUnit: 'DAY' }}
         onSelectOrgan={vi.fn()}
+        onNavigateView={vi.fn()}
       />,
     )
-    expect(screen.getByText('四大核心业务模块全景')).toBeTruthy()
-    expect(screen.getByText(/一、内容生产与使用/)).toBeTruthy()
-    expect(screen.getByText(/二、智慧教学深度分析/)).toBeTruthy()
-    expect(screen.getByText(/三、六维能力均衡对比/)).toBeTruthy()
+    expect(screen.getByText('智慧教学周期概况（独立下钻入口）')).toBeTruthy()
+    expect(screen.getByText('分园四模块产出对比矩阵')).toBeTruthy()
     await waitFor(() => {
-      expect(screen.getByText(/智慧教学使用明细诊断/)).toBeTruthy()
+      expect(screen.getByText('第一分园')).toBeTruthy()
     })
+  })
+
+  it('ZhjxView 与 Phase 1 三个新视图接口失败时局部降级不白屏', async () => {
+    vi.spyOn(statsApi, 'fetchZhjxOverview').mockResolvedValue({
+      totalClicks: 120,
+      coveredGardens: 12,
+      activeTeachers: 28,
+    } as never)
+    vi.spyOn(statsApi, 'fetchZhjxTabCounts').mockResolvedValue({
+      gardenTotal: 0,
+      teacherTotal: 0,
+      recordTotal: 0,
+    } as never)
+    vi.spyOn(statsApi, 'fetchZhjxHourlyHeatmap').mockResolvedValue({
+      workdayHourly: [],
+      weekendHourly: [],
+      heatmap: [],
+    } as never)
+    vi.spyOn(statsApi, 'fetchZhjxContentTree').mockResolvedValue([])
+    vi.spyOn(statsApi, 'fetchZhjxCourseGardens').mockResolvedValue({ rows: [], total: 0 })
+    vi.spyOn(statsApi, 'fetchZhjxCourses').mockRejectedValue(new Error('课程接口失败'))
+    vi.spyOn(statsApi, 'fetchModuleBehaviorHot').mockRejectedValue(new Error('模块热度失败'))
+    vi.spyOn(statsApi, 'fetchPageBehaviorHot').mockResolvedValue([])
+    vi.spyOn(statsApi, 'fetchSalespersonSummary').mockRejectedValue(new Error('负责人接口失败'))
+    vi.spyOn(statsApi, 'fetchOrganMatrix').mockRejectedValue(new Error('矩阵接口失败'))
+
+    const qp = { startDate: '2026-12-01', endDate: '2026-12-10', timeUnit: 'DAY' as const }
+    render(
+      <ZhjxView
+        active
+        matrix={[sampleOrgan]}
+        matrixTotal={1}
+        loading={false}
+        queryParams={qp}
+        onSelectOrgan={vi.fn()}
+      />,
+    )
+    await waitFor(() => expect(screen.getByText(/部分智慧教学数据加载异常/)).toBeTruthy())
+    cleanup()
+
+    render(<FeatureHotView active queryParams={qp} />)
+    await waitFor(() => expect(screen.getByText(/部分热度数据加载异常/)).toBeTruthy())
+    cleanup()
+
+    render(<OwnerBoardView active queryParams={qp} />)
+    await waitFor(() => expect(screen.getByText(/负责人绩效数据加载异常/)).toBeTruthy())
+    cleanup()
+
+    render(<CrossModuleView active queryParams={qp} onSelectOrgan={vi.fn()} />)
+    await waitFor(() => expect(screen.getByText(/交叉渗透数据加载异常/)).toBeTruthy())
   })
 })

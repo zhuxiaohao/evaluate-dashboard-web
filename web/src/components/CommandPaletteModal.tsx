@@ -111,11 +111,11 @@ export default function CommandPaletteModal({
     const sectionItems: CommandItem[] = [
       {
         id: 'section-zhjx-band',
-        group: '二级分区',
-        label: '定位分区：智慧教学深度分析（模块与内容）',
-        desc: '跳转模块与内容视图并滚动至智慧教学深度分析区',
-        tag: '分区直达',
-        keywords: 'zhjx 智慧教学 课程 主题 活动 授课 模块与内容',
+        group: '快捷直达',
+        label: '智慧教学与六维雷达',
+        desc: '打开智慧教学独立分析页（课程/活动下钻、热榜与六维雷达）',
+        tag: '模块直达',
+        keywords: 'zhjx 智慧教学 课程 主题 活动 授课 雷达',
         icon: <CompassOutlined />,
         action: onJumpZhjxBand,
       },

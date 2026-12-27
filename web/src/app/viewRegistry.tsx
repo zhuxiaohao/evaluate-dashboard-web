@@ -14,6 +14,10 @@ import type { SortBy } from './hooks/useUrlFilterSync'
 
 const OverviewView = lazy(() => import('../components/views/OverviewView'))
 const ContentView = lazy(() => import('../components/views/ContentView'))
+const ZhjxView = lazy(() => import('../components/views/ZhjxView'))
+const CrossModuleView = lazy(() => import('../components/views/CrossModuleView'))
+const FeatureHotView = lazy(() => import('../components/views/FeatureHotView'))
+const OwnerBoardView = lazy(() => import('../components/views/OwnerBoardView'))
 const ActivityView = lazy(() => import('../components/views/ActivityView'))
 const GardenLoginSection = lazy(() => import('../components/GardenLoginSection'))
 const ParentView = lazy(() => import('../components/views/ParentView'))
@@ -73,6 +77,8 @@ export interface ViewRenderContext {
   onDrillFunnelStep: (stepKey: string) => void
   onPriorityRiskView: () => void
   onSelectHealthTierFromOverview?: (tier: 'A' | 'B' | 'C' | 'D') => void
+  onNavigateView?: (mode: ViewMode) => void
+  onSelectOwner?: (salesperson: string) => void
   scrollTarget?: string | null
   onScrollTargetConsumed?: () => void
 }
@@ -105,6 +111,7 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
           onRefresh={ctx.onRefresh}
           onDrillFunnelStep={ctx.onDrillFunnelStep}
           onSelectHealthTier={ctx.onSelectHealthTierFromOverview}
+          onNavigateView={ctx.onNavigateView}
         />,
       )
     case 'content':
@@ -119,8 +126,55 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
           onRefresh={ctx.onRefresh}
           onSelectOrgan={ctx.onSelectOrgan}
           onSelectCity={ctx.onSelectCity}
+          onNavigateView={ctx.onNavigateView}
           scrollTarget={ctx.scrollTarget}
           onScrollTargetConsumed={ctx.onScrollTargetConsumed}
+        />,
+      )
+    case 'zhjx':
+      return wrap(
+        <ZhjxView
+          active
+          matrix={ctx.matrix}
+          matrixTotal={ctx.matrixTotal}
+          loading={ctx.matrixLoading}
+          queryParams={ctx.queryParams}
+          refreshKey={ctx.refreshKey}
+          onRefresh={ctx.onRefresh}
+          onSelectOrgan={ctx.onSelectOrgan}
+          onSelectCity={ctx.onSelectCity}
+          onNavigateView={ctx.onNavigateView}
+        />,
+      )
+    case 'crossModule':
+      return wrap(
+        <CrossModuleView
+          active
+          queryParams={ctx.queryParams}
+          refreshKey={ctx.refreshKey}
+          onRefresh={ctx.onRefresh}
+          onSelectOrgan={ctx.onSelectOrgan}
+        />,
+      )
+    case 'featureHot':
+      return wrap(
+        <FeatureHotView
+          active
+          queryParams={ctx.queryParams}
+          refreshKey={ctx.refreshKey}
+          onRefresh={ctx.onRefresh}
+          onNavigateView={ctx.onNavigateView}
+        />,
+      )
+    case 'ownerBoard':
+      return wrap(
+        <OwnerBoardView
+          active
+          queryParams={ctx.queryParams}
+          refreshKey={ctx.refreshKey}
+          hasToken={ctx.hasToken}
+          onRefresh={ctx.onRefresh}
+          onSelectOwner={ctx.onSelectOwner}
         />,
       )
     case 'activity':

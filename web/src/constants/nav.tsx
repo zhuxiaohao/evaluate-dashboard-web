@@ -6,11 +6,15 @@ import {
   CloudSyncOutlined,
   DesktopOutlined,
   EnvironmentOutlined,
+  FireOutlined,
+  FundOutlined,
   IdcardOutlined,
+  SolutionOutlined,
   SwapOutlined,
   TableOutlined,
   TeamOutlined,
   UserOutlined,
+  DeploymentUnitOutlined,
 } from '@ant-design/icons'
 
 /** 全站左侧分组导航视图键 */
@@ -18,12 +22,16 @@ export type ViewMode =
   | 'overview'
   | 'compare'
   | 'content'
+  | 'zhjx'
+  | 'crossModule'
+  | 'featureHot'
   | 'activity'
   | 'gardenLogin'
   | 'parent'
   | 'region'
   | 'detail'
   | 'risk'
+  | 'ownerBoard'
   | 'screen'
   | 'ops'
 
@@ -42,57 +50,93 @@ export interface NavGroupConfig {
   items: NavItemConfig[]
 }
 
-/** 导航图标与分组配置（2 组 11 项，全部基于真实后端接口） */
+/** 导航图标与分组配置（5 组 15 项，全部基于真实后端接口） */
 export const NAV_GROUPS: NavGroupConfig[] = [
   {
-    key: 'analytics',
-    title: '数据分析',
+    key: 'overviewGroup',
+    title: '全局概览',
     items: [
       {
         key: 'overview',
-        label: '运营概览',
-        tooltip: '全盘核心指标、趋势与生命周期漏斗',
+        label: '运营总览',
+        tooltip: '全盘核心指标、四大模块概况、趋势与生命周期漏斗',
         icon: <AppstoreOutlined />,
       },
       {
         key: 'compare',
-        label: '数据对比',
+        label: '周期数据对比',
         tooltip: '全模块同比、环比与自定义周期对比',
         icon: <SwapOutlined />,
       },
+    ],
+  },
+  {
+    key: 'modulesGroup',
+    title: '核心模块使用分析',
+    items: [
       {
         key: 'content',
-        label: '模块与内容',
-        tooltip: '四大核心业务模块：童影拾光/观察记录/成长档案学期覆盖、智慧教学深度分析与六维能力雷达',
+        label: '四模块全景分析',
+        tooltip: '童影拾光/观察记录/成长档案学期覆盖与分园四模块产出对比',
         icon: <BlockOutlined />,
       },
       {
+        key: 'zhjx',
+        label: '智慧教学与雷达',
+        tooltip: '智慧教学课程/主题/活动下钻、热榜与六维能力雷达',
+        icon: <FundOutlined />,
+      },
+      {
+        key: 'crossModule',
+        label: '四模块交叉渗透',
+        tooltip: '4×4 共现渗透矩阵、模块数量分布与精准推广名单',
+        icon: <DeploymentUnitOutlined />,
+      },
+      {
+        key: 'featureHot',
+        label: '功能热度榜',
+        tooltip: '模块与页面访问热度排行及低频僵尸功能诊断',
+        icon: <FireOutlined />,
+      },
+    ],
+  },
+  {
+    key: 'usersGroup',
+    title: '用户与家校参与',
+    items: [
+      {
         key: 'activity',
-        label: '用户活跃',
+        label: '用户活跃与留存',
         tooltip: 'DAU/MAU、留存率、分时活跃与实时在线',
         icon: <UserOutlined />,
       },
       {
         key: 'gardenLogin',
-        label: '园所活跃用户',
+        label: '园所活跃名单',
         tooltip: '各园所教师与家长活跃覆盖、人天与脱敏名单',
         icon: <IdcardOutlined />,
       },
       {
         key: 'parent',
-        label: '家长参与',
+        label: '家长参与分析',
         tooltip: '家长绑定率、可见记录、成长档案与分享',
         icon: <TeamOutlined />,
       },
+    ],
+  },
+  {
+    key: 'gardensGroup',
+    title: '园所与区域诊断',
+    items: [
       {
         key: 'region',
         label: '区域分析',
-        tooltip: '省市区域运营表现排行与下钻筛选',
+        tooltip: '省市区域运营表现排行、地图热力与下钻筛选',
         icon: <EnvironmentOutlined />,
       },
       {
         key: 'detail',
-        label: '园所明细',
+        label: '园所明细矩阵',
         tooltip: '逐园核对健康度、登录与四模块产出',
         icon: <TableOutlined />,
       },
@@ -103,17 +147,23 @@ export const NAV_GROUPS: NavGroupConfig[] = [
         icon: <AlertOutlined />,
       },
       {
+        key: 'ownerBoard',
+        label: '运营负责人看板',
+        tooltip: '负责人名下园所健康分层、四模块产出与 D 级跟进覆盖',
+        icon: <SolutionOutlined />,
+      },
+    ],
+  },
+  {
+    key: 'opsGroup',
+    title: '大屏与平台运维',
+    items: [
+      {
         key: 'screen',
         label: '运营大屏',
         tooltip: '全屏深色投屏查看全盘运营态势',
         icon: <DesktopOutlined />,
       },
-    ],
-  },
-  {
-    key: 'ops',
-    title: '平台运维',
-    items: [
       {
         key: 'ops',
         label: '同步与运维',
@@ -128,36 +178,43 @@ const VALID_VIEW_SET = new Set<ViewMode>([
   'overview',
   'compare',
   'content',
+  'zhjx',
+  'crossModule',
+  'featureHot',
   'activity',
   'gardenLogin',
   'parent',
   'region',
   'detail',
   'risk',
+  'ownerBoard',
   'screen',
   'ops',
 ])
 
 /** 视图键中文标签映射（用于埋点与页面展示） */
 export const VIEW_LABELS: Record<ViewMode, string> = {
-  overview: '运营概览',
-  compare: '数据对比',
-  content: '模块与内容',
-  activity: '用户活跃',
-  gardenLogin: '园所活跃用户',
-  parent: '家长参与',
+  overview: '运营总览',
+  compare: '周期数据对比',
+  content: '四模块全景分析',
+  zhjx: '智慧教学与雷达',
+  crossModule: '四模块交叉渗透',
+  featureHot: '功能热度榜',
+  activity: '用户活跃与留存',
+  gardenLogin: '园所活跃名单',
+  parent: '家长参与分析',
   region: '区域分析',
-  detail: '园所明细',
+  detail: '园所明细矩阵',
   risk: '预警与诊断',
+  ownerBoard: '运营负责人看板',
   screen: '运营大屏',
   ops: '同步与运维',
 }
 
-/** 解析 URL 中的 view 参数，兼容历史 chart/zhjx 深链并默认落在运营概览 */
+/** 解析 URL 中的 view 参数，兼容历史 chart 深链并默认落在运营总览 */
 export function resolveViewMode(raw?: string | null): ViewMode {
   if (!raw) return 'overview'
   if (raw === 'chart') return 'overview'
-  if (raw === 'zhjx') return 'content'
   if (VALID_VIEW_SET.has(raw as ViewMode)) return raw as ViewMode
   return 'overview'
 }

@@ -1,0 +1,487 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Alert, Button, Input, Segmented, Table, Tabs, Tag, Tooltip } from 'antd'
+import type { ColumnsType } from 'antd/es/table'
+import { ArrowRightOutlined } from '@ant-design/icons'
+import { fetchModuleBehaviorHot, fetchPageBehaviorHot } from '../../api/statistics'
+import { APP_LABEL_MAP, BIZ_TYPE_LABELS } from '../../constants/modules'
+import { CHART_TOOLTIP, CSS_PALETTE, PALETTE, TOOLTIP_INK } from '../../constants/theme'
+import type { ModuleBehaviorHotVO, OrganModuleStatsQuery } from '../../types/statistics'
+import { asNumber, escapeHtml, formatDurationSeconds, formatNumber, messageOf } from '../../utils/format'
+import { useEChart, type EChartOption } from '../dashboard/echarts'
+import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
+import '../../styles/cockpit.css'
+
+/** 功能与页面热度榜入参 */
+interface FeatureHotViewProps {
+  active?: boolean
+  queryParams: OrganModuleStatsQuery
+  refreshKey?: number
+  onRefresh?: () => void
+  onNavigateView?: (mode: 'activity') => void
+}
+
+function resolveMedian(values: number[]): number {
+  if (values.length === 0) return 0
+  const sorted = [...values].sort((a, b) => a - b)
+  const mid = Math.floor(sorted.length / 2)
+  return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid]
+}
+
+function formatBizLabel(row: ModuleBehaviorHotVO): string {
+  return row.bizName || BIZ_TYPE_LABELS[row.bizType] || row.bizType || '未命名功能'
+}
+
+/** 功能与页面热度榜视图：高频核心识别与低频僵尸功能诊断 */
+export default function FeatureHotView({
+  active = true,
+  queryParams,
+  refreshKey = 0,
+  onRefresh,
+  onNavigateView,
+}: FeatureHotViewProps) {
+  const [moduleHot, setModuleHot] = useState<ModuleBehaviorHotVO[]>([])
+  const [pageHot, setPageHot] = useState<ModuleBehaviorHotVO[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [clientFilter, setClientFilter] = useState<string>('ALL')
+  const [metric, setMetric] = useState<'pv' | 'uv'>('pv')
+  const [activeTab, setActiveTab] = useState<'module' | 'page'>('module')
+  const [keyword, setKeyword] = useState('')
+  const lastKeyRef = useRef('')
+
+  useEffect(() => {
+    if (!active) return
+    const key = `${JSON.stringify(queryParams)}|${refreshKey}`
+    if (lastKeyRef.current === key) return
+    const controller = new AbortController()
+    let cancelled = false
+    setLoading(true)
+    const scope = {
+      organId: queryParams.organId,
+      gardenId: queryParams.gardenId,
+      salesperson: queryParams.salesperson,
+      cityName: queryParams.cityName,
+      organName: queryParams.organName,
+      gardenName: queryParams.gardenName,
+      startDate: queryParams.startDate,
+      endDate: queryParams.endDate,
+    }
+    Promise.allSettled([
+      fetchModuleBehaviorHot(scope, { signal: controller.signal }),
+      fetchPageBehaviorHot(scope, { signal: controller.signal }),
+    ])
+      .then(([modRes, pageRes]) => {
+        if (cancelled) return
+        const failures: string[] = []
+        if (modRes.status === 'fulfilled') {
+          setModuleHot(Array.isArray(modRes.value) ? modRes.value : [])
+        } else {
+          setModuleHot([])
+          failures.push(`模块热度：${messageOf(modRes.reason)}`)
+        }
+        if (pageRes.status === 'fulfilled') {
+          setPageHot(Array.isArray(pageRes.value) ? pageRes.value : [])
+        } else {
+          setPageHot([])
+          failures.push(`页面热度：${messageOf(pageRes.reason)}`)
+        }
+        setError(failures.length ? failures.join('；') : null)
+        if (!failures.length) lastKeyRef.current = key
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+      controller.abort()
+      setLoading(false)
+    }
+  }, [active, queryParams, refreshKey])
+
+  const appOptions = useMemo(() => {
+    const codes = Array.from(
+      new Set([...moduleHot, ...pageHot].map((item) => item.appCode).filter((c) => c !== undefined)),
+    ).sort((a, b) => a - b)
+    return [
+      { label: '全部端', value: 'ALL' },
+      ...codes.slice(0, 6).map((code) => ({
+        label: APP_LABEL_MAP[code] || `应用 ${code}`,
+        value: String(code),
+      })),
+    ]
+  }, [moduleHot, pageHot])
+
+  const filteredModules = useMemo(() => {
+    if (clientFilter === 'ALL') return moduleHot
+    return moduleHot.filter((item) => String(item.appCode) === clientFilter)
+  }, [moduleHot, clientFilter])
+
+  const filteredPages = useMemo(() => {
+    if (clientFilter === 'ALL') return pageHot
+    return pageHot.filter((item) => String(item.appCode) === clientFilter)
+  }, [pageHot, clientFilter])
+
+  const stats = useMemo(() => {
+    const totalPv = filteredModules.reduce((sum, item) => sum + asNumber(item.pv), 0)
+    const totalUv = filteredModules.reduce((sum, item) => sum + asNumber(item.uv), 0)
+    const uvMedian = resolveMedian(filteredModules.map((item) => asNumber(item.uv)))
+    const lowThreshold = Math.max(1, uvMedian * 0.15)
+    const highCount = Math.max(filteredModules.length > 0 ? 1 : 0, Math.ceil(filteredModules.length * 0.3))
+    const zombies = filteredModules
+      .filter((item) => asNumber(item.uv) < lowThreshold || asNumber(item.pv) < 5)
+      .sort((a, b) => asNumber(a.pv) - asNumber(b.pv) || asNumber(a.uv) - asNumber(b.uv))
+    return {
+      totalCount: filteredModules.length,
+      highCount,
+      zombieCount: zombies.length,
+      lowThreshold: Math.round(lowThreshold),
+      totalPv,
+      totalUv,
+      zombies: zombies.slice(0, 5),
+      hasStayDuration: [...moduleHot, ...pageHot].some((item) => item.avgStaySeconds !== undefined),
+      hasWowDelta: [...moduleHot, ...pageHot].some((item) => item.wowDeltaPct !== undefined),
+    }
+  }, [filteredModules, moduleHot, pageHot])
+
+  const topChartRows = useMemo(
+    () => [...filteredModules].sort((a, b) => asNumber(b[metric]) - asNumber(a[metric])).slice(0, 10),
+    [filteredModules, metric],
+  )
+
+  const chartOption = useMemo<EChartOption | null>(() => {
+    if (topChartRows.length === 0) return null
+    const reversed = [...topChartRows].reverse()
+    return {
+      tooltip: {
+        ...CHART_TOOLTIP,
+        trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        formatter: (params: unknown) => {
+          const list = Array.isArray(params) ? params : [params]
+          const idx = (list[0] as { dataIndex?: number } | undefined)?.dataIndex ?? 0
+          const item = reversed[idx]
+          if (!item) return ''
+          return [
+            `<div style="font-weight:600;color:${TOOLTIP_INK.title};margin-bottom:4px">${escapeHtml(formatBizLabel(item))}</div>`,
+            `<div style="color:${TOOLTIP_INK.muted}">${escapeHtml(APP_LABEL_MAP[item.appCode] || `应用 ${item.appCode}`)}</div>`,
+            `<div style="color:${TOOLTIP_INK.body};margin-top:4px">PV：<b>${formatNumber(item.pv)}</b> 次 · UV：<b>${formatNumber(item.uv)}</b> 人</div>`,
+          ].join('')
+        },
+      },
+      grid: { left: 10, right: 56, top: 8, bottom: 20, containLabel: true },
+      xAxis: {
+        type: 'value',
+        splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
+        axisLabel: { color: PALETTE.muted, fontSize: 11 },
+      },
+      yAxis: {
+        type: 'category',
+        data: reversed.map((r) => formatBizLabel(r)),
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { color: PALETTE.slate, fontSize: 12, width: 130, overflow: 'truncate' },
+      },
+      series: [
+        {
+          name: metric === 'pv' ? 'PV 访问量' : 'UV 独立用户',
+          type: 'bar',
+          barMaxWidth: 18,
+          data: reversed.map((r) => ({
+            value: asNumber(r[metric]),
+            itemStyle: {
+              color: metric === 'pv' ? PALETTE.brand : PALETTE.info,
+              borderRadius: [0, 4, 4, 0],
+            },
+          })),
+          label: {
+            show: true,
+            position: 'right',
+            color: PALETTE.muted,
+            fontSize: 11,
+            formatter: (params: { value?: number | string }) => formatNumber(params.value),
+          },
+        },
+      ],
+    }
+  }, [topChartRows, metric])
+
+  const chartRef = useEChart(chartOption)
+
+  const tableRows = useMemo(() => {
+    const source = activeTab === 'module' ? filteredModules : filteredPages
+    const kw = keyword.trim().toLowerCase()
+    const list = kw
+      ? source.filter((item) =>
+          `${formatBizLabel(item)} ${item.bizType} ${APP_LABEL_MAP[item.appCode] ?? ''}`
+            .toLowerCase()
+            .includes(kw),
+        )
+      : source
+    return [...list].sort((a, b) => asNumber(b[metric]) - asNumber(a[metric]))
+  }, [activeTab, filteredModules, filteredPages, keyword, metric])
+
+  const columns = useMemo<ColumnsType<ModuleBehaviorHotVO>>(
+    () => [
+      {
+        title: activeTab === 'module' ? '功能行为' : '页面名称',
+        key: 'name',
+        width: 240,
+        ellipsis: true,
+        render: (_, r) => (
+          <div>
+            <div style={{ fontWeight: 600, color: CSS_PALETTE.ink }}>{formatBizLabel(r)}</div>
+            <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>{r.bizType}</div>
+          </div>
+        ),
+      },
+      {
+        title: '所属端',
+        dataIndex: 'appCode',
+        width: 150,
+        render: (code: number) => <Tag>{APP_LABEL_MAP[code] || `应用 ${code}`}</Tag>,
+      },
+      {
+        title: '访问量 PV',
+        dataIndex: 'pv',
+        width: 115,
+        align: 'right',
+        sorter: (a, b) => asNumber(a.pv) - asNumber(b.pv),
+        render: (v: number) => <strong className="tabular-nums">{formatNumber(v)}</strong>,
+      },
+      {
+        title: '独立用户 UV',
+        dataIndex: 'uv',
+        width: 120,
+        align: 'right',
+        sorter: (a, b) => asNumber(a.uv) - asNumber(b.uv),
+        render: (v: number) => <span className="tabular-nums">{formatNumber(v)}</span>,
+      },
+      {
+        title: '人均频次',
+        key: 'depth',
+        width: 110,
+        align: 'right',
+        render: (_, r) => (
+          <span className="tabular-nums">
+            {asNumber(r.uv) > 0 ? (asNumber(r.pv) / asNumber(r.uv)).toFixed(1) : '—'}
+          </span>
+        ),
+      },
+      ...(stats.hasStayDuration
+        ? [
+            {
+              title: '人均停留',
+              dataIndex: 'avgStaySeconds',
+              width: 115,
+              align: 'right' as const,
+              render: (v?: number) => (
+                <span className="tabular-nums">{v !== undefined ? formatDurationSeconds(v) : '—'}</span>
+              ),
+            },
+          ]
+        : []),
+      ...(stats.hasWowDelta
+        ? [
+            {
+              title: 'PV 环比',
+              dataIndex: 'wowDeltaPct',
+              width: 105,
+              align: 'right' as const,
+              render: (v?: number) =>
+                v === undefined ? (
+                  '—'
+                ) : (
+                  <span
+                    className="tabular-nums"
+                    style={{ color: v >= 0 ? CSS_PALETTE.success : CSS_PALETTE.danger }}
+                  >
+                    {v >= 0 ? '+' : ''}
+                    {v.toFixed(1)}%
+                  </span>
+                ),
+            },
+          ]
+        : []),
+    ],
+    [activeTab, stats.hasStayDuration, stats.hasWowDelta],
+  )
+
+  return (
+    <div className="cockpit-shell">
+      <div className="view-intro-bar">
+        <div className="view-intro-bar__text">
+          <span className="view-intro-bar__desc">
+            监测各端核心功能与页面 PV/UV 热度排行，快速识别高频核心能力与低频僵尸入口
+          </span>
+        </div>
+        <div className="view-intro-bar__actions">
+          <Segmented
+            size="small"
+            aria-label="按所属端筛选"
+            value={clientFilter}
+            onChange={(val) => setClientFilter(String(val))}
+            options={appOptions}
+          />
+          {onNavigateView && (
+            <Button size="small" type="link" onClick={() => onNavigateView('activity')}>
+              用户活跃与留存 <ArrowRightOutlined />
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {error && (
+        <Alert
+          className="cockpit-alert"
+          type="warning"
+          showIcon
+          closable
+          message="部分热度数据加载异常"
+          description={error}
+          action={
+            onRefresh ? (
+              <Button size="small" onClick={onRefresh}>
+                重试
+              </Button>
+            ) : undefined
+          }
+        />
+      )}
+
+      <div className="kpi-grid">
+        <div className="clean-kpi-card lux-card">
+          <div className="clean-kpi-card__head">
+            <span>监测功能点总数</span>
+          </div>
+          <div className="clean-kpi-card__value tabular-nums">{formatNumber(stats.totalCount)}</div>
+          <div className="clean-kpi-card__sub">页面监测 {formatNumber(filteredPages.length)} 项</div>
+        </div>
+        <div className="clean-kpi-card lux-card">
+          <div className="clean-kpi-card__head">
+            <span>高频核心功能数</span>
+          </div>
+          <div className="clean-kpi-card__value tabular-nums">{formatNumber(stats.highCount)}</div>
+          <div className="clean-kpi-card__sub">按 PV 排名前 30% 核心行为</div>
+        </div>
+        <div className="clean-kpi-card lux-card">
+          <div className="clean-kpi-card__head">
+            <Tooltip title={`判定规则：UV 低于全量中位数 15%（约 ${stats.lowThreshold} 人）或 PV < 5`}>
+              <span>低频 / 僵尸功能 ⓘ</span>
+            </Tooltip>
+          </div>
+          <div
+            className="clean-kpi-card__value tabular-nums"
+            style={{ color: stats.zombieCount > 0 ? CSS_PALETTE.danger : CSS_PALETTE.success }}
+          >
+            {formatNumber(stats.zombieCount)}
+          </div>
+          <div className="clean-kpi-card__sub">建议评估入口深度或下线收敛</div>
+        </div>
+        <div className="clean-kpi-card lux-card">
+          <div className="clean-kpi-card__head">
+            <span>总访问量 PV / UV</span>
+          </div>
+          <div className="clean-kpi-card__value tabular-nums">{formatNumber(stats.totalPv)}</div>
+          <div className="clean-kpi-card__sub">行为 UV 累计 {formatNumber(stats.totalUv)} 人次</div>
+        </div>
+      </div>
+
+      <div className="analytics-split-grid analytics-split-grid--75">
+        <div className="cockpit-panel">
+          <div className="cockpit-panel__header">
+            <div>
+              <div className="cockpit-panel__title">Top 10 热门功能排行</div>
+              <div className="cockpit-panel__subtitle">按所选指标降序展示当前端范围最热功能行为</div>
+            </div>
+            <Segmented
+              size="small"
+              aria-label="热度排序指标"
+              value={metric}
+              onChange={(val) => setMetric(val as 'pv' | 'uv')}
+              options={[
+                { label: '按 PV', value: 'pv' },
+                { label: '按 UV', value: 'uv' },
+              ]}
+            />
+          </div>
+          {loading && moduleHot.length === 0 ? (
+            <SkeletonRows rows={6} />
+          ) : !chartOption ? (
+            <EmptyBlock title="暂无功能热度数据" compact />
+          ) : (
+            <div ref={chartRef} className="chart-box--standard" />
+          )}
+        </div>
+
+        <div className="cockpit-panel">
+          <div className="cockpit-panel__header">
+            <div>
+              <div className="cockpit-panel__title">低频 / 僵尸功能诊断</div>
+              <div className="cockpit-panel__subtitle">
+                末端 5 项低访问功能（UV 低于中位数 15% 或 PV&lt;5）
+              </div>
+            </div>
+          </div>
+          {loading && moduleHot.length === 0 ? (
+            <SkeletonRows rows={5} />
+          ) : stats.zombies.length === 0 ? (
+            <EmptyBlock title="当前无低频僵尸功能告警" compact />
+          ) : (
+            <div className="diag-list">
+              {stats.zombies.map((item) => (
+                <div key={`${item.appCode}-${item.bizType}`} className="diag-list__item">
+                  <div className="diag-list__main">
+                    <div className="diag-list__title">{formatBizLabel(item)}</div>
+                    <div className="diag-list__meta">
+                      {APP_LABEL_MAP[item.appCode] || `应用 ${item.appCode}`}
+                    </div>
+                  </div>
+                  <div className="diag-list__stat tabular-nums">
+                    <Tag color="error">PV {formatNumber(item.pv)}</Tag>
+                    <span style={{ fontSize: 12, color: CSS_PALETTE.muted }}>UV {formatNumber(item.uv)}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="cockpit-panel">
+        <div className="cockpit-panel__header">
+          <Tabs
+            size="small"
+            activeKey={activeTab}
+            onChange={(key) => setActiveTab(key as 'module' | 'page')}
+            items={[
+              { key: 'module', label: `模块行为热度 (${filteredModules.length})` },
+              { key: 'page', label: `页面行为热度 (${filteredPages.length})` },
+            ]}
+          />
+          <Input
+            allowClear
+            size="small"
+            className="cockpit-panel__search"
+            placeholder="搜索功能名、bizType 或端…"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+          />
+        </div>
+        {loading && tableRows.length === 0 ? (
+          <SkeletonRows rows={6} />
+        ) : tableRows.length === 0 ? (
+          <EmptyBlock title="当前筛选范围暂无热度明细" compact />
+        ) : (
+          <Table<ModuleBehaviorHotVO>
+            size="small"
+            rowKey={(r) => `${r.appCode}-${r.bizType}`}
+            columns={columns}
+            dataSource={tableRows}
+            pagination={{ pageSize: 15, showSizeChanger: true }}
+            scroll={{ x: 760 }}
+          />
+        )}
+      </div>
+    </div>
+  )
+}

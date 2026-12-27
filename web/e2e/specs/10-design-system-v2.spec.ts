@@ -3,7 +3,7 @@ import { attachErrorCollector, expectNoHorizontalOverflow } from '../fixtures/as
 import { setupMockApi } from '../fixtures/mockApi'
 
 test.describe('Design System 2.0 与四模块合并验收', () => {
-  test('侧栏数据分析精简为 10 项，?view=zhjx 自动映射至模块与内容并渲染三段式', async ({ page }) => {
+  test('侧栏升级为 5 组 15 项，?view=zhjx 直接渲染独立智慧教学与雷达页', async ({ page }) => {
     const errors = attachErrorCollector(page)
     await page.setViewportSize({ width: 1440, height: 900 })
     await setupMockApi(page, { authenticated: true })
@@ -11,16 +11,12 @@ test.describe('Design System 2.0 与四模块合并验收', () => {
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(300)
 
-    const analyticsItems = page.locator('.app-sidebar__group').first().locator('.app-sidebar__item')
-    await expect(analyticsItems).toHaveCount(10)
-    await expect(page.locator('.app-sidebar [data-view-key="zhjx"]')).toHaveCount(0)
-    await expect(page.locator('header.app-topbar h1')).toHaveText('模块与内容')
-    await expect(page.locator('#semester-band')).toBeVisible()
-    await expect(page.locator('#zhjx-band')).toBeVisible()
-    await expect(page.locator('#radar-band')).toBeVisible()
-    await expect(page.locator('.content-band__scope-tag--semester')).toBeVisible()
-    await expect(page.locator('.content-band__scope-tag--period').first()).toBeVisible()
-    await expectNoHorizontalOverflow(page, 'zhjx-redirect-content')
+    await expect(page.locator('.app-sidebar__group')).toHaveCount(5)
+    await expect(page.locator('.app-sidebar__item')).toHaveCount(15)
+    await expect(page.locator('.app-sidebar [data-view-key="zhjx"]')).toHaveCount(1)
+    await expect(page.locator('header.app-topbar h1')).toHaveText('智慧教学与雷达')
+    await expect(page.getByText(/智慧教学使用明细诊断/)).toBeVisible()
+    await expectNoHorizontalOverflow(page, 'zhjx-standalone-view')
     expect(errors).toEqual([])
   })
 
@@ -59,11 +55,11 @@ test.describe('Design System 2.0 与四模块合并验收', () => {
     const input = page.getByRole('textbox', { name: '全局命令搜索' })
     await expect(input).toBeVisible()
     await input.fill('智慧教学')
-    await expect(page.getByRole('option', { name: /定位分区：智慧教学深度分析/ })).toBeVisible()
-    await page.getByRole('option', { name: /定位分区：智慧教学深度分析/ }).click()
+    await expect(page.getByRole('option', { name: /智慧教学与雷达/ }).first()).toBeVisible()
+    await page.getByRole('option', { name: /智慧教学与雷达/ }).first().click()
     await page.waitForTimeout(400)
-    await expect(page.locator('header.app-topbar h1')).toHaveText('模块与内容')
-    await expect(page.locator('#zhjx-band')).toBeVisible()
+    await expect(page.locator('header.app-topbar h1')).toHaveText('智慧教学与雷达')
+    await expect(page.getByText(/智慧教学使用明细诊断/)).toBeVisible()
 
     await page.keyboard.press('Control+k')
     await expect(input).toBeVisible()

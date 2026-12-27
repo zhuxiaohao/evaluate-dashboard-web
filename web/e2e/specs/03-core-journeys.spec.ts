@@ -34,4 +34,24 @@ test.describe('核心交互链路：筛选同步与侧边栏', () => {
     await expect(page).toHaveURL(/view=risk/)
     expect(errors).toEqual([])
   })
+
+  test('总览四模块卡可直达全景与智慧教学页，且对比矩阵可打开单园抽屉', async ({ page }) => {
+    const errors = attachErrorCollector(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await setupMockApi(page, { authenticated: true })
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+
+    await page.locator('.overview-module-card').filter({ hasText: '智慧教学' }).click()
+    await page.waitForTimeout(300)
+    await expect(page).toHaveURL(/view=zhjx/)
+    await expect(page.locator('header.app-topbar h1')).toHaveText('智慧教学与雷达')
+
+    await page.locator('.app-sidebar [data-view-key="content"]').click()
+    await page.waitForTimeout(350)
+    await expect(page).toHaveURL(/view=content/)
+    await page.locator('.table-link-btn').first().click()
+    await expect(page.locator('.ant-drawer:visible')).toBeVisible()
+    expect(errors).toEqual([])
+  })
 })

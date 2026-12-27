@@ -528,7 +528,7 @@ export async function setupMockApi(page: Page, options: MockAuthOptions = {}) {
     }
     if (path.endsWith('/zhjx/hourly') || path.endsWith('/zhjx/contentTree')) return jsonOk(route, [])
     if (path.endsWith('/zhjx/tabCounts')) return jsonOk(route, { courseCount: 0, gardenCount: 0, teacherCount: 0, recordCount: 0 })
-    if (path.endsWith('/zhjx/overview')) return jsonOk(route, { totalClicks: 120, activeGardens: 12, activeTeachers: 28, funnel: [] })
+    if (path.endsWith('/zhjx/overview')) return jsonOk(route, { totalClicks: 120, coveredGardens: 12, activeTeachers: 28 })
     if (path.endsWith('/zhjx/hourlyHeatmap')) return jsonOk(route, { weekday: [], weekend: [], matrix: [] })
     if (path.includes('/activity/stat/summary')) {
       return jsonOk(route, { dau: 120, wau: 280, mau: 520, activeTeachers: 70, activeParents: 50, avgDurationMinutes: 14.5, onlineUserCount: 12 })
@@ -545,7 +545,22 @@ export async function setupMockApi(page: Page, options: MockAuthOptions = {}) {
     if (path.includes('/activity/stat/onlineUsersPage') || path.includes('/activity/stat/activeUsers') || path.includes('/activity/stat/hourlyUsers') || path.includes('/activity/stat/gardenLoginUsersPage')) {
       return jsonPage(route, [], 0)
     }
-    if (path.includes('/activity/stat/onlineUsers') || path.includes('/activity/stat/moduleHot') || path.includes('/activity/stat/pageHot') || path.includes('/activity/stat/gardenLoginSummary') || path.includes('/activity/stat/gardenLoginUsers') || path.includes('/activity/stat/sdkHealth')) {
+    if (path.includes('/activity/stat/moduleHot')) {
+      return jsonOk(route, [
+        { appCode: 10012, bizType: 'TYSG_PUBLISH', bizName: '发布童影拾光', pv: 1840, uv: 320 },
+        { appCode: 10005, bizType: 'COURSEWARE_VIEW', bizName: '打开课件', pv: 1520, uv: 260 },
+        { appCode: 10010, bizType: 'GCJL_RECORD_CREATE', bizName: '新增观察记录', pv: 980, uv: 190 },
+        { appCode: 20001, bizType: 'TYSG_TIMELINE_VIEW', bizName: '浏览童影拾光', pv: 2450, uv: 510 },
+        { appCode: 10003, bizType: 'JNC_RECORD_VIEW', bizName: '查看成长档案', pv: 4, uv: 2 },
+      ])
+    }
+    if (path.includes('/activity/stat/pageHot')) {
+      return jsonOk(route, [
+        { appCode: 10012, bizType: 'PAGE_VIEW', bizName: '童影首页', pv: 2100, uv: 410 },
+        { appCode: 10005, bizType: 'PAGE_VIEW', bizName: '课件预览页', pv: 1200, uv: 230 },
+      ])
+    }
+    if (path.includes('/activity/stat/onlineUsers') || path.includes('/activity/stat/gardenLoginSummary') || path.includes('/activity/stat/gardenLoginUsers') || path.includes('/activity/stat/sdkHealth')) {
       return jsonOk(route, [])
     }
     if (path.includes('/activity/heartbeat') || path.includes('/activity/leave')) return jsonOk(route, null)

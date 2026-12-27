@@ -93,19 +93,26 @@
     margin-left: 0;
     width: 100%;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px;
+  }
+  .filter-inline__presets {
+    grid-column: 1 / -1;
+    overflow-x: auto;
+  }
+  .filter-inline__date-btn.ant-btn {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
   }
   .filter-inline__search {
     width: 100%;
     min-width: 0;
   }
   .filter-inline__actions {
-    grid-column: 1 / -1;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    justify-content: flex-end;
+    gap: 6px;
   }
   .principal-filter-bar__group {
     width: 100%;

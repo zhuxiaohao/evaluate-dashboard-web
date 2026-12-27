@@ -1,24 +1,36 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button } from 'antd'
-import { fetchCockpitInsights, fetchUserActivityTrend } from '../../api/statistics'
+import {
+  fetchCockpitInsights,
+  fetchJncStyleUsage,
+  fetchModuleSemesterCoverage,
+  fetchUserActivitySummary,
+  fetchUserActivityTrend,
+} from '../../api/statistics'
+import type { ViewMode } from '../../constants/nav'
 import type {
   CockpitInsightsVO,
+  JncStyleUsageSummaryVO,
+  ModuleSemesterCoverageVO,
   OrganFunnelVO,
   OrganMatrixRowVO,
   OrganModuleStatsQuery,
   OrganModuleTrendVO,
   SalespersonSummaryVO,
   TimeUnit,
+  UserActivitySummaryVO,
   UserActivityTrendVO,
 } from '../../types/statistics'
 import { messageOf } from '../../utils/format'
+import ActiveUsersDrawer from '../dashboard/ActiveUsersDrawer'
 import CommandHeroBand from '../dashboard/CommandHeroBand'
 import FunnelDiagnosisCard from '../dashboard/FunnelDiagnosisCard'
+import OverviewModuleSummaryBand from '../dashboard/OverviewModuleSummaryBand'
 import TrendWorkbenchCard from '../dashboard/TrendWorkbenchCard'
 import { computeCockpitSignals } from '../dashboard/metrics'
 import '../../styles/cockpit.css'
 
-/** 运营概览页入参 */
+/** 运营总览页入参 */
 interface OverviewViewProps {
   active?: boolean
   trend: OrganModuleTrendVO[]
@@ -33,9 +45,10 @@ interface OverviewViewProps {
   onRefresh?: () => void
   onDrillFunnelStep?: (stepKey: string) => void
   onSelectHealthTier?: (tier: 'A' | 'B' | 'C' | 'D') => void
+  onNavigateView?: (mode: Extract<ViewMode, 'content' | 'zhjx' | 'crossModule' | 'detail'>) => void
 }
 
-/** 运营概览视图：聚焦全盘核心指标、趋势工作台与生命周期漏斗 */
+/** 运营总览视图：4 列极简 KPI + 四大业务模块概况 + 趋势工作台与生命周期漏斗 */
 export default function OverviewView({
   active = true,
   trend,
@@ -50,12 +63,37 @@ export default function OverviewView({
   onRefresh,
   onDrillFunnelStep,
   onSelectHealthTier,
+  onNavigateView,
 }: OverviewViewProps) {
   const [insights, setInsights] = useState<CockpitInsightsVO | null>(null)
   const [activityTrend, setActivityTrend] = useState<UserActivityTrendVO[]>([])
+  const [activitySummary, setActivitySummary] = useState<UserActivitySummaryVO | null>(null)
+  const [tysgCoverage, setTysgCoverage] = useState<ModuleSemesterCoverageVO | null>(null)
+  const [gcjlCoverage, setGcjlCoverage] = useState<ModuleSemesterCoverageVO | null>(null)
+  const [styleUsage, setStyleUsage] = useState<JncStyleUsageSummaryVO | null>(null)
+  const [activeDrawerOpen, setActiveDrawerOpen] = useState(false)
   const [extraLoading, setExtraLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const lastKeyRef = useRef('')
+
+  const activityScope = useMemo(
+    () => ({
+      organId: queryParams.organId,
+      gardenId: queryParams.gardenId,
+      salesperson: queryParams.salesperson,
+      cityName: queryParams.cityName,
+      organName: queryParams.organName,
+      gardenName: queryParams.gardenName,
+    }),
+    [
+      queryParams.organId,
+      queryParams.gardenId,
+      queryParams.salesperson,
+      queryParams.cityName,
+      queryParams.organName,
+      queryParams.gardenName,
+    ],
+  )
 
   useEffect(() => {
     if (!active) return
@@ -66,14 +104,6 @@ export default function OverviewView({
     let cancelled = false
     setExtraLoading(true)
     setError(null)
-    const activityScope = {
-      organId: queryParams.organId,
-      gardenId: queryParams.gardenId,
-      salesperson: queryParams.salesperson,
-      cityName: queryParams.cityName,
-      organName: queryParams.organName,
-      gardenName: queryParams.gardenName,
-    }
     Promise.allSettled([
       fetchCockpitInsights({ ...queryParams, includeScatter: false }, reqCfg),
       fetchUserActivityTrend(
@@ -85,8 +115,12 @@ export default function OverviewView({
         },
         reqCfg,
       ),
+      fetchUserActivitySummary({ ...activityScope, statDate: queryParams.endDate }, reqCfg),
+      fetchModuleSemesterCoverage('TYSG', activityScope, reqCfg),
+      fetchModuleSemesterCoverage('GCJL', activityScope, reqCfg),
+      fetchJncStyleUsage({ ...activityScope, studentPageCountGt: 6 }, reqCfg),
     ])
-      .then(([insightsRes, actRes]) => {
+      .then(([insightsRes, actRes, actSumRes, tysgRes, gcjlRes, jncRes]) => {
         if (cancelled) return
         const failures: string[] = []
         if (insightsRes.status === 'fulfilled') {
@@ -101,6 +135,10 @@ export default function OverviewView({
           setActivityTrend([])
           if (actRes.status === 'rejected') failures.push(`用户活跃趋势：${messageOf(actRes.reason)}`)
         }
+        setActivitySummary(actSumRes.status === 'fulfilled' ? (actSumRes.value ?? null) : null)
+        setTysgCoverage(tysgRes.status === 'fulfilled' ? (tysgRes.value ?? null) : null)
+        setGcjlCoverage(gcjlRes.status === 'fulfilled' ? (gcjlRes.value ?? null) : null)
+        setStyleUsage(jncRes.status === 'fulfilled' ? (jncRes.value ?? null) : null)
         setError(failures.length ? failures.join('；') : null)
         if (!failures.length) lastKeyRef.current = key
       })
@@ -112,7 +150,7 @@ export default function OverviewView({
       controller.abort()
       setExtraLoading(false)
     }
-  }, [active, queryParams, refreshKey])
+  }, [active, activityScope, queryParams, refreshKey])
 
   const effectiveTotal = Math.max(matrixTotal, insights?.sampleCount ?? 0, matrix.length)
   const signals = useMemo(
@@ -140,7 +178,24 @@ export default function OverviewView({
           }
         />
       )}
-      <CommandHeroBand signals={signals} loading={cockpitLoading} onSelectTier={onSelectHealthTier} />
+      <CommandHeroBand
+        signals={signals}
+        loading={cockpitLoading}
+        dau={activitySummary?.dau ?? null}
+        onlineUsers={activitySummary?.onlineUserCount ?? null}
+        onSelectTier={onSelectHealthTier}
+        onOpenGardens={onNavigateView ? () => onNavigateView('detail') : undefined}
+        onOpenActiveUsers={() => setActiveDrawerOpen(true)}
+      />
+      <OverviewModuleSummaryBand
+        trend={trend}
+        tysgCoverage={tysgCoverage}
+        gcjlCoverage={gcjlCoverage}
+        styleUsage={styleUsage}
+        sampleCount={signals.sampleCount}
+        activeOrgans={signals.activeOrgans}
+        onNavigateView={onNavigateView}
+      />
       <div className="overview-main-grid">
         <TrendWorkbenchCard
           trend={trend}
@@ -153,6 +208,13 @@ export default function OverviewView({
         />
         <FunnelDiagnosisCard funnel={funnel} loading={loading} onDrillStep={onDrillFunnelStep} />
       </div>
+      <ActiveUsersDrawer
+        open={activeDrawerOpen}
+        onClose={() => setActiveDrawerOpen(false)}
+        range="DAY"
+        statDate={queryParams.endDate}
+        scope={activityScope}
+      />
     </div>
   )
 }

@@ -112,7 +112,7 @@ export async function copyText(text: string): Promise<void> {
   if (!copied) throw new Error('复制失败，请手动选中文本复制')
 }
 
-export type PresetDateRangeKind = 'today' | '7d' | '30d' | 'month'
+export type PresetDateRangeKind = 'today' | '7d' | '30d' | 'month' | 'semester'
 
 export function formatLocalDate(date: Date): string {
   const y = date.getFullYear()
@@ -121,12 +121,19 @@ export function formatLocalDate(date: Date): string {
   return `${y}-${m}-${d}`
 }
 
+/** 计算预设日期区间；本学期口径与内容学期统计一致（上学期 9/1 起、下学期 2/1 起） */
 export function getPresetDateRange(kind: PresetDateRangeKind, now = new Date()): [string, string] {
   const end = formatLocalDate(now)
   if (kind === 'today') return [end, end]
   if (kind === 'month') {
     const start = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), 1))
     return [start, end]
+  }
+  if (kind === 'semester') {
+    const month = now.getMonth() + 1
+    const startYear = month >= 9 ? now.getFullYear() : month === 1 ? now.getFullYear() - 1 : now.getFullYear()
+    const startMonth = month >= 2 && month <= 8 ? 1 : 8
+    return [formatLocalDate(new Date(startYear, startMonth, 1)), end]
   }
   const days = kind === '7d' ? 6 : 29
   const startDate = new Date(now)

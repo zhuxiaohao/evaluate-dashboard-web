@@ -60,6 +60,10 @@ export interface ModuleBehaviorHotVO {
   bizName?: string
   pv: number
   uv: number
+  /** Phase 2 可选字段：人均停留秒数 */
+  avgStaySeconds?: number
+  /** Phase 2 可选字段：PV 环比涨跌幅 */
+  wowDeltaPct?: number
 }
 
 export interface HourlyActivityVO {

@@ -38,13 +38,10 @@ export default function App() {
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false)
   useActivityTracker(10000, auth.hasToken)
 
-  const { changeViewMode, setScrollTarget, viewMode } = filters
+  const { changeViewMode } = filters
   const handleJumpZhjxBand = useCallback(() => {
-    setScrollTarget('zhjx-band')
-    if (viewMode !== 'content') {
-      changeViewMode('content')
-    }
-  }, [changeViewMode, setScrollTarget, viewMode])
+    changeViewMode('zhjx')
+  }, [changeViewMode])
 
   const data = useDashboardCoreData({
     portalMode: auth.portalMode,
@@ -353,6 +350,14 @@ export default function App() {
               onSelectHealthTierFromOverview: (tier) => {
                 filters.setHealthTier(tier)
                 filters.setSortBy(tier === 'D' || tier === 'C' ? 'healthAsc' : 'activeDesc')
+                filters.setPageNum(1)
+                filters.changeViewMode('detail')
+              },
+              onNavigateView: (mode) => {
+                filters.changeViewMode(mode)
+              },
+              onSelectOwner: (salesperson) => {
+                filters.setSalesperson(salesperson)
                 filters.setPageNum(1)
                 filters.changeViewMode('detail')
               },

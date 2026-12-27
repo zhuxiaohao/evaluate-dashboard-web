@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button } from 'antd'
+import { Alert, Button, Table, Tag } from 'antd'
+import type { ColumnsType } from 'antd/es/table'
+import { ArrowRightOutlined } from '@ant-design/icons'
 import {
   fetchCockpitInsights,
   fetchJncStyleUsage,
   fetchModuleSemesterCoverage,
-  fetchZhjxActivities,
-  fetchZhjxCourses,
+  fetchZhjxOverview,
 } from '../../api/statistics'
 import type {
   CockpitInsightsVO,
@@ -13,38 +14,16 @@ import type {
   ModuleSemesterCoverageVO,
   OrganMatrixRowVO,
   OrganModuleStatsQuery,
-  ZhjxActivityVO,
-  ZhjxCourseVO,
+  ZhjxOverviewVO,
 } from '../../types/statistics'
-import { messageOf } from '../../utils/format'
-import CapabilityCityPulseRow from '../dashboard/CapabilityCityPulseRow'
+import { asNumber, displayText, formatNumber, messageOf } from '../../utils/format'
 import ContentInsightSection from '../dashboard/ContentInsightSection'
-import ZhjxInsightPanel from '../dashboard/ZhjxInsightPanel'
-import { normalizeZhjxActivities, normalizeZhjxCourses } from './zhjxNormalizers'
+import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
 import '../../styles/cockpit.css'
 
-const ACTIVITY_FETCH_LIMIT = 200
 const JNC_DEEP_PAGE_GT = 6
-type ContentBandId = 'semester-band' | 'zhjx-band' | 'radar-band'
-const CONTENT_BANDS: { id: ContentBandId; label: string; title: string }[] = [
-  {
-    id: 'semester-band',
-    label: '① 内容生产三卡（学期）',
-    title: '固定学期口径 · 不受顶部自定义日期影响',
-  },
-  {
-    id: 'zhjx-band',
-    label: '② 智慧教学分析（周期）',
-    title: '跟随顶部时间区间 · 支持课程→主题→活动三级下钻',
-  },
-  {
-    id: 'radar-band',
-    label: '③ 六维能力对比',
-    title: 'A/B 标杆 vs C/D 待跟进 / 双域对比',
-  },
-]
 
-/** 模块与内容页入参 */
+/** 四模块全景分析页入参 */
 interface ContentViewProps {
   active?: boolean
   matrix: OrganMatrixRowVO[]
@@ -55,11 +34,12 @@ interface ContentViewProps {
   onRefresh?: () => void
   onSelectOrgan: (organ: OrganMatrixRowVO) => void
   onSelectCity?: (city: string) => void
+  onNavigateView?: (mode: 'zhjx' | 'crossModule' | 'detail') => void
   scrollTarget?: string | null
   onScrollTargetConsumed?: () => void
 }
 
-/** 模块与内容视图：同页三段式（学期覆盖三卡 + 智慧教学深度分析 + 六维能力雷达） */
+/** 四模块全景分析视图：学期覆盖三卡 + 智慧教学快捷概况 + 分园四模块产出对比矩阵 */
 export default function ContentView({
   active = true,
   matrix,
@@ -69,18 +49,13 @@ export default function ContentView({
   refreshKey = 0,
   onRefresh,
   onSelectOrgan,
-  onSelectCity,
+  onNavigateView,
   scrollTarget,
   onScrollTargetConsumed,
 }: ContentViewProps) {
   const [insights, setInsights] = useState<CockpitInsightsVO | null>(null)
-  const [insightsLoading, setInsightsLoading] = useState(false)
   const [insightsError, setInsightsError] = useState<string | null>(null)
-  const [activities, setActivities] = useState<ZhjxActivityVO[]>([])
-  const [activitiesLoading, setActivitiesLoading] = useState(false)
-  const [courses, setCourses] = useState<ZhjxCourseVO[]>([])
-  const [coursesLoading, setCoursesLoading] = useState(false)
-  const [coursesError, setCoursesError] = useState<string | null>(null)
+  const [zhjxOverview, setZhjxOverview] = useState<ZhjxOverviewVO | null>(null)
   const [styleUsage, setStyleUsage] = useState<JncStyleUsageSummaryVO | null>(null)
   const [styleUsageLoading, setStyleUsageLoading] = useState(false)
   const [styleUsageError, setStyleUsageError] = useState<string | null>(null)
@@ -91,12 +66,8 @@ export default function ContentView({
   const [gcjlCoverage, setGcjlCoverage] = useState<ModuleSemesterCoverageVO | null>(null)
   const [gcjlCoverageLoading, setGcjlCoverageLoading] = useState(false)
   const [gcjlCoverageError, setGcjlCoverageError] = useState<string | null>(null)
-  const [selectedProvince, setSelectedProvince] = useState<string | null>(null)
-  /** 当前高亮的内容分区锚点（随点击与页面滚动自动同步） */
-  const [activeBand, setActiveBand] = useState<ContentBandId>('semester-band')
   const lastInsightsKeyRef = useRef('')
-  const lastCoursesKeyRef = useRef('')
-  const lastActivitiesKeyRef = useRef('')
+  const lastZhjxKeyRef = useRef('')
   const lastStyleKeyRef = useRef('')
   const lastTysgKeyRef = useRef('')
   const lastGcjlKeyRef = useRef('')
@@ -121,12 +92,16 @@ export default function ContentView({
   )
 
   useEffect(() => {
+    if (!active || !scrollTarget) return
+    onScrollTargetConsumed?.()
+  }, [active, scrollTarget, onScrollTargetConsumed])
+
+  useEffect(() => {
     if (!active) return
     const key = `${JSON.stringify(queryParams)}|${refreshKey}`
     if (lastInsightsKeyRef.current === key) return
     const controller = new AbortController()
     let cancelled = false
-    setInsightsLoading(true)
     fetchCockpitInsights(queryParams, { signal: controller.signal })
       .then((res) => {
         if (cancelled) return
@@ -139,71 +114,30 @@ export default function ContentView({
         setInsights(null)
         setInsightsError(`全量聚合统计：${messageOf(err)}`)
       })
-      .finally(() => {
-        if (!cancelled) setInsightsLoading(false)
-      })
     return () => {
       cancelled = true
       controller.abort()
-      setInsightsLoading(false)
     }
   }, [active, queryParams, refreshKey])
 
   useEffect(() => {
     if (!active) return
     const key = `${JSON.stringify(queryParams)}|${refreshKey}`
-    if (lastCoursesKeyRef.current === key) return
+    if (lastZhjxKeyRef.current === key) return
     const controller = new AbortController()
     let cancelled = false
-    setCoursesLoading(true)
-    fetchZhjxCourses(queryParams, { signal: controller.signal })
-      .then((rows) => {
+    fetchZhjxOverview(queryParams, { signal: controller.signal })
+      .then((res) => {
         if (cancelled) return
-        lastCoursesKeyRef.current = key
-        setCourses(Array.isArray(rows) ? normalizeZhjxCourses(rows) : [])
-        setCoursesError(null)
-      })
-      .catch((err: unknown) => {
-        if (cancelled || controller.signal.aborted) return
-        setCourses([])
-        setCoursesError(`热门课程：${messageOf(err)}`)
-      })
-      .finally(() => {
-        if (!cancelled) setCoursesLoading(false)
-      })
-    return () => {
-      cancelled = true
-      controller.abort()
-      setCoursesLoading(false)
-    }
-  }, [active, queryParams, refreshKey])
-
-  useEffect(() => {
-    if (!active) return
-    const key = `${JSON.stringify(queryParams)}|${refreshKey}`
-    if (lastActivitiesKeyRef.current === key) return
-    const controller = new AbortController()
-    let cancelled = false
-    setActivitiesLoading(true)
-    fetchZhjxActivities(
-      { ...queryParams, pageNum: 1, pageSize: ACTIVITY_FETCH_LIMIT },
-      { signal: controller.signal },
-    )
-      .then((rows) => {
-        if (cancelled) return
-        lastActivitiesKeyRef.current = key
-        setActivities(Array.isArray(rows) ? normalizeZhjxActivities(rows) : [])
+        lastZhjxKeyRef.current = key
+        setZhjxOverview(res ?? null)
       })
       .catch(() => {
-        if (!cancelled) setActivities([])
-      })
-      .finally(() => {
-        if (!cancelled) setActivitiesLoading(false)
+        if (!cancelled) setZhjxOverview(null)
       })
     return () => {
       cancelled = true
       controller.abort()
-      setActivitiesLoading(false)
     }
   }, [active, queryParams, refreshKey])
 
@@ -301,54 +235,115 @@ export default function ContentView({
     }
   }, [active, semesterQueryParams, refreshKey])
 
-  const scrollToSection = (sectionId: ContentBandId) => {
-    setActiveBand(sectionId)
-    const target = document.getElementById(sectionId)
-    target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
-  useEffect(() => {
-    if (!active || !scrollTarget) return
-    const timer = window.setTimeout(() => {
-      if (CONTENT_BANDS.some((band) => band.id === scrollTarget)) {
-        scrollToSection(scrollTarget as ContentBandId)
-      } else {
-        document.getElementById(scrollTarget)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }
-      onScrollTargetConsumed?.()
-    }, 120)
-    return () => window.clearTimeout(timer)
-  }, [active, scrollTarget, onScrollTargetConsumed])
-
-  useEffect(() => {
-    if (!active || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
-        const nextId = visible[0]?.target.id as ContentBandId | undefined
-        if (nextId && CONTENT_BANDS.some((band) => band.id === nextId)) {
-          setActiveBand(nextId)
-        }
-      },
-      { rootMargin: '-120px 0px -55% 0px', threshold: 0 },
-    )
-    for (const band of CONTENT_BANDS) {
-      const el = document.getElementById(band.id)
-      if (el) observer.observe(el)
-    }
-    return () => observer.disconnect()
-  }, [active])
-
-  const effectiveTotal = Math.max(matrixTotal, insights?.sampleCount ?? 0, matrix.length)
   const mergedError =
-    [insightsError, coursesError, styleUsageError, tysgCoverageError, gcjlCoverageError]
-      .filter(Boolean)
-      .join('；') || null
+    [insightsError, styleUsageError, tysgCoverageError, gcjlCoverageError].filter(Boolean).join('；') || null
+
+  const compareColumns = useMemo<ColumnsType<OrganMatrixRowVO>>(
+    () => [
+      {
+        title: '机构 / 园所',
+        key: 'name',
+        width: 220,
+        ellipsis: true,
+        render: (_, r) => (
+          <Button type="link" size="small" className="table-link-btn" onClick={() => onSelectOrgan(r)}>
+            {displayText(r.gardenName || r.organName)}
+          </Button>
+        ),
+      },
+      { title: '城市', dataIndex: 'cityName', width: 100, render: (v?: string) => v || '—' },
+      {
+        title: '健康等级',
+        dataIndex: 'healthTier',
+        width: 90,
+        align: 'center',
+        render: (t: OrganMatrixRowVO['healthTier'], r) => (
+          <Tag color={t === 'A' ? 'success' : t === 'B' ? 'processing' : t === 'C' ? 'warning' : 'error'}>
+            {t} · {Math.round(asNumber(r.healthScore))}
+          </Tag>
+        ),
+      },
+      {
+        title: '童影拾光',
+        dataIndex: 'tysgRecordCount',
+        width: 100,
+        align: 'right',
+        sorter: (a, b) => asNumber(a.tysgRecordCount) - asNumber(b.tysgRecordCount),
+        render: (v?: number) => <span className="tabular-nums">{formatNumber(v)}</span>,
+      },
+      {
+        title: '观察记录',
+        dataIndex: 'gcjlCount',
+        width: 100,
+        align: 'right',
+        sorter: (a, b) => asNumber(a.gcjlCount) - asNumber(b.gcjlCount),
+        render: (v?: number) => <span className="tabular-nums">{formatNumber(v)}</span>,
+      },
+      {
+        title: '成长档案',
+        dataIndex: 'jncPageCount',
+        width: 100,
+        align: 'right',
+        sorter: (a, b) => asNumber(a.jncPageCount) - asNumber(b.jncPageCount),
+        render: (v?: number) => <span className="tabular-nums">{formatNumber(v)}</span>,
+      },
+      {
+        title: '智慧教学',
+        dataIndex: 'zhjxCount',
+        width: 100,
+        align: 'right',
+        sorter: (a, b) => asNumber(a.zhjxCount) - asNumber(b.zhjxCount),
+        render: (v?: number) => <span className="tabular-nums">{formatNumber(v)}</span>,
+      },
+      {
+        title: '合计操作',
+        key: 'totalOps',
+        width: 105,
+        align: 'right',
+        sorter: (a, b) =>
+          asNumber(a.tysgRecordCount) +
+          asNumber(a.gcjlCount) +
+          asNumber(a.jncPageCount) +
+          asNumber(a.zhjxCount) -
+          (asNumber(b.tysgRecordCount) +
+            asNumber(b.gcjlCount) +
+            asNumber(b.jncPageCount) +
+            asNumber(b.zhjxCount)),
+        render: (_, r) => (
+          <strong className="tabular-nums">
+            {formatNumber(
+              asNumber(r.tysgRecordCount) +
+                asNumber(r.gcjlCount) +
+                asNumber(r.jncPageCount) +
+                asNumber(r.zhjxCount),
+            )}
+          </strong>
+        ),
+      },
+    ],
+    [onSelectOrgan],
+  )
 
   return (
     <div className="cockpit-shell">
+      <div className="view-intro-bar">
+        <div className="view-intro-bar__text">
+          <span className="view-intro-bar__desc">
+            聚焦童影拾光、观察记录、成长档案学期覆盖与分园四模块产出对比；智慧教学深钻已拆为独立视图
+          </span>
+        </div>
+        {onNavigateView && (
+          <div className="view-intro-bar__actions">
+            <Button size="small" type="primary" ghost onClick={() => onNavigateView('zhjx')}>
+              智慧教学与雷达 <ArrowRightOutlined />
+            </Button>
+            <Button size="small" onClick={() => onNavigateView('crossModule')}>
+              四模块交叉渗透
+            </Button>
+          </div>
+        )}
+      </div>
+
       {mergedError && (
         <Alert
           className="cockpit-alert"
@@ -367,98 +362,86 @@ export default function ContentView({
         />
       )}
 
-      <nav className="content-scope-anchor-bar" aria-label="模块与内容分区导航">
-        <span className="content-scope-anchor-bar__title">四大核心业务模块全景</span>
-        {CONTENT_BANDS.map((band) => {
-          const isCurrent = activeBand === band.id
-          return (
-            <button
-              key={band.id}
-              type="button"
-              aria-current={isCurrent ? 'location' : undefined}
-              className={`content-scope-anchor-bar__btn${isCurrent ? ' content-scope-anchor-bar__btn--primary' : ''}`}
-              title={band.title}
-              onClick={() => scrollToSection(band.id)}
-            >
-              {band.label}
-            </button>
-          )
-        })}
-      </nav>
+      <ContentInsightSection
+        styleUsage={styleUsage}
+        styleUsageLoading={styleUsageLoading}
+        styleUsageError={styleUsageError}
+        archiveVersion={archiveVersion}
+        onArchiveVersionChange={setArchiveVersion}
+        tysgCoverage={tysgCoverage}
+        tysgCoverageLoading={tysgCoverageLoading}
+        tysgCoverageError={tysgCoverageError}
+        gcjlCoverage={gcjlCoverage}
+        gcjlCoverageLoading={gcjlCoverageLoading}
+        gcjlCoverageError={gcjlCoverageError}
+        scope={semesterQueryParams}
+        studentPageCountGt={JNC_DEEP_PAGE_GT}
+      />
 
-      <section id="semester-band" className="content-band">
-        <div className="content-band__head">
-          <h2 className="content-band__title">一、内容生产与使用（童影拾光 · 观察记录 · 成长档案）</h2>
-          <span className="content-band__scope-tag content-band__scope-tag--semester">
-            固定学期口径 · 不受顶部自定义日期影响
-          </span>
+      <div className="cockpit-panel lux-card">
+        <div className="cockpit-panel__header">
+          <div>
+            <div className="cockpit-panel__title">智慧教学周期概况（独立下钻入口）</div>
+            <div className="cockpit-panel__subtitle">
+              跟随顶部时间区间统计；点击右侧进入完整课程/主题/活动三级下钻、热榜与六维能力雷达
+            </div>
+          </div>
+          {onNavigateView && (
+            <Button size="small" type="link" onClick={() => onNavigateView('zhjx')}>
+              打开智慧教学分析 <ArrowRightOutlined />
+            </Button>
+          )}
         </div>
-        <ContentInsightSection
-          styleUsage={styleUsage}
-          styleUsageLoading={styleUsageLoading}
-          styleUsageError={styleUsageError}
-          archiveVersion={archiveVersion}
-          onArchiveVersionChange={setArchiveVersion}
-          tysgCoverage={tysgCoverage}
-          tysgCoverageLoading={tysgCoverageLoading}
-          tysgCoverageError={tysgCoverageError}
-          gcjlCoverage={gcjlCoverage}
-          gcjlCoverageLoading={gcjlCoverageLoading}
-          gcjlCoverageError={gcjlCoverageError}
-          scope={semesterQueryParams}
-          studentPageCountGt={JNC_DEEP_PAGE_GT}
-        />
-      </section>
+        <div className="module-summary-strip tabular-nums">
+          <div className="module-summary-strip__item">
+            <span className="module-summary-strip__label">总点击 / 操作</span>
+            <strong>{formatNumber(zhjxOverview?.totalClicks)}</strong>
+          </div>
+          <div className="module-summary-strip__item">
+            <span className="module-summary-strip__label">覆盖园所</span>
+            <strong>{formatNumber(zhjxOverview?.coveredGardens)} 园</strong>
+          </div>
+          <div className="module-summary-strip__item">
+            <span className="module-summary-strip__label">活跃教师</span>
+            <strong>{formatNumber(zhjxOverview?.activeTeachers)} 人</strong>
+          </div>
+          <div className="module-summary-strip__item">
+            <span className="module-summary-strip__label">全盘样本园</span>
+            <strong>{formatNumber(insights?.sampleCount ?? matrixTotal)} 园</strong>
+          </div>
+        </div>
+      </div>
 
-      <section id="zhjx-band" className="content-band">
-        <div className="content-band__head">
-          <h2 className="content-band__title">二、智慧教学深度分析</h2>
-          <span className="content-band__scope-tag content-band__scope-tag--period">
-            跟随顶部时间区间 · 支持课程→主题→活动三级下钻
-          </span>
+      <div className="cockpit-panel">
+        <div className="cockpit-panel__header">
+          <div>
+            <div className="cockpit-panel__title">分园四模块产出对比矩阵</div>
+            <div className="cockpit-panel__subtitle">
+              展示当前筛选样本前 {formatNumber(matrix.length)} 所（共 {formatNumber(matrixTotal)}{' '}
+              所）园所四模块操作量，点击园所名查看详情抽屉
+            </div>
+          </div>
+          {onNavigateView && (
+            <Button size="small" onClick={() => onNavigateView('detail')}>
+              查看全量园所明细
+            </Button>
+          )}
         </div>
-        <ZhjxInsightPanel queryParams={queryParams} onSelectOrgan={onSelectOrgan} />
-        <CapabilityCityPulseRow
-          matrix={[]}
-          matrixTotal={0}
-          activities={activities}
-          courses={courses}
-          loading={false}
-          coursesLoading={coursesLoading}
-          activitiesLoading={activitiesLoading}
-          queryParams={queryParams}
-          onSelectOrgan={onSelectOrgan}
-          showRadar={false}
-          showRegion={false}
-          showZhjxHot
-        />
-      </section>
-
-      <section id="radar-band" className="content-band">
-        <div className="content-band__head">
-          <h2 className="content-band__title">三、六维能力均衡对比</h2>
-          <span className="content-band__scope-tag content-band__scope-tag--period">
-            A/B 标杆 vs C/D 待跟进 / 双域对比
-          </span>
-        </div>
-        <CapabilityCityPulseRow
-          matrix={matrix}
-          matrixTotal={effectiveTotal}
-          insights={insights}
-          activities={activities}
-          courses={courses}
-          loading={loading || insightsLoading}
-          coursesLoading={coursesLoading}
-          activitiesLoading={activitiesLoading}
-          selectedProvince={selectedProvince}
-          onSelectedProvinceChange={setSelectedProvince}
-          onSelectCity={onSelectCity}
-          queryParams={queryParams}
-          onSelectOrgan={onSelectOrgan}
-          showRegion={false}
-          showZhjxHot={false}
-        />
-      </section>
+        {loading && matrix.length === 0 ? (
+          <SkeletonRows rows={6} />
+        ) : matrix.length === 0 ? (
+          <EmptyBlock title="当前筛选范围暂无分园产出数据" compact />
+        ) : (
+          <Table<OrganMatrixRowVO>
+            size="small"
+            rowKey={(r) => `${r.organId}-${r.gardenId ?? 0}`}
+            columns={compareColumns}
+            dataSource={matrix}
+            pagination={{ pageSize: 10, showSizeChanger: false }}
+            scroll={{ x: 860 }}
+          />
+        )}
+      </div>
     </div>
   )
 }

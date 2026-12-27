@@ -60,6 +60,10 @@ test.describe('内容生产与使用三卡排版', () => {
         (actsBox?.x ?? 0) + (actsBox?.width ?? 0),
         boxes,
       ).toBeLessThanOrEqual((headBox?.x ?? 0) + (headBox?.width ?? 0) + 1)
+
+      // 6. 拆分后保留智慧教学独立入口卡与分园四模块产出对比矩阵
+      await expect(page.getByText('智慧教学周期概况（独立下钻入口）')).toBeVisible()
+      await expect(page.getByText('分园四模块产出对比矩阵')).toBeVisible()
     })
   }
 })

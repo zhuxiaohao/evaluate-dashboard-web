@@ -14,6 +14,10 @@ const CORE_VIEWS = [
   'compare',
   'risk',
   'content',
+  'zhjx',
+  'crossModule',
+  'featureHot',
+  'ownerBoard',
   'activity',
   'gardenLogin',
   'parent',
@@ -68,14 +72,7 @@ test.describe('全站核心视图 7 档视口零横向溢出', () => {
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(250)
     await expectNoHorizontalOverflow(page, '375-content')
-    const anchorBox = await page.locator('.content-scope-anchor-bar').boundingBox()
-    expect(anchorBox?.height ?? 0).toBeLessThanOrEqual(48)
-    const scopeTagWidths = await page
-      .locator('.content-band__scope-tag')
-      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width))
-    for (const width of scopeTagWidths) {
-      expect(width).toBeLessThanOrEqual(375.5)
-    }
+    await expect(page.getByText('分园四模块产出对比矩阵')).toBeVisible()
 
     await page.goto('/?view=detail')
     await page.waitForLoadState('networkidle')

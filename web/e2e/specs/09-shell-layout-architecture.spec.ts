@@ -177,19 +177,17 @@ test.describe('全站页面布局体系架构回归', () => {
     ).toBeLessThanOrEqual(1)
 
     const heroGridBox = await page.locator('.cockpit-hero-grid').boundingBox()
-    const heroAnchorBox = await page.locator('.cockpit-hero-anchor').boundingBox()
-    const heroKpisBox = await page.locator('.cockpit-hero-kpis').boundingBox()
-    expect(heroGridBox && heroAnchorBox && heroKpisBox).toBeTruthy()
-    const anchorRatio = (heroAnchorBox?.width ?? 0) / Math.max(heroGridBox?.width ?? 1, 1)
-    expect(anchorRatio).toBeGreaterThanOrEqual(0.31)
-    expect(anchorRatio).toBeLessThanOrEqual(0.35)
-    expect(
-      Math.abs(
-        (heroAnchorBox?.y ?? 0) +
-          (heroAnchorBox?.height ?? 0) -
-          ((heroKpisBox?.y ?? 0) + (heroKpisBox?.height ?? 0)),
-      ),
-    ).toBeLessThanOrEqual(2)
+    const heroCards = await page
+      .locator('.cockpit-hero-grid .clean-kpi-card')
+      .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
+    expect(heroGridBox).toBeTruthy()
+    expect(heroCards).toHaveLength(4)
+    expect(Math.max(...heroCards) - Math.min(...heroCards)).toBeLessThanOrEqual(2)
+
+    await expect(page.locator('.app-sidebar__group')).toHaveCount(5)
+    await page.locator('.filter-inline__presets').getByText('近7天').click()
+    await page.waitForTimeout(200)
+    await expect(page).toHaveURL(/start=/)
 
     const mainGrid = page.locator('.overview-main-grid')
     const mainGridBox = await mainGrid.boundingBox()

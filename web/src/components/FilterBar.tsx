@@ -1,10 +1,29 @@
 import { useState } from 'react'
-import { Badge, Button, DatePicker, Drawer, Input, Segmented, Select, Space, Tag, Tooltip } from 'antd'
-import { FilterOutlined, ReloadOutlined } from '@ant-design/icons'
+import {
+  Badge,
+  Button,
+  DatePicker,
+  Drawer,
+  Input,
+  Popover,
+  Segmented,
+  Select,
+  Space,
+  Tag,
+  Tooltip,
+} from 'antd'
+import { CalendarOutlined, FilterOutlined, ReloadOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { TIER_LABELS } from '../constants/copy'
 import type { TimeUnit } from '../types/statistics'
-import { getPresetDateRange } from '../utils/format'
+import { getPresetDateRange, type PresetDateRangeKind } from '../utils/format'
+
+const QUICK_RANGE_OPTIONS: Array<{ key: PresetDateRangeKind; label: string }> = [
+  { key: 'today', label: '今日' },
+  { key: '7d', label: '近7天' },
+  { key: '30d', label: '近30天' },
+  { key: 'semester', label: '本学期' },
+]
 
 const DESKTOP_RANGE_PRESETS = [
   {
@@ -32,6 +51,13 @@ const DESKTOP_RANGE_PRESETS = [
     label: '本月',
     value: () => {
       const [s, e] = getPresetDateRange('month')
+      return [dayjs(s), dayjs(e)] as [dayjs.Dayjs, dayjs.Dayjs]
+    },
+  },
+  {
+    label: '本学期',
+    value: () => {
+      const [s, e] = getPresetDateRange('semester')
       return [dayjs(s), dayjs(e)] as [dayjs.Dayjs, dayjs.Dayjs]
     },
   },
@@ -119,23 +145,65 @@ export default function FilterBar({
     </Tooltip>
   )
 
+  const activePresetKey = QUICK_RANGE_OPTIONS.find((preset) => {
+    const [s, e] = getPresetDateRange(preset.key)
+    return Boolean(dateRange && dateRange[0] === s && dateRange[1] === e)
+  })?.key
+  const rangeDisplayLabel =
+    dateRange?.[0] && dateRange?.[1] ? `${dateRange[0].slice(5)} ~ ${dateRange[1].slice(5)}` : '全部日期'
+  const advancedCount = [
+    salesperson,
+    cityInput.trim(),
+    organInput.trim(),
+    healthTier,
+    timeUnit !== 'DAY' ? timeUnit : '',
+  ].filter(Boolean).length
+
   if (compact) {
     return (
       <>
         <div className="filter-inline">
-          <Tooltip title="统计粒度：切换按日 / 按月 / 按年查看趋势、家长参与趋势及抽屉模块明细（汇总与健康分不受粒度影响）">
-            <Segmented
-              className="filter-inline__unit"
-              aria-label="统计粒度"
-              value={timeUnit}
-              onChange={(value) => onTimeUnitChange(value as TimeUnit)}
-              options={[
-                { label: '日', value: 'DAY' },
-                { label: '月', value: 'MONTH' },
-                { label: '年', value: 'YEAR' },
-              ]}
-            />
-          </Tooltip>
+          <Segmented
+            className="filter-inline__presets"
+            size="small"
+            aria-label="快捷日期范围"
+            value={activePresetKey ?? ''}
+            onChange={(value) => {
+              if (!value) return
+              onDateRangeChange(getPresetDateRange(value as PresetDateRangeKind))
+            }}
+            options={QUICK_RANGE_OPTIONS.map((p) => ({ label: p.label, value: p.key }))}
+          />
+          <Popover
+            trigger="click"
+            placement="bottomLeft"
+            content={
+              <div className="filter-date-popover">
+                <DatePicker.RangePicker
+                  key={resetKey}
+                  aria-label="自定义统计周期"
+                  id={{ start: 'filter-quick-start-date', end: 'filter-quick-end-date' }}
+                  presets={DESKTOP_RANGE_PRESETS}
+                  value={dateRange?.[0] && dateRange?.[1] ? [dayjs(dateRange[0]), dayjs(dateRange[1])] : null}
+                  onChange={(_, dateStrings) => {
+                    onDateRangeChange(
+                      dateStrings[0] && dateStrings[1] ? [dateStrings[0], dateStrings[1]] : null,
+                    )
+                  }}
+                  placeholder={['开始日期', '结束日期']}
+                />
+              </div>
+            }
+          >
+            <Button
+              size="small"
+              className="filter-inline__date-btn"
+              icon={<CalendarOutlined aria-hidden="true" />}
+              aria-label="选择自定义日期范围"
+            >
+              <span className="tabular-nums">{rangeDisplayLabel}</span>
+            </Button>
+          </Popover>
           <Input.Search
             className="filter-inline__search"
             id="filter-garden-name"
@@ -149,9 +217,9 @@ export default function FilterBar({
             onBlur={(event) => onGardenChange(event.target.value, true)}
           />
           <div className="filter-inline__actions">
-            <Badge count={activeFilters.length} size="small" offset={[-2, 2]}>
+            <Badge count={advancedCount} size="small" offset={[-2, 2]}>
               <Button icon={<FilterOutlined aria-hidden="true" />} onClick={() => setAdvancedOpen(true)}>
-                展开筛选
+                筛选
               </Button>
             </Badge>
             {hasAnyFilter && resetButton}
@@ -182,6 +250,21 @@ export default function FilterBar({
           }
         >
           <div className="filter-drawer">
+            <div className="filter-field">
+              <span className="filter-field__label">统计粒度</span>
+              <Segmented
+                block
+                aria-label="统计粒度"
+                value={timeUnit}
+                onChange={(value) => onTimeUnitChange(value as TimeUnit)}
+                options={[
+                  { label: '按日', value: 'DAY' },
+                  { label: '按月', value: 'MONTH' },
+                  { label: '按年', value: 'YEAR' },
+                ]}
+              />
+            </div>
+
             <label className="filter-field" htmlFor="filter-salesperson">
               <span className="filter-field__label">负责人</span>
               <Select
@@ -224,14 +307,7 @@ export default function FilterBar({
                 placeholder={['开始日期', '结束日期']}
               />
               <Space size={6} wrap style={{ marginTop: 6 }}>
-                {(
-                  [
-                    { key: 'today', label: '今日' },
-                    { key: '7d', label: '近 7 天' },
-                    { key: '30d', label: '近 30 天' },
-                    { key: 'month', label: '本月' },
-                  ] as const
-                ).map((preset) => {
+                {QUICK_RANGE_OPTIONS.map((preset) => {
                   const range = getPresetDateRange(preset.key)
                   const active = Boolean(dateRange && dateRange[0] === range[0] && dateRange[1] === range[1])
                   return (

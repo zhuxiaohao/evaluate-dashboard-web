@@ -9,7 +9,7 @@
 }
 .cockpit-hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--gap-panel);
   align-items: stretch;
 }
@@ -142,15 +142,19 @@
     --chart-h-lg: 340px;
   }
   .overview-main-grid,
-  .cockpit-hero-grid,
   .region-map-grid,
   .quadrant-action-grid,
   .principal-board-grid,
   .activity-split-grid--retention,
   .activity-split-grid--charts,
+  .analytics-split-grid--75,
+  .analytics-split-grid--even,
   .compare-semester-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+  .cockpit-hero-grid,
+  .overview-module-grid,
+  .module-summary-strip,
   .compare-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -219,7 +223,10 @@
     --chart-h-md: 224px;
     --chart-h-lg: 260px;
   }
+  .cockpit-hero-grid,
   .cockpit-hero-kpis,
+  .overview-module-grid,
+  .module-summary-strip,
   .compare-kpi-grid {
     grid-template-columns: minmax(0, 1fr);
   }

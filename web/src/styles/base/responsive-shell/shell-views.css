@@ -203,13 +203,24 @@
 .filter-inline {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
   margin-left: auto;
+  min-width: 0;
+}
+.filter-inline__presets {
+  flex-shrink: 0;
+}
+.filter-inline__date-btn.ant-btn {
+  flex-shrink: 0;
+  font-size: var(--fs-label);
+}
+.filter-date-popover .ant-picker {
+  width: 260px;
 }
 .filter-inline__search {
-  width: min(200px, 100%);
-  min-width: 120px;
+  width: min(190px, 100%);
+  min-width: 110px;
 }
 .filter-inline__actions {
   display: inline-flex;
