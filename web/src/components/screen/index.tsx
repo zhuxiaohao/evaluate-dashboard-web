@@ -15,7 +15,12 @@ import type {
 } from '../../types/statistics'
 import { asNumber, displayText, formatNumber } from '../../utils/format'
 import type { EChartOption } from '../dashboard/echarts'
-import { computeCityAggregates, computeCockpitSignals, computeHalfPeriodDelta } from '../dashboard/metrics'
+import {
+  buildFunnelDiagnostics,
+  computeCityAggregates,
+  computeCockpitSignals,
+  computeHalfPeriodDelta,
+} from '../dashboard/metrics'
 import ScreenFilterDrawer from './ScreenFilterDrawer'
 import { exportScreenSnapshot } from './screenExport'
 import {
@@ -152,6 +157,27 @@ export default function ScreenView({
     () => computeCockpitSignals(trend, funnel, spList, matrix, effectiveTotal, insights),
     [trend, funnel, spList, matrix, effectiveTotal, insights],
   )
+  const funnelSteps = useMemo(() => buildFunnelDiagnostics(funnel), [funnel])
+  const healthSummary = useMemo(() => {
+    const total = Math.max(signals.tierTotal, 1)
+    const rawTiers = [
+      { key: 'A' as const, label: 'A 标杆', count: signals.tierA, color: SCREEN.green },
+      { key: 'B' as const, label: 'B 稳健', count: signals.tierB, color: SCREEN.cyan },
+      { key: 'C' as const, label: 'C 预警', count: signals.tierC, color: SCREEN.orange },
+      { key: 'D' as const, label: 'D 高危', count: signals.tierD, color: SCREEN.red },
+    ]
+    return {
+      globalHealthAvg: signals.globalHealthAvg,
+      l3Rate: signals.l3Rate,
+      l5Rate: signals.l5Rate,
+      tierTotal: signals.tierTotal,
+      tiers: rawTiers.map((item) => ({
+        ...item,
+        ratio: signals.tierTotal > 0 ? (item.count / total) * 100 : 0,
+      })),
+    }
+  }, [signals])
+
   const allCities = useMemo(
     () =>
       insights?.cities?.length
@@ -431,6 +457,9 @@ export default function ScreenView({
               onRightModeChange={setRightMode}
               rightRows={rightRows}
               cityName={queryParams.cityName}
+              showFunnelHealth={isMobileScreen}
+              funnelSteps={funnelSteps}
+              healthSummary={healthSummary}
               carouselPanel={auto.carouselPanel}
               onStopCarousel={() => {
                 auto.setCarouselSec(0)

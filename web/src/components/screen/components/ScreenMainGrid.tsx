@@ -1,11 +1,28 @@
 import { Segmented } from 'antd'
 import { MODULES, MODULE_KEYS } from '../../../constants/modules'
-import { SCREEN, hexToRgba } from '../../../constants/theme'
+import { FUNNEL_STEP_COLORS_DARK, SCREEN, hexToRgba } from '../../../constants/theme'
 import type { OrganMatrixRowVO } from '../../../types/statistics'
 import { asNumber, formatNumber } from '../../../utils/format'
 import type { EChartOption } from '../../dashboard/echarts'
+import type { FunnelStepDiag } from '../../dashboard/metrics'
 import { ScreenChart, ScreenPanel } from '../ScreenPrimitives'
 import type { ScreenCarouselPanel } from '../hooks/useScreenAutoRefresh'
+
+interface ScreenTierStatItem {
+  key: 'A' | 'B' | 'C' | 'D'
+  label: string
+  count: number
+  ratio: number
+  color: string
+}
+
+interface ScreenHealthSummary {
+  globalHealthAvg: number
+  l3Rate: number
+  l5Rate: number
+  tierTotal: number
+  tiers: ScreenTierStatItem[]
+}
 
 interface ScreenMainGridProps {
   trendView: 'content' | 'dual'
@@ -26,6 +43,9 @@ interface ScreenMainGridProps {
   onRightModeChange: (val: 'benchmark' | 'risk') => void
   rightRows: OrganMatrixRowVO[]
   cityName?: string
+  showFunnelHealth?: boolean
+  funnelSteps: FunnelStepDiag[]
+  healthSummary: ScreenHealthSummary
   carouselPanel: ScreenCarouselPanel
   onStopCarousel: () => void
   onSelectOrgan: (organ: OrganMatrixRowVO) => void
@@ -51,6 +71,9 @@ export default function ScreenMainGrid({
   onRightModeChange,
   rightRows,
   cityName,
+  showFunnelHealth = false,
+  funnelSteps,
+  healthSummary,
   carouselPanel,
   onStopCarousel,
   onSelectOrgan,
@@ -211,6 +234,83 @@ export default function ScreenMainGrid({
             </div>
           </ScreenPanel>
         </div>
+
+        {showFunnelHealth && (
+          <div className="screen-col">
+            <ScreenPanel title="转化漏斗与健康分层" meta="L1–L5 生命周期转化与 A/B/C/D 等级分布">
+              <div className="screen-fh">
+                <div className="screen-fh__section">
+                  {funnelSteps.length ? (
+                    <div className="screen-funnel-list">
+                      {funnelSteps.map((step, idx) => (
+                        <div key={step.key} className="screen-funnel-row">
+                          <div className="screen-funnel-row__head">
+                            <span className="screen-funnel-row__label">
+                              <em className="tabular-nums">{step.key}</em>
+                              {step.label}
+                            </span>
+                            <span className="screen-funnel-row__val tabular-nums">
+                              <strong>{formatNumber(step.count)}</strong>
+                              <span>{step.overallRate.toFixed(1)}%</span>
+                            </span>
+                          </div>
+                          <div className="screen-funnel-row__track">
+                            <i
+                              style={{
+                                width: `${Math.max(step.count > 0 ? 3 : 0, Math.min(100, step.overallRate))}%`,
+                                background: FUNNEL_STEP_COLORS_DARK[idx] ?? FUNNEL_STEP_COLORS_DARK[0],
+                              }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="screen-empty">暂无漏斗转化数据</div>
+                  )}
+                </div>
+
+                <div className="screen-fh__divider" />
+
+                <div className="screen-fh__section">
+                  <div className="screen-fh__summary">
+                    <span>
+                      健康均分{' '}
+                      <strong className="tabular-nums">{healthSummary.globalHealthAvg.toFixed(1)}</strong> 分
+                    </span>
+                    <span className="tabular-nums">
+                      登录覆盖 {healthSummary.l3Rate.toFixed(1)}% · 深度使用 {healthSummary.l5Rate.toFixed(1)}
+                      %
+                    </span>
+                  </div>
+                  <div className="screen-tier-bar" aria-label="健康等级分布条">
+                    {healthSummary.tiers.map((tier) => (
+                      <i
+                        key={tier.key}
+                        style={{
+                          width: `${tier.ratio}%`,
+                          background: tier.color,
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <div className="screen-tier-grid">
+                    {healthSummary.tiers.map((tier) => (
+                      <div key={tier.key} className="screen-tier-tile">
+                        <span className="screen-tier-tile__label">
+                          <i style={{ background: tier.color }} />
+                          {tier.label}
+                        </span>
+                        <strong className="tabular-nums">{formatNumber(tier.count)}</strong>
+                        <span className="screen-tier-tile__pct tabular-nums">{tier.ratio.toFixed(1)}%</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </ScreenPanel>
+          </div>
+        )}
       </section>
 
       <footer className="screen-footer">
