@@ -17,7 +17,7 @@ export interface SalespersonSummaryVO {
   followedDCount?: number
   unfollowedDCount?: number
   /** Phase 2 可选字段：跟进后 7 日健康分回暖率 */
-  reboundRate7d?: number
+  reboundRate7d?: number | null
 }
 
 export interface OrganMatrixRowVO {

@@ -80,7 +80,7 @@ export default function OwnerBoardView({
       tierD,
       followedD,
       dFollowRate: tierD > 0 ? (followedD / tierD) * 100 : null,
-      hasRebound: rows.some((r) => r.reboundRate7d !== undefined),
+      hasRebound: rows.some((r) => r.reboundRate7d != null && Number.isFinite(Number(r.reboundRate7d))),
     }
   }, [rows])
 
@@ -282,8 +282,10 @@ export default function OwnerBoardView({
               dataIndex: 'reboundRate7d',
               width: 105,
               align: 'right' as const,
-              render: (v?: number) => (
-                <span className="tabular-nums">{v !== undefined ? `${v.toFixed(1)}%` : '—'}</span>
+              render: (v?: number | null) => (
+                <span className="tabular-nums">
+                  {v != null && Number.isFinite(Number(v)) ? `${Number(v).toFixed(1)}%` : '—'}
+                </span>
               ),
             },
           ]

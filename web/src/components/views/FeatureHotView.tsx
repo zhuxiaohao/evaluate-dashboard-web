@@ -28,7 +28,8 @@ function resolveMedian(values: number[]): number {
 }
 
 function formatBizLabel(row: ModuleBehaviorHotVO): string {
-  return row.bizName || BIZ_TYPE_LABELS[row.bizType] || row.bizType || '未命名功能'
+  const biz = row.bizType ? (BIZ_TYPE_LABELS[row.bizType] ?? row.bizType) : ''
+  return row.bizName || biz || APP_LABEL_MAP[row.appCode] || `应用 ${row.appCode}`
 }
 
 /** 功能与页面热度榜视图：高频核心识别与低频僵尸功能诊断 */
@@ -100,7 +101,7 @@ export default function FeatureHotView({
 
   const appOptions = useMemo(() => {
     const codes = Array.from(
-      new Set([...moduleHot, ...pageHot].map((item) => item.appCode).filter((c) => c !== undefined)),
+      new Set([...moduleHot, ...pageHot].map((item) => item.appCode).filter((c) => c != null)),
     ).sort((a, b) => a - b)
     return [
       { label: '全部端', value: 'ALL' },
@@ -138,8 +139,12 @@ export default function FeatureHotView({
       totalPv,
       totalUv,
       zombies: zombies.slice(0, 5),
-      hasStayDuration: [...moduleHot, ...pageHot].some((item) => item.avgStaySeconds !== undefined),
-      hasWowDelta: [...moduleHot, ...pageHot].some((item) => item.wowDeltaPct !== undefined),
+      hasStayDuration: [...moduleHot, ...pageHot].some(
+        (item) => item.avgStaySeconds != null && Number.isFinite(Number(item.avgStaySeconds)),
+      ),
+      hasWowDelta: [...moduleHot, ...pageHot].some(
+        (item) => item.wowDeltaPct != null && Number.isFinite(Number(item.wowDeltaPct)),
+      ),
     }
   }, [filteredModules, moduleHot, pageHot])
 
@@ -230,7 +235,7 @@ export default function FeatureHotView({
         render: (_, r) => (
           <div>
             <div style={{ fontWeight: 600, color: CSS_PALETTE.ink }}>{formatBizLabel(r)}</div>
-            <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>{r.bizType}</div>
+            {r.bizType && <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>{r.bizType}</div>}
           </div>
         ),
       },
@@ -274,8 +279,10 @@ export default function FeatureHotView({
               dataIndex: 'avgStaySeconds',
               width: 115,
               align: 'right' as const,
-              render: (v?: number) => (
-                <span className="tabular-nums">{v !== undefined ? formatDurationSeconds(v) : '—'}</span>
+              render: (v?: number | null) => (
+                <span className="tabular-nums">
+                  {v != null && Number.isFinite(Number(v)) ? formatDurationSeconds(Number(v)) : '—'}
+                </span>
               ),
             },
           ]
@@ -287,18 +294,19 @@ export default function FeatureHotView({
               dataIndex: 'wowDeltaPct',
               width: 105,
               align: 'right' as const,
-              render: (v?: number) =>
-                v === undefined ? (
-                  '—'
-                ) : (
+              render: (v?: number | null) => {
+                if (v == null || !Number.isFinite(Number(v))) return '—'
+                const num = Number(v)
+                return (
                   <span
                     className="tabular-nums"
-                    style={{ color: v >= 0 ? CSS_PALETTE.success : CSS_PALETTE.danger }}
+                    style={{ color: num >= 0 ? CSS_PALETTE.success : CSS_PALETTE.danger }}
                   >
-                    {v >= 0 ? '+' : ''}
-                    {v.toFixed(1)}%
+                    {num >= 0 ? '+' : ''}
+                    {num.toFixed(1)}%
                   </span>
-                ),
+                )
+              },
             },
           ]
         : []),
@@ -429,7 +437,10 @@ export default function FeatureHotView({
           ) : (
             <div className="diag-list">
               {stats.zombies.map((item) => (
-                <div key={`${item.appCode}-${item.bizType}`} className="diag-list__item">
+                <div
+                  key={`${item.appCode}-${item.bizType ?? ''}-${item.bizName ?? ''}`}
+                  className="diag-list__item"
+                >
                   <div className="diag-list__main">
                     <div className="diag-list__title">{formatBizLabel(item)}</div>
                     <div className="diag-list__meta">
@@ -474,7 +485,7 @@ export default function FeatureHotView({
         ) : (
           <Table<ModuleBehaviorHotVO>
             size="small"
-            rowKey={(r) => `${r.appCode}-${r.bizType}`}
+            rowKey={(r) => `${r.appCode}-${r.bizType ?? ''}-${r.bizName ?? ''}`}
             columns={columns}
             dataSource={tableRows}
             pagination={{ pageSize: 15, showSizeChanger: true }}

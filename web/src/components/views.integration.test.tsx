@@ -531,4 +531,57 @@ describe('五大核心视图集成测试', () => {
     render(<OnboardingView active queryParams={qp} />)
     await waitFor(() => expect(screen.getByText(/新园冷启动数据加载异常/)).toBeTruthy())
   })
+
+  it('FeatureHotView 与 OwnerBoardView 兼容后端返回 null 的可选字段不崩溃', async () => {
+    const qp = { startDate: '2026-12-01', endDate: '2026-12-10', timeUnit: 'DAY' as const }
+    vi.spyOn(statsApi, 'fetchModuleBehaviorHot').mockResolvedValue([
+      {
+        appCode: 10005,
+        bizType: null as never,
+        bizName: null as never,
+        pv: 100,
+        uv: 20,
+        avgStaySeconds: 120,
+        wowDeltaPct: null,
+      },
+      {
+        appCode: 10012,
+        bizType: null as never,
+        bizName: null as never,
+        pv: 50,
+        uv: 10,
+        avgStaySeconds: null,
+        wowDeltaPct: 12.5,
+      },
+    ])
+    vi.spyOn(statsApi, 'fetchPageBehaviorHot').mockResolvedValue([])
+    render(<FeatureHotView active queryParams={qp} />)
+    await waitFor(() => expect(screen.getAllByText('智慧教学').length).toBeGreaterThanOrEqual(2))
+    expect(screen.getByText('+12.5%')).toBeTruthy()
+    expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(2)
+    cleanup()
+
+    vi.spyOn(statsApi, 'fetchSalespersonSummary').mockResolvedValue([
+      {
+        salesperson: '张三',
+        totalOrgans: 10,
+        activeOrgans: 6,
+        tierA: 2,
+        tierB: 3,
+        tierC: 3,
+        tierD: 2,
+        loginCount: 100,
+        zhjxCount: 20,
+        tysgCount: 10,
+        jncCount: 5,
+        gcjlCount: 8,
+        followedDCount: 0,
+        unfollowedDCount: 2,
+        reboundRate7d: null,
+      },
+    ])
+    render(<OwnerBoardView active queryParams={qp} />)
+    await waitFor(() => expect(screen.getByText('负责人绩效明细表')).toBeTruthy())
+    expect(screen.queryByText('7日回暖率')).toBeNull()
+  })
 })

@@ -154,7 +154,7 @@ export default function OverviewModuleSummaryBand({
             <div className="overview-module-card__cov">
               <span>{card.covLabel}</span>
               <strong className="tabular-nums">
-                {card.covPct !== null ? `${card.covPct.toFixed(1)}%` : '—'}
+                {card.covPct != null && Number.isFinite(card.covPct) ? `${card.covPct.toFixed(1)}%` : '—'}
               </strong>
             </div>
             <Progress

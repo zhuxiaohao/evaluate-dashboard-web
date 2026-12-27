@@ -360,7 +360,7 @@ export default function OnboardingView({
                     <strong style={{ color: CSS_PALETTE.ink, fontSize: 13 }}>{step.stepLabel}</strong>
                     <span className="tabular-nums" style={{ color: CSS_PALETTE.slate, fontSize: 12 }}>
                       {formatNumber(step.reachedCount)} / {formatNumber(step.totalCount)}（
-                      {step.rate.toFixed(1)}%）
+                      {Number(step.rate ?? 0).toFixed(1)}%）
                     </span>
                   </div>
                   <Progress
