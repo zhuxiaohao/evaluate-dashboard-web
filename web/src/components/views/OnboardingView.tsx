@@ -12,7 +12,7 @@ import type {
 } from '../../types/statistics'
 import { escapeHtml, formatNumber, messageOf } from '../../utils/format'
 import { useEChart, type EChartOption } from '../dashboard/echarts'
-import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
+import { EmptyBlock, KpiSkeleton, SkeletonRows } from '../ui/StateBlocks'
 import '../../styles/cockpit.css'
 
 type StageFilter = 'ALL' | OnboardingGardenRowVO['stageStatus']
@@ -32,6 +32,8 @@ interface OnboardingViewProps {
   matrix?: OrganMatrixRowVO[]
   refreshKey?: number
   onRefresh?: () => void
+  onLoadingChange?: (loading: boolean) => void
+  onLoaded?: () => void
   onSelectOrgan?: (organ: OrganMatrixRowVO) => void
 }
 
@@ -50,28 +52,48 @@ export default function OnboardingView({
   matrix,
   refreshKey = 0,
   onRefresh,
+  onLoadingChange,
+  onLoaded,
   onSelectOrgan,
 }: OnboardingViewProps) {
   const [windowDays, setWindowDays] = useState<number>(30)
   const [stageFilter, setStageFilter] = useState<StageFilter>('ALL')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(12)
   const [data, setData] = useState<OrganOnboardingVO | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(active)
   const [error, setError] = useState<string | null>(null)
   const lastKeyRef = useRef('')
+  const tablePanelRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setPage(1)
+  }, [stageFilter, windowDays])
 
   useEffect(() => {
     if (!active) return
-    const key = `${JSON.stringify(queryParams)}|w${windowDays}|${refreshKey}`
+    const scope: OrganModuleStatsQuery & { windowDays: number } = {
+      salesperson: queryParams.salesperson,
+      cityName: queryParams.cityName,
+      organName: queryParams.organName,
+      gardenName: queryParams.gardenName,
+      organId: queryParams.organId,
+      gardenId: queryParams.gardenId,
+      windowDays,
+    }
+    const key = `${JSON.stringify(scope)}|${refreshKey}`
     if (lastKeyRef.current === key) return
     const controller = new AbortController()
     let cancelled = false
     setLoading(true)
-    fetchOrganOnboarding({ ...queryParams, windowDays }, { signal: controller.signal })
+    onLoadingChange?.(true)
+    fetchOrganOnboarding(scope, { signal: controller.signal })
       .then((res) => {
         if (cancelled) return
         lastKeyRef.current = key
         setData(res ?? null)
         setError(null)
+        onLoaded?.()
       })
       .catch((err: unknown) => {
         if (cancelled || controller.signal.aborted) return
@@ -79,14 +101,18 @@ export default function OnboardingView({
         setError(`新园冷启动数据加载失败：${messageOf(err)}`)
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) {
+          setLoading(false)
+          onLoadingChange?.(false)
+        }
       })
     return () => {
       cancelled = true
       controller.abort()
       setLoading(false)
+      onLoadingChange?.(false)
     }
-  }, [active, queryParams, windowDays, refreshKey])
+  }, [active, queryParams, windowDays, refreshKey, onLoadingChange, onLoaded])
 
   const retentionOption = useMemo<EChartOption | null>(() => {
     const list = data?.retentionCompare ?? []
@@ -151,11 +177,18 @@ export default function OnboardingView({
 
   const retentionRef = useEChart(retentionOption)
 
+  const isInitialLoading = loading && !data
+
   const filteredGardens = useMemo(() => {
     const list = data?.gardens ?? []
     if (stageFilter === 'ALL') return list
     return list.filter((g) => g.stageStatus === stageFilter)
   }, [data?.gardens, stageFilter])
+
+  const handleStageCardClick = (filter: StageFilter) => {
+    setStageFilter(filter)
+    tablePanelRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  }
 
   const columns = useMemo<ColumnsType<OnboardingGardenRowVO>>(
     () => [
@@ -302,35 +335,81 @@ export default function OnboardingView({
       )}
 
       <div className="kpi-grid">
-        <div className="clean-kpi-card lux-card">
-          <div className="clean-kpi-card__head">窗口期新开园所</div>
-          <div className="clean-kpi-card__value tabular-nums">{formatNumber(data?.totalNewOrgans)} 所</div>
-          <div className="clean-kpi-card__sub">观察窗口：近 {windowDays} 天</div>
-        </div>
+        <button
+          type="button"
+          className={`clean-kpi-card clean-kpi-card--interactive lux-card${
+            stageFilter === 'ALL' ? ' clean-kpi-card--selected' : ''
+          }`}
+          aria-pressed={stageFilter === 'ALL'}
+          onClick={() => handleStageCardClick('ALL')}
+        >
+          <div className="clean-kpi-card__head">
+            <span>窗口期新开园所</span>
+            <span className="clean-kpi-card__hint">查看全部 ›</span>
+          </div>
+          <div className="clean-kpi-card__value tabular-nums">
+            {isInitialLoading ? <KpiSkeleton /> : `${formatNumber(data?.totalNewOrgans)} 所`}
+          </div>
+          <div className="clean-kpi-card__sub">
+            {isInitialLoading
+              ? '—'
+              : `观察窗口：近 ${windowDays} 天${stageFilter === 'ALL' ? ' · 当前筛选：全部' : ''}`}
+          </div>
+        </button>
         <div className="clean-kpi-card lux-card">
           <div className="clean-kpi-card__head">D7 激活达标率</div>
           <div className="clean-kpi-card__value tabular-nums">
-            {(data?.day7ActivatedRate ?? 0).toFixed(1)}%
+            {isInitialLoading ? <KpiSkeleton /> : `${(data?.day7ActivatedRate ?? 0).toFixed(1)}%`}
           </div>
-          <div className="clean-kpi-card__sub">开通满 7 天且完成建班与活跃</div>
+          <div className="clean-kpi-card__sub">{isInitialLoading ? '—' : '开通满 7 天且完成建班与活跃'}</div>
         </div>
-        <div className="clean-kpi-card lux-card">
-          <div className="clean-kpi-card__head">全模块打通率</div>
+        <button
+          type="button"
+          className={`clean-kpi-card clean-kpi-card--interactive lux-card${
+            stageFilter === 'ACTIVATED' ? ' clean-kpi-card--selected' : ''
+          }`}
+          aria-pressed={stageFilter === 'ACTIVATED'}
+          onClick={() => handleStageCardClick('ACTIVATED')}
+        >
+          <div className="clean-kpi-card__head">
+            <span>全模块打通率</span>
+            <span className="clean-kpi-card__hint">筛出名单 ›</span>
+          </div>
           <div className="clean-kpi-card__value tabular-nums" style={{ color: CSS_PALETTE.success }}>
-            {(data?.day30FullModuleRate ?? 0).toFixed(1)}%
+            {isInitialLoading ? <KpiSkeleton /> : `${(data?.day30FullModuleRate ?? 0).toFixed(1)}%`}
           </div>
-          <div className="clean-kpi-card__sub">完成建班/绑定/内容/智慧教学</div>
-        </div>
-        <div className="clean-kpi-card lux-card">
-          <div className="clean-kpi-card__head">冷启动停滞预警</div>
+          <div className="clean-kpi-card__sub">
+            {isInitialLoading
+              ? '—'
+              : `${stageFilter === 'ACTIVATED' ? '当前筛选：全模块达标 · ' : ''}完成建班/绑定/内容/智慧教学`}
+          </div>
+        </button>
+        <button
+          type="button"
+          className={`clean-kpi-card clean-kpi-card--interactive lux-card${
+            stageFilter === 'STALLED' ? ' clean-kpi-card--selected' : ''
+          }`}
+          aria-pressed={stageFilter === 'STALLED'}
+          onClick={() => handleStageCardClick('STALLED')}
+        >
+          <div className="clean-kpi-card__head">
+            <span>冷启动停滞预警</span>
+            <span className="clean-kpi-card__hint">筛出名单 ›</span>
+          </div>
           <div
             className="clean-kpi-card__value tabular-nums"
-            style={{ color: (data?.stalledOrganCount ?? 0) > 0 ? CSS_PALETTE.danger : CSS_PALETTE.success }}
+            style={{
+              color: (data?.stalledOrganCount ?? 0) > 0 ? CSS_PALETTE.danger : CSS_PALETTE.success,
+            }}
           >
-            {formatNumber(data?.stalledOrganCount)} 所
+            {isInitialLoading ? <KpiSkeleton /> : `${formatNumber(data?.stalledOrganCount)} 所`}
           </div>
-          <div className="clean-kpi-card__sub">超 7 天未建班或超 14 天零内容</div>
-        </div>
+          <div className="clean-kpi-card__sub">
+            {isInitialLoading
+              ? '—'
+              : `${stageFilter === 'STALLED' ? '当前筛选：冷启动停滞 · ' : ''}超 7 天未建班或超 14 天零内容`}
+          </div>
+        </button>
       </div>
 
       <div className="analytics-split-grid analytics-split-grid--75">
@@ -389,7 +468,7 @@ export default function OnboardingView({
         </div>
       </div>
 
-      <div className="cockpit-panel">
+      <div className="cockpit-panel" ref={tablePanelRef}>
         <div className="cockpit-panel__header">
           <div>
             <div className="cockpit-panel__title">
@@ -421,7 +500,19 @@ export default function OnboardingView({
             rowKey={(r) => `${r.organId}-${r.openedAt}-${r.organName}`}
             columns={columns}
             dataSource={filteredGardens}
-            pagination={{ pageSize: 12, showSizeChanger: true }}
+            pagination={{
+              current: page,
+              pageSize,
+              showSizeChanger: true,
+              onChange: (nextPage, nextSize) => {
+                if (nextSize !== pageSize) {
+                  setPageSize(nextSize)
+                  setPage(1)
+                } else {
+                  setPage(nextPage)
+                }
+              },
+            }}
             scroll={{ x: 960 }}
           />
         )}

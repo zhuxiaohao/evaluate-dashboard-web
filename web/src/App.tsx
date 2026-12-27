@@ -25,6 +25,7 @@ import { ViewSkeleton } from './components/ui/StateBlocks'
 import { useActivityTracker } from './hooks/useActivityTracker'
 import { useNetworkStatus } from './hooks/useNetworkStatus'
 import { useThemeMode } from './hooks/useThemeMode'
+import { VIEW_FILTER_CAPABILITIES } from './constants/nav'
 import { VIEW_META } from './utils/dashboardInit'
 
 /** 智慧教育运营数据中心主应用外壳 */
@@ -36,12 +37,8 @@ export default function App() {
   const [cmdOpen, setCmdOpen] = useState(false)
   const [glossaryOpen, setGlossaryOpen] = useState(false)
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false)
+  const [subViewLoading, setSubViewLoading] = useState(false)
   useActivityTracker(10000, auth.hasToken)
-
-  const { changeViewMode } = filters
-  const handleJumpZhjxBand = useCallback(() => {
-    changeViewMode('zhjx')
-  }, [changeViewMode])
 
   const data = useDashboardCoreData({
     portalMode: auth.portalMode,
@@ -63,9 +60,13 @@ export default function App() {
 
   const mainRef = useRef<HTMLElement>(null)
   const prevViewModeRef = useRef(filters.viewMode)
+  const handleViewLoadingChange = useCallback((loading: boolean) => {
+    setSubViewLoading(loading)
+  }, [])
   useEffect(() => {
     if (prevViewModeRef.current === filters.viewMode) return
     prevViewModeRef.current = filters.viewMode
+    setSubViewLoading(false)
     if (filters.scrollTarget) return
     window.scrollTo({ top: 0, behavior: 'auto' })
   }, [filters.viewMode, filters.scrollTarget])
@@ -103,6 +104,8 @@ export default function App() {
 
   const isScreenMode = filters.viewMode === 'screen'
   const showFilterBar = !isScreenMode && filters.viewMode !== 'ops'
+  const headerLoading = data.loading || subViewLoading
+  const filterCapabilities = VIEW_FILTER_CAPABILITIES[filters.viewMode]
 
   const headerElement = (
     <AppHeader
@@ -112,7 +115,7 @@ export default function App() {
       sampleCount={data.needMatrix ? data.matrixTotal : null}
       onViewModeChange={filters.changeViewMode}
       onRefresh={data.triggerRefresh}
-      loading={data.loading}
+      loading={headerLoading}
       updatedAt={data.updatedAt}
       isLoggedIn={auth.hasToken}
       isSmallScreen={layout.isSmallScreen}
@@ -164,7 +167,8 @@ export default function App() {
           onHealthTierChange={filters.setHealthTier}
           activeFilters={filters.activeFilters}
           onReset={filters.resetFilters}
-          loading={data.loading}
+          loading={headerLoading}
+          capabilities={filterCapabilities}
         />
       </div>
     </div>
@@ -175,7 +179,7 @@ export default function App() {
       id="main-content"
       ref={mainRef}
       tabIndex={-1}
-      aria-busy={data.loading}
+      aria-busy={headerLoading}
       className={`app-main${isScreenMode ? ' app-main--screen' : ''}${filters.leaving ? ' app-main--leaving' : ''}`}
     >
       {auth.guestReadOnly && (
@@ -256,7 +260,7 @@ export default function App() {
 
           {data.needSummary && (
             <EmptyDataGuide
-              loading={data.loading}
+              loading={headerLoading}
               isEmpty={
                 !data.error && data.spList.length === 0 && data.trend.length === 0 && data.matrix.length === 0
               }
@@ -295,6 +299,8 @@ export default function App() {
               pageNum: filters.pageNum,
               pageSize: filters.pageSize,
               onRefresh: data.triggerRefresh,
+              onViewLoadingChange: handleViewLoadingChange,
+              onViewLoaded: data.markUpdated,
               onSelectOrgan: data.handleSelectOrgan,
               onSelectCity: (city) => {
                 filters.setCityInput(city)
@@ -418,7 +424,6 @@ export default function App() {
         open={cmdOpen}
         onOpenChange={setCmdOpen}
         onSelectView={filters.changeViewMode}
-        onJumpZhjxBand={handleJumpZhjxBand}
         onOpenPrincipal={() => auth.setPortalMode('principal')}
         onOpenFilterDrawer={showFilterBar ? () => setFilterDrawerOpen(true) : undefined}
         onOpenGlossary={() => setGlossaryOpen(true)}

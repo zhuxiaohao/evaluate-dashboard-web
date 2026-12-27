@@ -1,5 +1,11 @@
 import type { ReactNode } from 'react'
+import { Skeleton } from 'antd'
 import { InboxOutlined } from '@ant-design/icons'
+
+/** KPI 数值位首屏骨架：避免加载首帧闪现误导性的 0 值 */
+export function KpiSkeleton() {
+  return <Skeleton.Input active size="small" style={{ width: 88, height: 26 }} />
+}
 
 interface EmptyBlockProps {
   title: string

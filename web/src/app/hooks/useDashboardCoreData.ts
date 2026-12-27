@@ -85,7 +85,9 @@ export function useDashboardCoreData({
     viewMode === 'content' ||
     viewMode === 'detail' ||
     viewMode === 'risk' ||
-    viewMode === 'screen'
+    viewMode === 'screen' ||
+    viewMode === 'zhjx' ||
+    viewMode === 'onboarding'
 
   const loading =
     (needSummary && summaryLoading) || (needMatrix && matrixLoading) || (needFunnel && funnelLoading)
@@ -97,6 +99,34 @@ export function useDashboardCoreData({
 
   const funnelLoadedKeyRef = useRef<string | null>(null)
   const funnelRequestKey = `${JSON.stringify(queryParams)}|${refreshKey}`
+  const salespersonDirectoryInitRef = useRef(false)
+
+  // 负责人下拉目录与视图筛选解耦：直达独立视图时也用一次轻量无筛选请求填充
+  useEffect(() => {
+    if (portalMode !== 'platform' || !hasToken) {
+      salespersonDirectoryInitRef.current = false
+      return
+    }
+    if (salespersonDirectoryInitRef.current || salespersonDirectory.length > 0) return
+    const controller = new AbortController()
+    fetchSalespersonSummary({}, { signal: controller.signal })
+      .then((rows) => {
+        if (controller.signal.aborted) return
+        salespersonDirectoryInitRef.current = true
+        const nextDir = Array.from(
+          new Set((Array.isArray(rows) ? rows : []).map((s) => s.salesperson).filter(Boolean)),
+        )
+        if (nextDir.length > 0) {
+          setSalespersonDirectory((prev) => (prev.length === 0 ? nextDir : prev))
+        }
+      })
+      .catch(() => {
+        // 失败时不置完成标记，后续有账号态变化时可重试
+      })
+    return () => {
+      controller.abort()
+    }
+  }, [portalMode, hasToken, salespersonDirectory.length])
 
   useEffect(() => {
     if (portalMode !== 'platform' || !hasToken || !needSummary) {
@@ -317,6 +347,10 @@ export function useDashboardCoreData({
     setRefreshKey((key) => key + 1)
   }, [])
 
+  const markUpdated = useCallback(() => {
+    setUpdatedAt(new Date())
+  }, [])
+
   const handleExportPack = useCallback(() => {
     if (!hasToken) {
       message.warning('导出综合汇报包需登录正式账号')
@@ -359,6 +393,7 @@ export function useDashboardCoreData({
     refreshKey,
     setRefreshKey,
     updatedAt,
+    markUpdated,
     handleSelectOrgan,
     applyFollowUpUpdate,
     triggerRefresh,

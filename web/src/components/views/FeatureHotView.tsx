@@ -8,7 +8,7 @@ import { CHART_TOOLTIP, CSS_PALETTE, PALETTE, TOOLTIP_INK } from '../../constant
 import type { ModuleBehaviorHotVO, OrganModuleStatsQuery } from '../../types/statistics'
 import { asNumber, escapeHtml, formatDurationSeconds, formatNumber, messageOf } from '../../utils/format'
 import { useEChart, type EChartOption } from '../dashboard/echarts'
-import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
+import { EmptyBlock, KpiSkeleton, SkeletonRows } from '../ui/StateBlocks'
 import '../../styles/cockpit.css'
 
 /** 功能与页面热度榜入参 */
@@ -17,6 +17,8 @@ interface FeatureHotViewProps {
   queryParams: OrganModuleStatsQuery
   refreshKey?: number
   onRefresh?: () => void
+  onLoadingChange?: (loading: boolean) => void
+  onLoaded?: () => void
   onNavigateView?: (mode: 'activity') => void
 }
 
@@ -38,17 +40,25 @@ export default function FeatureHotView({
   queryParams,
   refreshKey = 0,
   onRefresh,
+  onLoadingChange,
+  onLoaded,
   onNavigateView,
 }: FeatureHotViewProps) {
   const [moduleHot, setModuleHot] = useState<ModuleBehaviorHotVO[]>([])
   const [pageHot, setPageHot] = useState<ModuleBehaviorHotVO[]>([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(active)
   const [error, setError] = useState<string | null>(null)
   const [clientFilter, setClientFilter] = useState<string>('ALL')
   const [metric, setMetric] = useState<'pv' | 'uv'>('pv')
   const [activeTab, setActiveTab] = useState<'module' | 'page'>('module')
   const [keyword, setKeyword] = useState('')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(12)
   const lastKeyRef = useRef('')
+
+  useEffect(() => {
+    setPage(1)
+  }, [activeTab, clientFilter, keyword, metric])
 
   useEffect(() => {
     if (!active) return
@@ -57,6 +67,7 @@ export default function FeatureHotView({
     const controller = new AbortController()
     let cancelled = false
     setLoading(true)
+    onLoadingChange?.(true)
     const scope = {
       organId: queryParams.organId,
       gardenId: queryParams.gardenId,
@@ -87,17 +98,24 @@ export default function FeatureHotView({
           failures.push(`页面热度：${messageOf(pageRes.reason)}`)
         }
         setError(failures.length ? failures.join('；') : null)
-        if (!failures.length) lastKeyRef.current = key
+        if (!failures.length) {
+          lastKeyRef.current = key
+          onLoaded?.()
+        }
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) {
+          setLoading(false)
+          onLoadingChange?.(false)
+        }
       })
     return () => {
       cancelled = true
       controller.abort()
       setLoading(false)
+      onLoadingChange?.(false)
     }
-  }, [active, queryParams, refreshKey])
+  }, [active, queryParams, refreshKey, onLoadingChange, onLoaded])
 
   const appOptions = useMemo(() => {
     const codes = Array.from(
@@ -127,6 +145,8 @@ export default function FeatureHotView({
     if (clientFilter === 'ALL') return pageHot
     return pageHot.filter((item) => String(item.appCode) === clientFilter)
   }, [pageHot, clientFilter])
+
+  const isInitialLoading = loading && moduleHot.length === 0 && pageHot.length === 0
 
   const activeItems = activeTab === 'module' ? filteredModules : filteredPages
   const isPageTab = activeTab === 'page'
@@ -382,19 +402,27 @@ export default function FeatureHotView({
           <div className="clean-kpi-card__head">
             <span>监测{subjectLabel}点总数</span>
           </div>
-          <div className="clean-kpi-card__value tabular-nums">{formatNumber(stats.totalCount)}</div>
+          <div className="clean-kpi-card__value tabular-nums">
+            {isInitialLoading ? <KpiSkeleton /> : formatNumber(stats.totalCount)}
+          </div>
           <div className="clean-kpi-card__sub">
-            {isPageTab
-              ? `模块监测 ${formatNumber(filteredModules.length)} 项`
-              : `页面监测 ${formatNumber(filteredPages.length)} 项`}
+            {isInitialLoading
+              ? '—'
+              : isPageTab
+                ? `模块监测 ${formatNumber(filteredModules.length)} 项`
+                : `页面监测 ${formatNumber(filteredPages.length)} 项`}
           </div>
         </div>
         <div className="clean-kpi-card lux-card">
           <div className="clean-kpi-card__head">
             <span>高频核心{subjectLabel}数</span>
           </div>
-          <div className="clean-kpi-card__value tabular-nums">{formatNumber(stats.highCount)}</div>
-          <div className="clean-kpi-card__sub">按 PV 排名前 30% 核心{subjectLabel}</div>
+          <div className="clean-kpi-card__value tabular-nums">
+            {isInitialLoading ? <KpiSkeleton /> : formatNumber(stats.highCount)}
+          </div>
+          <div className="clean-kpi-card__sub">
+            {isInitialLoading ? '—' : `按 PV 排名前 30% 核心${subjectLabel}`}
+          </div>
         </div>
         <div className="clean-kpi-card lux-card">
           <div className="clean-kpi-card__head">
@@ -406,17 +434,19 @@ export default function FeatureHotView({
             className="clean-kpi-card__value tabular-nums"
             style={{ color: stats.zombieCount > 0 ? CSS_PALETTE.danger : CSS_PALETTE.success }}
           >
-            {formatNumber(stats.zombieCount)}
+            {isInitialLoading ? <KpiSkeleton /> : formatNumber(stats.zombieCount)}
           </div>
-          <div className="clean-kpi-card__sub">建议评估入口深度或下线收敛</div>
+          <div className="clean-kpi-card__sub">{isInitialLoading ? '—' : '建议评估入口深度或下线收敛'}</div>
         </div>
         <div className="clean-kpi-card lux-card">
           <div className="clean-kpi-card__head">
             <span>总访问量 PV / UV</span>
           </div>
-          <div className="clean-kpi-card__value tabular-nums">{formatNumber(stats.totalPv)}</div>
+          <div className="clean-kpi-card__value tabular-nums">
+            {isInitialLoading ? <KpiSkeleton /> : formatNumber(stats.totalPv)}
+          </div>
           <div className="clean-kpi-card__sub">
-            {subjectLabel} UV 累计 {formatNumber(stats.totalUv)} 人次
+            {isInitialLoading ? '—' : `${subjectLabel} UV 累计 ${formatNumber(stats.totalUv)} 人次`}
           </div>
         </div>
       </div>
@@ -515,7 +545,19 @@ export default function FeatureHotView({
             rowKey={(r) => `${r.appCode}-${r.bizType ?? ''}-${r.bizName ?? ''}`}
             columns={columns}
             dataSource={tableRows}
-            pagination={{ pageSize: 15, showSizeChanger: true }}
+            pagination={{
+              current: page,
+              pageSize,
+              showSizeChanger: true,
+              onChange: (nextPage, nextSize) => {
+                if (nextSize !== pageSize) {
+                  setPageSize(nextSize)
+                  setPage(1)
+                } else {
+                  setPage(nextPage)
+                }
+              },
+            }}
             scroll={{ x: 760 }}
           />
         )}

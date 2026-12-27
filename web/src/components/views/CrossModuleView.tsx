@@ -12,7 +12,7 @@ import {
   type CrossPromoRow,
 } from '../dashboard/crossModuleMetrics'
 import { useEChart, type EChartOption } from '../dashboard/echarts'
-import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
+import { EmptyBlock, KpiSkeleton, SkeletonRows } from '../ui/StateBlocks'
 import '../../styles/cockpit.css'
 
 const PAGE_SIZE = 200
@@ -31,6 +31,8 @@ interface CrossModuleViewProps {
   queryParams: OrganModuleStatsQuery
   refreshKey?: number
   onRefresh?: () => void
+  onLoadingChange?: (loading: boolean) => void
+  onLoaded?: () => void
   onSelectOrgan: (organ: OrganMatrixRowVO) => void
 }
 
@@ -40,14 +42,27 @@ export default function CrossModuleView({
   queryParams,
   refreshKey = 0,
   onRefresh,
+  onLoadingChange,
+  onLoaded,
   onSelectOrgan,
 }: CrossModuleViewProps) {
   const [rows, setRows] = useState<OrganMatrixRowVO[]>([])
   const [totalCount, setTotalCount] = useState(0)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(active)
   const [error, setError] = useState<string | null>(null)
   const [gapFilter, setGapFilter] = useState<GapFilter>('ALL')
+  const [selectedPair, setSelectedPair] = useState<{
+    has: CrossModuleKey
+    missing: CrossModuleKey
+  } | null>(null)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(12)
   const lastKeyRef = useRef('')
+  const promoPanelRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setPage(1)
+  }, [gapFilter, selectedPair])
 
   useEffect(() => {
     if (!active) return
@@ -57,6 +72,7 @@ export default function CrossModuleView({
     let cancelled = false
     setLoading(true)
     setError(null)
+    onLoadingChange?.(true)
     const loadAll = async () => {
       const first = await fetchOrganMatrix(
         { ...queryParams, pageNum: 1, pageSize: PAGE_SIZE, sortBy: 'activeDesc' },
@@ -66,6 +82,7 @@ export default function CrossModuleView({
       const collected = Array.isArray(first?.rows) ? [...first.rows] : []
       const total = Number(first?.total || collected.length)
       const totalPages = Math.min(MAX_PAGES, Math.ceil(total / PAGE_SIZE))
+      let failedPages = 0
       if (totalPages > 1) {
         const rest = await Promise.allSettled(
           Array.from({ length: totalPages - 1 }, (_, i) =>
@@ -79,12 +96,19 @@ export default function CrossModuleView({
         for (const res of rest) {
           if (res.status === 'fulfilled' && Array.isArray(res.value?.rows)) {
             collected.push(...res.value.rows)
+          } else if (res.status === 'rejected') {
+            failedPages += 1
           }
         }
       }
-      lastKeyRef.current = key
       setRows(collected)
       setTotalCount(total)
+      if (failedPages > 0) {
+        setError(`有 ${failedPages} 页矩阵明细拉取失败，当前聚合样本可能不完整，请点击重试`)
+      } else {
+        lastKeyRef.current = key
+        onLoaded?.()
+      }
     }
     void loadAll()
       .catch((err: unknown) => {
@@ -94,16 +118,21 @@ export default function CrossModuleView({
         setError(`交叉渗透聚合数据加载失败：${messageOf(err)}`)
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) {
+          setLoading(false)
+          onLoadingChange?.(false)
+        }
       })
     return () => {
       cancelled = true
       controller.abort()
       setLoading(false)
+      onLoadingChange?.(false)
     }
-  }, [active, queryParams, refreshKey])
+  }, [active, queryParams, refreshKey, onLoadingChange, onLoaded])
 
   const metrics = useMemo(() => computeCrossModuleMetrics(rows), [rows])
+  const isInitialLoading = loading && rows.length === 0
 
   const comboChartOption = useMemo<EChartOption | null>(() => {
     if (metrics.sampleSize === 0) return null
@@ -179,9 +208,34 @@ export default function CrossModuleView({
   const comboChartRef = useEChart(comboChartOption)
 
   const filteredPromo = useMemo(() => {
+    if (selectedPair) {
+      return metrics.promoRows.filter(
+        (item) => item.flags[selectedPair.has] && item.missingModules.includes(selectedPair.missing),
+      )
+    }
     if (gapFilter === 'ALL') return metrics.promoRows
     return metrics.promoRows.filter((item) => item.missingModules.includes(gapFilter))
-  }, [metrics.promoRows, gapFilter])
+  }, [metrics.promoRows, gapFilter, selectedPair])
+
+  const clearSelection = () => {
+    setSelectedPair(null)
+    setGapFilter('ALL')
+  }
+
+  const handleCellClick = (has: CrossModuleKey, missing: CrossModuleKey) => {
+    if (selectedPair?.has === has && selectedPair?.missing === missing) {
+      clearSelection()
+      return
+    }
+    setSelectedPair({ has, missing })
+    setGapFilter(missing)
+  }
+
+  const handlePhotoNoZhjxClick = () => {
+    setSelectedPair({ has: 'photo', missing: 'zhjx' })
+    setGapFilter('zhjx')
+    promoPanelRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  }
 
   const columns = useMemo<ColumnsType<CrossPromoRow>>(
     () => [
@@ -275,31 +329,55 @@ export default function CrossModuleView({
       <div className="kpi-grid">
         <div className="clean-kpi-card lux-card">
           <div className="clean-kpi-card__head">四模块全用标杆园</div>
-          <div className="clean-kpi-card__value tabular-nums">{formatNumber(metrics.fullModuleCount)} 所</div>
-          <div className="clean-kpi-card__sub">占当前样本 {metrics.fullModuleRate.toFixed(1)}%</div>
+          <div className="clean-kpi-card__value tabular-nums">
+            {isInitialLoading ? <KpiSkeleton /> : `${formatNumber(metrics.fullModuleCount)} 所`}
+          </div>
+          <div className="clean-kpi-card__sub">
+            {isInitialLoading ? '—' : `占当前样本 ${metrics.fullModuleRate.toFixed(1)}%`}
+          </div>
         </div>
         <div className="clean-kpi-card lux-card">
           <div className="clean-kpi-card__head">仅用单模块园所</div>
           <div className="clean-kpi-card__value tabular-nums">
-            {formatNumber(metrics.singleModuleCount)} 所
+            {isInitialLoading ? <KpiSkeleton /> : `${formatNumber(metrics.singleModuleCount)} 所`}
           </div>
-          <div className="clean-kpi-card__sub">零产出园所 {formatNumber(metrics.zeroModuleCount)} 所</div>
+          <div className="clean-kpi-card__sub">
+            {isInitialLoading ? '—' : `零产出园所 ${formatNumber(metrics.zeroModuleCount)} 所`}
+          </div>
         </div>
-        <div className="clean-kpi-card lux-card">
-          <div className="clean-kpi-card__head">高潜推广（童影缺智慧教学）</div>
+        <button
+          type="button"
+          className={`clean-kpi-card clean-kpi-card--interactive lux-card${
+            selectedPair?.has === 'photo' && selectedPair?.missing === 'zhjx'
+              ? ' clean-kpi-card--selected'
+              : ''
+          }`}
+          onClick={handlePhotoNoZhjxClick}
+        >
+          <div className="clean-kpi-card__head">
+            <span>高潜推广（童影缺智慧教学）</span>
+            <span className="clean-kpi-card__hint">筛出名单 ›</span>
+          </div>
           <div className="clean-kpi-card__value tabular-nums" style={{ color: CSS_PALETTE.brand }}>
-            {formatNumber(metrics.photoNoZhjxCount)} 所
+            {isInitialLoading ? <KpiSkeleton /> : `${formatNumber(metrics.photoNoZhjxCount)} 所`}
           </div>
-          <div className="clean-kpi-card__sub">点击下方名单可查看单园详情</div>
-        </div>
+          <div className="clean-kpi-card__sub">
+            {isInitialLoading ? '—' : '已用童影拾光但未用智慧教学，点击筛出名单'}
+          </div>
+        </button>
         <div className="clean-kpi-card lux-card">
           <div className="clean-kpi-card__head">全用 vs 单模块健康分差</div>
           <div className="clean-kpi-card__value tabular-nums" style={{ color: CSS_PALETTE.success }}>
-            {metrics.healthGap >= 0 ? '+' : ''}
-            {metrics.healthGap.toFixed(1)}
+            {isInitialLoading ? (
+              <KpiSkeleton />
+            ) : (
+              `${metrics.healthGap >= 0 ? '+' : ''}${metrics.healthGap.toFixed(1)}`
+            )}
           </div>
           <div className="clean-kpi-card__sub">
-            全用 {metrics.fullAvgHealth.toFixed(1)} vs 单模块 {metrics.singleAvgHealth.toFixed(1)}
+            {isInitialLoading
+              ? '—'
+              : `全用 ${metrics.fullAvgHealth.toFixed(1)} vs 单模块 ${metrics.singleAvgHealth.toFixed(1)}`}
           </div>
         </div>
       </div>
@@ -343,11 +421,20 @@ export default function CrossModuleView({
                         const isSelf = rowMeta.key === colMeta.key
                         const isHigh = !isSelf && pct >= 70
                         const isMid = !isSelf && pct >= 40 && pct < 70
+                        const isSelected =
+                          selectedPair?.has === rowMeta.key && selectedPair?.missing === colMeta.key
+                        const coCount = metrics.matrixCounts[rowMeta.key][colMeta.key]
+                        const rowTotal = metrics.rowTotals[rowMeta.key]
+                        const cellTitle = isSelf
+                          ? `已用${rowMeta.label}的 ${formatNumber(rowTotal)} 所园自身覆盖率 ${pct.toFixed(1)}%`
+                          : `已用${rowMeta.label}的 ${formatNumber(rowTotal)} 所园中，有 ${formatNumber(coCount)} 所同时使用${colMeta.label}（${pct.toFixed(1)}%）；点击筛选缺${colMeta.label}的 ${formatNumber(rowTotal - coCount)} 所`
                         return (
                           <td key={colMeta.key}>
                             <button
                               type="button"
                               disabled={isSelf}
+                              aria-pressed={isSelected}
+                              title={cellTitle}
                               className={`cross-matrix__cell${
                                 isSelf
                                   ? ' cross-matrix__cell--self'
@@ -356,10 +443,8 @@ export default function CrossModuleView({
                                     : isMid
                                       ? ' cross-matrix__cell--mid'
                                       : ' cross-matrix__cell--low'
-                              }${gapFilter === colMeta.key ? ' cross-matrix__cell--selected' : ''}`}
-                              onClick={() =>
-                                setGapFilter((prev) => (prev === colMeta.key ? 'ALL' : colMeta.key))
-                              }
+                              }${isSelected ? ' cross-matrix__cell--selected' : ''}`}
+                              onClick={() => handleCellClick(rowMeta.key, colMeta.key)}
                             >
                               <strong className="tabular-nums">{pct.toFixed(1)}%</strong>
                               <span className="tabular-nums">
@@ -394,19 +479,38 @@ export default function CrossModuleView({
         </div>
       </div>
 
-      <div className="cockpit-panel">
+      <div className="cockpit-panel" ref={promoPanelRef}>
         <div className="cockpit-panel__header">
           <div>
             <div className="cockpit-panel__title">
               精准交叉推广名单 ({formatNumber(filteredPromo.length)})
             </div>
-            <div className="cockpit-panel__subtitle">至少活跃使用 1 个模块但仍存在模块缺失的高潜园所</div>
+            <div className="cockpit-panel__subtitle">
+              至少活跃使用 1 个模块但仍存在模块缺失的高潜园所
+              {selectedPair && (
+                <Tag
+                  closable
+                  color="default"
+                  className="cross-combo-tag"
+                  onClose={(event) => {
+                    event.preventDefault()
+                    clearSelection()
+                  }}
+                >
+                  已选交叉组合：已用{MODULE_LABEL_MAP[selectedPair.has]} · 缺
+                  {MODULE_LABEL_MAP[selectedPair.missing]}
+                </Tag>
+              )}
+            </div>
           </div>
           <Segmented
             size="small"
             aria-label="按缺失模块筛选"
             value={gapFilter}
-            onChange={(val) => setGapFilter(val as GapFilter)}
+            onChange={(val) => {
+              setGapFilter(val as GapFilter)
+              setSelectedPair(null)
+            }}
             options={[
               { label: '全部缺口', value: 'ALL' },
               { label: '缺智慧教学', value: 'zhjx' },
@@ -426,7 +530,19 @@ export default function CrossModuleView({
             rowKey={(r) => `${r.organ.organId}-${r.organ.gardenId ?? 0}`}
             columns={columns}
             dataSource={filteredPromo}
-            pagination={{ pageSize: 12, showSizeChanger: true }}
+            pagination={{
+              current: page,
+              pageSize,
+              showSizeChanger: true,
+              onChange: (nextPage, nextSize) => {
+                if (nextSize !== pageSize) {
+                  setPageSize(nextSize)
+                  setPage(1)
+                } else {
+                  setPage(nextPage)
+                }
+              },
+            }}
             scroll={{ x: 860 }}
           />
         )}

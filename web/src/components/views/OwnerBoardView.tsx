@@ -9,7 +9,7 @@ import type { OrganModuleStatsQuery, SalespersonSummaryVO } from '../../types/st
 import { downloadBlob, exportFilename } from '../../utils/download'
 import { asNumber, escapeHtml, formatNumber, messageOf } from '../../utils/format'
 import { useEChart, type EChartOption } from '../dashboard/echarts'
-import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
+import { EmptyBlock, KpiSkeleton, SkeletonRows } from '../ui/StateBlocks'
 import '../../styles/cockpit.css'
 
 /** 运营负责人绩效看板入参 */
@@ -19,6 +19,8 @@ interface OwnerBoardViewProps {
   refreshKey?: number
   hasToken?: boolean
   onRefresh?: () => void
+  onLoadingChange?: (loading: boolean) => void
+  onLoaded?: () => void
   onSelectOwner?: (salesperson: string) => void
 }
 
@@ -29,10 +31,12 @@ export default function OwnerBoardView({
   refreshKey = 0,
   hasToken = false,
   onRefresh,
+  onLoadingChange,
+  onLoaded,
   onSelectOwner,
 }: OwnerBoardViewProps) {
   const [rows, setRows] = useState<SalespersonSummaryVO[]>([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(active)
   const [exporting, setExporting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const lastKeyRef = useRef('')
@@ -45,12 +49,14 @@ export default function OwnerBoardView({
     const controller = new AbortController()
     let cancelled = false
     setLoading(true)
+    onLoadingChange?.(true)
     fetchSalespersonSummary(queryParams, { signal: controller.signal })
       .then((res) => {
         if (cancelled) return
         lastKeyRef.current = key
         setRows(Array.isArray(res) ? res : [])
         setError(null)
+        onLoaded?.()
       })
       .catch((err: unknown) => {
         if (cancelled || controller.signal.aborted) return
@@ -58,14 +64,20 @@ export default function OwnerBoardView({
         setError(`负责人汇总加载失败：${messageOf(err)}`)
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) {
+          setLoading(false)
+          onLoadingChange?.(false)
+        }
       })
     return () => {
       cancelled = true
       controller.abort()
       setLoading(false)
+      onLoadingChange?.(false)
     }
-  }, [active, queryParams, refreshKey])
+  }, [active, queryParams, refreshKey, onLoadingChange, onLoaded])
+
+  const isInitialLoading = loading && rows.length === 0
 
   const summary = useMemo(() => {
     const totalOrgans = rows.reduce((s, r) => s + asNumber(r.totalOrgans), 0)
@@ -367,30 +379,46 @@ export default function OwnerBoardView({
       <div className="kpi-grid">
         <div className="clean-kpi-card lux-card">
           <div className="clean-kpi-card__head">在岗运营负责人</div>
-          <div className="clean-kpi-card__value tabular-nums">{formatNumber(summary.ownerCount)} 人</div>
-          <div className="clean-kpi-card__sub">覆盖当前筛选全部负责人</div>
+          <div className="clean-kpi-card__value tabular-nums">
+            {isInitialLoading ? <KpiSkeleton /> : `${formatNumber(summary.ownerCount)} 人`}
+          </div>
+          <div className="clean-kpi-card__sub">{isInitialLoading ? '—' : '覆盖当前筛选全部负责人'}</div>
         </div>
         <div className="clean-kpi-card lux-card">
           <div className="clean-kpi-card__head">负责在营园所 / 活跃占比</div>
-          <div className="clean-kpi-card__value tabular-nums">{formatNumber(summary.totalOrgans)} 所</div>
+          <div className="clean-kpi-card__value tabular-nums">
+            {isInitialLoading ? <KpiSkeleton /> : `${formatNumber(summary.totalOrgans)} 所`}
+          </div>
           <div className="clean-kpi-card__sub">
-            活跃 {formatNumber(summary.activeOrgans)} 所（{summary.activeRate.toFixed(1)}%）
+            {isInitialLoading
+              ? '—'
+              : `活跃 ${formatNumber(summary.activeOrgans)} 所（${summary.activeRate.toFixed(1)}%）`}
           </div>
         </div>
         <div className="clean-kpi-card lux-card">
           <div className="clean-kpi-card__head">团队 A/B 级健康占比</div>
           <div className="clean-kpi-card__value tabular-nums" style={{ color: CSS_PALETTE.success }}>
-            {summary.abRate.toFixed(1)}%
+            {isInitialLoading ? <KpiSkeleton /> : `${summary.abRate.toFixed(1)}%`}
           </div>
-          <div className="clean-kpi-card__sub">D 级高危待关注 {formatNumber(summary.tierD)} 所</div>
+          <div className="clean-kpi-card__sub">
+            {isInitialLoading ? '—' : `D 级高危待关注 ${formatNumber(summary.tierD)} 所`}
+          </div>
         </div>
         <div className="clean-kpi-card lux-card">
           <div className="clean-kpi-card__head">D 级高危跟进覆盖率</div>
           <div className="clean-kpi-card__value tabular-nums">
-            {summary.dFollowRate === null ? '—' : `${summary.dFollowRate.toFixed(1)}%`}
+            {isInitialLoading ? (
+              <KpiSkeleton />
+            ) : summary.dFollowRate === null ? (
+              '—'
+            ) : (
+              `${summary.dFollowRate.toFixed(1)}%`
+            )}
           </div>
           <div className="clean-kpi-card__sub">
-            已跟进 {formatNumber(summary.followedD)} / 当前 D 级 {formatNumber(summary.tierD)} 所
+            {isInitialLoading
+              ? '—'
+              : `已跟进 ${formatNumber(summary.followedD)} / 当前 D 级 ${formatNumber(summary.tierD)} 所`}
           </div>
         </div>
       </div>

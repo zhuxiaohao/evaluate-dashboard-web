@@ -15,6 +15,7 @@ import {
 import { CalendarOutlined, FilterOutlined, ReloadOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { TIER_LABELS } from '../constants/copy'
+import type { ViewFilterCapabilities } from '../constants/nav'
 import type { TimeUnit } from '../types/statistics'
 import { getPresetDateRange, type PresetDateRangeKind } from '../utils/format'
 
@@ -102,7 +103,12 @@ interface FilterBarProps {
   advancedOpen?: boolean
   /** 高级筛选抽屉开关状态变化回调 */
   onAdvancedOpenChange?: (open: boolean) => void
+  /** 当前视图支持的筛选维度，未声明时默认全部支持 */
+  capabilities?: ViewFilterCapabilities
 }
+
+const DEFAULT_CAPABILITIES: ViewFilterCapabilities = { dateRange: true, timeUnit: true, healthTier: true }
+const PAGE_WINDOW_HINT = '当前视图使用页内观察窗口'
 
 export default function FilterBar({
   salesperson,
@@ -127,7 +133,11 @@ export default function FilterBar({
   compact = false,
   advancedOpen: controlledAdvancedOpen,
   onAdvancedOpenChange,
+  capabilities = DEFAULT_CAPABILITIES,
 }: FilterBarProps) {
+  const dateRangeEnabled = capabilities.dateRange !== false
+  const timeUnitEnabled = capabilities.timeUnit !== false
+  const healthTierEnabled = capabilities.healthTier !== false
   const [innerAdvancedOpen, setInnerAdvancedOpen] = useState(false)
   const [dateOpen, setDateOpen] = useState(false)
   const advancedOpen = controlledAdvancedOpen ?? innerAdvancedOpen
@@ -135,8 +145,15 @@ export default function FilterBar({
     if (controlledAdvancedOpen === undefined) setInnerAdvancedOpen(next)
     onAdvancedOpenChange?.(next)
   }
+  /** 仅展示当前视图真正生效的筛选条件 */
+  const visibleActiveFilters = activeFilters.filter((filter) => {
+    if (filter.key === 'date') return dateRangeEnabled
+    if (filter.key === 'unit') return timeUnitEnabled
+    if (filter.key === 'tier') return healthTierEnabled
+    return true
+  })
   /** 判断当前是否存在已生效筛选或搜索词 */
-  const hasAnyFilter = activeFilters.length > 0 || Boolean(gardenInput.trim())
+  const hasAnyFilter = visibleActiveFilters.length > 0 || Boolean(gardenInput.trim())
 
   const resetButton = (
     <Tooltip title="清空全部筛选条件">
@@ -164,57 +181,67 @@ export default function FilterBar({
     salesperson,
     cityInput.trim(),
     organInput.trim(),
-    healthTier,
-    timeUnit !== 'DAY' ? timeUnit : '',
+    healthTierEnabled ? healthTier : '',
+    timeUnitEnabled && timeUnit !== 'DAY' ? timeUnit : '',
   ].filter(Boolean).length
 
   if (compact) {
     return (
       <>
         <div className="filter-inline">
-          <Segmented
-            className="filter-inline__presets"
-            size="small"
-            aria-label="快捷日期范围"
-            value={activePresetKey}
-            onChange={(value) => {
-              if (!value) return
-              onDateRangeChange(getPresetDateRange(value as PresetDateRangeKind))
-            }}
-            options={QUICK_RANGE_OPTIONS.map((p) => ({ label: p.label, value: p.key }))}
-          />
-          <Popover
-            trigger="click"
-            placement="bottomLeft"
-            open={dateOpen}
-            onOpenChange={setDateOpen}
-            content={
-              <div className="filter-date-popover">
-                <DatePicker.RangePicker
-                  key={resetKey}
-                  aria-label="自定义统计周期"
-                  id={{ start: 'filter-quick-start-date', end: 'filter-quick-end-date' }}
-                  presets={DESKTOP_RANGE_PRESETS}
-                  value={dateRange?.[0] && dateRange?.[1] ? [dayjs(dateRange[0]), dayjs(dateRange[1])] : null}
-                  onChange={(_, dateStrings) => {
-                    const hasFullRange = Boolean(dateStrings[0] && dateStrings[1])
-                    onDateRangeChange(hasFullRange ? [dateStrings[0], dateStrings[1]] : null)
-                    if (hasFullRange) setDateOpen(false)
-                  }}
-                  placeholder={['开始日期', '结束日期']}
-                />
-              </div>
-            }
-          >
-            <Button
-              size="small"
-              className={`filter-inline__date-btn${isCustomDateActive ? ' is-custom-active' : ''}`}
-              icon={<CalendarOutlined aria-hidden="true" />}
-              aria-label="选择自定义日期范围"
-            >
-              <span className="tabular-nums">{rangeDisplayLabel}</span>
-            </Button>
-          </Popover>
+          {dateRangeEnabled ? (
+            <>
+              <Segmented
+                className="filter-inline__presets"
+                size="small"
+                aria-label="快捷日期范围"
+                value={activePresetKey}
+                onChange={(value) => {
+                  if (!value) return
+                  onDateRangeChange(getPresetDateRange(value as PresetDateRangeKind))
+                }}
+                options={QUICK_RANGE_OPTIONS.map((p) => ({ label: p.label, value: p.key }))}
+              />
+              <Popover
+                trigger="click"
+                placement="bottomLeft"
+                open={dateOpen}
+                onOpenChange={setDateOpen}
+                content={
+                  <div className="filter-date-popover">
+                    <DatePicker.RangePicker
+                      key={resetKey}
+                      aria-label="自定义统计周期"
+                      id={{ start: 'filter-quick-start-date', end: 'filter-quick-end-date' }}
+                      presets={DESKTOP_RANGE_PRESETS}
+                      value={
+                        dateRange?.[0] && dateRange?.[1] ? [dayjs(dateRange[0]), dayjs(dateRange[1])] : null
+                      }
+                      onChange={(_, dateStrings) => {
+                        const hasFullRange = Boolean(dateStrings[0] && dateStrings[1])
+                        onDateRangeChange(hasFullRange ? [dateStrings[0], dateStrings[1]] : null)
+                        if (hasFullRange) setDateOpen(false)
+                      }}
+                      placeholder={['开始日期', '结束日期']}
+                    />
+                  </div>
+                }
+              >
+                <Button
+                  size="small"
+                  className={`filter-inline__date-btn${isCustomDateActive ? ' is-custom-active' : ''}`}
+                  icon={<CalendarOutlined aria-hidden="true" />}
+                  aria-label="选择自定义日期范围"
+                >
+                  <span className="tabular-nums">{rangeDisplayLabel}</span>
+                </Button>
+              </Popover>
+            </>
+          ) : (
+            <span className="filter-inline__hint" role="note">
+              {PAGE_WINDOW_HINT}
+            </span>
+          )}
           <Input.Search
             className="filter-inline__search"
             id="filter-garden-name"
@@ -236,11 +263,11 @@ export default function FilterBar({
             {hasAnyFilter && resetButton}
           </div>
         </div>
-        {activeFilters.length > 0 && (
+        {visibleActiveFilters.length > 0 && (
           <div className="filter-active-strip" role="status" aria-label="已生效筛选条件">
             <span className="filter-active-strip__label">已筛选：</span>
             <div className="filter-active-strip__tags">
-              {activeFilters.map((filter) => (
+              {visibleActiveFilters.map((filter) => (
                 <Tag key={filter.key} className="filter-active-strip__tag" closable onClose={filter.onClear}>
                   {filter.label}
                 </Tag>
@@ -261,20 +288,22 @@ export default function FilterBar({
           }
         >
           <div className="filter-drawer">
-            <div className="filter-field">
-              <span className="filter-field__label">统计粒度</span>
-              <Segmented
-                block
-                aria-label="统计粒度"
-                value={timeUnit}
-                onChange={(value) => onTimeUnitChange(value as TimeUnit)}
-                options={[
-                  { label: '按日', value: 'DAY' },
-                  { label: '按月', value: 'MONTH' },
-                  { label: '按年', value: 'YEAR' },
-                ]}
-              />
-            </div>
+            {timeUnitEnabled && (
+              <div className="filter-field">
+                <span className="filter-field__label">统计粒度</span>
+                <Segmented
+                  block
+                  aria-label="统计粒度"
+                  value={timeUnit}
+                  onChange={(value) => onTimeUnitChange(value as TimeUnit)}
+                  options={[
+                    { label: '按日', value: 'DAY' },
+                    { label: '按月', value: 'MONTH' },
+                    { label: '按年', value: 'YEAR' },
+                  ]}
+                />
+              </div>
+            )}
 
             <label className="filter-field" htmlFor="filter-salesperson">
               <span className="filter-field__label">负责人</span>
@@ -304,36 +333,40 @@ export default function FilterBar({
               />
             </label>
 
-            <div className="filter-field">
-              <span className="filter-field__label">统计周期</span>
-              <DatePicker.RangePicker
-                key={resetKey}
-                id={{ start: 'filter-start-date', end: 'filter-end-date' }}
-                value={dateRange?.[0] && dateRange?.[1] ? [dayjs(dateRange[0]), dayjs(dateRange[1])] : null}
-                onChange={(_, dateStrings) => {
-                  onDateRangeChange(
-                    dateStrings[0] && dateStrings[1] ? [dateStrings[0], dateStrings[1]] : null,
-                  )
-                }}
-                placeholder={['开始日期', '结束日期']}
-              />
-              <Space size={6} wrap style={{ marginTop: 6 }}>
-                {QUICK_RANGE_OPTIONS.map((preset) => {
-                  const range = getPresetDateRange(preset.key)
-                  const active = Boolean(dateRange && dateRange[0] === range[0] && dateRange[1] === range[1])
-                  return (
-                    <Button
-                      key={preset.key}
-                      size="small"
-                      type={active ? 'primary' : 'default'}
-                      onClick={() => onDateRangeChange(range)}
-                    >
-                      {preset.label}
-                    </Button>
-                  )
-                })}
-              </Space>
-            </div>
+            {dateRangeEnabled && (
+              <div className="filter-field">
+                <span className="filter-field__label">统计周期</span>
+                <DatePicker.RangePicker
+                  key={resetKey}
+                  id={{ start: 'filter-start-date', end: 'filter-end-date' }}
+                  value={dateRange?.[0] && dateRange?.[1] ? [dayjs(dateRange[0]), dayjs(dateRange[1])] : null}
+                  onChange={(_, dateStrings) => {
+                    onDateRangeChange(
+                      dateStrings[0] && dateStrings[1] ? [dateStrings[0], dateStrings[1]] : null,
+                    )
+                  }}
+                  placeholder={['开始日期', '结束日期']}
+                />
+                <Space size={6} wrap style={{ marginTop: 6 }}>
+                  {QUICK_RANGE_OPTIONS.map((preset) => {
+                    const range = getPresetDateRange(preset.key)
+                    const active = Boolean(
+                      dateRange && dateRange[0] === range[0] && dateRange[1] === range[1],
+                    )
+                    return (
+                      <Button
+                        key={preset.key}
+                        size="small"
+                        type={active ? 'primary' : 'default'}
+                        onClick={() => onDateRangeChange(range)}
+                      >
+                        {preset.label}
+                      </Button>
+                    )
+                  })}
+                </Space>
+              </div>
+            )}
 
             <label className="filter-field" htmlFor="filter-organ-name">
               <span className="filter-field__label">机构名称</span>
@@ -349,28 +382,30 @@ export default function FilterBar({
               />
             </label>
 
-            <label className="filter-field" htmlFor="filter-health-tier">
-              <span className="filter-field__label">健康等级</span>
-              <Select
-                id="filter-health-tier"
-                allowClear
-                placeholder="全部等级"
-                value={healthTier}
-                onChange={onHealthTierChange}
-                options={[
-                  { label: TIER_LABELS.A, value: 'A' },
-                  { label: TIER_LABELS.B, value: 'B' },
-                  { label: TIER_LABELS.C, value: 'C' },
-                  { label: TIER_LABELS.D, value: 'D' },
-                ]}
-              />
-            </label>
+            {healthTierEnabled && (
+              <label className="filter-field" htmlFor="filter-health-tier">
+                <span className="filter-field__label">健康等级</span>
+                <Select
+                  id="filter-health-tier"
+                  allowClear
+                  placeholder="全部等级"
+                  value={healthTier}
+                  onChange={onHealthTierChange}
+                  options={[
+                    { label: TIER_LABELS.A, value: 'A' },
+                    { label: TIER_LABELS.B, value: 'B' },
+                    { label: TIER_LABELS.C, value: 'C' },
+                    { label: TIER_LABELS.D, value: 'D' },
+                  ]}
+                />
+              </label>
+            )}
 
-            {activeFilters.length > 0 && (
+            {visibleActiveFilters.length > 0 && (
               <div className="filter-drawer__active">
                 <span className="filter-field__label">已生效条件</span>
                 <div className="filter-drawer__tags">
-                  {activeFilters.map((filter) => (
+                  {visibleActiveFilters.map((filter) => (
                     <Tag key={filter.key} closable onClose={filter.onClear}>
                       {filter.label}
                     </Tag>
@@ -424,42 +459,59 @@ export default function FilterBar({
           />
         </label>
 
-        <div className="filter-field filter-field--date">
-          <span className="filter-field__label">统计周期</span>
-          <DatePicker.RangePicker
-            key={resetKey}
-            aria-label="统计周期"
-            id={{ start: 'filter-start-date', end: 'filter-end-date' }}
-            presets={DESKTOP_RANGE_PRESETS}
-            value={dateRange?.[0] && dateRange?.[1] ? [dayjs(dateRange[0]), dayjs(dateRange[1])] : null}
-            onChange={(_, dateStrings) => {
-              onDateRangeChange(dateStrings[0] && dateStrings[1] ? [dateStrings[0], dateStrings[1]] : null)
-            }}
-            placeholder={['开始日期', '结束日期']}
-          />
-        </div>
+        {dateRangeEnabled ? (
+          <div className="filter-field filter-field--date">
+            <span className="filter-field__label">统计周期</span>
+            <DatePicker.RangePicker
+              key={resetKey}
+              aria-label="统计周期"
+              id={{ start: 'filter-start-date', end: 'filter-end-date' }}
+              presets={DESKTOP_RANGE_PRESETS}
+              value={dateRange?.[0] && dateRange?.[1] ? [dayjs(dateRange[0]), dayjs(dateRange[1])] : null}
+              onChange={(_, dateStrings) => {
+                onDateRangeChange(dateStrings[0] && dateStrings[1] ? [dateStrings[0], dateStrings[1]] : null)
+              }}
+              placeholder={['开始日期', '结束日期']}
+            />
+          </div>
+        ) : (
+          <div className="filter-field filter-field--date">
+            <span className="filter-field__label">统计周期</span>
+            <span className="filter-hint-pill" role="note">
+              {PAGE_WINDOW_HINT}
+            </span>
+          </div>
+        )}
 
-        <div className="filter-field filter-field--unit">
-          <Tooltip title="仅控制趋势图与单园明细按日/月/年切片展示，汇总指标始终统计所选周期内的累计值">
-            <button
-              type="button"
-              className="filter-field__label"
-              style={{ border: 0, background: 'transparent', padding: 0, textAlign: 'left', cursor: 'help' }}
-            >
-              统计粒度 ⓘ
-            </button>
-          </Tooltip>
-          <Segmented
-            aria-label="统计粒度"
-            value={timeUnit}
-            onChange={(value) => onTimeUnitChange(value as TimeUnit)}
-            options={[
-              { label: '日', value: 'DAY' },
-              { label: '月', value: 'MONTH' },
-              { label: '年', value: 'YEAR' },
-            ]}
-          />
-        </div>
+        {timeUnitEnabled && (
+          <div className="filter-field filter-field--unit">
+            <Tooltip title="仅控制趋势图与单园明细按日/月/年切片展示，汇总指标始终统计所选周期内的累计值">
+              <button
+                type="button"
+                className="filter-field__label"
+                style={{
+                  border: 0,
+                  background: 'transparent',
+                  padding: 0,
+                  textAlign: 'left',
+                  cursor: 'help',
+                }}
+              >
+                统计粒度 ⓘ
+              </button>
+            </Tooltip>
+            <Segmented
+              aria-label="统计粒度"
+              value={timeUnit}
+              onChange={(value) => onTimeUnitChange(value as TimeUnit)}
+              options={[
+                { label: '日', value: 'DAY' },
+                { label: '月', value: 'MONTH' },
+                { label: '年', value: 'YEAR' },
+              ]}
+            />
+          </div>
+        )}
 
         <label className="filter-field" htmlFor="filter-organ-name">
           <span className="filter-field__label">机构名称</span>
@@ -489,22 +541,24 @@ export default function FilterBar({
           />
         </label>
 
-        <label className="filter-field" htmlFor="filter-health-tier-desktop">
-          <span className="filter-field__label">健康等级</span>
-          <Select
-            id="filter-health-tier-desktop"
-            allowClear
-            placeholder="全部等级"
-            value={healthTier}
-            onChange={onHealthTierChange}
-            options={[
-              { label: TIER_LABELS.A, value: 'A' },
-              { label: TIER_LABELS.B, value: 'B' },
-              { label: TIER_LABELS.C, value: 'C' },
-              { label: TIER_LABELS.D, value: 'D' },
-            ]}
-          />
-        </label>
+        {healthTierEnabled && (
+          <label className="filter-field" htmlFor="filter-health-tier-desktop">
+            <span className="filter-field__label">健康等级</span>
+            <Select
+              id="filter-health-tier-desktop"
+              allowClear
+              placeholder="全部等级"
+              value={healthTier}
+              onChange={onHealthTierChange}
+              options={[
+                { label: TIER_LABELS.A, value: 'A' },
+                { label: TIER_LABELS.B, value: 'B' },
+                { label: TIER_LABELS.C, value: 'C' },
+                { label: TIER_LABELS.D, value: 'D' },
+              ]}
+            />
+          </label>
+        )}
       </div>
     </section>
   )

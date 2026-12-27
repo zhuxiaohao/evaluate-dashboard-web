@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Input, Modal, type InputRef } from 'antd'
 import {
   BgColorsOutlined,
-  CompassOutlined,
   FilterOutlined,
   QuestionCircleOutlined,
   SearchOutlined,
@@ -27,7 +26,6 @@ interface CommandPaletteModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onSelectView: (mode: ViewMode) => void
-  onJumpZhjxBand: () => void
   onOpenPrincipal?: () => void
   onOpenFilterDrawer?: () => void
   onOpenGlossary: () => void
@@ -46,7 +44,6 @@ export default function CommandPaletteModal({
   open,
   onOpenChange,
   onSelectView,
-  onJumpZhjxBand,
   onOpenPrincipal,
   onOpenFilterDrawer,
   onOpenGlossary,
@@ -91,7 +88,7 @@ export default function CommandPaletteModal({
         label: item.label,
         desc: item.tooltip,
         tag: group.title,
-        keywords: `${item.key} ${item.label} ${item.tooltip}`,
+        keywords: `${item.key} ${item.label} ${item.tooltip} ${item.keywords ?? ''}`,
         icon: item.icon,
         action: () => onSelectView(item.key),
       })),
@@ -108,18 +105,6 @@ export default function CommandPaletteModal({
         action: onOpenPrincipal,
       })
     }
-    const sectionItems: CommandItem[] = [
-      {
-        id: 'section-zhjx-band',
-        group: '快捷直达',
-        label: '智慧教学与六维雷达',
-        desc: '打开智慧教学独立分析页（课程/活动下钻、热榜与六维雷达）',
-        tag: '模块直达',
-        keywords: 'zhjx 智慧教学 课程 主题 活动 授课 雷达',
-        icon: <CompassOutlined />,
-        action: onJumpZhjxBand,
-      },
-    ]
     const toolItems: CommandItem[] = [
       ...(onOpenFilterDrawer
         ? [
@@ -156,16 +141,8 @@ export default function CommandPaletteModal({
         action: onToggleTheme,
       },
     ]
-    return [...viewItems, ...sectionItems, ...toolItems]
-  }, [
-    isDark,
-    onJumpZhjxBand,
-    onOpenFilterDrawer,
-    onOpenGlossary,
-    onOpenPrincipal,
-    onSelectView,
-    onToggleTheme,
-  ])
+    return [...viewItems, ...toolItems]
+  }, [isDark, onOpenFilterDrawer, onOpenGlossary, onOpenPrincipal, onSelectView, onToggleTheme])
 
   const filtered = useMemo(() => {
     const kw = keyword.trim().toLowerCase()

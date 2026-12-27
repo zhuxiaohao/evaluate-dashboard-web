@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, Table, Tag } from 'antd'
+import { Alert, Button, Table } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { ArrowRightOutlined } from '@ant-design/icons'
 import {
@@ -18,7 +18,8 @@ import type {
 } from '../../types/statistics'
 import { asNumber, displayText, formatNumber, messageOf } from '../../utils/format'
 import ContentInsightSection from '../dashboard/ContentInsightSection'
-import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
+import HealthTierTag from '../ui/HealthTierTag'
+import { EmptyBlock, KpiSkeleton, SkeletonRows } from '../ui/StateBlocks'
 import '../../styles/cockpit.css'
 
 const JNC_DEEP_PAGE_GT = 6
@@ -56,6 +57,7 @@ export default function ContentView({
   const [insights, setInsights] = useState<CockpitInsightsVO | null>(null)
   const [insightsError, setInsightsError] = useState<string | null>(null)
   const [zhjxOverview, setZhjxOverview] = useState<ZhjxOverviewVO | null>(null)
+  const [zhjxOverviewLoading, setZhjxOverviewLoading] = useState(active)
   const [styleUsage, setStyleUsage] = useState<JncStyleUsageSummaryVO | null>(null)
   const [styleUsageLoading, setStyleUsageLoading] = useState(false)
   const [styleUsageError, setStyleUsageError] = useState<string | null>(null)
@@ -126,6 +128,7 @@ export default function ContentView({
     if (lastZhjxKeyRef.current === key) return
     const controller = new AbortController()
     let cancelled = false
+    setZhjxOverviewLoading(true)
     fetchZhjxOverview(queryParams, { signal: controller.signal })
       .then((res) => {
         if (cancelled) return
@@ -134,6 +137,9 @@ export default function ContentView({
       })
       .catch(() => {
         if (!cancelled) setZhjxOverview(null)
+      })
+      .finally(() => {
+        if (!cancelled) setZhjxOverviewLoading(false)
       })
     return () => {
       cancelled = true
@@ -258,9 +264,9 @@ export default function ContentView({
         width: 90,
         align: 'center',
         render: (t: OrganMatrixRowVO['healthTier'], r) => (
-          <Tag color={t === 'A' ? 'success' : t === 'B' ? 'processing' : t === 'C' ? 'warning' : 'error'}>
+          <HealthTierTag tier={t}>
             {t} · {Math.round(asNumber(r.healthScore))}
-          </Tag>
+          </HealthTierTag>
         ),
       },
       {
@@ -395,15 +401,33 @@ export default function ContentView({
         <div className="module-summary-strip tabular-nums">
           <div className="module-summary-strip__item">
             <span className="module-summary-strip__label">总点击 / 操作</span>
-            <strong>{formatNumber(zhjxOverview?.totalClicks)}</strong>
+            <strong>
+              {zhjxOverviewLoading && !zhjxOverview ? (
+                <KpiSkeleton />
+              ) : (
+                formatNumber(zhjxOverview?.totalClicks)
+              )}
+            </strong>
           </div>
           <div className="module-summary-strip__item">
             <span className="module-summary-strip__label">覆盖园所</span>
-            <strong>{formatNumber(zhjxOverview?.coveredGardens)} 园</strong>
+            <strong>
+              {zhjxOverviewLoading && !zhjxOverview ? (
+                <KpiSkeleton />
+              ) : (
+                `${formatNumber(zhjxOverview?.coveredGardens)} 园`
+              )}
+            </strong>
           </div>
           <div className="module-summary-strip__item">
             <span className="module-summary-strip__label">活跃教师</span>
-            <strong>{formatNumber(zhjxOverview?.activeTeachers)} 人</strong>
+            <strong>
+              {zhjxOverviewLoading && !zhjxOverview ? (
+                <KpiSkeleton />
+              ) : (
+                `${formatNumber(zhjxOverview?.activeTeachers)} 人`
+              )}
+            </strong>
           </div>
           <div className="module-summary-strip__item">
             <span className="module-summary-strip__label">全盘样本园</span>

@@ -106,6 +106,12 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+  .filter-inline__hint {
+    grid-column: 1 / -1;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+  }
   .filter-inline__date-btn.ant-btn {
     padding-inline: 6px;
     font-size: var(--fs-micro);

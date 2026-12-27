@@ -44,6 +44,8 @@ export interface NavItemConfig {
   key: ViewMode
   label: string
   tooltip: string
+  /** 除视图键/标签/说明外的额外命令面板搜索关键词 */
+  keywords?: string
   icon: ReactNode
 }
 
@@ -88,6 +90,7 @@ export const NAV_GROUPS: NavGroupConfig[] = [
         key: 'zhjx',
         label: '智慧教学与雷达',
         tooltip: '智慧教学课程/主题/活动下钻、热榜与六维能力雷达',
+        keywords: 'zhjx 智慧教学 课程 主题 活动 授课 雷达 六维',
         icon: <FundOutlined />,
       },
       {
@@ -225,6 +228,39 @@ export const VIEW_LABELS: Record<ViewMode, string> = {
   ownerBoard: '运营负责人看板',
   screen: '运营大屏',
   ops: '同步与运维',
+}
+
+/** 单视图支持的全局筛选维度（false 表示该视图不消费此筛选，界面隐藏且不计入已生效条件） */
+export interface ViewFilterCapabilities {
+  dateRange: boolean
+  timeUnit: boolean
+  healthTier: boolean
+}
+
+const DEFAULT_FILTER_CAPABILITIES: ViewFilterCapabilities = {
+  dateRange: true,
+  timeUnit: true,
+  healthTier: true,
+}
+
+/** 按视图声明的筛选能力矩阵（默认全部支持，仅对特例视图显式关闭） */
+export const VIEW_FILTER_CAPABILITIES: Record<ViewMode, ViewFilterCapabilities> = {
+  overview: DEFAULT_FILTER_CAPABILITIES,
+  compare: DEFAULT_FILTER_CAPABILITIES,
+  content: DEFAULT_FILTER_CAPABILITIES,
+  zhjx: DEFAULT_FILTER_CAPABILITIES,
+  crossModule: DEFAULT_FILTER_CAPABILITIES,
+  featureHot: { dateRange: true, timeUnit: false, healthTier: false },
+  activity: DEFAULT_FILTER_CAPABILITIES,
+  gardenLogin: DEFAULT_FILTER_CAPABILITIES,
+  parent: { dateRange: true, timeUnit: true, healthTier: false },
+  region: DEFAULT_FILTER_CAPABILITIES,
+  detail: DEFAULT_FILTER_CAPABILITIES,
+  risk: DEFAULT_FILTER_CAPABILITIES,
+  onboarding: { dateRange: false, timeUnit: false, healthTier: false },
+  ownerBoard: { dateRange: true, timeUnit: false, healthTier: false },
+  screen: DEFAULT_FILTER_CAPABILITIES,
+  ops: DEFAULT_FILTER_CAPABILITIES,
 }
 
 /** 解析 URL 中的 view 参数，兼容历史 chart 深链并默认落在运营总览 */

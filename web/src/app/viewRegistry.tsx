@@ -65,6 +65,8 @@ export interface ViewRenderContext {
   pageNum: number
   pageSize: number
   onRefresh: () => void
+  onViewLoadingChange?: (loading: boolean) => void
+  onViewLoaded?: () => void
   onSelectOrgan: (row: OrganMatrixRowVO) => void
   onSelectCity: (city: string) => void
   onToggleStar: (organKey: string) => void
@@ -154,6 +156,8 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
           queryParams={ctx.queryParams}
           refreshKey={ctx.refreshKey}
           onRefresh={ctx.onRefresh}
+          onLoadingChange={ctx.onViewLoadingChange}
+          onLoaded={ctx.onViewLoaded}
           onSelectOrgan={ctx.onSelectOrgan}
         />,
       )
@@ -164,6 +168,8 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
           queryParams={ctx.queryParams}
           refreshKey={ctx.refreshKey}
           onRefresh={ctx.onRefresh}
+          onLoadingChange={ctx.onViewLoadingChange}
+          onLoaded={ctx.onViewLoaded}
           onNavigateView={ctx.onNavigateView}
         />,
       )
@@ -175,6 +181,8 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
           matrix={ctx.matrix}
           refreshKey={ctx.refreshKey}
           onRefresh={ctx.onRefresh}
+          onLoadingChange={ctx.onViewLoadingChange}
+          onLoaded={ctx.onViewLoaded}
           onSelectOrgan={ctx.onSelectOrgan}
         />,
       )
@@ -186,6 +194,8 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
           refreshKey={ctx.refreshKey}
           hasToken={ctx.hasToken}
           onRefresh={ctx.onRefresh}
+          onLoadingChange={ctx.onViewLoadingChange}
+          onLoaded={ctx.onViewLoaded}
           onSelectOwner={ctx.onSelectOwner}
         />,
       )
