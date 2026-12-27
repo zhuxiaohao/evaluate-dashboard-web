@@ -541,4 +541,44 @@ export interface ModuleSemesterCoverageVO {
   semesters?: ModuleSemesterCoverageItemVO[]
 }
 
+/** 新园 30 天冷启动激活里程碑 */
+export interface OnboardingMilestoneVO {
+  stepKey: 'class_setup' | 'teacher_login' | 'parent_bind_60' | 'first_content' | 'first_zhjx'
+  stepLabel: string
+  reachedCount: number
+  totalCount: number
+  rate: number
+}
+
+/** 新园冷启动明细行 */
+export interface OnboardingGardenRowVO {
+  organId: number
+  organName: string
+  province: string
+  city: string
+  salesperson: string
+  openedAt: string
+  openedDays: number
+  classSetupDone: boolean
+  parentBindDone: boolean
+  firstContentDone: boolean
+  firstZhjxDone: boolean
+  stageStatus: 'ACTIVATED' | 'IN_PROGRESS' | 'LAGGING' | 'STALLED'
+}
+
+/** 新园 30 天冷启动激活看板响应 VO */
+export interface OrganOnboardingVO {
+  totalNewOrgans: number
+  day7ActivatedRate: number
+  day30FullModuleRate: number
+  stalledOrganCount: number
+  milestones: OnboardingMilestoneVO[]
+  retentionCompare: Array<{
+    dayOffset: number
+    newOrganRetention: number
+    matureOrganRetention: number
+  }>
+  gardens: OnboardingGardenRowVO[]
+}
+
 /** 用户单次会话内的行为事件明细VO */

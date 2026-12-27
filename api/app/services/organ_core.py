@@ -70,13 +70,148 @@ def _parse_date(raw: str | None, fallback: date) -> date:
         return fallback
 
 
-_SALESPERSON_NULL_FIELDS = ("followedDCount", "unfollowedDCount")
+_SALESPERSON_NULL_FIELDS = ("followedDCount", "unfollowedDCount", "reboundRate7d")
 
 
-def _fill_salesperson_fields(rows: list[dict]) -> list[dict]:
+def _compute_rebound_and_follow_stats(rows: list[dict], scoped: dict) -> list[dict]:
+    """基于 Redis 跟进记录与 stats_organ_period_snapshot 计算负责人 D 级已跟进与 7 日回暖率。"""
     for r in rows:
         for k in _SALESPERSON_NULL_FIELDS:
             r.setdefault(k, None)
+    if not rows:
+        return rows
+    try:
+        raw_hash = _redis().hgetall(_rk(FOLLOWUP_LATEST_HASH)) or {}
+    except Exception:
+        raw_hash = {}
+    if not raw_hash:
+        for r in rows:
+            tier_d = int(r.get("tierD") or 0)
+            r["followedDCount"] = 0
+            r["unfollowedDCount"] = tier_d
+        return rows
+
+    followed_entries: dict[tuple[int, int], date] = {}
+    for field, raw_val in raw_hash.items():
+        try:
+            f_str = field.decode() if isinstance(field, (bytes, bytearray)) else str(field)
+            oid_s, gid_s = f_str.split("-", 1)
+            v_obj = json.loads(raw_val) if raw_val else {}
+            if isinstance(v_obj, str) and v_obj.strip()[:1] == "{":
+                v_obj = json.loads(v_obj)
+            ctime = str(v_obj.get("createTime") or "")[:10]
+            fdate = _parse_date(ctime, date.today())
+            followed_entries[(int(oid_s), int(gid_s))] = fdate
+        except Exception:
+            continue
+
+    if not followed_entries:
+        return rows
+
+    followed_oids = sorted({oid for oid, _ in followed_entries.keys()})
+    owner_map: dict[int, str] = {}
+    for i in range(0, len(followed_oids), 500):
+        batch = followed_oids[i : i + 500]
+        ph = ",".join(["%s"] * len(batch))
+        try:
+            for r in db.query(
+                f"SELECT organ_id, COALESCE(NULLIF(TRIM(salesperson), ''), '未分配') AS salesperson "
+                f"FROM sys_organ WHERE del_flag = 0 AND organ_id IN ({ph})",
+                tuple(batch),
+                pool="ro",
+            ):
+                owner_map[int(r["organ_id"])] = str(r["salesperson"])
+        except Exception:
+            return rows
+
+    today = date.today()
+    evaluable = {
+        k: fd for k, fd in followed_entries.items() if 7 <= (today - fd).days <= 60
+    }
+    snap_by_key: dict[tuple[int, int], list[tuple[date, int]]] = {}
+    if evaluable:
+        ev_oids = sorted({oid for oid, _ in evaluable.keys()})
+        min_date = min(evaluable.values()) - timedelta(days=7)
+        for i in range(0, len(ev_oids), 500):
+            batch = ev_oids[i : i + 500]
+            ph = ",".join(["%s"] * len(batch))
+            try:
+                for sr in db.query(
+                    f"SELECT organ_id, garden_id, snapshot_date, health_score "
+                    f"FROM stats_organ_period_snapshot "
+                    f"WHERE period_key = '7D' AND snapshot_date >= %s AND organ_id IN ({ph}) "
+                    f"ORDER BY snapshot_date ASC",
+                    tuple([min_date.isoformat()] + batch),
+                    pool="ro",
+                ):
+                    sd = _parse_date(str(sr.get("snapshot_date") or ""), today)
+                    snap_by_key.setdefault(
+                        (int(sr["organ_id"]), int(sr.get("garden_id") or 0)), []
+                    ).append((sd, int(sr.get("health_score") or 0)))
+            except Exception:
+                snap_by_key = {}
+
+    followed_by_owner: dict[str, set[int]] = {}
+    latest_d_oids: set[int] = set()
+    has_latest_snap = False
+    for i in range(0, len(followed_oids), 500):
+        batch = followed_oids[i : i + 500]
+        ph = ",".join(["%s"] * len(batch))
+        try:
+            latest_rows = db.query(
+                f"SELECT DISTINCT organ_id, health_tier FROM stats_organ_period_snapshot "
+                f"WHERE period_key = '7D' AND snapshot_date = ("
+                f"  SELECT MAX(snapshot_date) FROM stats_organ_period_snapshot WHERE period_key = '7D'"
+                f") AND organ_id IN ({ph})",
+                tuple(batch),
+                pool="ro",
+            )
+            if latest_rows:
+                has_latest_snap = True
+                for lr in latest_rows:
+                    if str(lr.get("health_tier") or "").upper() == "D":
+                        latest_d_oids.add(int(lr["organ_id"]))
+        except Exception:
+            has_latest_snap = False
+            break
+    if has_latest_snap:
+        for oid in followed_oids:
+            if oid not in latest_d_oids:
+                continue
+            sp = owner_map.get(oid)
+            if sp:
+                followed_by_owner.setdefault(sp, set()).add(oid)
+
+    rebound_eval: dict[str, list[int]] = {}
+    for (oid, gid), fd in evaluable.items():
+        sp = owner_map.get(oid)
+        series = snap_by_key.get((oid, gid)) or snap_by_key.get((oid, 0)) or []
+        if not sp or len(series) < 2:
+            continue
+        before = [score for d, score in series if d <= fd]
+        after = [score for d, score in series if d >= fd + timedelta(days=7)]
+        if not before or not after:
+            continue
+        bucket = rebound_eval.setdefault(sp, [0, 0])
+        bucket[1] += 1
+        if after[-1] > before[-1]:
+            bucket[0] += 1
+
+    for r in rows:
+        sp = str(r.get("salesperson") or "未分配")
+        tier_d = int(r.get("tierD") or 0)
+        if has_latest_snap:
+            f_cnt = min(tier_d, len(followed_by_owner.get(sp, set())))
+            r["followedDCount"] = f_cnt
+            r["unfollowedDCount"] = max(0, tier_d - f_cnt)
+        else:
+            r["followedDCount"] = None
+            r["unfollowedDCount"] = None
+        if sp in rebound_eval and rebound_eval[sp][1] > 0:
+            rebounded, total_eval = rebound_eval[sp]
+            r["reboundRate7d"] = round1(rebounded * 100.0 / total_eval)
+        else:
+            r["reboundRate7d"] = None
     return rows
 
 
@@ -84,10 +219,13 @@ def salesperson_summary(query: dict, user: dict | None) -> list[dict]:
     scoped = apply_data_scope(query, user)
     if not skip_scope_cache(scoped):
         ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit",))
-        key = "stats:organ:salesperson:" + json.dumps(ck_q, sort_keys=True, ensure_ascii=False, default=str)
-        return _fill_salesperson_fields(cached(key, lambda: q("selectSalespersonSummary", {"q": scoped}),
-                                               ttl=compare_cache_ttl(scoped, 600)))
-    return _fill_salesperson_fields(q("selectSalespersonSummary", {"q": scoped}))
+        key = "stats:organ:salesperson:v2:" + json.dumps(ck_q, sort_keys=True, ensure_ascii=False, default=str)
+        return cached(
+            key,
+            lambda: _compute_rebound_and_follow_stats(q("selectSalespersonSummary", {"q": scoped}), scoped),
+            ttl=compare_cache_ttl(scoped, 600),
+        )
+    return _compute_rebound_and_follow_stats(q("selectSalespersonSummary", {"q": scoped}), scoped)
 
 
 def _attach_latest_follow_up(rows: list[dict]) -> None:

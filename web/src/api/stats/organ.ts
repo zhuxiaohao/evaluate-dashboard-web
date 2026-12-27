@@ -16,6 +16,7 @@ import type {
   OrganLoginTrendVO,
   OrganMatrixRowVO,
   OrganModuleTrendVO,
+  OrganOnboardingVO,
   ParentEngagementTrendVO,
   ParentEngagementVO,
   RiskWebhookConfigVO,
@@ -51,6 +52,15 @@ export function fetchOrganFunnel(
     signal: config?.signal,
     loader: (signal) => apiClient.get<OrganFunnelVO>(endpoint, params, withInnerSignal(config, signal)),
   }).then((res) => res.data)
+}
+
+/** 查询新园 30 天冷启动激活看板 */
+export function fetchOrganOnboarding(
+  params: OrganModuleStatsQuery & { windowDays?: number; province?: string; city?: string },
+  config?: RequestConfig,
+): Promise<OrganOnboardingVO> {
+  const endpoint = withOpenAccess(`${STATS_BASE}/onboarding`)
+  return apiClient.get<OrganOnboardingVO>(endpoint, params, config)
 }
 
 export function fetchModuleTrend(

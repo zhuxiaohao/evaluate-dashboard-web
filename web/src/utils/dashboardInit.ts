@@ -31,6 +31,7 @@ export const VIEW_META: Record<Exclude<ViewMode, 'screen'>, { title: string; hin
   region: { title: '区域分析', hint: '省市区域运营表现排行、地图热力与下钻筛选' },
   detail: { title: '园所明细矩阵', hint: '机构与园所的健康度、负责人汇总与四模块使用明细' },
   risk: { title: '预警与诊断', hint: 'C/D 预警清单、健康象限诊断、健康分变动与推送规则' },
+  onboarding: { title: '新园冷启动', hint: '新开园所 30 天激活里程碑、新老留存对比与停滞预警' },
   ownerBoard: { title: '运营负责人看板', hint: '负责人健康分层分布、四模块产出贡献与 D 级跟进覆盖' },
   ops: { title: '同步与运维', hint: '日汇总同步状态、手动补算、时效口径与采集健康监控' },
 }

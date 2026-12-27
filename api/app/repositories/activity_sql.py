@@ -898,7 +898,8 @@ STATEMENTS = {'countActiveUsers': ['\n        SELECT COUNT(DISTINCT uda.user_id)
                              '        SELECT\n'
                              '            COALESCE(l.app_code, 0) AS appCode,\n'
                              '            COUNT(*) AS pv,\n'
-                             '            COUNT(DISTINCT l.user_id) AS uv\n'
+                             '            COUNT(DISTINCT l.user_id) AS uv,\n'
+                             '            COALESCE(SUM(l.duration_seconds), 0) AS totalDurationSeconds\n'
                              '        FROM sys_user_behavior_log l\n'
                              '        ',
                              ('if',
@@ -956,7 +957,8 @@ STATEMENTS = {'countActiveUsers': ['\n        SELECT COUNT(DISTINCT uda.user_id)
                            '            COALESCE(l.app_code, 0) AS appCode,\n'
                            "            COALESCE(NULLIF(TRIM(l.biz_name), ''), '未知页面') AS bizName,\n"
                            '            COUNT(*) AS pv,\n'
-                           '            COUNT(DISTINCT l.user_id) AS uv\n'
+                           '            COUNT(DISTINCT l.user_id) AS uv,\n'
+                           '            COALESCE(SUM(l.duration_seconds), 0) AS totalDurationSeconds\n'
                            '        FROM sys_user_behavior_log l\n'
                            '        ',
                            ('if',

@@ -17,6 +17,7 @@ const ContentView = lazy(() => import('../components/views/ContentView'))
 const ZhjxView = lazy(() => import('../components/views/ZhjxView'))
 const CrossModuleView = lazy(() => import('../components/views/CrossModuleView'))
 const FeatureHotView = lazy(() => import('../components/views/FeatureHotView'))
+const OnboardingView = lazy(() => import('../components/views/OnboardingView'))
 const OwnerBoardView = lazy(() => import('../components/views/OwnerBoardView'))
 const ActivityView = lazy(() => import('../components/views/ActivityView'))
 const GardenLoginSection = lazy(() => import('../components/GardenLoginSection'))
@@ -164,6 +165,16 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
           refreshKey={ctx.refreshKey}
           onRefresh={ctx.onRefresh}
           onNavigateView={ctx.onNavigateView}
+        />,
+      )
+    case 'onboarding':
+      return wrap(
+        <OnboardingView
+          active
+          queryParams={ctx.queryParams}
+          refreshKey={ctx.refreshKey}
+          onRefresh={ctx.onRefresh}
+          onSelectOrgan={ctx.onSelectOrgan}
         />,
       )
     case 'ownerBoard':

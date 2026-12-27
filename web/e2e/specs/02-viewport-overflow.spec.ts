@@ -17,6 +17,7 @@ const CORE_VIEWS = [
   'zhjx',
   'crossModule',
   'featureHot',
+  'onboarding',
   'ownerBoard',
   'activity',
   'gardenLogin',

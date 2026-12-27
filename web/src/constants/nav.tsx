@@ -9,6 +9,7 @@ import {
   FireOutlined,
   FundOutlined,
   IdcardOutlined,
+  RocketOutlined,
   SolutionOutlined,
   SwapOutlined,
   TableOutlined,
@@ -16,6 +17,8 @@ import {
   UserOutlined,
   DeploymentUnitOutlined,
 } from '@ant-design/icons'
+
+export const ENABLE_ONBOARDING_VIEW = true
 
 /** 全站左侧分组导航视图键 */
 export type ViewMode =
@@ -31,6 +34,7 @@ export type ViewMode =
   | 'region'
   | 'detail'
   | 'risk'
+  | 'onboarding'
   | 'ownerBoard'
   | 'screen'
   | 'ops'
@@ -146,6 +150,16 @@ export const NAV_GROUPS: NavGroupConfig[] = [
         tooltip: 'C/D 预警、健康象限诊断、健康分变动与推送规则',
         icon: <AlertOutlined />,
       },
+      ...(ENABLE_ONBOARDING_VIEW
+        ? [
+            {
+              key: 'onboarding' as const,
+              label: '新园冷启动',
+              tooltip: '新开通园所 30 天激活里程碑、留存对比与停滞预警',
+              icon: <RocketOutlined />,
+            },
+          ]
+        : []),
       {
         key: 'ownerBoard',
         label: '运营负责人看板',
@@ -187,6 +201,7 @@ const VALID_VIEW_SET = new Set<ViewMode>([
   'region',
   'detail',
   'risk',
+  ...(ENABLE_ONBOARDING_VIEW ? (['onboarding'] as ViewMode[]) : []),
   'ownerBoard',
   'screen',
   'ops',
@@ -206,6 +221,7 @@ export const VIEW_LABELS: Record<ViewMode, string> = {
   region: '区域分析',
   detail: '园所明细矩阵',
   risk: '预警与诊断',
+  onboarding: '新园冷启动',
   ownerBoard: '运营负责人看板',
   screen: '运营大屏',
   ops: '同步与运维',

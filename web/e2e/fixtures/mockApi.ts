@@ -458,6 +458,59 @@ export async function setupMockApi(page: Page, options: MockAuthOptions = {}) {
     if (path.endsWith('/organMatrixRow')) return jsonOk(route, SAMPLE_MATRIX_ROWS[0])
     if (path.endsWith('/cockpitInsights')) return jsonOk(route, SAMPLE_INSIGHTS)
     if (path.endsWith('/riskDigest')) return jsonOk(route, SAMPLE_MATRIX_ROWS.filter((r) => r.healthTier === 'D'))
+    if (path.endsWith('/onboarding')) {
+      return jsonOk(route, {
+        totalNewOrgans: 3,
+        day7ActivatedRate: 66.7,
+        day30FullModuleRate: 33.3,
+        stalledOrganCount: 1,
+        milestones: [
+          { stepKey: 'class_setup', stepLabel: 'D1 建班导入', reachedCount: 3, totalCount: 3, rate: 100.0 },
+          { stepKey: 'teacher_login', stepLabel: '教师首次登录', reachedCount: 2, totalCount: 3, rate: 66.7 },
+          { stepKey: 'parent_bind_60', stepLabel: 'D7 家长绑定 ≥60%', reachedCount: 2, totalCount: 3, rate: 66.7 },
+          { stepKey: 'first_content', stepLabel: 'D14 首条童影/观察', reachedCount: 1, totalCount: 3, rate: 33.3 },
+          { stepKey: 'first_zhjx', stepLabel: 'D30 首次智慧教学', reachedCount: 1, totalCount: 3, rate: 33.3 },
+        ],
+        retentionCompare: [
+          { dayOffset: 1, newOrganRetention: 80.0, matureOrganRetention: 85.0 },
+          { dayOffset: 3, newOrganRetention: 66.7, matureOrganRetention: 82.0 },
+          { dayOffset: 7, newOrganRetention: 55.0, matureOrganRetention: 79.0 },
+          { dayOffset: 14, newOrganRetention: 45.0, matureOrganRetention: 76.0 },
+          { dayOffset: 21, newOrganRetention: 40.0, matureOrganRetention: 74.0 },
+          { dayOffset: 30, newOrganRetention: 33.3, matureOrganRetention: 72.0 },
+        ],
+        gardens: [
+          {
+            organId: 9001,
+            organName: '未来星新开园',
+            province: '浙江省',
+            city: '杭州市',
+            salesperson: '张三',
+            openedAt: '2026-12-12',
+            openedDays: 15,
+            classSetupDone: true,
+            parentBindDone: true,
+            firstContentDone: true,
+            firstZhjxDone: true,
+            stageStatus: 'ACTIVATED',
+          },
+          {
+            organId: 9002,
+            organName: '启明星示范园',
+            province: '江苏省',
+            city: '苏州市',
+            salesperson: '李四',
+            openedAt: '2026-12-08',
+            openedDays: 19,
+            classSetupDone: true,
+            parentBindDone: false,
+            firstContentDone: false,
+            firstZhjxDone: false,
+            stageStatus: 'STALLED',
+          },
+        ],
+      })
+    }
     if (path.endsWith('/riskWebhook')) return jsonOk(route, { enabled: false, webhookUrl: '', configured: false })
     if (path.endsWith('/healthDelta')) return jsonOk(route, [])
     if (path.endsWith('/organBenchmark')) {
@@ -547,11 +600,11 @@ export async function setupMockApi(page: Page, options: MockAuthOptions = {}) {
     }
     if (path.includes('/activity/stat/moduleHot')) {
       return jsonOk(route, [
-        { appCode: 10012, bizType: 'TYSG_PUBLISH', bizName: '发布童影拾光', pv: 1840, uv: 320 },
-        { appCode: 10005, bizType: 'COURSEWARE_VIEW', bizName: '打开课件', pv: 1520, uv: 260 },
-        { appCode: 10010, bizType: 'GCJL_RECORD_CREATE', bizName: '新增观察记录', pv: 980, uv: 190 },
-        { appCode: 20001, bizType: 'TYSG_TIMELINE_VIEW', bizName: '浏览童影拾光', pv: 2450, uv: 510 },
-        { appCode: 10003, bizType: 'JNC_RECORD_VIEW', bizName: '查看成长档案', pv: 4, uv: 2 },
+        { appCode: 10012, bizType: 'TYSG_PUBLISH', bizName: '发布童影拾光', pv: 1840, uv: 320, avgStaySeconds: 185, wowDeltaPct: 12.4 },
+        { appCode: 10005, bizType: 'COURSEWARE_VIEW', bizName: '打开课件', pv: 1520, uv: 260, avgStaySeconds: 420, wowDeltaPct: 8.1 },
+        { appCode: 10010, bizType: 'GCJL_RECORD_CREATE', bizName: '新增观察记录', pv: 980, uv: 190, avgStaySeconds: 240, wowDeltaPct: -3.5 },
+        { appCode: 20001, bizType: 'TYSG_TIMELINE_VIEW', bizName: '浏览童影拾光', pv: 2450, uv: 510, avgStaySeconds: 95, wowDeltaPct: 15.2 },
+        { appCode: 10003, bizType: 'JNC_RECORD_VIEW', bizName: '查看成长档案', pv: 4, uv: 2, avgStaySeconds: 30, wowDeltaPct: -20.0 },
       ])
     }
     if (path.includes('/activity/stat/pageHot')) {

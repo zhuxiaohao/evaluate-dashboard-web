@@ -1,7 +1,8 @@
-"""模块热度、活跃趋势、页面热度、小时活跃与 SDK 健康度。"""
+"""模块热度、活跃趋势、页面热度、小时活跃与 SDK 健康度（含人均停留时长与 PV 环比增强）。"""
 from __future__ import annotations
 
 import json
+from datetime import date, timedelta
 
 from ...auth import apply_data_scope
 from ...repositories import q, stats_wide_repo
@@ -9,16 +10,72 @@ from ..common import cached, resolve_date_format, scope_cache_dict, skip_scope_c
 from ._shared import fill_hot_fields
 
 
+def _prev_period_bounds(scoped: dict) -> tuple[str, str] | None:
+    raw_start = scoped.get("startDate")
+    raw_end = scoped.get("endDate")
+    if not raw_start or not raw_end:
+        return None
+    try:
+        start = date.fromisoformat(str(raw_start)[:10])
+        end = date.fromisoformat(str(raw_end)[:10])
+    except ValueError:
+        return None
+    if start > end:
+        start, end = end, start
+    span_days = max(1, (end - start).days + 1)
+    prev_end = start - timedelta(days=1)
+    prev_start = prev_end - timedelta(days=span_days - 1)
+    return prev_start.isoformat(), prev_end.isoformat()
+
+
+def _enrich_hot_metrics(rows: list[dict], prev_rows: list[dict] | None, key_field: str) -> list[dict]:
+    """补全可选字段 avgStaySeconds 与 wowDeltaPct（仅在源值有效时填充）。"""
+    prev_pv_map: dict[tuple[int, str], int] = {}
+    if prev_rows:
+        for item in prev_rows:
+            code = int(item.get("appCode") or 0)
+            kval = str(item.get(key_field) or "")
+            prev_pv_map[(code, kval)] = prev_pv_map.get((code, kval), 0) + int(item.get("pv") or 0)
+    out: list[dict] = []
+    for row in rows:
+        item = dict(row)
+        uv = int(item.get("uv") or 0)
+        pv = int(item.get("pv") or 0)
+        total_dur = float(item.get("totalDurationSeconds") or 0)
+        item["avgStaySeconds"] = round(total_dur / uv, 1) if uv > 0 and total_dur > 0 else None
+        key = (int(item.get("appCode") or 0), str(item.get(key_field) or ""))
+        prev_pv = prev_pv_map.get(key, 0)
+        item["wowDeltaPct"] = round((pv - prev_pv) * 100.0 / prev_pv, 1) if prev_pv > 0 else None
+        out.append(item)
+    return out
+
+
 def module_hot(query: dict, user: dict | None) -> list[dict]:
     scoped = apply_data_scope(query, user)
     ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit",))
-    key = "activity:modhot:" + json.dumps(ck_q, sort_keys=True, ensure_ascii=False, default=str)
+    key = "activity:modhot:v2:" + json.dumps(ck_q, sort_keys=True, ensure_ascii=False, default=str)
     historical = scoped.get("endDate") and str(scoped["endDate"]) < today_str()
+
+    def _query_raw(q_dict: dict) -> list[dict]:
+        wide = stats_wide_repo.select_module_hot_from_wide(q_dict)
+        return wide if wide is not None else q("selectModuleBehaviorHot", {"q": q_dict})
+
     def load():
-        wide = stats_wide_repo.select_module_hot_from_wide(scoped)
-        return wide if wide is not None else q("selectModuleBehaviorHot", {"q": scoped})
-    return fill_hot_fields(cached(key, load,
-                                  ttl=1800 if historical else 600), ("bizType", "bizName"))
+        curr_rows = _query_raw(scoped)
+        prev_rows = None
+        bounds = _prev_period_bounds(scoped)
+        if bounds and curr_rows:
+            prev_q = dict(scoped, startDate=bounds[0], endDate=bounds[1])
+            try:
+                prev_rows = _query_raw(prev_q)
+            except Exception:
+                prev_rows = None
+        return _enrich_hot_metrics(curr_rows, prev_rows, "bizType")
+
+    return fill_hot_fields(
+        cached(key, load, ttl=1800 if historical else 600),
+        ("bizType", "bizName", "avgStaySeconds", "wowDeltaPct"),
+    )
 
 
 def activity_trend(query: dict, user: dict | None) -> list[dict]:
@@ -35,13 +92,29 @@ def activity_trend(query: dict, user: dict | None) -> list[dict]:
 def page_hot(query: dict, user: dict | None) -> list[dict]:
     scoped = apply_data_scope(query, user)
     ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit",))
-    key = "activity:pagehot:" + json.dumps(ck_q, sort_keys=True, ensure_ascii=False, default=str)
+    key = "activity:pagehot:v2:" + json.dumps(ck_q, sort_keys=True, ensure_ascii=False, default=str)
     historical = scoped.get("endDate") and str(scoped["endDate"]) < today_str()
+
+    def _query_raw(q_dict: dict) -> list[dict]:
+        wide = stats_wide_repo.select_page_hot_from_wide(q_dict)
+        return wide if wide is not None else q("selectPageBehaviorHot", {"q": q_dict})
+
     def load():
-        wide = stats_wide_repo.select_page_hot_from_wide(scoped)
-        return wide if wide is not None else q("selectPageBehaviorHot", {"q": scoped})
-    return fill_hot_fields(cached(key, load,
-                                  ttl=1800 if historical else 600), ("bizType", "bizName"))
+        curr_rows = _query_raw(scoped)
+        prev_rows = None
+        bounds = _prev_period_bounds(scoped)
+        if bounds and curr_rows:
+            prev_q = dict(scoped, startDate=bounds[0], endDate=bounds[1])
+            try:
+                prev_rows = _query_raw(prev_q)
+            except Exception:
+                prev_rows = None
+        return _enrich_hot_metrics(curr_rows, prev_rows, "bizName")
+
+    return fill_hot_fields(
+        cached(key, load, ttl=1800 if historical else 600),
+        ("bizType", "bizName", "avgStaySeconds", "wowDeltaPct"),
+    )
 
 
 def hourly_activity(stat_date: str | None, query: dict, user: dict | None) -> list[dict]:

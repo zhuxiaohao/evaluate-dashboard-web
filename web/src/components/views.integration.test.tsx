@@ -14,6 +14,7 @@ import CrossModuleView from './views/CrossModuleView'
 import FeatureHotView from './views/FeatureHotView'
 import OverviewView from './views/OverviewView'
 import OpsView from './views/OpsView'
+import OnboardingView from './views/OnboardingView'
 import OwnerBoardView from './views/OwnerBoardView'
 import ZhjxView from './views/ZhjxView'
 import RiskAlertPanel from './RiskAlertPanel'
@@ -440,10 +441,11 @@ describe('五大核心视图集成测试', () => {
     expect(onCityChange).toHaveBeenCalledWith('', true)
   })
 
-  it('resolveViewMode 支持独立 zhjx 及 Phase 1 新增视图路由', () => {
+  it('resolveViewMode 支持独立 zhjx 及 Phase 1/2 新增视图路由', () => {
     expect(resolveViewMode('zhjx')).toBe('zhjx')
     expect(resolveViewMode('crossModule')).toBe('crossModule')
     expect(resolveViewMode('featureHot')).toBe('featureHot')
+    expect(resolveViewMode('onboarding')).toBe('onboarding')
     expect(resolveViewMode('ownerBoard')).toBe('ownerBoard')
     expect(resolveViewMode('chart')).toBe('overview')
     expect(resolveViewMode('content')).toBe('content')
@@ -523,5 +525,10 @@ describe('五大核心视图集成测试', () => {
 
     render(<CrossModuleView active queryParams={qp} onSelectOrgan={vi.fn()} />)
     await waitFor(() => expect(screen.getByText(/交叉渗透数据加载异常/)).toBeTruthy())
+    cleanup()
+
+    vi.spyOn(statsApi, 'fetchOrganOnboarding').mockRejectedValue(new Error('冷启动接口失败'))
+    render(<OnboardingView active queryParams={qp} />)
+    await waitFor(() => expect(screen.getByText(/新园冷启动数据加载异常/)).toBeTruthy())
   })
 })

@@ -7,7 +7,7 @@ from .base import DualPathRouter as APIRouter
 
 from ..auth import ROLE_ADMIN, require_login, require_write_auth, resolve_request_user, role_id
 from ..responses import cached_ok_response, ok, table
-from ..services import organ_compare, organ_content, organ_core, principal
+from ..services import onboarding, organ_compare, organ_content, organ_core, principal
 
 router = APIRouter()
 
@@ -74,6 +74,12 @@ def organ_benchmark(request: Request):
 @router.get(["/organ/statistics/riskDigest", "/organ/statistics/riskDigest/open"])
 def risk_digest(request: Request):
     return ok(organ_core.risk_digest(_q(request), _u(request)))
+
+
+@router.get(["/organ/statistics/onboarding", "/organ/statistics/onboarding/open",
+             "/stats/organ/onboarding", "/stats/organ/onboarding/open"])
+def organ_onboarding(request: Request):
+    return ok(onboarding.organ_onboarding(_q(request), _u(request)))
 
 
 @router.get(["/organ/statistics/cockpitInsights", "/organ/statistics/cockpitInsights/open"])
