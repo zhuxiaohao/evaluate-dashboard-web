@@ -92,4 +92,16 @@ describe('buildTrendChartOption', () => {
     expect(legend.textStyle?.color).toBeTruthy()
     expect(opt?.series).toHaveLength(4)
   })
+
+  it('模块操作与产出峰值趋势图左对齐 Y 轴标题且避免左侧裁切', () => {
+    for (const mode of ['behavior', 'output'] as const) {
+      const opt = buildTrendChartOption(makeParams([makeTrendRow(1)], { mode }))
+      const grid = opt?.grid as { containLabel?: boolean }
+      const yAxis = opt?.yAxis as { name?: string; nameTextStyle?: { align?: string; padding?: number[] } }
+      expect(grid.containLabel).toBe(true)
+      expect(yAxis.name).toBe('操作次数（混合口径）')
+      expect(yAxis.nameTextStyle?.align).toBe('left')
+      expect(yAxis.nameTextStyle?.padding).toBeUndefined()
+    }
+  })
 })

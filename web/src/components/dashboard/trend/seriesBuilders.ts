@@ -266,7 +266,14 @@ export function buildWowOption(
 export function buildBehaviorOption(params: BuildTrendOptionParams, tokens: TrendThemeTokens): EChartOption {
   const { sorted, userActivities, containerWidth } = params
   const periods = sorted.map((t) => t.statPeriod)
-  const layout = resolveResponsiveGrid({ containerWidth, left: 48, right: 32, top: 52, bottom: 54 })
+  const layout = resolveResponsiveGrid({
+    containerWidth,
+    left: 16,
+    right: 32,
+    top: 52,
+    bottom: 54,
+    containLabel: true,
+  })
   return {
     animationDuration: 360,
     tooltip: {
@@ -282,7 +289,7 @@ export function buildBehaviorOption(params: BuildTrendOptionParams, tokens: Tren
     yAxis: {
       type: 'value',
       name: '操作次数（混合口径）',
-      nameTextStyle: { color: tokens.slate, fontSize: layout.labelFontSize, padding: [0, 0, 0, -10] },
+      nameTextStyle: { color: tokens.slate, fontSize: layout.labelFontSize, align: 'left' },
       splitLine: { lineStyle: { color: tokens.lineSoft, type: 'dashed' } },
       axisLabel: { color: tokens.muted, fontSize: layout.labelFontSize },
     },
@@ -346,7 +353,14 @@ export function buildBehaviorOption(params: BuildTrendOptionParams, tokens: Tren
 export function buildOutputOption(params: BuildTrendOptionParams, tokens: TrendThemeTokens): EChartOption {
   const { sorted, containerWidth } = params
   const periods = sorted.map((t) => t.statPeriod)
-  const layout = resolveResponsiveGrid({ containerWidth, left: 48, right: 32, top: 52, bottom: 54 })
+  const layout = resolveResponsiveGrid({
+    containerWidth,
+    left: 16,
+    right: 32,
+    top: 52,
+    bottom: 54,
+    containLabel: true,
+  })
   return {
     animationDuration: 360,
     tooltip: buildBaseTooltip('axis', 'shadow'),
@@ -359,7 +373,7 @@ export function buildOutputOption(params: BuildTrendOptionParams, tokens: TrendT
     yAxis: {
       type: 'value',
       name: '操作次数（混合口径）',
-      nameTextStyle: { color: tokens.slate, fontSize: layout.labelFontSize, padding: [0, 0, 0, -10] },
+      nameTextStyle: { color: tokens.slate, fontSize: layout.labelFontSize, align: 'left' },
       splitLine: { lineStyle: { color: tokens.lineSoft, type: 'dashed' } },
       axisLabel: { color: tokens.muted, fontSize: layout.labelFontSize },
     },
