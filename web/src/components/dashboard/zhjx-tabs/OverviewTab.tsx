@@ -1,5 +1,5 @@
 import { Col, Row, Tooltip, Progress } from 'antd'
-import { PALETTE, CSS_PALETTE } from '../../../constants/theme'
+import { CSS_PALETTE } from '../../../constants/theme'
 import type { ZhjxOverviewVO } from '../../../types/statistics'
 import { asNumber, formatNumber } from '../../../utils/format'
 import { formatDurationSeconds } from '../zhjx/zhjxHelpers'
@@ -221,7 +221,7 @@ export default function OverviewTab({
                 percent={step.na ? 0 : step.pct}
                 size="small"
                 showInfo={false}
-                strokeColor={PALETTE.brand}
+                strokeColor={CSS_PALETTE.brand}
               />
             </Col>
           ))}

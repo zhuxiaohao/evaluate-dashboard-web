@@ -189,3 +189,24 @@
     gap: 2px;
   }
 }
+
+.app-sidebar--mobile .app-sidebar__brand {
+  height: auto;
+  min-height: var(--header-height);
+  padding-top: calc(10px + env(safe-area-inset-top));
+  padding-bottom: 10px;
+}
+
+.app-sidebar--mobile .app-sidebar__brand-text {
+  flex: 1;
+}
+
+.app-sidebar--mobile .app-sidebar__nav {
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+
+.app-sidebar__close-btn.ant-btn {
+  color: var(--muted);
+  flex-shrink: 0;
+  margin-left: auto;
+}

@@ -103,7 +103,8 @@
   align-items: center;
   justify-content: center;
   color: var(--on-accent);
-  background: var(--info);
+  background: linear-gradient(135deg, var(--brand), var(--brand-2));
+  box-shadow: 0 4px 12px -4px rgba(var(--brand-rgb), 0.45);
 }
 
 .app-sidebar__brand-text {
@@ -180,6 +181,10 @@
 .app-sidebar__item:hover {
   background: var(--surface-subtle);
   color: var(--ink);
+}
+
+.app-sidebar__item:active {
+  transform: scale(var(--press-scale-card));
 }
 
 .app-sidebar__item:focus-visible {

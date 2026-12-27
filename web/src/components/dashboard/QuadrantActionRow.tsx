@@ -4,6 +4,7 @@ import { addOrganFollowUp } from '../../api/statistics'
 import { getAuthToken } from '../../api/http'
 import {
   CHART_TOOLTIP,
+  CSS_PALETTE,
   PALETTE,
   TIER_HEX,
   TIER_SYMBOL,
@@ -633,8 +634,8 @@ export default function QuadrantActionRow({
                           aria-label={`${sp.salesperson || '未分配'}活跃园所占比`}
                           percent={Number(activePct.toFixed(1))}
                           size="small"
-                          strokeColor={PALETTE.info}
-                          trailColor={PALETTE.line}
+                          strokeColor={CSS_PALETTE.info}
+                          trailColor={CSS_PALETTE.lineSoft}
                         />
                         <div className="cockpit-sp-row__tiers tabular-nums">
                           <span className="ui-text-tier-a">A {formatNumber(sp.tierA)}</span>

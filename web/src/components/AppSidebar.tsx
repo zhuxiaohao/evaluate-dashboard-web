@@ -1,6 +1,6 @@
 import { memo, type MouseEvent } from 'react'
-import { Drawer, Tooltip } from 'antd'
-import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons'
+import { Button, Drawer, Tooltip } from 'antd'
+import { CloseOutlined, MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons'
 import { NAV_GROUPS, type ViewMode } from '../constants/nav'
 
 /** 左侧分组导航组件入参 */
@@ -15,7 +15,7 @@ interface AppSidebarProps {
   isSmallScreen: boolean
 }
 
-function SidebarBrand({ compact }: { compact: boolean }) {
+function SidebarBrand({ compact, onClose }: { compact: boolean; onClose?: () => void }) {
   return (
     <div className={`app-sidebar__brand${compact ? ' app-sidebar__brand--compact' : ''}`}>
       <span className="app-sidebar__logo" aria-hidden="true">
@@ -33,6 +33,16 @@ function SidebarBrand({ compact }: { compact: boolean }) {
           <span className="app-sidebar__brand-name">智慧教育运营数据中心</span>
           <span className="app-sidebar__brand-sub">四大模块使用统计</span>
         </span>
+      )}
+      {onClose && (
+        <Button
+          type="text"
+          size="small"
+          icon={<CloseOutlined />}
+          onClick={onClose}
+          aria-label="关闭导航菜单"
+          className="app-sidebar__close-btn"
+        />
       )}
     </div>
   )
@@ -117,17 +127,19 @@ function AppSidebarComponent({
         className="app-sidebar-drawer"
       >
         <div className="app-sidebar app-sidebar--mobile">
-          <SidebarBrand compact={false} />
+          <SidebarBrand compact={false} onClose={onMobileClose} />
           <SidebarMenu visualMode={visualMode} compact={false} onSelect={handleSelect} />
         </div>
       </Drawer>
     )
   }
 
-  // 折叠态点击侧栏任意位置（含菜单图标）即展开
+  // 折叠态仅点击侧栏空白区或品牌区时展开，避免点菜单图标误触引发图表重排
   const handleAsideClick = (event: MouseEvent<HTMLElement>) => {
     if (!collapsed) return
-    if ((event.target as HTMLElement).closest('.app-sidebar__collapse-btn')) return
+    if ((event.target as HTMLElement).closest('.app-sidebar__collapse-btn, .app-sidebar__item')) {
+      return
+    }
     onToggleCollapse()
   }
 

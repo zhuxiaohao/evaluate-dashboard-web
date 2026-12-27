@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Alert, Button, Progress, Segmented, Space, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import type { ClassSummaryVO, PrincipalModuleBoardVO } from '../../types/statistics'
-import { CHART_TOOLTIP, PALETTE, hexToRgba } from '../../constants/theme'
+import { CHART_TOOLTIP, CSS_PALETTE, PALETTE, hexToRgba } from '../../constants/theme'
 import { asNumber, formatNumber } from '../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
 import ClassPrescriptionCard from './ClassPrescriptionCard'
@@ -345,7 +345,7 @@ export function PrincipalModuleBoards({
               size="small"
               className="ui-progress-inline"
               showInfo={false}
-              strokeColor={pct >= 60 ? PALETTE.success : PALETTE.warning}
+              strokeColor={pct >= 60 ? CSS_PALETTE.success : CSS_PALETTE.warning}
             />
             <span className="tabular-nums ui-fs-label">
               {covered}/{total} ({pct}%)
@@ -418,7 +418,7 @@ export function PrincipalModuleBoards({
               size="small"
               className="ui-progress-inline"
               showInfo={false}
-              strokeColor={pct >= jncAvgEditRate ? PALETTE.brand : PALETTE.warning}
+              strokeColor={pct >= jncAvgEditRate ? CSS_PALETTE.brand : CSS_PALETTE.warning}
             />
             <span className="tabular-nums ui-fs-label">
               {edited}/{total} ({pct}%)

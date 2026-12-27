@@ -17,7 +17,7 @@ import type { TableProps } from 'antd'
 import { ClockCircleOutlined, LoginOutlined } from '@ant-design/icons'
 import { fetchUserVisitTrajectory } from '../../api/statistics'
 import { BIZ_TYPE_LABELS } from '../../constants/modules'
-import { PALETTE, CSS_PALETTE } from '../../constants/theme'
+import { CSS_PALETTE } from '../../constants/theme'
 import type { UserDailySummaryVO, UserPageDurationVO, UserVisitTrajectoryVO } from '../../types/statistics'
 import { displayText, formatDurationSeconds, formatNumber, messageOf } from '../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
@@ -307,7 +307,7 @@ export default function UserTrajectoryDrawer({
                             percent={Math.min(100, Math.max(0, Number(item.durationPct || 0)))}
                             size="small"
                             showInfo={false}
-                            strokeColor={PALETTE.brand}
+                            strokeColor={CSS_PALETTE.brand}
                           />
                           <div
                             style={{ fontSize: 12, color: CSS_PALETTE.muted, marginTop: 4 }}

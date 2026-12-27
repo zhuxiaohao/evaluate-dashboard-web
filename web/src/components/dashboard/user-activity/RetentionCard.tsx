@@ -431,7 +431,7 @@ export default function RetentionCard({
                         aria-label={`${item.bizName || item.bizType || '页面'}访问深度`}
                         percent={pct}
                         showInfo={false}
-                        strokeColor={PALETTE.brand}
+                        strokeColor={CSS_PALETTE.brand}
                         size="small"
                       />
                     </div>

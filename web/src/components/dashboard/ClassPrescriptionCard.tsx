@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Progress, Space, Tag, Tooltip } from 'antd'
 import type { ClassSummaryVO } from '../../types/statistics'
-import { PALETTE, CSS_PALETTE } from '../../constants/theme'
+import { CSS_PALETTE } from '../../constants/theme'
 import { formatNumber } from '../../utils/format'
 import { EmptyBlock } from '../ui/StateBlocks'
 
@@ -91,7 +91,7 @@ export default function ClassPrescriptionCard({ rows }: { rows: ClassSummaryVO[]
                       percent={Math.round(bindRate)}
                       showInfo={false}
                       size="small"
-                      strokeColor={bindRate >= 60 ? PALETTE.success : PALETTE.warning}
+                      strokeColor={bindRate >= 60 ? CSS_PALETTE.success : CSS_PALETTE.warning}
                       style={{ width: 72, marginInlineStart: 8 }}
                     />
                   </span>

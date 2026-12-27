@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Button, message } from 'antd'
 import { requestLogin } from './api/http'
 import { useAuthSession } from './app/hooks/useAuthSession'
@@ -65,6 +65,13 @@ export default function App() {
   })
 
   const mainRef = useRef<HTMLElement>(null)
+  const prevViewModeRef = useRef(filters.viewMode)
+  useEffect(() => {
+    if (prevViewModeRef.current === filters.viewMode) return
+    prevViewModeRef.current = filters.viewMode
+    if (filters.scrollTarget) return
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  }, [filters.viewMode, filters.scrollTarget])
   const network = useNetworkStatus(() => {
     message.info('网络已恢复，正在刷新数据')
     data.triggerRefresh()
@@ -262,95 +269,97 @@ export default function App() {
             />
           )}
 
-          {renderActiveView({
-            viewMode: filters.viewMode,
-            trend: data.trend,
-            funnel: data.funnel,
-            spList: data.spList,
-            matrix: data.matrix,
-            matrixTotal: data.matrixTotal,
-            loading: data.loading,
-            summaryLoading: data.summaryLoading,
-            matrixLoading: data.matrixLoading,
-            isSmallScreen: layout.isSmallScreen,
-            hasToken: auth.hasToken,
-            dateRange: filters.dateRange,
-            timeUnit: filters.timeUnit,
-            queryParams: filters.queryParams,
-            refreshKey: data.refreshKey,
-            salesperson: filters.salesperson,
-            cityName: filters.cityName,
-            gardenName: filters.queryParams.gardenName,
-            onlyUnfollowed: filters.onlyUnfollowed,
-            onlyMultiGarden: filters.onlyMultiGarden,
-            onlyStarred: filters.onlyStarred,
-            starredOrgans: filters.starredOrgans,
-            healthTier: filters.healthTier,
-            sortBy: filters.sortBy,
-            pageNum: filters.pageNum,
-            pageSize: filters.pageSize,
-            onRefresh: data.triggerRefresh,
-            onSelectOrgan: data.handleSelectOrgan,
-            onSelectCity: (city) => {
-              filters.setCityInput(city)
-              filters.setCityName(city)
-              filters.setPageNum(1)
-            },
-            onToggleStar: filters.toggleStarOrgan,
-            onToggleSalesperson: (sp) => {
-              filters.setSalesperson((prev) => (prev === sp ? undefined : sp))
-              filters.setPageNum(1)
-            },
-            onOnlyUnfollowedChange: (checked) => {
-              filters.setOnlyUnfollowed(checked)
-              filters.setPageNum(1)
-            },
-            onOnlyMultiGardenChange: (checked) => {
-              filters.setOnlyMultiGarden(checked)
-              filters.setPageNum(1)
-            },
-            onOnlyStarredChange: (checked) => {
-              filters.setOnlyStarred(checked)
-              filters.setPageNum(1)
-            },
-            onHealthTierChange: (value) => {
-              filters.setHealthTier(value)
-              filters.setPageNum(1)
-            },
-            onSortByChange: (value) => {
-              filters.setSortBy(value)
-              filters.setPageNum(1)
-            },
-            onPageChange: (page, size) => {
-              filters.setPageNum(page)
-              if (size !== filters.pageSize) filters.setPageSize(size)
-            },
-            onDrillFunnelStep: (stepKey) => {
-              if (stepKey === 'L2' || stepKey === 'L3') {
+          <div key={filters.viewMode} className="view-stage">
+            {renderActiveView({
+              viewMode: filters.viewMode,
+              trend: data.trend,
+              funnel: data.funnel,
+              spList: data.spList,
+              matrix: data.matrix,
+              matrixTotal: data.matrixTotal,
+              loading: data.loading,
+              summaryLoading: data.summaryLoading,
+              matrixLoading: data.matrixLoading,
+              isSmallScreen: layout.isSmallScreen,
+              hasToken: auth.hasToken,
+              dateRange: filters.dateRange,
+              timeUnit: filters.timeUnit,
+              queryParams: filters.queryParams,
+              refreshKey: data.refreshKey,
+              salesperson: filters.salesperson,
+              cityName: filters.cityName,
+              gardenName: filters.queryParams.gardenName,
+              onlyUnfollowed: filters.onlyUnfollowed,
+              onlyMultiGarden: filters.onlyMultiGarden,
+              onlyStarred: filters.onlyStarred,
+              starredOrgans: filters.starredOrgans,
+              healthTier: filters.healthTier,
+              sortBy: filters.sortBy,
+              pageNum: filters.pageNum,
+              pageSize: filters.pageSize,
+              onRefresh: data.triggerRefresh,
+              onSelectOrgan: data.handleSelectOrgan,
+              onSelectCity: (city) => {
+                filters.setCityInput(city)
+                filters.setCityName(city)
+                filters.setPageNum(1)
+              },
+              onToggleStar: filters.toggleStarOrgan,
+              onToggleSalesperson: (sp) => {
+                filters.setSalesperson((prev) => (prev === sp ? undefined : sp))
+                filters.setPageNum(1)
+              },
+              onOnlyUnfollowedChange: (checked) => {
+                filters.setOnlyUnfollowed(checked)
+                filters.setPageNum(1)
+              },
+              onOnlyMultiGardenChange: (checked) => {
+                filters.setOnlyMultiGarden(checked)
+                filters.setPageNum(1)
+              },
+              onOnlyStarredChange: (checked) => {
+                filters.setOnlyStarred(checked)
+                filters.setPageNum(1)
+              },
+              onHealthTierChange: (value) => {
+                filters.setHealthTier(value)
+                filters.setPageNum(1)
+              },
+              onSortByChange: (value) => {
+                filters.setSortBy(value)
+                filters.setPageNum(1)
+              },
+              onPageChange: (page, size) => {
+                filters.setPageNum(page)
+                if (size !== filters.pageSize) filters.setPageSize(size)
+              },
+              onDrillFunnelStep: (stepKey) => {
+                if (stepKey === 'L2' || stepKey === 'L3') {
+                  filters.setHealthTier('D')
+                  filters.setSortBy('healthAsc')
+                } else if (stepKey === 'L4' || stepKey === 'L5') {
+                  filters.setHealthTier(undefined)
+                  filters.setSortBy('activeDesc')
+                } else filters.setHealthTier(undefined)
+                filters.setPageNum(1)
+                filters.changeViewMode('detail')
+              },
+              onPriorityRiskView: () => {
                 filters.setHealthTier('D')
                 filters.setSortBy('healthAsc')
-              } else if (stepKey === 'L4' || stepKey === 'L5') {
-                filters.setHealthTier(undefined)
-                filters.setSortBy('activeDesc')
-              } else filters.setHealthTier(undefined)
-              filters.setPageNum(1)
-              filters.changeViewMode('detail')
-            },
-            onPriorityRiskView: () => {
-              filters.setHealthTier('D')
-              filters.setSortBy('healthAsc')
-              filters.setPageNum(1)
-              filters.changeViewMode('detail')
-            },
-            onSelectHealthTierFromOverview: (tier) => {
-              filters.setHealthTier(tier)
-              filters.setSortBy(tier === 'D' || tier === 'C' ? 'healthAsc' : 'activeDesc')
-              filters.setPageNum(1)
-              filters.changeViewMode('detail')
-            },
-            scrollTarget: filters.scrollTarget,
-            onScrollTargetConsumed: filters.clearScrollTarget,
-          })}
+                filters.setPageNum(1)
+                filters.changeViewMode('detail')
+              },
+              onSelectHealthTierFromOverview: (tier) => {
+                filters.setHealthTier(tier)
+                filters.setSortBy(tier === 'D' || tier === 'C' ? 'healthAsc' : 'activeDesc')
+                filters.setPageNum(1)
+                filters.changeViewMode('detail')
+              },
+              scrollTarget: filters.scrollTarget,
+              onScrollTargetConsumed: filters.clearScrollTarget,
+            })}
+          </div>
 
           <AppFooter />
         </>

@@ -4,7 +4,7 @@ import { CopyOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { fetchClassStudentStats } from '../../api/statistics'
 import type { ClassStudentStatVO, ClassSummaryVO } from '../../types/statistics'
-import { PALETTE, CSS_PALETTE } from '../../constants/theme'
+import { CSS_PALETTE } from '../../constants/theme'
 import { copyText, formatNumber, messageOf } from '../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
@@ -225,7 +225,7 @@ export function ClassStudentDrawer({
               size="small"
               showInfo={false}
               style={{ width: 64, margin: 0 }}
-              strokeColor={pct >= 70 ? PALETTE.brand : PALETTE.warning}
+              strokeColor={pct >= 70 ? CSS_PALETTE.brand : CSS_PALETTE.warning}
             />
             <span className="tabular-nums" style={{ fontSize: 12 }}>
               {formatNumber(r.jncEditedPages)}/{formatNumber(r.jncPageCount)}页
