@@ -24,6 +24,7 @@ id_rsa
 # 部署拓扑（含服务器敏感信息）
 .deploy.json
 .deploy.pipeline.json
+.deploy-state.json
 .deploy-backup/
 scripts/acceptance-result.json
 

@@ -26,6 +26,7 @@
 import argparse
 import base64
 import fnmatch
+import hashlib
 import io
 import json
 import sys
@@ -233,7 +234,69 @@ ls "{remote_dir}" | head -20
 # --------------------------------------------------------------------------
 # 2. 打包机构建：前端 web/dist + 后端镜像
 # --------------------------------------------------------------------------
-def build_all(build):
+STATE_FILE = ROOT / ".deploy-state.json"
+
+
+def compute_part_hashes(files):
+    buckets = {"frontend": hashlib.sha256(), "backend": hashlib.sha256(), "nginx": hashlib.sha256()}
+    for rel in sorted(files):
+        norm = rel.replace("\\", "/")
+        if norm.startswith("web/"):
+            target = "frontend"
+        elif norm.startswith("api/") or norm == "docker-compose.yml":
+            target = "backend"
+        elif norm.startswith("deploy/nginx/"):
+            target = "nginx"
+        else:
+            continue
+        p = ROOT / rel
+        if not p.is_file():
+            continue
+        h = buckets[target]
+        h.update(norm.encode("utf-8"))
+        h.update(b"\0")
+        h.update(p.read_bytes())
+        h.update(b"\0")
+    return {k: v.hexdigest() for k, v in buckets.items()}
+
+
+def load_deploy_state():
+    if not STATE_FILE.is_file():
+        return None
+    try:
+        data = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
+def save_deploy_state(hashes, mode_desc):
+    payload = {
+        "hashes": hashes,
+        "lastMode": mode_desc,
+        "updatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),
+    }
+    STATE_FILE.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def resolve_deploy_plan(mode, hashes):
+    if mode == "all":
+        return True, True, True
+    if mode == "frontend":
+        return True, False, False
+    if mode == "backend":
+        return False, True, False
+    prev = load_deploy_state()
+    if not prev or not isinstance(prev.get("hashes"), dict):
+        return True, True, True
+    prev_h = prev["hashes"]
+    do_fe = hashes.get("frontend") != prev_h.get("frontend")
+    do_be = hashes.get("backend") != prev_h.get("backend")
+    do_ng = hashes.get("nginx") != prev_h.get("nginx")
+    return do_fe, do_be, do_ng
+
+
+def build_all(build, do_frontend=True, do_backend=True):
     client = connect(build)
     try:
         image = build.get("image", "eval-dashboard-api:1.0")
@@ -242,8 +305,9 @@ def build_all(build):
         cache_dir = build.get("npmCacheDir", "/opt/otherProject/.npm-cache")
         remote_dir = build["remoteDir"]
 
-        print("== 打包机构建前端（Docker node:22） ==", flush=True)
-        fe_script = f"""set -eo pipefail
+        if do_frontend:
+            print("== 打包机构建前端（Docker node:22） ==", flush=True)
+            fe_script = f"""set -eo pipefail
 cd "{remote_dir}"
 mkdir -p "{cache_dir}"
 docker run --rm --network host \\
@@ -257,26 +321,32 @@ test -f "{remote_dir}/web/dist/index.html"
 echo "FRONTEND_INDEX=$(ls -l "{remote_dir}/web/dist/index.html")"
 ls "{remote_dir}/web/dist/assets" | head -6 || true
 """
-        code, out, err = run_remote(client, fe_script, timeout=3600)
-        if code != 0:
-            sys.exit(f"打包机前端构建失败，exit={code}")
+            code, out, err = run_remote(client, fe_script, timeout=3600)
+            if code != 0:
+                sys.exit(f"打包机前端构建失败，exit={code}")
+        else:
+            print("== 跳过前端构建（仅后端改动） ==", flush=True)
 
-        print("== 打包机构建后端镜像 ==", flush=True)
-        be_script = f"""set -eo pipefail
+        image_id = None
+        if do_backend:
+            print("== 打包机构建后端镜像 ==", flush=True)
+            be_script = f"""set -eo pipefail
 cd "{remote_dir}"
 docker build --network host -t {image} api 2>&1 | tail -25
 docker inspect -f 'BUILD_IMAGE_ID={{{{.Id}}}}' {image}
 """
-        code, out, err = run_remote(client, be_script, timeout=3600)
-        if code != 0:
-            sys.exit(f"打包机后端镜像构建失败，exit={code}")
-        image_id = ""
-        for line in out.splitlines():
-            if line.startswith("BUILD_IMAGE_ID="):
-                image_id = line.split("=", 1)[1].strip()
-        if not image_id:
-            sys.exit("未取到打包机镜像 ID")
-        print(f"[构建完成] 前端 web/dist + 后端镜像 {image}（{image_id[:19]}）", flush=True)
+            code, out, err = run_remote(client, be_script, timeout=3600)
+            if code != 0:
+                sys.exit(f"打包机后端镜像构建失败，exit={code}")
+            image_id = ""
+            for line in out.splitlines():
+                if line.startswith("BUILD_IMAGE_ID="):
+                    image_id = line.split("=", 1)[1].strip()
+            if not image_id:
+                sys.exit("未取到打包机镜像 ID")
+            print(f"[构建完成] 后端镜像 {image}（{image_id[:19]}）", flush=True)
+        else:
+            print("== 跳过后端镜像构建（仅前端改动） ==", flush=True)
         return image_id
     finally:
         client.close()
@@ -694,26 +764,36 @@ echo "== api 域名统计分流（应返回 code=200） =="
         client.close()
 
 
-def ship_with_verify(build, prod, ts):
+def ship_with_verify(build, prod, ts, do_frontend=True, do_backend=True, do_nginx=True):
     try:
         prepare_prod(prod, ts)
-        expected = ship_image(build, prod)
+        expected = ship_image(build, prod) if do_backend else None
         mirror_build_to_prod(build, prod)
-        cutover_prod(prod, ts)
-        install_nginx(prod, ts)
+        if do_backend:
+            cutover_prod(prod, ts)
+        else:
+            print("== 跳过容器重启（仅前端/静态资源改动，零中断切换） ==", flush=True)
+        if do_nginx:
+            install_nginx(prod, ts)
+        else:
+            print("== 跳过 Nginx 配置同步（无变更） ==", flush=True)
         verify_prod(prod, expected)
     except SystemExit as exc:
         print(f"[回滚] 发布/验证失败：{exc}", flush=True)
         try:
-            rollback_nginx(prod, ts)
-            rollback_dist(prod, ts)
+            if do_nginx:
+                rollback_nginx(prod, ts)
+            if do_frontend:
+                rollback_dist(prod, ts)
         finally:
             raise
     except Exception as exc:
         print(f"[回滚] 发布/验证异常：{exc}", flush=True)
         try:
-            rollback_nginx(prod, ts)
-            rollback_dist(prod, ts)
+            if do_nginx:
+                rollback_nginx(prod, ts)
+            if do_frontend:
+                rollback_dist(prod, ts)
         finally:
             raise
 
@@ -753,7 +833,8 @@ def show_logs(prod, n=80):
 
 def main():
     ap = argparse.ArgumentParser(description="evaluate-dashboard 两段式发布（本机跳板 -> 打包机 -> 线上）")
-    ap.add_argument("--dry-run", action="store_true", help="只列出本机要同步的源码文件")
+    ap.add_argument("--dry-run", action="store_true", help="只列出本机要同步的源码文件与自动识别的发布范围")
+    ap.add_argument("--mode", choices=["auto", "frontend", "backend", "all"], default="auto", help="发布范围（默认 auto 自动按改动判断）")
     ap.add_argument("--only", choices=["sync", "build", "ship"], help="只执行到某一段")
     ap.add_argument("--skip-build", action="store_true", help="复用打包机已有镜像/前端产物")
     ap.add_argument("--verify-only", action="store_true", help="只做线上验证")
@@ -771,21 +852,31 @@ def main():
         return
 
     files = collect_files(build)
+    hashes = compute_part_hashes(files)
+    do_fe, do_be, do_ng = resolve_deploy_plan(args.mode, hashes)
+    scope_parts = [name for name, flag in (("frontend", do_fe), ("backend", do_be), ("nginx", do_ng)) if flag]
+    mode_desc = "+".join(scope_parts) if scope_parts else "none"
     print(f"[清单] {len(files)} 个源码文件", flush=True)
+    print(
+        f"[计划] mode={args.mode} -> 实际发布范围: {mode_desc} (frontend={do_fe}, backend={do_be}, nginx={do_ng})",
+        flush=True,
+    )
     print(
         f"[路径] 本机(跳板,不打包) -> 打包机 {build['user']}@{build['host']}:{build['remoteDir']} "
         f"-> 线上 {prod['user']}@{prod['host']}:{prod['remoteDir']}",
         flush=True,
     )
     if args.dry_run:
-        for f in files:
-            print(" ", f)
         return
 
     ts = time.strftime("%Y%m%d-%H%M%S")
 
     if args.verify_only:
         verify_prod(prod)
+        return
+
+    if not do_fe and not do_be and not do_ng:
+        print("[跳过] 前后端与 Nginx 均无变更，无需发布（如需强制发布请加 --mode all）", flush=True)
         return
 
     if args.only != "ship":
@@ -796,27 +887,33 @@ def main():
             return
 
     if args.only == "build":
-        print("\n[2/7] 打包机构建前端 + 后端镜像", flush=True)
-        build_all(build)
+        print(f"\n[2/7] 打包机构建（{mode_desc}）", flush=True)
+        build_all(build, do_frontend=do_fe, do_backend=do_be)
         print("[完成] 打包机构建完成", flush=True)
         return
 
-    expected_id = None
     if args.only == "ship":
         print("\n[2/7] 复用打包机已有镜像与前端产物（--only ship）", flush=True)
     elif args.skip_build:
         print("\n[2/7] 跳过构建，复用打包机已有镜像与前端产物", flush=True)
     else:
-        print("\n[2/7] 打包机构建前端 + 后端镜像", flush=True)
-        expected_id = build_all(build)
+        print(f"\n[2/7] 打包机构建（{mode_desc}）", flush=True)
+        build_all(build, do_frontend=do_fe, do_backend=do_be)
 
     print("\n[3/7] 线上目录初始化 / .env 与旧 dist 备份", flush=True)
-    print("\n[4/7] 镜像传输 打包机 -> 线上", flush=True)
+    if do_be:
+        print("\n[4/7] 镜像传输 打包机 -> 线上", flush=True)
+    else:
+        print("\n[4/7] 跳过镜像传输（无后端改动）", flush=True)
     print("\n[5/7] 源码与构建产物同步 打包机 -> 线上", flush=True)
-    print("\n[6/7] 线上切换双容器 + nginx 分流", flush=True)
-    print("\n[7/7] 线上验证（失败自动回滚 nginx/dist）", flush=True)
-    ship_with_verify(build, prod, ts)
-    print("\n[完成] 两段式发布成功：https://data.21weixiao.com/", flush=True)
+    if do_be:
+        print("\n[6/7] 线上切换双容器 + nginx 分流", flush=True)
+    else:
+        print("\n[6/7] 仅更新前端静态产物（零容器重启）", flush=True)
+    print("\n[7/7] 线上验证（失败自动回滚）", flush=True)
+    ship_with_verify(build, prod, ts, do_frontend=do_fe, do_backend=do_be, do_nginx=do_ng)
+    save_deploy_state(hashes, mode_desc)
+    print(f"\n[完成] 发布成功（{mode_desc}）：https://data.21weixiao.com/", flush=True)
 
 
 if __name__ == "__main__":
