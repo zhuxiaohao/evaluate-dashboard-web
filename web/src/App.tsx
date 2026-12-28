@@ -76,6 +76,21 @@ export default function App() {
     data.triggerRefresh()
   })
 
+  useEffect(() => {
+    const brand = '智慧教育运营数据中心'
+    if (auth.portalMode === 'login' || !auth.hasToken) {
+      const targetPortal = auth.portalMode === 'principal' ? 'principal' : auth.loginTargetPortal
+      document.title = `${targetPortal === 'principal' ? '园长端登录' : '登录'} · ${brand}`
+      return
+    }
+    if (auth.portalMode === 'principal') {
+      document.title = `园长数据工作台 · ${brand}`
+      return
+    }
+    const pageTitle = filters.viewMode === 'screen' ? '态势大屏' : VIEW_META[filters.viewMode].title
+    document.title = `${pageTitle} · ${brand}`
+  }, [auth.portalMode, auth.hasToken, auth.loginTargetPortal, filters.viewMode])
+
   if (auth.portalMode === 'login' || !auth.hasToken) {
     const targetPortal = auth.portalMode === 'principal' ? 'principal' : auth.loginTargetPortal
     return (
