@@ -1,7 +1,21 @@
-import { memo, type MouseEvent } from 'react'
+import { memo, useCallback, useEffect, useState, type MouseEvent } from 'react'
 import { Button, Drawer, Tooltip } from 'antd'
-import { CloseOutlined, MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons'
+import { CloseOutlined, DownOutlined, MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons'
 import { NAV_GROUPS, type ViewMode } from '../constants/nav'
+
+const COLLAPSED_GROUPS_KEY = 'eval-dash-sidebar-collapsed-groups'
+
+/** 读取本地持久化的一级菜单折叠分组键列表 */
+function readCollapsedGroups(): string[] {
+  if (typeof window === 'undefined') return []
+  try {
+    const raw = window.localStorage.getItem(COLLAPSED_GROUPS_KEY)
+    const parsed = raw ? (JSON.parse(raw) as unknown) : []
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
+  } catch {
+    return []
+  }
+}
 
 /** 左侧分组导航组件入参 */
 interface AppSidebarProps {
@@ -51,48 +65,76 @@ function SidebarBrand({ compact, onClose }: { compact: boolean; onClose?: () => 
 function SidebarMenu({
   visualMode,
   compact,
+  collapsedGroups,
+  onToggleGroup,
   onSelect,
 }: {
   visualMode: ViewMode
   compact: boolean
+  collapsedGroups: string[]
+  onToggleGroup: (groupKey: string) => void
   onSelect: (mode: ViewMode) => void
 }) {
   return (
     <nav className="app-sidebar__nav" aria-label="主导航">
-      {NAV_GROUPS.map((group) => (
-        <div key={group.key} className="app-sidebar__group">
-          {!compact && <div className="app-sidebar__group-title">{group.title}</div>}
-          <div className="app-sidebar__group-list">
-            {group.items.map((item) => {
-              const active = visualMode === item.key
-              const btn = (
-                <button
-                  key={item.key}
-                  type="button"
-                  data-view-key={item.key}
-                  aria-current={active ? 'page' : undefined}
-                  className={`app-sidebar__item${active ? ' app-sidebar__item--active' : ''}${
-                    compact ? ' app-sidebar__item--compact' : ''
-                  }`}
-                  onClick={() => onSelect(item.key)}
-                >
-                  <span className="app-sidebar__item-icon" aria-hidden="true">
-                    {item.icon}
-                  </span>
-                  {!compact && <span className="app-sidebar__item-label">{item.label}</span>}
-                </button>
-              )
-              return compact ? (
-                <Tooltip key={item.key} title={item.label} placement="right">
-                  {btn}
-                </Tooltip>
-              ) : (
-                btn
-              )
-            })}
+      {NAV_GROUPS.map((group) => {
+        const isGroupCollapsed = !compact && collapsedGroups.includes(group.key)
+        const hasActiveChild = group.items.some((item) => item.key === visualMode)
+        const listId = `sidebar-group-${group.key}`
+        return (
+          <div key={group.key} className="app-sidebar__group">
+            {!compact && (
+              <button
+                type="button"
+                className="app-sidebar__group-title"
+                aria-expanded={!isGroupCollapsed}
+                aria-controls={listId}
+                onClick={() => onToggleGroup(group.key)}
+              >
+                <span className="app-sidebar__group-title-text">{group.title}</span>
+                <span className="app-sidebar__group-title-meta">
+                  {isGroupCollapsed && hasActiveChild && (
+                    <span className="app-sidebar__group-dot" aria-label="包含当前页面" />
+                  )}
+                  <DownOutlined
+                    aria-hidden="true"
+                    className={`app-sidebar__group-chevron${isGroupCollapsed ? ' app-sidebar__group-chevron--collapsed' : ''}`}
+                  />
+                </span>
+              </button>
+            )}
+            <div id={listId} className="app-sidebar__group-list" hidden={isGroupCollapsed}>
+              {group.items.map((item) => {
+                const active = visualMode === item.key
+                const btn = (
+                  <button
+                    key={item.key}
+                    type="button"
+                    data-view-key={item.key}
+                    aria-current={active ? 'page' : undefined}
+                    className={`app-sidebar__item${active ? ' app-sidebar__item--active' : ''}${
+                      compact ? ' app-sidebar__item--compact' : ''
+                    }`}
+                    onClick={() => onSelect(item.key)}
+                  >
+                    <span className="app-sidebar__item-icon" aria-hidden="true">
+                      {item.icon}
+                    </span>
+                    {!compact && <span className="app-sidebar__item-label">{item.label}</span>}
+                  </button>
+                )
+                return compact ? (
+                  <Tooltip key={item.key} title={item.label} placement="right">
+                    {btn}
+                  </Tooltip>
+                ) : (
+                  btn
+                )
+              })}
+            </div>
           </div>
-        </div>
-      ))}
+        )
+      })}
     </nav>
   )
 }
@@ -109,6 +151,29 @@ function AppSidebarComponent({
   isSmallScreen,
 }: AppSidebarProps) {
   const visualMode = pendingMode ?? viewMode
+  const [collapsedGroups, setCollapsedGroups] = useState<string[]>(readCollapsedGroups)
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(COLLAPSED_GROUPS_KEY, JSON.stringify(collapsedGroups))
+    } catch {
+      // 隐私模式下忽略持久化
+    }
+  }, [collapsedGroups])
+
+  useEffect(() => {
+    const activeGroup = NAV_GROUPS.find((group) => group.items.some((item) => item.key === viewMode))
+    if (!activeGroup) return
+    setCollapsedGroups((prev) =>
+      prev.includes(activeGroup.key) ? prev.filter((k) => k !== activeGroup.key) : prev,
+    )
+  }, [viewMode])
+
+  const handleToggleGroup = useCallback((groupKey: string) => {
+    setCollapsedGroups((prev) =>
+      prev.includes(groupKey) ? prev.filter((k) => k !== groupKey) : [...prev, groupKey],
+    )
+  }, [])
 
   const handleSelect = (mode: ViewMode) => {
     onViewModeChange(mode)
@@ -128,7 +193,13 @@ function AppSidebarComponent({
       >
         <div className="app-sidebar app-sidebar--mobile">
           <SidebarBrand compact={false} onClose={onMobileClose} />
-          <SidebarMenu visualMode={visualMode} compact={false} onSelect={handleSelect} />
+          <SidebarMenu
+            visualMode={visualMode}
+            compact={false}
+            collapsedGroups={collapsedGroups}
+            onToggleGroup={handleToggleGroup}
+            onSelect={handleSelect}
+          />
         </div>
       </Drawer>
     )
@@ -137,7 +208,11 @@ function AppSidebarComponent({
   // 折叠态仅点击侧栏空白区或品牌区时展开，避免点菜单图标误触引发图表重排
   const handleAsideClick = (event: MouseEvent<HTMLElement>) => {
     if (!collapsed) return
-    if ((event.target as HTMLElement).closest('.app-sidebar__collapse-btn, .app-sidebar__item')) {
+    if (
+      (event.target as HTMLElement).closest(
+        '.app-sidebar__collapse-btn, .app-sidebar__item, .app-sidebar__group-title',
+      )
+    ) {
       return
     }
     onToggleCollapse()
@@ -159,7 +234,13 @@ function AppSidebarComponent({
           </button>
         </Tooltip>
       </div>
-      <SidebarMenu visualMode={visualMode} compact={collapsed} onSelect={handleSelect} />
+      <SidebarMenu
+        visualMode={visualMode}
+        compact={collapsed}
+        collapsedGroups={collapsedGroups}
+        onToggleGroup={handleToggleGroup}
+        onSelect={handleSelect}
+      />
     </aside>
   )
 }
