@@ -675,8 +675,10 @@ export default function UserManageView({
 
       <Modal
         open={createModalOpen}
+        centered
         width={680}
         title={editingUser ? `编辑账号：${editingUser.username}` : '开通新账号'}
+        styles={{ body: { maxHeight: '68vh', overflowY: 'auto', paddingRight: 8 } }}
         onCancel={() => setCreateModalOpen(false)}
         onOk={() => userForm.submit()}
         confirmLoading={submitting}
