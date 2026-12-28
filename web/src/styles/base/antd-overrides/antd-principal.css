@@ -78,6 +78,11 @@
   gap: 10px;
 }
 
+.principal-range-picker--active.ant-picker {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
 .principal-health-hero {
   display: flex;
   align-items: center;

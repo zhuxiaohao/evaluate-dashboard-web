@@ -109,7 +109,9 @@ export default function ScreenView({
   const [screenLoading, setScreenLoading] = useState(false)
   const [insights, setInsights] = useState<CockpitInsightsVO | null>(null)
   const [activitySummary, setActivitySummary] = useState<UserActivitySummaryVO | null>(null)
-  const [screenError, setScreenError] = useState(false)
+  const [screenErrorMsg, setScreenErrorMsg] = useState<string | null>(null)
+  const [localRetryKey, setLocalRetryKey] = useState(0)
+  const [capturing, setCapturing] = useState(false)
 
   const isSmallScreen = useIsSmallScreen()
   const { isMobileScreen, viewportTop, metricsRef } = useScreenFullscreen(rootRef)
@@ -120,7 +122,7 @@ export default function ScreenView({
     const reqCfg = { signal: controller.signal }
     let cancelled = false
     setScreenLoading(true)
-    setScreenError(false)
+    setScreenErrorMsg(null)
     void Promise.allSettled([
       fetchCockpitInsights(queryParams, reqCfg),
       fetchUserActivitySummary(
@@ -138,10 +140,14 @@ export default function ScreenView({
     ])
       .then(([insRes, actRes]) => {
         if (cancelled) return
+        const failedParts: string[] = []
         if (insRes.status === 'fulfilled') setInsights(insRes.value ?? null)
-        else if (!controller.signal.aborted) setScreenError(true)
+        else if (!controller.signal.aborted) failedParts.push('大盘洞察')
         if (actRes.status === 'fulfilled') setActivitySummary(actRes.value ?? null)
-        else if (!controller.signal.aborted) setScreenError(true)
+        else if (!controller.signal.aborted) failedParts.push('用户活跃')
+        if (failedParts.length > 0) {
+          setScreenErrorMsg(`${failedParts.join('或')}数据加载失败，请点击重试`)
+        }
       })
       .finally(() => {
         if (!cancelled) setScreenLoading(false)
@@ -150,7 +156,25 @@ export default function ScreenView({
       cancelled = true
       controller.abort()
     }
-  }, [queryParams, refreshKey])
+  }, [queryParams, refreshKey, localRetryKey])
+
+  const handleRetryScreen = () => {
+    setLocalRetryKey((k) => k + 1)
+    onAutoRefresh?.()
+  }
+
+  const handleExportScreenshot = async () => {
+    if (capturing) return
+    setCapturing(true)
+    try {
+      await exportScreenSnapshot(
+        rootRef.current?.querySelector('.screen-stage') as HTMLElement | null,
+        filterSummary,
+      )
+    } finally {
+      setCapturing(false)
+    }
+  }
 
   const effectiveTotal = Math.max(matrixTotal, insights?.sampleCount ?? 0, matrix.length)
   const signals = useMemo(
@@ -418,7 +442,8 @@ export default function ScreenView({
               rootRef={rootRef}
               filterSummary={filterSummary}
               screenLoading={screenLoading}
-              screenError={screenError}
+              screenErrorMsg={screenErrorMsg}
+              capturing={capturing}
               cityName={queryParams.cityName}
               isSmallScreen={isSmallScreen}
               carouselSec={auto.carouselSec}
@@ -427,14 +452,9 @@ export default function ScreenView({
               onToggleCarouselPause={() => auto.setCarouselPaused((p) => !p)}
               autoRefreshSec={auto.autoRefreshSec}
               onAutoRefreshSecChange={auto.setAutoRefreshSec}
-              onRetry={onAutoRefresh}
+              onRetry={handleRetryScreen}
               onExitCityDrill={() => onCityChange?.('', true)}
-              onExportScreenshot={() =>
-                exportScreenSnapshot(
-                  rootRef.current?.querySelector('.screen-stage') as HTMLElement | null,
-                  filterSummary,
-                )
-              }
+              onExportScreenshot={() => void handleExportScreenshot()}
               onOpenFilter={() => setFilterDrawerOpen(true)}
             />
             <ScreenKpiBanner items={kpis} />

@@ -1,5 +1,5 @@
 import dayjs from 'dayjs'
-import { PALETTE } from '../../../constants/theme'
+import { CSS_PALETTE } from '../../../constants/theme'
 import type { HourlyActivityVO, OrganMatrixRowVO, PrincipalGardenCompareVO } from '../../../types/statistics'
 import { formatNumber } from '../../../utils/format'
 
@@ -25,10 +25,10 @@ export function getPresetRange(preset: Exclude<PrincipalPreset, 'custom'>): [str
 export function computeHealthMeta(healthScore: number) {
   const level =
     healthScore >= 80
-      ? { label: '示范标杆', color: 'success' as const, stroke: PALETTE.success }
+      ? { label: '示范标杆', color: 'success' as const, stroke: CSS_PALETTE.success }
       : healthScore >= 60
-        ? { label: '运营良好', color: 'processing' as const, stroke: PALETTE.info }
-        : { label: '待提升', color: 'warning' as const, stroke: PALETTE.warning }
+        ? { label: '运营良好', color: 'processing' as const, stroke: CSS_PALETTE.info }
+        : { label: '待提升', color: 'warning' as const, stroke: CSS_PALETTE.warning }
   const hint =
     healthScore >= 80
       ? '常态化教研应用优秀，可树为示范标杆'

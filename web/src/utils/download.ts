@@ -19,9 +19,10 @@ export function downloadBlob(blob: Blob, filename: string): void {
 
 function escapeCsvCell(value: unknown): string {
   if (value === null || value === undefined) return ''
-  const text = String(value)
-  if (/[",\r\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`
-  return text
+  const raw = String(value)
+  const safe = typeof value === 'string' && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+  if (/[",\r\n]/.test(safe)) return `"${safe.replace(/"/g, '""')}"`
+  return safe
 }
 
 /** 导出轻量 CSV（UTF-8 BOM 防 Excel 中文乱码） */

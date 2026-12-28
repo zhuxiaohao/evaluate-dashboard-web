@@ -87,7 +87,12 @@ export function usePrincipalData() {
       .then((res) => {
         if (cancelled) return
         setScope(res)
-        setSelectedGardenId(res.defaultGardenId ?? res.gardens[0]?.gardenId)
+        setSelectedGardenId((prev) => {
+          if (prev != null && res.gardens.some((g) => g.gardenId === prev)) {
+            return prev
+          }
+          return res.defaultGardenId ?? res.gardens[0]?.gardenId
+        })
       })
       .catch((err) => {
         if (!cancelled) setScopeError(messageOf(err) || '获取园所权限范围失败')
@@ -163,9 +168,19 @@ export function usePrincipalData() {
         setClassRows(clsR.status === 'fulfilled' ? clsR.value : [])
         setModuleBoard(boardR.status === 'fulfilled' ? boardR.value : null)
         setGardenCompareRows(cmpR.status === 'fulfilled' && Array.isArray(cmpR.value) ? cmpR.value : [])
-        const firstErr = results.find((r) => r.status === 'rejected')
-        if (firstErr && firstErr.status === 'rejected') {
-          setLoadError(messageOf(firstErr.reason) || '部分本园数据加载失败')
+        const failed = results.filter(
+          (r): r is PromiseRejectedResult =>
+            r.status === 'rejected' &&
+            !controller.signal.aborted &&
+            (r.reason as { name?: string } | null)?.name !== 'AbortError',
+        )
+        if (failed.length > 0) {
+          const firstMsg = messageOf(failed[0].reason)
+          setLoadError(
+            failed.length > 1
+              ? `有 ${failed.length} 项本园数据加载失败（${firstMsg || '请稍后重试'}），其余模块已保留展示`
+              : firstMsg || '部分本园数据加载失败',
+          )
         }
       })
       .finally(() => {

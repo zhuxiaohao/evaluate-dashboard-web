@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { Alert, Button, DatePicker, Segmented, Space, message } from 'antd'
 import dayjs from 'dayjs'
 import { clearAuthToken } from '../../api/http'
-import { PALETTE } from '../../constants/theme'
+import { DARK_PALETTE, PALETTE } from '../../constants/theme'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
+import { useThemeMode } from '../../hooks/useThemeMode'
 import type { ClassSummaryVO, TeacherDailyStatVO, TimeUnit } from '../../types/statistics'
 import { captureElementAsPng } from '../../utils/screenshot'
 import { ClassComparisonCard } from '../dashboard/ClassComparisonCard'
@@ -31,6 +32,7 @@ export interface PrincipalDashboardViewProps {
 export function PrincipalDashboardView({ onLogout, onSwitchPlatform }: PrincipalDashboardViewProps) {
   const state = usePrincipalData()
   const isSmallScreen = useIsSmallScreen()
+  const { isDark } = useThemeMode()
   const [capturing, setCapturing] = useState(false)
   const [glossaryOpen, setGlossaryOpen] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
@@ -49,7 +51,11 @@ export function PrincipalDashboardView({ onLogout, onSwitchPlatform }: Principal
     const hide = message.loading('正在生成页面截图…', 0)
     try {
       const target = document.querySelector<HTMLElement>('.principal-shell')
-      const ok = await captureElementAsPng(target, `${state.activeGardenName}-园长数据工作台`, PALETTE.canvas)
+      const ok = await captureElementAsPng(
+        target,
+        `${state.activeGardenName}-园长数据工作台`,
+        isDark ? DARK_PALETTE.canvas : PALETTE.canvas,
+      )
       hide()
       if (ok) message.success('已保存当前页面截图')
       else message.warning('未找到可截图的页面区域')
@@ -123,7 +129,7 @@ export function PrincipalDashboardView({ onLogout, onSwitchPlatform }: Principal
             <Segmented
               aria-label="统计周期快捷切换"
               block={isSmallScreen}
-              value={state.preset}
+              value={state.preset === 'custom' ? undefined : state.preset}
               onChange={(v) => {
                 const next = v as 'today' | '7d' | '30d' | 'month'
                 state.setPreset(next)
@@ -139,6 +145,7 @@ export function PrincipalDashboardView({ onLogout, onSwitchPlatform }: Principal
             />
             <RangePicker
               aria-label="统计周期日期范围"
+              className={state.preset === 'custom' ? 'principal-range-picker--active' : undefined}
               value={[dayjs(state.dateRange[0]), dayjs(state.dateRange[1])]}
               allowClear={false}
               onChange={(dates) => {

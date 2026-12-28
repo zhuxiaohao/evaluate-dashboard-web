@@ -79,6 +79,48 @@ function rowKey(row: OrganMatrixRowVO): string {
   return `${row.organId}-${row.gardenId ?? 0}`
 }
 
+/** 校验群机器人 Webhook 地址：开启自动推送时必填且非空地址必须为合法 https:// */
+export function validateWebhookUrl(url: string, enabled: boolean): string | null {
+  const trimmed = url.trim()
+  if (enabled && !trimmed) {
+    return '开启自动推送前请填写企微 / 钉钉群机器人 Webhook 地址'
+  }
+  if (!trimmed) return null
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol !== 'https:' || !parsed.hostname) {
+      return 'Webhook 地址必须为合法的 https:// 链接'
+    }
+    return null
+  } catch {
+    return 'Webhook 地址必须为合法的 https:// 链接'
+  }
+}
+
+async function runWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  worker: (item: T) => Promise<R>,
+): Promise<PromiseSettledResult<R>[]> {
+  const results = new Array<PromiseSettledResult<R>>(items.length)
+  let nextIndex = 0
+  const runWorker = async () => {
+    while (nextIndex < items.length) {
+      const idx = nextIndex
+      nextIndex += 1
+      try {
+        const value = await worker(items[idx])
+        results[idx] = { status: 'fulfilled', value }
+      } catch (reason) {
+        results[idx] = { status: 'rejected', reason }
+      }
+    }
+  }
+  const workerCount = Math.min(Math.max(1, limit), items.length)
+  await Promise.all(Array.from({ length: workerCount }, () => runWorker()))
+  return results
+}
+
 export interface RiskAlertPanelProps {
   matrix: OrganMatrixRowVO[]
   loading: boolean
@@ -114,6 +156,7 @@ export default function RiskAlertPanel({
   const digestReqIdRef = useRef(0)
   const [digestError, setDigestError] = useState<string | null>(null)
   const [exportingExcel, setExportingExcel] = useState(false)
+  const [markingOwner, setMarkingOwner] = useState<string | null>(null)
 
   const handleExportExcel = () => {
     if (!isLoggedIn) {
@@ -160,6 +203,11 @@ export default function RiskAlertPanel({
   }
 
   const exportHitsCsv = (rows: OrganMatrixRowVO[], suffix: string) => {
+    if (!isLoggedIn) {
+      message.warning('请先登录平台账号后再导出预警清单')
+      requestLogin('admin')
+      return
+    }
     if (rows.length === 0) return
     downloadCsv(
       rows,
@@ -170,8 +218,13 @@ export default function RiskAlertPanel({
         { title: '城市', render: (r) => r.cityName || '' },
         { title: '健康分', render: (r) => r.healthScore },
         { title: '健康等级', render: (r) => r.healthTier },
-        { title: '在职教师', render: (r) => r.teacherCount },
         { title: '登录次数', render: (r) => r.loginCount },
+        { title: '在职教师', render: (r) => r.teacherCount },
+        { title: '童影拾光动态', render: (r) => r.tysgRecordCount },
+        { title: '观察记录', render: (r) => r.gcjlCount },
+        { title: '成长档案页', render: (r) => r.jncPageCount },
+        { title: '智慧教学访问', render: (r) => r.zhjxCount },
+        { title: '智能辅教调用', render: (r) => r.jncAiCount },
       ],
       exportFilename(suffix, 'csv'),
     )
@@ -259,11 +312,46 @@ export default function RiskAlertPanel({
     }
   }
 
-  const markAllHandled = (owner: string) => {
+  const markAllHandled = async (owner: string) => {
+    if (markingOwner !== null) return
     const rows = bySalesperson.find(([name]) => name === owner)?.[1] ?? []
-    const keys = rows.map(rowKey)
-    setRule((prev) => ({ ...prev, handled: Array.from(new Set([...prev.handled, ...keys])).slice(-500) }))
-    syncFollowUpToBackend(rows)
+    if (rows.length === 0) return
+    if (!isLoggedIn) {
+      const keys = rows.map(rowKey)
+      setRule((prev) => ({ ...prev, handled: Array.from(new Set([...prev.handled, ...keys])).slice(-500) }))
+      message.info('当前未登录，已仅保存在本机浏览器')
+      return
+    }
+    setMarkingOwner(owner)
+    try {
+      const settled = await runWithConcurrency(rows, 3, (row) =>
+        addOrganFollowUp({
+          organId: row.organId,
+          gardenId: row.gardenId,
+          status: 'OTHER',
+          remark: `预警清单标记已处理（健康分 ${row.healthScore ?? '—'}，${TIER_LABELS[row.healthTier] || row.healthTier}）`,
+        }),
+      )
+      const okKeys: string[] = []
+      let failCount = 0
+      settled.forEach((res, idx) => {
+        if (res.status === 'fulfilled') okKeys.push(rowKey(rows[idx]))
+        else failCount += 1
+      })
+      if (okKeys.length > 0) {
+        setRule((prev) => ({
+          ...prev,
+          handled: Array.from(new Set([...prev.handled, ...okKeys])).slice(-500),
+        }))
+      }
+      if (failCount === 0) {
+        message.success(`已同步标记 ${okKeys.length} 家预警园所为已处理`)
+      } else {
+        message.warning(`已同步 ${okKeys.length} 家，另有 ${failCount} 家写入失败，可重试`)
+      }
+    } finally {
+      setMarkingOwner(null)
+    }
   }
 
   const resetHandled = () => {
@@ -371,6 +459,11 @@ export default function RiskAlertPanel({
                       disabled={!isLoggedIn}
                       loading={webhookSaving}
                       onClick={() => {
+                        const errMsg = validateWebhookUrl(webhookInput, webhookEnabled)
+                        if (errMsg) {
+                          message.warning(errMsg)
+                          return
+                        }
                         setWebhookSaving(true)
                         void saveRiskWebhookConfig({
                           enabled: webhookEnabled,
@@ -389,32 +482,42 @@ export default function RiskAlertPanel({
                     >
                       保存配置
                     </Button>
-                    <Button
-                      type="primary"
-                      icon={<SendOutlined />}
-                      disabled={!isLoggedIn}
-                      loading={webhookTesting}
-                      onClick={() => {
-                        setWebhookTesting(true)
-                        void testRiskWebhookPush(queryParams)
-                          .then((res) => {
-                            if (res) setWebhookConfig(res)
-                            if (res?.lastPushStatus === 'FAIL') {
-                              message.error(
-                                `测试推送失败：${res.lastPushMsg || '请检查 Webhook 地址与机器人配置'}`,
-                              )
-                            } else {
-                              message.success(
-                                res?.lastPushStatus === 'SUCCESS' ? '测试巡检推送成功' : '测试巡检推送已触发',
-                              )
-                            }
-                          })
-                          .catch((err) => message.error(messageOf(err) || '推送失败'))
-                          .finally(() => setWebhookTesting(false))
-                      }}
+                    <Tooltip
+                      title={
+                        !webhookConfig.configured && !webhookInput.trim()
+                          ? '请先填写并保存群机器人 Webhook 地址'
+                          : undefined
+                      }
                     >
-                      立即推送一次
-                    </Button>
+                      <Button
+                        type="primary"
+                        icon={<SendOutlined />}
+                        disabled={!isLoggedIn || (!webhookConfig.configured && !webhookInput.trim())}
+                        loading={webhookTesting}
+                        onClick={() => {
+                          setWebhookTesting(true)
+                          void testRiskWebhookPush(queryParams)
+                            .then((res) => {
+                              if (res) setWebhookConfig(res)
+                              if (res?.lastPushStatus === 'FAIL') {
+                                message.error(
+                                  `测试推送失败：${res.lastPushMsg || '请检查 Webhook 地址与机器人配置'}`,
+                                )
+                              } else {
+                                message.success(
+                                  res?.lastPushStatus === 'SUCCESS'
+                                    ? '测试巡检推送成功'
+                                    : '测试巡检推送已触发',
+                                )
+                              }
+                            })
+                            .catch((err) => message.error(messageOf(err) || '推送失败'))
+                            .finally(() => setWebhookTesting(false))
+                        }}
+                      >
+                        立即推送一次
+                      </Button>
+                    </Tooltip>
                   </div>
                 </Space>
               ),
@@ -640,9 +743,16 @@ export default function RiskAlertPanel({
               ),
               children: (
                 <div className="risk-alert__owners">
-                  <Button size="small" onClick={() => markAllHandled(owner)}>
-                    全部标记已处理
-                  </Button>
+                  <Tooltip title={!isLoggedIn ? '当前未登录，仅保存在本机浏览器' : undefined}>
+                    <Button
+                      size="small"
+                      loading={markingOwner === owner}
+                      disabled={markingOwner !== null}
+                      onClick={() => void markAllHandled(owner)}
+                    >
+                      全部标记已处理
+                    </Button>
+                  </Tooltip>
                   {rows.map((row) => {
                     const key = rowKey(row)
                     return (

@@ -9,7 +9,8 @@ interface ScreenTopBarProps {
   rootRef: RefObject<HTMLDivElement | null>
   filterSummary: string
   screenLoading: boolean
-  screenError: boolean
+  screenErrorMsg?: string | null
+  capturing?: boolean
   cityName?: string
   isSmallScreen: boolean
   carouselSec: 0 | 15 | 30
@@ -29,7 +30,8 @@ export default function ScreenTopBar({
   rootRef,
   filterSummary,
   screenLoading,
-  screenError,
+  screenErrorMsg,
+  capturing = false,
   cityName,
   isSmallScreen,
   carouselSec,
@@ -51,8 +53,8 @@ export default function ScreenTopBar({
         </h1>
         <span className="screen-meta__filter">
           {filterSummary}
-          {screenLoading ? ' · 数据同步中…' : screenError ? ' · 部分指标加载异常' : ''}
-          {screenError && !screenLoading && (
+          {screenLoading ? ' · 数据同步中…' : screenErrorMsg ? ` · ${screenErrorMsg}` : ''}
+          {screenErrorMsg && !screenLoading && (
             <Button size="small" type="link" onClick={onRetry} style={{ padding: '0 4px', height: 22 }}>
               重试
             </Button>
@@ -110,6 +112,8 @@ export default function ScreenTopBar({
           ghost
           className="screen-meta__btn"
           icon={<CameraOutlined aria-hidden="true" />}
+          loading={capturing}
+          disabled={capturing}
           onClick={onExportScreenshot}
         >
           导出截图
