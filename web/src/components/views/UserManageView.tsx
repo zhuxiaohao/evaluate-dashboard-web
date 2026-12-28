@@ -342,7 +342,7 @@ export default function UserManageView({
                 background: CSS_PALETTE.surface,
               }}
             >
-              <div style={{ marginBottom: 8 }}>
+              <div style={{ marginBottom: 10 }}>
                 <Checkbox
                   disabled={disabled}
                   checked={allChecked}
@@ -354,34 +354,61 @@ export default function UserManageView({
                     onChange(Array.from(next))
                   }}
                 >
-                  <strong style={{ color: CSS_PALETTE.ink }}>{group.title}</strong>
+                  <strong style={{ color: CSS_PALETTE.ink, fontSize: 13 }}>{group.title}</strong>
                 </Checkbox>
               </div>
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))',
                   gap: 8,
-                  paddingLeft: 20,
                 }}
               >
-                {group.items.map((item) => (
-                  <Checkbox
-                    key={item.key}
-                    disabled={disabled}
-                    checked={selectedSet.has(item.key)}
-                    onChange={(e) => {
-                      const next = new Set(selected)
-                      if (e.target.checked) next.add(item.key)
-                      else next.delete(item.key)
-                      onChange(Array.from(next))
-                    }}
-                  >
-                    <Tooltip title={item.description}>
-                      <span style={{ color: CSS_PALETTE.slate }}>{item.label}</span>
+                {group.items.map((item) => {
+                  const checked = selectedSet.has(item.key)
+                  return (
+                    <Tooltip key={item.key} title={item.description}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                          padding: '8px 10px',
+                          borderRadius: 'var(--radius-md)',
+                          border: `1px solid ${checked ? CSS_PALETTE.brand : CSS_PALETTE.line}`,
+                          background: CSS_PALETTE.surface,
+                          transition: 'border-color 150ms ease',
+                        }}
+                      >
+                        <Checkbox
+                          disabled={disabled}
+                          checked={checked}
+                          onChange={(e) => {
+                            const next = new Set(selected)
+                            if (e.target.checked) next.add(item.key)
+                            else next.delete(item.key)
+                            onChange(Array.from(next))
+                          }}
+                          style={{ minWidth: 0, flex: 1 }}
+                        >
+                          <span style={{ color: CSS_PALETTE.ink, fontSize: 13 }}>{item.label}</span>
+                        </Checkbox>
+                        <span
+                          style={{
+                            fontFamily: 'var(--font-mono)',
+                            fontSize: 11,
+                            color: CSS_PALETTE.muted,
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {item.key}
+                        </span>
+                      </div>
                     </Tooltip>
-                  </Checkbox>
-                ))}
+                  )
+                })}
               </div>
             </div>
           )
@@ -676,9 +703,16 @@ export default function UserManageView({
       <Modal
         open={createModalOpen}
         centered
-        width={680}
-        title={editingUser ? `编辑账号：${editingUser.username}` : '开通新账号'}
+        width={820}
+        title={
+          <Space size={8}>
+            <TeamOutlined />
+            <span>{editingUser ? `编辑账号：${editingUser.username}` : '开通新账号'}</span>
+          </Space>
+        }
         styles={{ body: { maxHeight: '68vh', overflowY: 'auto', paddingRight: 8 } }}
+        okText="保存"
+        cancelText="取消"
         onCancel={() => setCreateModalOpen(false)}
         onOk={() => userForm.submit()}
         confirmLoading={submitting}
@@ -693,15 +727,44 @@ export default function UserManageView({
                 { pattern: /^[A-Za-z0-9._@-]{3,64}$/, message: '3~64 位字母、数字或 . _ @ -' },
               ]}
             >
-              <Input disabled={Boolean(editingUser)} placeholder="如 zhangsan" />
+              <Input disabled={Boolean(editingUser)} placeholder="3-64 位字母/数字/._@-" />
             </Form.Item>
             <Form.Item
               name="displayName"
-              label="姓名 / 显示名称"
+              label="显示姓名"
               rules={[{ required: true, message: '请输入姓名' }]}
             >
               <Input placeholder="如 张三" />
             </Form.Item>
+          </div>
+          {!editingUser && (
+            <Form.Item
+              name="password"
+              label="初始密码"
+              rules={[
+                { required: true, message: '请输入初始密码' },
+                { min: 8, max: 64, message: '长度 8~64 位' },
+                { pattern: /^(?=.*[A-Za-z])(?=.*\d).+$/, message: '须含字母和数字' },
+              ]}
+            >
+              <Space.Compact style={{ width: '100%' }}>
+                <Input.Password placeholder="8~64 位，含字母与数字" />
+                <Button
+                  onClick={() => userForm.setFieldValue('password', generateStrongPassword())}
+                  title="随机生成强密码"
+                >
+                  随机生成
+                </Button>
+                <Button
+                  icon={<CopyOutlined />}
+                  onClick={() => void copyText(String(userForm.getFieldValue('password') ?? ''))}
+                >
+                  复制
+                </Button>
+              </Space.Compact>
+            </Form.Item>
+          )}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0 14px' }}>
             <Form.Item name="role" label="角色" rules={[{ required: true }]}>
               <Select
                 options={availableRoleOptions}
@@ -712,44 +775,50 @@ export default function UserManageView({
                 }}
               />
             </Form.Item>
-            {!editingUser && (
-              <Form.Item
-                name="password"
-                label="初始密码"
-                rules={[
-                  { required: true, message: '请输入初始密码' },
-                  { min: 8, max: 64, message: '长度 8~64 位' },
-                  { pattern: /^(?=.*[A-Za-z])(?=.*\d).+$/, message: '须含字母和数字' },
-                ]}
-              >
-                <Space.Compact style={{ width: '100%' }}>
-                  <Input placeholder="8~64 位，含字母与数字" />
-                  <Button
-                    onClick={() => userForm.setFieldValue('password', generateStrongPassword())}
-                    title="随机生成强密码"
-                  >
-                    随机
-                  </Button>
-                  <Button
-                    icon={<CopyOutlined />}
-                    onClick={() => void copyText(String(userForm.getFieldValue('password') ?? ''))}
-                  />
-                </Space.Compact>
-              </Form.Item>
-            )}
+            <Form.Item name="remark" label="备注 / 部门">
+              <Input placeholder="选填，如：运营部" />
+            </Form.Item>
           </div>
           {!editingUser && (
-            <Form.Item name="mustChangePassword" valuePropName="checked" label="首次登录强制改密">
-              <Switch />
+            <Form.Item name="mustChangePassword" valuePropName="checked" style={{ marginBottom: 12 }}>
+              <Checkbox>首次登录强制改密</Checkbox>
             </Form.Item>
           )}
-          <Form.Item name="remark" label="备注">
-            <Input placeholder="可选：部门或岗位说明" />
-          </Form.Item>
           {!editingUser && catalog && (
             <div>
-              <div style={{ marginBottom: 8, fontWeight: 600, color: CSS_PALETTE.ink }}>
-                初始菜单权限（已选 {selectedCreateMenus.length} / {totalMenuCount} 项）
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                  marginBottom: 10,
+                }}
+              >
+                <strong style={{ color: CSS_PALETTE.ink, fontSize: 13.5 }}>
+                  菜单权限（已选 {selectedCreateMenus.length} / {totalMenuCount} 项）
+                </strong>
+                <Space size={6} wrap>
+                  <Button size="small" onClick={() => setSelectedCreateMenus(catalog.allMenuKeys)}>
+                    全选
+                  </Button>
+                  <Button
+                    size="small"
+                    onClick={() => setSelectedCreateMenus(catalog.roleDefaults.OPERATOR ?? [])}
+                  >
+                    运营预设
+                  </Button>
+                  <Button
+                    size="small"
+                    onClick={() => setSelectedCreateMenus(catalog.roleDefaults.VIEWER ?? [])}
+                  >
+                    只读看板
+                  </Button>
+                  <Button size="small" onClick={() => setSelectedCreateMenus([])}>
+                    清空
+                  </Button>
+                </Space>
               </div>
               {renderPermissionMatrix(selectedCreateMenus, setSelectedCreateMenus)}
             </div>
