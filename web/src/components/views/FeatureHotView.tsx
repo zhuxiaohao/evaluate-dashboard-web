@@ -6,8 +6,16 @@ import { fetchModuleBehaviorHot, fetchPageBehaviorHot } from '../../api/statisti
 import { APP_LABEL_MAP, BIZ_TYPE_LABELS } from '../../constants/modules'
 import { CHART_BAR_RADIUS, CSS_PALETTE, TOOLTIP_INK } from '../../constants/theme'
 import { useChartPalette } from '../../hooks/useChartPalette'
+import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 import type { ModuleBehaviorHotVO, OrganModuleStatsQuery } from '../../types/statistics'
-import { asNumber, escapeHtml, formatDurationSeconds, formatNumber, messageOf } from '../../utils/format'
+import {
+  asNumber,
+  escapeHtml,
+  formatCompactAxis,
+  formatDurationSeconds,
+  formatNumber,
+  messageOf,
+} from '../../utils/format'
 import { useEChart, type EChartOption } from '../dashboard/echarts'
 import { EmptyBlock, KpiSkeleton, SkeletonRows } from '../ui/StateBlocks'
 import '../../styles/cockpit.css'
@@ -52,6 +60,7 @@ export default function FeatureHotView({
   const [clientFilter, setClientFilter] = useState<string>('ALL')
   const [metric, setMetric] = useState<'pv' | 'uv'>('pv')
   const { palette, tooltip } = useChartPalette()
+  const isSmallScreen = useIsSmallScreen()
   const [activeTab, setActiveTab] = useState<'module' | 'page'>('module')
   const [keyword, setKeyword] = useState('')
   const [page, setPage] = useState(1)
@@ -206,18 +215,29 @@ export default function FeatureHotView({
           ].join('')
         },
       },
-      grid: { left: 10, right: 56, top: 8, bottom: 20, containLabel: true },
+      grid: { left: 10, right: isSmallScreen ? 52 : 56, top: 8, bottom: 20, containLabel: true },
       xAxis: {
         type: 'value',
+        splitNumber: isSmallScreen ? 3 : 5,
         splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
-        axisLabel: { color: palette.muted, fontSize: 11 },
+        axisLabel: {
+          color: palette.muted,
+          fontSize: 11,
+          hideOverlap: true,
+          formatter: formatCompactAxis,
+        },
       },
       yAxis: {
         type: 'category',
         data: reversed.map((r) => formatBizLabel(r)),
         axisLine: { show: false },
         axisTick: { show: false },
-        axisLabel: { color: palette.slate, fontSize: 12, width: 130, overflow: 'truncate' },
+        axisLabel: {
+          color: palette.slate,
+          fontSize: 12,
+          width: isSmallScreen ? 82 : 130,
+          overflow: 'truncate',
+        },
       },
       series: [
         {
@@ -236,12 +256,15 @@ export default function FeatureHotView({
             position: 'right',
             color: palette.muted,
             fontSize: 11,
-            formatter: (params: { value?: number | string }) => formatNumber(params.value),
+            formatter: (params: { value?: number | string }) => {
+              const v = asNumber(params.value)
+              return isSmallScreen && Math.abs(v) >= 1e5 ? formatCompactAxis(v) : formatNumber(v)
+            },
           },
         },
       ],
     }
-  }, [topChartRows, metric, palette, tooltip])
+  }, [topChartRows, metric, palette, tooltip, isSmallScreen])
 
   const chartRef = useEChart(chartOption)
 

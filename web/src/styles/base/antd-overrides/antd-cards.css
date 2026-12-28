@@ -210,6 +210,23 @@
   color: var(--ink);
 }
 
+@media (max-width: 767px) {
+  .kpi-card {
+    padding: 12px 14px;
+  }
+  .kpi-card__top {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .kpi-card__value {
+    margin-top: 8px;
+    font-size: clamp(20px, 5.2vw, 24px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
 .kpi-unit {
   margin-left: 5px;
   font-size: 12px;

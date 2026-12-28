@@ -130,6 +130,16 @@
   font-weight: 700;
 }
 
+@media (max-width: 767px) {
+  .ant-table-wrapper .ant-table-content {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ant-table-wrapper .ant-table-thead > tr > th {
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 480px) {
   .mini-stack {
     min-width: 0;

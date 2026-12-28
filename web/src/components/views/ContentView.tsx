@@ -334,7 +334,7 @@ export default function ContentView({
         {onNavigateView && (
           <div className="view-intro-bar__actions">
             <Button size="small" type="primary" ghost onClick={() => onNavigateView('zhjx')}>
-              智慧教学与雷达 <ArrowRightOutlined />
+              智慧教学分析 <ArrowRightOutlined />
             </Button>
             <Button size="small" onClick={() => onNavigateView('crossModule')}>
               四模块交叉渗透

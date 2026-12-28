@@ -21,6 +21,15 @@ export function formatNumber(value: unknown): string {
   return asNumber(value).toLocaleString('zh-CN')
 }
 
+/** 坐标轴与紧凑标签格式化（大数值转为 万/亿，避免窄屏刻度重叠） */
+export function formatCompactAxis(value: number): string {
+  const num = asNumber(value)
+  const abs = Math.abs(num)
+  if (abs >= 1e8) return `${Number((num / 1e8).toFixed(1))}亿`
+  if (abs >= 1e4) return `${Number((num / 1e4).toFixed(abs >= 1e5 ? 0 : 1))}万`
+  return formatNumber(num)
+}
+
 export function formatDurationSeconds(seconds?: number): string {
   const s = Math.max(0, Math.round(asNumber(seconds)))
   if (!s) return '0秒'

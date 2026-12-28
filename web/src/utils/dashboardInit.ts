@@ -14,27 +14,27 @@ export const VIEW_META: Record<Exclude<ViewMode, 'screen'>, { title: string; hin
     hint: '童影拾光/观察记录/成长档案学期覆盖与分园四模块产出对比',
   },
   zhjx: {
-    title: '智慧教学与雷达',
+    title: '智慧教学分析',
     hint: '智慧教学课程/主题/活动三级下钻、热榜与六维能力均衡雷达',
   },
   crossModule: {
     title: '四模块交叉渗透',
-    hint: '4×4 共现渗透矩阵、模块数量健康度分布与精准推广名单',
+    hint: '4×4 共现渗透矩阵、模块数量健康分分布与精准推广名单',
   },
   featureHot: {
     title: '功能热度榜',
     hint: '各端模块与页面行为 PV/UV 热度排行及低频僵尸功能诊断',
   },
   activity: { title: '用户活跃与留存', hint: 'DAU/MAU、留存率、模块热度、分时活跃与实时在线' },
-  gardenLogin: { title: '园所活跃名单', hint: '统计周期内各园所教师与家长活跃覆盖、人天与脱敏名单' },
+  gardenLogin: { title: '园所登录与活跃', hint: '统计周期内各园所教师与家长活跃覆盖、人天与脱敏名单' },
   parent: { title: '家长参与分析', hint: '家长绑定率、家长可见记录、成长档案与家园分享' },
   region: { title: '区域分析', hint: '省市区域运营表现排行、地图热力与下钻筛选' },
-  detail: { title: '园所明细矩阵', hint: '机构与园所的健康度、负责人汇总与四模块使用明细' },
-  risk: { title: '预警与诊断', hint: 'C/D 预警清单、健康象限诊断、健康分变动与推送规则' },
+  detail: { title: '园所明细台账', hint: '机构与园所的健康分、负责人汇总与四模块使用明细' },
+  risk: { title: '风险预警与诊断', hint: 'C/D 预警清单、健康象限诊断、健康分变动与推送规则' },
   onboarding: { title: '新园冷启动', hint: '新开园所 30 天激活里程碑、新老留存对比与停滞预警' },
   ownerBoard: { title: '运营负责人看板', hint: '负责人健康分层分布、四模块产出贡献与 D 级跟进覆盖' },
-  ops: { title: '同步与运维', hint: '日汇总同步状态、手动补算、时效口径与采集健康监控' },
-  userManage: { title: '用户与权限管理', hint: '开通独立账号、启停状态管理与分组菜单权限配置' },
+  ops: { title: '数据同步与运维', hint: '日汇总同步状态、手动补算、时效口径与采集健康监控' },
+  userManage: { title: '账号与权限管理', hint: '开通独立账号、启停状态管理与分组菜单权限配置' },
 }
 
 export function resolveInitialPortalMode(hasToken = false): 'platform' | 'principal' | 'login' {

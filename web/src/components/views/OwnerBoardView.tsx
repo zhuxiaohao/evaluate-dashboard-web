@@ -8,7 +8,7 @@ import { useChartPalette } from '../../hooks/useChartPalette'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import type { OrganModuleStatsQuery, SalespersonSummaryVO } from '../../types/statistics'
 import { downloadBlob, exportFilename } from '../../utils/download'
-import { asNumber, escapeHtml, formatNumber, messageOf } from '../../utils/format'
+import { asNumber, escapeHtml, formatCompactAxis, formatNumber, messageOf } from '../../utils/format'
 import { useEChart, type EChartOption } from '../dashboard/echarts'
 import { EmptyBlock, KpiSkeleton, SkeletonRows } from '../ui/StateBlocks'
 import '../../styles/cockpit.css'
@@ -137,8 +137,14 @@ export default function OwnerBoardView({
       xAxis: isNarrowChart
         ? {
             type: 'value',
+            splitNumber: 3,
             splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
-            axisLabel: { color: palette.muted, fontSize: 11 },
+            axisLabel: {
+              color: palette.muted,
+              fontSize: 11,
+              hideOverlap: true,
+              formatter: formatCompactAxis,
+            },
           }
         : {
             type: 'category',
@@ -162,7 +168,12 @@ export default function OwnerBoardView({
         : {
             type: 'value',
             splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
-            axisLabel: { color: palette.muted, fontSize: 11 },
+            axisLabel: {
+              color: palette.muted,
+              fontSize: 11,
+              hideOverlap: true,
+              formatter: formatCompactAxis,
+            },
           },
       series: [
         {

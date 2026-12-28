@@ -153,10 +153,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .cockpit-hero-grid,
+  .kpi-grid,
   .overview-module-grid,
   .module-summary-strip,
   .compare-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap-card);
   }
 }
 
@@ -232,11 +234,27 @@
   }
 }
 
+@container workspace (max-width: 359px) {
+  .kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 767px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap-card);
+  }
   .ant-drawer .ant-drawer-body {
     padding: 12px 12px calc(20px + env(safe-area-inset-bottom));
   }
   .ant-drawer .ant-drawer-header {
     padding: 12px 14px;
+  }
+}
+
+@media (max-width: 359px) {
+  .kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

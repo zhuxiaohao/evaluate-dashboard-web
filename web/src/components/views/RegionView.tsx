@@ -6,7 +6,7 @@ import { fetchCockpitInsights } from '../../api/statistics'
 import { HEATMAP_BLUE_SCALE, TOOLTIP_INK } from '../../constants/theme'
 import { useChartPalette } from '../../hooks/useChartPalette'
 import type { CockpitCityItemVO, CockpitInsightsVO, OrganModuleStatsQuery } from '../../types/statistics'
-import { escapeHtml, formatNumber, messageOf } from '../../utils/format'
+import { escapeHtml, formatCompactAxis, formatNumber, messageOf } from '../../utils/format'
 import { getMap, registerMap, useEChart, type EChartOption } from '../dashboard/echarts'
 import { aggregateProvinces, normalizeProvinceName, type ProvinceAgg } from '../dashboard/regionAggregation'
 import { EmptyBlock, KpiSkeleton, SkeletonRows } from '../ui/StateBlocks'
@@ -280,8 +280,14 @@ export default function RegionView({
       grid: { left: 8, right: 56, top: 8, bottom: 20, containLabel: true },
       xAxis: {
         type: 'value',
+        splitNumber: isSmallScreen ? 3 : 5,
         splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
-        axisLabel: { color: palette.muted, fontSize: 11 },
+        axisLabel: {
+          color: palette.muted,
+          fontSize: 11,
+          hideOverlap: true,
+          formatter: formatCompactAxis,
+        },
       },
       yAxis: {
         type: 'category',
@@ -309,14 +315,18 @@ export default function RegionView({
             color: palette.muted,
             fontSize: 11,
             formatter: (params: { value?: number | string }) => {
-              const value = params.value ?? 0
-              return metric === 'avgHealth' ? Number(value).toFixed(1) : formatNumber(value)
+              const value = Number(params.value ?? 0)
+              return metric === 'avgHealth'
+                ? value.toFixed(1)
+                : isSmallScreen && Math.abs(value) >= 1e5
+                  ? formatCompactAxis(value)
+                  : formatNumber(value)
             },
           },
         },
       ],
     }
-  }, [topProvinces, metric, metricOption, selectedProvince, palette, tooltip])
+  }, [topProvinces, metric, metricOption, selectedProvince, palette, tooltip, isSmallScreen])
 
   const cityBarOption = useMemo<EChartOption | null>(() => {
     if (cityRows.length === 0) return null
@@ -326,8 +336,14 @@ export default function RegionView({
       grid: { left: 10, right: 56, top: 10, bottom: 24, containLabel: true },
       xAxis: {
         type: 'value',
+        splitNumber: isSmallScreen ? 3 : 5,
         splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
-        axisLabel: { color: palette.muted, fontSize: 11 },
+        axisLabel: {
+          color: palette.muted,
+          fontSize: 11,
+          hideOverlap: true,
+          formatter: formatCompactAxis,
+        },
       },
       yAxis: {
         type: 'category',
@@ -358,7 +374,7 @@ export default function RegionView({
         },
       ],
     }
-  }, [cityRows, metric, metricOption, palette, tooltip])
+  }, [cityRows, metric, metricOption, palette, tooltip, isSmallScreen])
 
   const provinceMapRef = useEChart(provinceMapOption, (params) => {
     const name = typeof params.name === 'string' ? params.name : ''

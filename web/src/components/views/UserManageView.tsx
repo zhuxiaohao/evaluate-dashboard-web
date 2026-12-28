@@ -40,6 +40,7 @@ import {
   type UserSummaryVO,
 } from '../../api/users'
 import { CSS_PALETTE } from '../../constants/theme'
+import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 import { isAbortLikeError, messageOf } from '../../utils/format'
 import KpiCard from '../ui/KpiCard'
 import '../../styles/cockpit.css'
@@ -86,6 +87,7 @@ export default function UserManageView({
   onLoaded,
 }: UserManageViewProps) {
   const isSuperAdmin = currentUserRole === 'SUPER_ADMIN'
+  const isSmallScreen = useIsSmallScreen()
   const [catalog, setCatalog] = useState<MenuCatalogVO | null>(null)
   const [rows, setRows] = useState<AuthUserVO[]>([])
   const [total, setTotal] = useState(0)
@@ -636,14 +638,7 @@ export default function UserManageView({
         />
       )}
 
-      <div
-        className="kpi-grid"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: 'var(--gap-panel)',
-        }}
-      >
+      <div className="kpi-grid">
         <KpiCard
           label="总账号数"
           value={String(summary.totalCount)}
@@ -683,7 +678,7 @@ export default function UserManageView({
           className="cockpit-panel__header"
           style={{ flexWrap: 'wrap', gap: 12, justifyContent: 'space-between' }}
         >
-          <Space wrap>
+          <Space wrap style={{ width: isSmallScreen ? '100%' : undefined }}>
             <Input
               allowClear
               prefix={<SearchOutlined />}
@@ -693,10 +688,15 @@ export default function UserManageView({
                 setKeyword(e.target.value)
                 setPageNum(1)
               }}
-              style={{ width: 'min(260px, 100%)' }}
+              style={{ width: isSmallScreen ? '100%' : 'min(260px, 100%)' }}
             />
           </Space>
-          <Space>
+          <Space
+            style={{
+              width: isSmallScreen ? '100%' : undefined,
+              justifyContent: isSmallScreen ? 'flex-end' : undefined,
+            }}
+          >
             <Button icon={<ReloadOutlined />} onClick={() => void loadData()} loading={loading}>
               刷新
             </Button>
@@ -707,30 +707,184 @@ export default function UserManageView({
         </div>
 
         <div className={loading && rows.length > 0 ? 'ui-refetching' : undefined}>
-          <Table<AuthUserVO>
-            rowKey="id"
-            loading={loading && rows.length === 0}
-            columns={columns}
-            dataSource={rows}
-            pagination={{
-              current: pageNum,
-              pageSize,
-              total,
-              showSizeChanger: true,
-              showTotal: (t) => `共 ${t} 个账号`,
-              onChange: (p, s) => {
-                setPageNum(p)
-                setPageSize(s)
-              },
-            }}
-          />
+          {isSmallScreen ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+              {rows.map((record) => {
+                const isSelf = record.id === currentUserId
+                const cannotManage = !isSuperAdmin && record.role === 'SUPER_ADMIN'
+                const perms = record.menuPermissions ?? []
+                return (
+                  <div
+                    key={record.id}
+                    style={{
+                      padding: 'var(--space-3)',
+                      borderRadius: 'var(--radius-lg)',
+                      border: `1px solid ${CSS_PALETTE.line}`,
+                      background: CSS_PALETTE.surface,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 'var(--space-2)',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 'var(--space-2)',
+                      }}
+                    >
+                      <div
+                        style={{
+                          minWidth: 0,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <strong style={{ fontFamily: 'var(--font-mono)', color: CSS_PALETTE.ink }}>
+                          {record.username}
+                        </strong>
+                        <span style={{ color: CSS_PALETTE.slate, fontSize: 13 }}>
+                          {record.displayName || '—'}
+                        </span>
+                        {isSelf && (
+                          <Tag bordered={false} color="processing" style={{ marginInlineEnd: 0 }}>
+                            当前
+                          </Tag>
+                        )}
+                      </div>
+                      <Tag
+                        color={record.status === 1 ? 'success' : 'error'}
+                        bordered={false}
+                        style={{ marginInlineEnd: 0, flexShrink: 0 }}
+                      >
+                        {record.status === 1 ? '启用' : '禁用'}
+                      </Tag>
+                    </div>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 'var(--space-2)',
+                        flexWrap: 'wrap',
+                        fontSize: 12,
+                        color: CSS_PALETTE.muted,
+                      }}
+                    >
+                      {record.role === 'SUPER_ADMIN' ? (
+                        <Tag color="purple" bordered={false} style={{ marginInlineEnd: 0, fontWeight: 600 }}>
+                          全部权限 · 超管
+                        </Tag>
+                      ) : (
+                        <Tag
+                          bordered={false}
+                          style={{ marginInlineEnd: 0, cursor: cannotManage ? 'default' : 'pointer' }}
+                          onClick={cannotManage ? undefined : () => openPermDrawer(record)}
+                        >
+                          已授权 {perms.length}/{totalMenuCount} 项
+                        </Tag>
+                      )}
+                      <span className="tabular-nums">{record.lastLoginAt || '从未登录'}</span>
+                    </div>
+                    {record.remark && (
+                      <div style={{ fontSize: 12, color: CSS_PALETTE.slate }}>{record.remark}</div>
+                    )}
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: 6,
+                        paddingTop: 'var(--space-2)',
+                        borderTop: `1px solid ${CSS_PALETTE.lineSoft}`,
+                      }}
+                    >
+                      {record.role === 'SUPER_ADMIN' && isSelf ? (
+                        <span style={{ color: CSS_PALETTE.muted, fontSize: 12 }}>系统内置</span>
+                      ) : cannotManage ? (
+                        <span style={{ color: CSS_PALETTE.muted, fontSize: 12 }}>仅超管可操作</span>
+                      ) : (
+                        <>
+                          <Button size="small" onClick={() => openPermDrawer(record)}>
+                            配置权限
+                          </Button>
+                          <Button size="small" onClick={() => openEditModal(record)}>
+                            编辑
+                          </Button>
+                          <Button
+                            size="small"
+                            onClick={() => {
+                              setResetTarget(record)
+                              resetForm.setFieldsValue({
+                                newPassword: generateStrongPassword(),
+                                mustChangePassword: false,
+                              })
+                            }}
+                          >
+                            重置密码
+                          </Button>
+                          {record.status === 1 ? (
+                            <Popconfirm
+                              title={`禁用账号「${record.username}」？`}
+                              description="禁用后该账号将被立即强制下线，确认禁用？"
+                              disabled={isSelf}
+                              onConfirm={() => void handleToggleStatus(record, false)}
+                            >
+                              <Button size="small" disabled={isSelf}>
+                                禁用
+                              </Button>
+                            </Popconfirm>
+                          ) : (
+                            <Button size="small" onClick={() => void handleToggleStatus(record, true)}>
+                              启用
+                            </Button>
+                          )}
+                          <Popconfirm
+                            title={`确定删除账号「${record.username}」？`}
+                            description="删除后该账号所有在线终端将立即失效。"
+                            disabled={isSelf}
+                            onConfirm={() => void handleDeleteUser(record)}
+                          >
+                            <Button size="small" disabled={isSelf}>
+                              删除
+                            </Button>
+                          </Popconfirm>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <Table<AuthUserVO>
+              rowKey="id"
+              loading={loading && rows.length === 0}
+              columns={columns}
+              dataSource={rows}
+              scroll={{ x: 880 }}
+              pagination={{
+                current: pageNum,
+                pageSize,
+                total,
+                showSizeChanger: true,
+                showTotal: (t) => `共 ${t} 个账号`,
+                onChange: (p, s) => {
+                  setPageNum(p)
+                  setPageSize(s)
+                },
+              }}
+            />
+          )}
         </div>
       </div>
 
       <Modal
         open={createModalOpen}
         centered
-        width={820}
+        width={isSmallScreen ? 'calc(100vw - 24px)' : 820}
         title={
           <Space size={8}>
             <TeamOutlined />
@@ -745,7 +899,13 @@ export default function UserManageView({
         confirmLoading={submitting}
       >
         <Form form={userForm} layout="vertical" onFinish={(v) => void handleUserSubmit(v)}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0 14px' }}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: isSmallScreen ? '1fr' : 'repeat(2, minmax(0, 1fr))',
+              gap: '0 14px',
+            }}
+          >
             <Form.Item
               name="username"
               label="登录账号"
@@ -767,7 +927,7 @@ export default function UserManageView({
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: editingUser ? '1fr' : 'repeat(2, minmax(0, 1fr))',
+              gridTemplateColumns: editingUser || isSmallScreen ? '1fr' : 'repeat(2, minmax(0, 1fr))',
               gap: '0 14px',
             }}
           >
@@ -840,7 +1000,7 @@ export default function UserManageView({
 
       <Drawer
         open={Boolean(permTarget)}
-        width={620}
+        width={isSmallScreen ? '100%' : 620}
         title={
           <Space size={8}>
             <span>
