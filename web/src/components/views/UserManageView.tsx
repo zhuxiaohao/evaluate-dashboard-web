@@ -431,7 +431,13 @@ export default function UserManageView({
           </Space>
         ),
       },
-      { title: '姓名', dataIndex: 'displayName', key: 'displayName', width: 120 },
+      {
+        title: '姓名',
+        dataIndex: 'displayName',
+        key: 'displayName',
+        width: 140,
+        render: (val?: string) => <span style={{ whiteSpace: 'nowrap' }}>{val || '—'}</span>,
+      },
       {
         title: '身份与菜单权限',
         key: 'perms',
@@ -697,7 +703,7 @@ export default function UserManageView({
           loading={loading}
           columns={columns}
           dataSource={rows}
-          scroll={{ x: 960 }}
+          scroll={{ x: 1120 }}
           pagination={{
             current: pageNum,
             pageSize,
