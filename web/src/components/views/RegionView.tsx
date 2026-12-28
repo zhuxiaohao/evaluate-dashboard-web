@@ -3,7 +3,8 @@ import { Alert, Button, Input, Segmented, Select, Table, Tag } from 'antd'
 import { ArrowLeftOutlined } from '@ant-design/icons'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 import { fetchCockpitInsights } from '../../api/statistics'
-import { CHART_TOOLTIP, HEATMAP_BLUE_SCALE, PALETTE, TOOLTIP_INK } from '../../constants/theme'
+import { HEATMAP_BLUE_SCALE, TOOLTIP_INK } from '../../constants/theme'
+import { useChartPalette } from '../../hooks/useChartPalette'
 import type { CockpitCityItemVO, CockpitInsightsVO, OrganModuleStatsQuery } from '../../types/statistics'
 import { escapeHtml, formatNumber, messageOf } from '../../utils/format'
 import { getMap, registerMap, useEChart, type EChartOption } from '../dashboard/echarts'
@@ -46,6 +47,7 @@ export default function RegionView({
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(15)
   const isSmallScreen = useIsSmallScreen()
+  const { palette, tooltip } = useChartPalette()
   const [metric, setMetric] = useState<RegionMetricKey>('total')
   const [selectedProvince, setSelectedProvince] = useState<string | null>(null)
   const [mapReady, setMapReady] = useState(() => Boolean(getMap('china')))
@@ -180,7 +182,7 @@ export default function RegionView({
     const byName = new Map(validProvinces.map((p) => [p.name, p]))
     return {
       tooltip: {
-        ...CHART_TOOLTIP,
+        ...tooltip,
         trigger: 'item',
         formatter: (params: unknown) => {
           const p = params as { name?: string }
@@ -211,7 +213,7 @@ export default function RegionView({
             text: ['高', '低'],
             calculable: false,
             inRange: { color: [...HEATMAP_BLUE_SCALE] },
-            textStyle: { color: PALETTE.muted, fontSize: 10 },
+            textStyle: { color: palette.muted, fontSize: 10 },
           }
         : {
             min: 0,
@@ -221,7 +223,7 @@ export default function RegionView({
             text: ['高', '低'],
             calculable: false,
             inRange: { color: [...HEATMAP_BLUE_SCALE] },
-            textStyle: { color: PALETTE.muted, fontSize: 11 },
+            textStyle: { color: palette.muted, fontSize: 11 },
           },
       series: [
         {
@@ -232,28 +234,38 @@ export default function RegionView({
           zoom: isSmallScreen ? 1.15 : 1.22,
           selectedMode: false,
           label: { show: false },
-          itemStyle: { areaColor: PALETTE.lineSoft, borderColor: PALETTE.surface, borderWidth: 0.9 },
+          itemStyle: { areaColor: palette.lineSoft, borderColor: palette.surface, borderWidth: 0.9 },
           emphasis: {
-            label: { show: true, color: PALETTE.ink, fontSize: 11 },
-            itemStyle: { areaColor: PALETTE.info, borderColor: PALETTE.surface, borderWidth: 1.2 },
+            label: { show: true, color: palette.ink, fontSize: 11 },
+            itemStyle: { areaColor: palette.info, borderColor: palette.surface, borderWidth: 1.2 },
           },
           data: validProvinces.map((p) => ({
             name: p.name,
             value: p[metric],
             itemStyle:
-              selectedProvince === p.name ? { borderColor: PALETTE.ink, borderWidth: 1.8 } : undefined,
+              selectedProvince === p.name ? { borderColor: palette.ink, borderWidth: 1.8 } : undefined,
           })),
         },
       ],
     }
-  }, [mapReady, validProvinces, metric, visualMax, metricOption.label, selectedProvince, isSmallScreen])
+  }, [
+    mapReady,
+    validProvinces,
+    metric,
+    visualMax,
+    metricOption.label,
+    selectedProvince,
+    isSmallScreen,
+    palette,
+    tooltip,
+  ])
 
   const provinceBarOption = useMemo<EChartOption | null>(() => {
     if (topProvinces.length === 0) return null
     const reversed = [...topProvinces].reverse()
     return {
       tooltip: {
-        ...CHART_TOOLTIP,
+        ...tooltip,
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
         formatter: (params: unknown) => {
@@ -268,8 +280,8 @@ export default function RegionView({
       grid: { left: 8, right: 56, top: 8, bottom: 20, containLabel: true },
       xAxis: {
         type: 'value',
-        splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
-        axisLabel: { color: PALETTE.muted, fontSize: 11 },
+        splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
+        axisLabel: { color: palette.muted, fontSize: 11 },
       },
       yAxis: {
         type: 'category',
@@ -278,7 +290,7 @@ export default function RegionView({
         ),
         axisLine: { show: false },
         axisTick: { show: false },
-        axisLabel: { color: PALETTE.slate, fontSize: 12 },
+        axisLabel: { color: palette.slate, fontSize: 12 },
       },
       series: [
         {
@@ -287,14 +299,14 @@ export default function RegionView({
           data: reversed.map((p) => ({
             value: p[metric],
             itemStyle: {
-              color: selectedProvince === p.name ? PALETTE.ink : PALETTE.info,
+              color: selectedProvince === p.name ? palette.ink : palette.info,
               borderRadius: [0, 4, 4, 0],
             },
           })),
           label: {
             show: true,
             position: 'right',
-            color: PALETTE.muted,
+            color: palette.muted,
             fontSize: 11,
             formatter: (params: { value?: number | string }) => {
               const value = params.value ?? 0
@@ -304,25 +316,25 @@ export default function RegionView({
         },
       ],
     }
-  }, [topProvinces, metric, metricOption, selectedProvince])
+  }, [topProvinces, metric, metricOption, selectedProvince, palette, tooltip])
 
   const cityBarOption = useMemo<EChartOption | null>(() => {
     if (cityRows.length === 0) return null
     const reversed = [...cityRows].reverse()
     return {
-      tooltip: { ...CHART_TOOLTIP, trigger: 'axis', axisPointer: { type: 'shadow' } },
+      tooltip: { ...tooltip, trigger: 'axis', axisPointer: { type: 'shadow' } },
       grid: { left: 10, right: 56, top: 10, bottom: 24, containLabel: true },
       xAxis: {
         type: 'value',
-        splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
-        axisLabel: { color: PALETTE.muted, fontSize: 11 },
+        splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
+        axisLabel: { color: palette.muted, fontSize: 11 },
       },
       yAxis: {
         type: 'category',
         data: reversed.map((c) => c.city || '—'),
         axisLine: { show: false },
         axisTick: { show: false },
-        axisLabel: { color: PALETTE.slate, fontSize: 12 },
+        axisLabel: { color: palette.slate, fontSize: 12 },
       },
       series: [
         {
@@ -331,12 +343,12 @@ export default function RegionView({
           barMaxWidth: 20,
           data: reversed.map((c) => ({
             value: c[metric] || 0,
-            itemStyle: { color: PALETTE.ink2, borderRadius: [0, 4, 4, 0] },
+            itemStyle: { color: palette.ink2, borderRadius: [0, 4, 4, 0] },
           })),
           label: {
             show: true,
             position: 'right',
-            color: PALETTE.muted,
+            color: palette.muted,
             fontSize: 11,
             formatter: (params: { value?: number | string }) => {
               const value = params.value ?? 0
@@ -346,7 +358,7 @@ export default function RegionView({
         },
       ],
     }
-  }, [cityRows, metric, metricOption])
+  }, [cityRows, metric, metricOption, palette, tooltip])
 
   const provinceMapRef = useEChart(provinceMapOption, (params) => {
     const name = typeof params.name === 'string' ? params.name : ''

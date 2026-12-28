@@ -354,7 +354,7 @@ export default function JncStyleUsageCard({
   return (
     <ContentInsightCard
       title="成长档案风格使用率"
-      color={MODULES.jnc.color}
+      color={MODULES.jnc.cssColor}
       sub={
         compact
           ? `风格份额 + 覆盖广度 + 档案页产出，共 ${styledRows.length} 种在用风格`

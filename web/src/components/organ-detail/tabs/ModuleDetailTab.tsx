@@ -110,7 +110,7 @@ export default function ModuleDetailTab({
                     style={{
                       width: `${(item.val / maxVal) * 100}%`,
                       height: '100%',
-                      background: MODULES[detailTab].color,
+                      background: MODULES[detailTab].cssColor,
                     }}
                   />
                 </div>

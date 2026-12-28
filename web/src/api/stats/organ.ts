@@ -283,25 +283,35 @@ export function fetchParentEngagementTrend(
 }
 
 /** 导出负责人管辖园所汇总 Excel（需登录，单次最多 5000 条） */
-export function exportSalespersonSummary(params: OrganModuleStatsQuery): Promise<Blob> {
-  return apiClient.postBlob(`${STATS_BASE}/exportSummary`, params)
+export function exportSalespersonSummary(
+  params: OrganModuleStatsQuery,
+  config?: RequestConfig,
+): Promise<Blob> {
+  return apiClient.postBlob(`${STATS_BASE}/exportSummary`, params, { signal: config?.signal })
 }
 
 /** 导出园所全模块使用矩阵 Excel（需登录） */
-export function exportOrganMatrix(params: OrganModuleStatsQuery): Promise<Blob> {
-  return apiClient.postBlob(`${STATS_BASE}/exportMatrix`, params)
+export function exportOrganMatrix(
+  params: OrganModuleStatsQuery,
+  config?: RequestConfig,
+): Promise<Blob> {
+  return apiClient.postBlob(`${STATS_BASE}/exportMatrix`, params, { signal: config?.signal })
 }
 
 /** 导出园所教师活跃与行为明细 Excel（需登录） */
 export function exportTeacherDailyStats(
   params: OrganModuleStatsQuery & { teacherName?: string },
+  config?: RequestConfig,
 ): Promise<Blob> {
-  return apiClient.postBlob(`${STATS_BASE}/exportTeachers`, params)
+  return apiClient.postBlob(`${STATS_BASE}/exportTeachers`, params, { signal: config?.signal })
 }
 
 /** 导出风险预警统计汇总与 D/C 级明细多 Sheet Excel（需登录） */
-export function exportRiskDigest(params: OrganModuleStatsQuery): Promise<Blob> {
-  return apiClient.postBlob(`${STATS_BASE}/exportRiskDigest`, params)
+export function exportRiskDigest(
+  params: OrganModuleStatsQuery,
+  config?: RequestConfig,
+): Promise<Blob> {
+  return apiClient.postBlob(`${STATS_BASE}/exportRiskDigest`, params, { signal: config?.signal })
 }
 
 /** 导出周期对比分析多 Sheet Excel（需登录） */
@@ -312,13 +322,17 @@ export function exportPeriodCompare(
     prevStartDate?: string
     prevEndDate?: string
   },
+  config?: RequestConfig,
 ): Promise<Blob> {
-  return apiClient.postBlob(`${STATS_BASE}/exportPeriodCompare`, params)
+  return apiClient.postBlob(`${STATS_BASE}/exportPeriodCompare`, params, { signal: config?.signal })
 }
 
 /** 导出运营驾驶舱综合汇报包 4 Sheet Excel（需登录） */
-export function exportExecutivePack(params: OrganModuleStatsQuery): Promise<Blob> {
-  return apiClient.postBlob(`${STATS_BASE}/exportExecutivePack`, params)
+export function exportExecutivePack(
+  params: OrganModuleStatsQuery,
+  config?: RequestConfig,
+): Promise<Blob> {
+  return apiClient.postBlob(`${STATS_BASE}/exportExecutivePack`, params, { signal: config?.signal })
 }
 
 /** 预览或试推每日风险预警 / 每周高管周报 Markdown（仅管理员） */
@@ -362,8 +376,15 @@ export function addOrganFollowUp(payload: OrganFollowUpDTO): Promise<OrganFollow
 }
 
 /** 查询高风险预警园所清单（Top 20） */
-export function fetchRiskDigest(params: OrganModuleStatsQuery): Promise<OrganMatrixRowVO[]> {
-  return apiClient.get<OrganMatrixRowVO[]>(withOpenAccess(`${STATS_BASE}/riskDigest`), params)
+export function fetchRiskDigest(
+  params: OrganModuleStatsQuery,
+  config?: RequestConfig,
+): Promise<OrganMatrixRowVO[]> {
+  return apiClient.get<OrganMatrixRowVO[]>(
+    withOpenAccess(`${STATS_BASE}/riskDigest`),
+    params,
+    { signal: config?.signal },
+  )
 }
 
 /** 查询宽表同步执行历史状态 */
@@ -371,8 +392,10 @@ export function fetchSyncHistory(config?: RequestConfig): Promise<SyncHistoryVO[
   return apiClient.get<SyncHistoryVO[]>(withOpenAccess(`${STATS_BASE}/syncStatus`), undefined, config)
 }
 
-export function fetchRiskWebhookConfig(): Promise<RiskWebhookConfigVO> {
-  return apiClient.get<RiskWebhookConfigVO>(withOpenAccess(`${STATS_BASE}/riskWebhook`))
+export function fetchRiskWebhookConfig(config?: RequestConfig): Promise<RiskWebhookConfigVO> {
+  return apiClient.get<RiskWebhookConfigVO>(withOpenAccess(`${STATS_BASE}/riskWebhook`), undefined, {
+    signal: config?.signal,
+  })
 }
 
 /** 触发近 N 天宽表手动补算（需管理员登录态） */

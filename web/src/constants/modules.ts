@@ -1,11 +1,34 @@
-import { PALETTE } from './theme'
+import { CSS_PALETTE, DARK_PALETTE, PALETTE } from './theme'
 import type { ModuleKey, SalespersonSummaryVO } from '../types/statistics'
 
-export const MODULES: Record<ModuleKey, { label: string; short: string; color: string }> = {
-  zhjx: { label: '智慧教学', short: '教', color: PALETTE.info },
-  tysg: { label: '童影拾光', short: '拾', color: PALETTE.moduleTysg },
-  jnc: { label: '成长档案', short: '档', color: PALETTE.violet },
-  gcjl: { label: '观察记录', short: '观', color: PALETTE.moduleGcjl },
+/**
+ * 模块元数据：
+ * - `cssColor` 供 DOM 内联样式使用，走 CSS 变量自动适配深浅主题；
+ * - 图表 Canvas 色值统一通过 `getModulePalette(isDark)` 获取，避免静态浅色泄漏。
+ */
+export const MODULES: Record<ModuleKey, { label: string; short: string; cssColor: string }> = {
+  zhjx: { label: '智慧教学', short: '教', cssColor: CSS_PALETTE.info },
+  tysg: { label: '童影拾光', short: '拾', cssColor: CSS_PALETTE.success },
+  jnc: { label: '成长档案', short: '档', cssColor: CSS_PALETTE.violet },
+  gcjl: { label: '观察记录', short: '观', cssColor: CSS_PALETTE.warning },
+}
+
+/** 图表用模块色：Canvas 无法读取 CSS 变量，按深浅主题返回对应色值 */
+export function getModulePalette(isDark: boolean): Record<ModuleKey, string> {
+  if (isDark) {
+    return {
+      zhjx: DARK_PALETTE.info,
+      tysg: DARK_PALETTE.success,
+      jnc: DARK_PALETTE.brand,
+      gcjl: DARK_PALETTE.warning,
+    }
+  }
+  return {
+    zhjx: PALETTE.info,
+    tysg: PALETTE.moduleTysg,
+    jnc: PALETTE.violet,
+    gcjl: PALETTE.moduleGcjl,
+  }
 }
 
 export const MODULE_KEYS = Object.keys(MODULES) as ModuleKey[]
@@ -37,21 +60,21 @@ export const APP_LABEL_MAP: Record<number, string> = {
 }
 
 export const APP_COLOR_MAP: Record<number, string> = {
-  10000: PALETTE.brand,
-  10001: PALETTE.slate,
-  10002: PALETTE.teal,
-  10003: PALETTE.violet,
-  10004: PALETTE.warning,
-  10005: PALETTE.info,
-  10006: PALETTE.brand,
-  10007: PALETTE.success,
-  10008: PALETTE.info,
-  10009: PALETTE.success,
-  10010: PALETTE.moduleGcjl,
-  10011: PALETTE.violet,
-  10012: PALETTE.moduleTysg,
-  10013: PALETTE.brand,
-  20001: PALETTE.warning,
+  10000: CSS_PALETTE.brand,
+  10001: CSS_PALETTE.slate,
+  10002: CSS_PALETTE.teal,
+  10003: CSS_PALETTE.violet,
+  10004: CSS_PALETTE.warning,
+  10005: CSS_PALETTE.info,
+  10006: CSS_PALETTE.brand,
+  10007: CSS_PALETTE.success,
+  10008: CSS_PALETTE.info,
+  10009: CSS_PALETTE.success,
+  10010: CSS_PALETTE.warning,
+  10011: CSS_PALETTE.violet,
+  10012: CSS_PALETTE.success,
+  10013: CSS_PALETTE.brand,
+  20001: CSS_PALETTE.warning,
 }
 
 export const BIZ_TYPE_LABELS: Record<string, string> = {

@@ -96,7 +96,7 @@ function MatrixCard({
             return (
               <Tooltip key={key} title={`${MODULES[key].label}：${MODULE_CELL_DETAIL[key](row)}`}>
                 <span className={`module-cell${value === 0 ? ' module-cell--empty' : ''}`}>
-                  <i style={{ background: MODULES[key].color }} />
+                  <i style={{ background: MODULES[key].cssColor }} />
                   <span className="tabular-nums">{formatNumber(value)}</span>
                 </span>
               </Tooltip>

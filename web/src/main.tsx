@@ -1,9 +1,8 @@
 import { Component, StrictMode, type ErrorInfo, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Button, ConfigProvider, Result, theme as antdTheme } from 'antd'
-import zhCN from 'antd/locale/zh_CN'
-import { DARK_PALETTE, PALETTE } from './constants/theme'
-import { ThemeModeProvider, useThemeMode } from './hooks/useThemeMode'
+import { Button, Result } from 'antd'
+import { ThemeModeProvider } from './hooks/useThemeMode'
+import { ThemedRoot } from './theme/ThemedRoot'
 import App from './App.tsx'
 import './api/swrCache' // 注册 SWR 快照清理钩子（issues/125 S-01 / C-02）
 import { initFrontendObservability, reportFrontendError } from './utils/observability'
@@ -56,61 +55,14 @@ class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryStat
   }
 }
 
-/** 根据浅色/深色主题动态配置 Ant Design 5 算法与语义令牌 */
-function ThemedRoot() {
-  const { isDark } = useThemeMode()
-  const active = isDark ? DARK_PALETTE : PALETTE
+/** 应用根：Ant Design 主题配置（含暗色浮层/圆角/减弱动效）与错误边界 */
+function ThemedApp() {
   return (
-    <ConfigProvider
-      locale={zhCN}
-      theme={{
-        algorithm: isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
-        token: {
-          colorPrimary: active.brand,
-          colorInfo: active.info,
-          colorSuccess: active.success,
-          colorWarning: active.warning,
-          colorError: active.danger,
-          colorText: active.ink,
-          colorTextSecondary: active.slate,
-          colorTextTertiary: active.muted,
-          colorTextPlaceholder: active.muted,
-          colorBgLayout: active.canvas,
-          colorBgContainer: active.surface,
-          colorBorderSecondary: active.line,
-          borderRadius: 10,
-          borderRadiusLG: 16,
-          fontSize: 13,
-          fontFamily:
-            "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif",
-          controlHeight: 32,
-        },
-        components: {
-          Card: {
-            headerFontSize: 13,
-            paddingLG: 18,
-          },
-          Table: {
-            cellPaddingBlockSM: 9,
-            headerBg: isDark ? DARK_PALETTE.surfaceSubtle : PALETTE.lineSoft,
-            rowHoverBg: isDark ? DARK_PALETTE.surfaceSubtle : PALETTE.lineSoft,
-          },
-          Segmented: {
-            itemSelectedBg: active.surface,
-            itemSelectedColor: active.ink,
-          },
-          Tabs: {
-            itemColor: active.slate,
-            itemSelectedColor: active.brand,
-            inkBarColor: active.brand,
-          },
-        },
-      }}
-    >
+    <ThemedRoot>
       <ErrorBoundary>
         <App />
       </ErrorBoundary>
-    </ConfigProvider>
+    </ThemedRoot>
   )
 }
 
@@ -119,7 +71,7 @@ initFrontendObservability()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeModeProvider>
-      <ThemedRoot />
+      <ThemedApp />
     </ThemeModeProvider>
   </StrictMode>,
 )

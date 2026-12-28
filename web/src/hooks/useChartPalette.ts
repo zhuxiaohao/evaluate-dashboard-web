@@ -10,6 +10,7 @@ export interface ChartThemePalette {
   danger: string
   violet: string
   ink: string
+  ink2: string
   slate: string
   muted: string
   line: string
@@ -50,6 +51,7 @@ export function buildChartPalette(isDark: boolean): {
         danger: DARK_PALETTE.danger,
         violet: PALETTE.violet,
         ink: DARK_PALETTE.ink,
+        ink2: DARK_PALETTE.slate,
         slate: DARK_PALETTE.slate,
         muted: DARK_PALETTE.muted,
         line: DARK_PALETTE.line,
@@ -76,6 +78,7 @@ export function buildChartPalette(isDark: boolean): {
       danger: PALETTE.danger,
       violet: PALETTE.violet,
       ink: PALETTE.ink,
+      ink2: PALETTE.ink2,
       slate: PALETTE.slate,
       muted: PALETTE.muted,
       line: PALETTE.line,

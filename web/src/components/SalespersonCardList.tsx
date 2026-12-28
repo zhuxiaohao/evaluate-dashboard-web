@@ -73,7 +73,7 @@ function SalespersonCard({
         <div className="module-cell-group module-cell-group--card">
           {MODULE_KEYS.map((key) => (
             <span className="module-cell" key={key}>
-              <i style={{ background: MODULES[key].color }} />
+              <i style={{ background: MODULES[key].cssColor }} />
               <span>
                 {MODULES[key].label}{' '}
                 <b className="tabular-nums">{formatNumber(row[SUMMARY_COUNT_KEYS[key]])}</b>

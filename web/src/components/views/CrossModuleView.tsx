@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button, Segmented, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { fetchOrganMatrix } from '../../api/statistics'
-import { CHART_TOOLTIP, CSS_PALETTE, PALETTE, TOOLTIP_INK } from '../../constants/theme'
+import { CSS_PALETTE, TOOLTIP_INK } from '../../constants/theme'
+import { useChartPalette } from '../../hooks/useChartPalette'
 import type { OrganMatrixRowVO, OrganModuleStatsQuery } from '../../types/statistics'
 import { displayText, escapeHtml, formatNumber, messageOf } from '../../utils/format'
 import {
@@ -58,6 +59,7 @@ export default function CrossModuleView({
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(12)
   const lastKeyRef = useRef('')
+  const { palette, tooltip } = useChartPalette()
   const promoPanelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -138,7 +140,7 @@ export default function CrossModuleView({
     if (metrics.sampleSize === 0) return null
     return {
       tooltip: {
-        ...CHART_TOOLTIP,
+        ...tooltip,
         trigger: 'axis',
         axisPointer: { type: 'cross' },
         formatter: (params: unknown) => {
@@ -158,29 +160,29 @@ export default function CrossModuleView({
           ].join('')
         },
       },
-      legend: { top: 0, textStyle: { color: PALETTE.slate, fontSize: 12 } },
+      legend: { top: 0, textStyle: { color: palette.slate, fontSize: 12 } },
       grid: { left: 10, right: 16, top: 36, bottom: 24, containLabel: true },
       xAxis: {
         type: 'category',
         data: metrics.buckets.map((b) => `${b.moduleCount} 个模块`),
-        axisLabel: { color: PALETTE.slate, fontSize: 12 },
-        axisLine: { lineStyle: { color: PALETTE.line } },
+        axisLabel: { color: palette.slate, fontSize: 12 },
+        axisLine: { lineStyle: { color: palette.line } },
       },
       yAxis: [
         {
           type: 'value',
           name: '园所数',
-          nameTextStyle: { color: PALETTE.muted, fontSize: 11 },
-          splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
-          axisLabel: { color: PALETTE.muted, fontSize: 11 },
+          nameTextStyle: { color: palette.muted, fontSize: 11 },
+          splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
+          axisLabel: { color: palette.muted, fontSize: 11 },
         },
         {
           type: 'value',
           name: '健康分',
           max: 100,
-          nameTextStyle: { color: PALETTE.muted, fontSize: 11 },
+          nameTextStyle: { color: palette.muted, fontSize: 11 },
           splitLine: { show: false },
-          axisLabel: { color: PALETTE.muted, fontSize: 11 },
+          axisLabel: { color: palette.muted, fontSize: 11 },
         },
       ],
       series: [
@@ -188,7 +190,7 @@ export default function CrossModuleView({
           name: '园所数',
           type: 'bar',
           barMaxWidth: 32,
-          itemStyle: { color: PALETTE.info, borderRadius: [4, 4, 0, 0] },
+          itemStyle: { color: palette.info, borderRadius: [4, 4, 0, 0] },
           data: metrics.buckets.map((b) => b.gardenCount),
         },
         {
@@ -197,13 +199,13 @@ export default function CrossModuleView({
           yAxisIndex: 1,
           smooth: true,
           symbolSize: 7,
-          itemStyle: { color: PALETTE.brand },
-          lineStyle: { width: 2.5, color: PALETTE.brand },
+          itemStyle: { color: palette.brand },
+          lineStyle: { width: 2.5, color: palette.brand },
           data: metrics.buckets.map((b) => b.avgHealthScore),
         },
       ],
     }
-  }, [metrics])
+  }, [metrics, palette, tooltip])
 
   const comboChartRef = useEChart(comboChartOption)
 

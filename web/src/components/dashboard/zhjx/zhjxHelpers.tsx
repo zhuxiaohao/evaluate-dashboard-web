@@ -1,14 +1,12 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { Button, Space, Tag, Tooltip, type TableProps } from 'antd'
 import { BIZ_TYPE_LABELS } from '../../../constants/modules'
+import { HEATMAP_BLUE_SCALE, TOOLTIP_INK, hexToRgba, CSS_PALETTE } from '../../../constants/theme'
 import {
-  CHART_TOOLTIP,
-  HEATMAP_BLUE_SCALE,
-  PALETTE,
-  TOOLTIP_INK,
-  hexToRgba,
-  CSS_PALETTE,
-} from '../../../constants/theme'
+  buildChartPalette,
+  type ChartThemePalette,
+  type ChartTooltipConfig,
+} from '../../../hooks/useChartPalette'
 import type {
   OrganMatrixRowVO,
   ZhjxContentNodeVO,
@@ -49,31 +47,42 @@ export function formatGradeSemester(gradeCode?: number, semester?: number): stri
   return grade
 }
 
+const LIGHT_CHART = buildChartPalette(false)
+
 export function buildZhjxHourlyOption(params: {
   hourly: ZhjxHourlyVO[]
   hourlyHeatmap: ZhjxHourlyHeatmapVO | null
   hourlyViewMode: 'all' | 'workdayWeekend' | 'heatmap'
   isMobile: boolean
+  palette?: ChartThemePalette
+  tooltip?: ChartTooltipConfig
 }): EChartOption {
-  const { hourly, hourlyHeatmap, hourlyViewMode, isMobile } = params
+  const {
+    hourly,
+    hourlyHeatmap,
+    hourlyViewMode,
+    isMobile,
+    palette = LIGHT_CHART.palette,
+    tooltip = LIGHT_CHART.tooltip,
+  } = params
   if (hourlyViewMode === 'workdayWeekend' && hourlyHeatmap) {
     const hours = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`)
     const wdClicks = (hourlyHeatmap.workdayHourly || []).map((i) => asNumber(i.clickCount))
     const weClicks = (hourlyHeatmap.weekendHourly || []).map((i) => asNumber(i.clickCount))
     return {
-      tooltip: { ...CHART_TOOLTIP, trigger: 'axis', axisPointer: { type: 'shadow' } },
-      legend: { top: 0, left: 'center', textStyle: { color: PALETTE.slate, fontSize: 11 } },
+      tooltip: { ...tooltip, trigger: 'axis', axisPointer: { type: 'shadow' } },
+      legend: { top: 0, left: 'center', textStyle: { color: palette.slate, fontSize: 11 } },
       grid: { left: isMobile ? 36 : 44, right: 16, top: 40, bottom: 26 },
       xAxis: {
         type: 'category',
         data: hours,
-        axisLabel: { color: PALETTE.muted, fontSize: 11, interval: isMobile ? 3 : 2 },
+        axisLabel: { color: palette.muted, fontSize: 11, interval: isMobile ? 3 : 2 },
       },
       yAxis: {
         type: 'value',
         name: '次数',
-        axisLabel: { color: PALETTE.muted, fontSize: 11 },
-        splitLine: { lineStyle: { color: hexToRgba(PALETTE.lineSoft, 0.7), type: 'dashed' } },
+        axisLabel: { color: palette.muted, fontSize: 11 },
+        splitLine: { lineStyle: { color: hexToRgba(palette.lineSoft, 0.7), type: 'dashed' } },
       },
       series: [
         {
@@ -81,14 +90,14 @@ export function buildZhjxHourlyOption(params: {
           type: 'bar',
           data: wdClicks,
           barMaxWidth: 14,
-          itemStyle: { color: PALETTE.brand, borderRadius: [3, 3, 0, 0] },
+          itemStyle: { color: palette.brand, borderRadius: [3, 3, 0, 0] },
         },
         {
           name: '周末',
           type: 'bar',
           data: weClicks,
           barMaxWidth: 14,
-          itemStyle: { color: PALETTE.warning, borderRadius: [3, 3, 0, 0] },
+          itemStyle: { color: palette.warning, borderRadius: [3, 3, 0, 0] },
         },
       ],
     }
@@ -105,7 +114,7 @@ export function buildZhjxHourlyOption(params: {
     })
     return {
       tooltip: {
-        ...CHART_TOOLTIP,
+        ...tooltip,
         position: 'top',
         formatter: (params: unknown) => {
           const val = (params as { value?: number[] })?.value || [0, 0, 0]
@@ -118,13 +127,13 @@ export function buildZhjxHourlyOption(params: {
         type: 'category',
         data: hours,
         splitArea: { show: true },
-        axisLabel: { color: PALETTE.muted, fontSize: 11, interval: isMobile ? 2 : 0 },
+        axisLabel: { color: palette.muted, fontSize: 11, interval: isMobile ? 2 : 0 },
       },
       yAxis: {
         type: 'category',
         data: days,
         splitArea: { show: true },
-        axisLabel: { color: PALETTE.muted, fontSize: 11 },
+        axisLabel: { color: palette.muted, fontSize: 11 },
       },
       visualMap: { min: 0, max: maxClick, show: false, inRange: { color: [...HEATMAP_BLUE_SCALE] } },
       series: [{ type: 'heatmap', data: points, label: { show: false } }],
@@ -135,7 +144,7 @@ export function buildZhjxHourlyOption(params: {
   const minutes = hourly.map((i) => Math.round((i.durationSeconds / 60) * 10) / 10)
   return {
     tooltip: {
-      ...CHART_TOOLTIP,
+      ...tooltip,
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
       formatter: (params: unknown) => {
@@ -155,28 +164,28 @@ export function buildZhjxHourlyOption(params: {
       top: 0,
       left: 'center',
       itemGap: 18,
-      textStyle: { color: PALETTE.slate, fontSize: 11 },
+      textStyle: { color: palette.slate, fontSize: 11 },
     },
     grid: { left: isMobile ? 36 : 44, right: isMobile ? 38 : 50, top: 46, bottom: 26 },
     xAxis: {
       type: 'category',
       data: hours,
-      axisLabel: { color: PALETTE.muted, fontSize: 11, interval: isMobile ? 3 : 2 },
-      axisLine: { lineStyle: { color: PALETTE.lineStrong } },
+      axisLabel: { color: palette.muted, fontSize: 11, interval: isMobile ? 3 : 2 },
+      axisLine: { lineStyle: { color: palette.lineStrong } },
     },
     yAxis: [
       {
         type: 'value',
         name: '次数',
-        nameTextStyle: { color: PALETTE.muted, fontSize: 11 },
-        axisLabel: { color: PALETTE.muted, fontSize: 11 },
-        splitLine: { lineStyle: { color: hexToRgba(PALETTE.lineSoft, 0.7), type: 'dashed' } },
+        nameTextStyle: { color: palette.muted, fontSize: 11 },
+        axisLabel: { color: palette.muted, fontSize: 11 },
+        splitLine: { lineStyle: { color: hexToRgba(palette.lineSoft, 0.7), type: 'dashed' } },
       },
       {
         type: 'value',
         name: '分钟',
-        nameTextStyle: { color: PALETTE.muted, fontSize: 11 },
-        axisLabel: { color: PALETTE.muted, fontSize: 11 },
+        nameTextStyle: { color: palette.muted, fontSize: 11 },
+        axisLabel: { color: palette.muted, fontSize: 11 },
         splitLine: { show: false },
       },
     ],
@@ -186,7 +195,7 @@ export function buildZhjxHourlyOption(params: {
         type: 'bar',
         data: clicks,
         barMaxWidth: 18,
-        itemStyle: { color: PALETTE.info, borderRadius: [3, 3, 0, 0] },
+        itemStyle: { color: palette.info, borderRadius: [3, 3, 0, 0] },
       },
       {
         name: '使用时长(分)',
@@ -194,8 +203,8 @@ export function buildZhjxHourlyOption(params: {
         yAxisIndex: 1,
         smooth: true,
         data: minutes,
-        itemStyle: { color: PALETTE.violet },
-        lineStyle: { width: 2, color: PALETTE.violet },
+        itemStyle: { color: palette.violet },
+        lineStyle: { width: 2, color: palette.violet },
       },
     ],
   }

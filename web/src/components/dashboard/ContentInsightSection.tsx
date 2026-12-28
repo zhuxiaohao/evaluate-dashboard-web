@@ -145,7 +145,7 @@ export default function ContentInsightSection({
           <ModuleSemesterCoverageCard
             title="童影拾光"
             module="TYSG"
-            color={MODULES.tysg.color}
+            color={MODULES.tysg.cssColor}
             data={tysgCoverage}
             loading={tysgCoverageLoading}
             error={tysgCoverageError}
@@ -156,7 +156,7 @@ export default function ContentInsightSection({
           <ModuleSemesterCoverageCard
             title="观察记录"
             module="GCJL"
-            color={MODULES.gcjl.color}
+            color={MODULES.gcjl.cssColor}
             data={gcjlCoverage}
             loading={gcjlCoverageLoading}
             error={gcjlCoverageError}
@@ -184,7 +184,7 @@ export default function ContentInsightSection({
           <ModuleSemesterCoverageCard
             title="童影拾光"
             module="TYSG"
-            color={MODULES.tysg.color}
+            color={MODULES.tysg.cssColor}
             data={tysgCoverage}
             loading={tysgCoverageLoading}
             error={tysgCoverageError}
@@ -197,7 +197,7 @@ export default function ContentInsightSection({
           <ModuleSemesterCoverageCard
             title="观察记录"
             module="GCJL"
-            color={MODULES.gcjl.color}
+            color={MODULES.gcjl.cssColor}
             data={gcjlCoverage}
             loading={gcjlCoverageLoading}
             error={gcjlCoverageError}

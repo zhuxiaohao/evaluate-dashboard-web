@@ -189,24 +189,29 @@ export function useWxLoginSession({ portal, appTypeId, onSuccess, onError }: Opt
     }
   }, [finishWxTicketLogin, onError])
 
-  const loadQrCode = useCallback(async () => {
-    ticketConsumedRef.current = false
-    pollErrorCountRef.current = 0
-    setQrLoading(true)
-    onError(null)
-    setQrStatusText('正在生成微信扫码授权…')
-    setWxTargetPortal(portal)
-    try {
-      const res = await fetchWxQrUrl()
-      setQrData(res)
-      setQrStatusText('请使用微信扫描下方二维码')
-    } catch (err) {
-      setQrData(null)
-      onError(messageOf(err) || '微信二维码加载失败，点击重试；若持续异常请联系管理员')
-    } finally {
-      setQrLoading(false)
-    }
-  }, [portal, onError])
+  const loadQrCode = useCallback(
+    async (signal?: AbortSignal) => {
+      ticketConsumedRef.current = false
+      pollErrorCountRef.current = 0
+      setQrLoading(true)
+      onError(null)
+      setQrStatusText('正在生成微信扫码授权…')
+      setWxTargetPortal(portal)
+      try {
+        const res = await fetchWxQrUrl(undefined, { signal })
+        if (signal?.aborted) return
+        setQrData(res)
+        setQrStatusText('请使用微信扫描下方二维码')
+      } catch (err) {
+        if (signal?.aborted) return
+        setQrData(null)
+        onError(messageOf(err) || '微信二维码加载失败，点击重试；若持续异常请联系管理员')
+      } finally {
+        if (!signal?.aborted) setQrLoading(false)
+      }
+    },
+    [portal, onError],
+  )
 
   useEffect(() => {
     if (tab !== 'wx' || pendingBindTicket) {
@@ -217,17 +222,23 @@ export function useWxLoginSession({ portal, appTypeId, onSuccess, onError }: Opt
       callbackHandledRef.current = false
       return
     }
-    void loadQrCode()
-    return stopPolling
+    const controller = new AbortController()
+    void loadQrCode(controller.signal)
+    return () => {
+      controller.abort()
+      stopPolling()
+    }
   }, [tab, pendingBindTicket, loadQrCode, stopPolling])
 
   useEffect(() => {
     if (tab !== 'wx' || !qrData?.state || pendingBindTicket) return
     stopPolling()
+    const controller = new AbortController()
     pollTimerRef.current = window.setInterval(() => {
       if (document.visibilityState === 'hidden') return
-      void fetchWxQrStatus(qrData.state)
+      void fetchWxQrStatus(qrData.state, { signal: controller.signal })
         .then((res) => {
+          if (controller.signal.aborted) return
           pollErrorCountRef.current = 0
           if (res.status === 'AUTHORIZED' && res.ticket) {
             finishWxTicketLogin(res.ticket)
@@ -240,13 +251,17 @@ export function useWxLoginSession({ portal, appTypeId, onSuccess, onError }: Opt
           }
         })
         .catch(() => {
+          if (controller.signal.aborted) return
           pollErrorCountRef.current += 1
           if (pollErrorCountRef.current >= 3) {
             setQrStatusText('状态同步异常，请刷新二维码或新窗口打开')
           }
         })
     }, 2000)
-    return stopPolling
+    return () => {
+      controller.abort()
+      stopPolling()
+    }
   }, [tab, qrData, pendingBindTicket, finishWxTicketLogin, stopPolling])
 
   return {

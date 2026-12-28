@@ -3,7 +3,8 @@ import { Alert, Button, Progress, Segmented, Table, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { CheckCircleOutlined, ClockCircleOutlined } from '@ant-design/icons'
 import { fetchOrganOnboarding } from '../../api/statistics'
-import { CHART_TOOLTIP, CSS_PALETTE, PALETTE, TOOLTIP_INK } from '../../constants/theme'
+import { CSS_PALETTE, TOOLTIP_INK } from '../../constants/theme'
+import { useChartPalette } from '../../hooks/useChartPalette'
 import type {
   OnboardingGardenRowVO,
   OrganMatrixRowVO,
@@ -65,6 +66,7 @@ export default function OnboardingView({
   const [error, setError] = useState<string | null>(null)
   const lastKeyRef = useRef('')
   const tablePanelRef = useRef<HTMLDivElement>(null)
+  const { palette, tooltip } = useChartPalette()
 
   useEffect(() => {
     setPage(1)
@@ -119,7 +121,7 @@ export default function OnboardingView({
     if (list.length === 0) return null
     return {
       tooltip: {
-        ...CHART_TOOLTIP,
+        ...tooltip,
         trigger: 'axis',
         formatter: (params: unknown) => {
           const items = (Array.isArray(params) ? params : [params]) as Array<{
@@ -138,19 +140,19 @@ export default function OnboardingView({
           ].join('')
         },
       },
-      legend: { top: 0, textStyle: { color: PALETTE.slate, fontSize: 12 } },
+      legend: { top: 0, textStyle: { color: palette.slate, fontSize: 12 } },
       grid: { left: 10, right: 16, top: 34, bottom: 24, containLabel: true },
       xAxis: {
         type: 'category',
         data: list.map((p) => `D${p.dayOffset}`),
-        axisLabel: { color: PALETTE.slate, fontSize: 12 },
-        axisLine: { lineStyle: { color: PALETTE.line } },
+        axisLabel: { color: palette.slate, fontSize: 12 },
+        axisLine: { lineStyle: { color: palette.line } },
       },
       yAxis: {
         type: 'value',
         max: 100,
-        axisLabel: { color: PALETTE.muted, fontSize: 11, formatter: '{value}%' },
-        splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
+        axisLabel: { color: palette.muted, fontSize: 11, formatter: '{value}%' },
+        splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
       },
       series: [
         {
@@ -158,8 +160,8 @@ export default function OnboardingView({
           type: 'line',
           smooth: true,
           symbolSize: 7,
-          itemStyle: { color: PALETTE.brand },
-          lineStyle: { width: 2.5, color: PALETTE.brand },
+          itemStyle: { color: palette.brand },
+          lineStyle: { width: 2.5, color: palette.brand },
           data: list.map((p) => p.newOrganRetention),
         },
         {
@@ -167,13 +169,13 @@ export default function OnboardingView({
           type: 'line',
           smooth: true,
           symbolSize: 6,
-          itemStyle: { color: PALETTE.teal },
-          lineStyle: { width: 2, type: 'dashed', color: PALETTE.teal },
+          itemStyle: { color: palette.teal },
+          lineStyle: { width: 2, type: 'dashed', color: palette.teal },
           data: list.map((p) => p.matureOrganRetention),
         },
       ],
     }
-  }, [data?.retentionCompare])
+  }, [data?.retentionCompare, palette, tooltip])
 
   const retentionRef = useEChart(retentionOption)
 

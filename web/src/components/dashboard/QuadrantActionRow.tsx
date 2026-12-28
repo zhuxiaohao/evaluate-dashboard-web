@@ -3,15 +3,14 @@ import { Button, Progress, Segmented, Switch, message } from 'antd'
 import { addOrganFollowUp } from '../../api/statistics'
 import { getAuthToken } from '../../api/http'
 import {
-  CHART_TOOLTIP,
   CSS_PALETTE,
-  PALETTE,
   TIER_HEX,
   TIER_SYMBOL,
   TOOLTIP_INK,
   hexToRgba,
   CSS_TIER_TEXT,
 } from '../../constants/theme'
+import { useChartPalette } from '../../hooks/useChartPalette'
 import type {
   CockpitInsightsVO,
   OrganHealthDeltaVO,
@@ -53,6 +52,7 @@ export default function QuadrantActionRow({
   const [followUpBusyKey, setFollowUpBusyKey] = useState<string | null>(null)
   const scatterZoom = usePanelZoom('园所健康度分布')
   const listZoom = usePanelZoom('重点园所与标杆清单')
+  const { palette, tooltip } = useChartPalette()
 
   /** NF-01：健康滑坡一键建跟进，预填归因标签与回访日，复用现有跟进接口 */
   const quickCreateFollowUp = (item: OrganHealthDeltaVO, isSlide: boolean) => {
@@ -129,10 +129,10 @@ export default function QuadrantActionRow({
       animationDuration: 360,
       animationEasing: 'cubicOut',
       tooltip: {
-        ...CHART_TOOLTIP,
+        ...tooltip,
         trigger: 'item',
         enterable: true,
-        axisPointer: { type: 'cross', lineStyle: { color: PALETTE.slate, type: 'dashed' } },
+        axisPointer: { type: 'cross', lineStyle: { color: palette.slate, type: 'dashed' } },
         formatter: (params: unknown) => {
           const item = (params as { data?: { diagnosed?: DiagnosedOrgan } }).data?.diagnosed
           if (!item) return ''
@@ -153,7 +153,7 @@ export default function QuadrantActionRow({
         right: 0,
         itemWidth: 10,
         itemHeight: 10,
-        textStyle: { color: PALETTE.slate, fontSize: 12 },
+        textStyle: { color: palette.slate, fontSize: 12 },
       },
       grid: { left: 14, right: 18, top: 38, bottom: 42, containLabel: true },
       dataZoom: [
@@ -165,23 +165,23 @@ export default function QuadrantActionRow({
         name: '登录次数',
         nameLocation: 'middle',
         nameGap: 25,
-        nameTextStyle: { color: PALETTE.muted, fontSize: 11 },
+        nameTextStyle: { color: palette.muted, fontSize: 11 },
         min: 0,
         max: xCeil,
         minInterval: 1,
-        splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
-        axisLabel: { color: PALETTE.muted, fontSize: 11 },
+        splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
+        axisLabel: { color: palette.muted, fontSize: 11 },
       },
       yAxis: {
         type: 'value',
         name: '健康分',
-        nameTextStyle: { color: PALETTE.muted, fontSize: 11 },
+        nameTextStyle: { color: palette.muted, fontSize: 11 },
         min: 0,
         max: yCeil,
         interval: 20,
-        splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
+        splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
         axisLabel: {
-          color: PALETTE.muted,
+          color: palette.muted,
           fontSize: 12,
           formatter: (val: number) => (val <= 100 ? String(val) : ''),
         },
@@ -204,7 +204,7 @@ export default function QuadrantActionRow({
                 silent: true,
                 label: {
                   show: true,
-                  color: PALETTE.muted,
+                  color: palette.muted,
                   fontSize: 12,
                   distance: 8,
                 },
@@ -257,8 +257,8 @@ export default function QuadrantActionRow({
             ? {
                 silent: true,
                 symbol: ['none', 'none'],
-                lineStyle: { color: PALETTE.slate, type: 'dashed', width: 1 },
-                label: { color: PALETTE.slate, fontSize: 11 },
+                lineStyle: { color: palette.slate, type: 'dashed', width: 1 },
+                label: { color: palette.slate, fontSize: 11 },
                 data: [
                   {
                     xAxis: splitX,
@@ -278,7 +278,7 @@ export default function QuadrantActionRow({
         data: groupedPoints[tier],
       })),
     }
-  }, [plottedList])
+  }, [plottedList, palette, tooltip])
 
   const fullRowByKey = useMemo(() => {
     const map = new Map<string, OrganMatrixRowVO>()
@@ -456,7 +456,7 @@ export default function QuadrantActionRow({
                           className="cockpit-diag-badge"
                           style={{
                             color: item.diagnosisColor,
-                            background: hexToRgba(item.diagnosisColor, 0.08),
+                            background: CSS_PALETTE.lineSoft,
                           }}
                         >
                           {item.diagnosisTag}
@@ -479,8 +479,8 @@ export default function QuadrantActionRow({
                 ) : (
                   healthDelta.slice(0, 15).map((item) => {
                     const isSlide = item.trendType === 'SLIDE'
-                    const color = isSlide ? PALETTE.dangerStrong : PALETTE.success
-                    const borderColor = isSlide ? PALETTE.danger : PALETTE.success
+                    const color = isSlide ? CSS_PALETTE.dangerStrong : CSS_PALETTE.success
+                    const borderColor = isSlide ? TIER_HEX.D : TIER_HEX.A
                     const displayTitle = item.gardenName || item.organName || `机构#${item.organId}`
                     const rowKey = `${item.organId}-${item.gardenId ?? 0}`
                     const openDeltaOrgan = () =>

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import io
 import threading
-import uuid
+from datetime import datetime
 from urllib.parse import quote
 
 from fastapi import Request
@@ -18,9 +18,18 @@ router = APIRouter()
 _EXPORT_SEM = threading.Semaphore(2)
 
 
+def _safe_excel_text(value: object) -> str:
+    """防公式注入：以 = + - @ \\t \\r 开头的文本前加单引号，按纯文本写入。"""
+    text = str(value)
+    if text and text[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{text}"
+    return text
+
+
 def _build_xlsx_response(content: bytes, filename_prefix: str) -> Response:
     """构建带标准附件响应头的 xlsx 响应对象。"""
-    filename = f"{uuid.uuid4().hex}_{filename_prefix}.xlsx"
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    filename = f"{filename_prefix}_{timestamp}.xlsx"
     encoded = quote(filename, safe=".-_~")
     return Response(
         content=content,
@@ -53,10 +62,10 @@ def _excel_response(rows: list[dict], sheet_name: str, columns: list[tuple[str, 
                 v = row.get(key)
                 if v is None:
                     continue
-                if isinstance(v, (int, float)):
+                if isinstance(v, (int, float)) and not isinstance(v, bool):
                     ws.write_number(r, c, v)
                 else:
-                    ws.write_string(r, c, str(v))
+                    ws.write_string(r, c, _safe_excel_text(v))
     wb.close()
     return _build_xlsx_response(buf.getvalue(), sheet_name)
 
@@ -106,7 +115,7 @@ def _multi_sheet_excel_response(sheets: list[dict], filename_prefix: str) -> Res
                 elif col_type in ("num", "float", "pct") and isinstance(val, (int, float)) and not isinstance(val, bool):
                     ws.write_number(r, c, float(val), fmt)
                 else:
-                    ws.write_string(r, c, str(val), fmt)
+                    ws.write_string(r, c, _safe_excel_text(val), fmt)
         ws.freeze_panes(1, 0)
         if columns:
             ws.autofilter(0, 0, max(len(rows), 1), len(columns) - 1)

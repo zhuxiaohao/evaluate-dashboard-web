@@ -60,6 +60,32 @@ def build_markdown_payload(url: str, title: str, markdown_body: str) -> dict:
     }
 
 
+def _is_webhook_ack_ok(resp: requests.Response) -> bool:
+    """校验 Webhook 响应：HTTP 2xx 且业务错误码（errcode/code/StatusCode）为 0 或缺失。"""
+    if not (200 <= resp.status_code < 300):
+        return False
+    try:
+        payload = resp.json()
+    except Exception:
+        return True
+    if not isinstance(payload, dict):
+        return True
+    for code_key, msg_key in (("errcode", "errmsg"), ("code", "msg"), ("StatusCode", "StatusMessage")):
+        if code_key not in payload:
+            continue
+        raw_code = payload.get(code_key)
+        try:
+            code_value = int(raw_code)
+        except (TypeError, ValueError):
+            code_value = None
+        if code_value != 0:
+            logging.getLogger("eval_dashboard.notifier").warning(
+                "webhook rejected: %s=%s %s=%s", code_key, raw_code, msg_key, payload.get(msg_key)
+            )
+            return False
+    return True
+
+
 def send_markdown_digest(
     title: str,
     markdown_body: str,
@@ -82,11 +108,12 @@ def send_markdown_digest(
     payload = build_markdown_payload(url, title, markdown_body)
     for attempt in range(2):
         try:
-            resp = requests.post(target_url, json=payload, timeout=5)
-            if 200 <= resp.status_code < 300:
+            resp = requests.post(target_url, json=payload, timeout=5, allow_redirects=False)
+            if _is_webhook_ack_ok(resp):
                 return True
         except Exception:
             if attempt == 1:
                 traceback.print_exc()
+        if attempt == 0:
             time.sleep(1)
     return False

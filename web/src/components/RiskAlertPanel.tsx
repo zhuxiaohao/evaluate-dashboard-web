@@ -154,6 +154,7 @@ export default function RiskAlertPanel({
   const [webhookSaving, setWebhookSaving] = useState(false)
   const [webhookTesting, setWebhookTesting] = useState(false)
   const digestReqIdRef = useRef(0)
+  const digestAbortRef = useRef<AbortController | null>(null)
   const [digestError, setDigestError] = useState<string | null>(null)
   const [exportingExcel, setExportingExcel] = useState(false)
   const [markingOwner, setMarkingOwner] = useState<string | null>(null)
@@ -173,12 +174,18 @@ export default function RiskAlertPanel({
 
   const openRiskDigest = () => {
     const reqId = ++digestReqIdRef.current
+    digestAbortRef.current?.abort()
+    const controller = new AbortController()
+    digestAbortRef.current = controller
     setDigestOpen(true)
     setDigestLoading(true)
     setDigestError(null)
-    void Promise.allSettled([fetchRiskDigest(queryParams), fetchRiskWebhookConfig()])
+    void Promise.allSettled([
+      fetchRiskDigest(queryParams, { signal: controller.signal }),
+      fetchRiskWebhookConfig({ signal: controller.signal }),
+    ])
       .then(([digestRes, webhookRes]) => {
-        if (reqId !== digestReqIdRef.current) return
+        if (reqId !== digestReqIdRef.current || controller.signal.aborted) return
         if (digestRes.status === 'fulfilled') {
           setDigestRows(Array.isArray(digestRes.value) ? digestRes.value : [])
         } else {
@@ -201,6 +208,13 @@ export default function RiskAlertPanel({
         }
       })
   }
+
+  const closeRiskDigest = () => {
+    digestAbortRef.current?.abort()
+    setDigestOpen(false)
+  }
+
+  useEffect(() => () => digestAbortRef.current?.abort(), [])
 
   const exportHitsCsv = (rows: OrganMatrixRowVO[], suffix: string) => {
     if (!isLoggedIn) {
@@ -362,7 +376,7 @@ export default function RiskAlertPanel({
     <Modal
       title="当前范围 D 级预警清单（前 20）"
       open={digestOpen}
-      onCancel={() => setDigestOpen(false)}
+      onCancel={closeRiskDigest}
       width="min(820px, calc(100vw - 24px))"
       footer={
         <Space>
@@ -376,7 +390,7 @@ export default function RiskAlertPanel({
           >
             导出清单 CSV
           </Button>
-          <Button type="primary" onClick={() => setDigestOpen(false)}>
+          <Button type="primary" onClick={closeRiskDigest}>
             关闭
           </Button>
         </Space>
@@ -584,7 +598,7 @@ export default function RiskAlertPanel({
                   type="link"
                   size="small"
                   onClick={() => {
-                    setDigestOpen(false)
+                    closeRiskDigest()
                     onSelectOrgan(r)
                   }}
                 >

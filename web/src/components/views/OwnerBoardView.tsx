@@ -3,7 +3,8 @@ import { Alert, Button, Table, Tag, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { DownloadOutlined } from '@ant-design/icons'
 import { exportSalespersonSummary, fetchSalespersonSummary } from '../../api/statistics'
-import { CHART_TOOLTIP, CSS_PALETTE, PALETTE, TIER_HEX, TOOLTIP_INK } from '../../constants/theme'
+import { CSS_PALETTE, TIER_HEX, TOOLTIP_INK } from '../../constants/theme'
+import { useChartPalette } from '../../hooks/useChartPalette'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import type { OrganModuleStatsQuery, SalespersonSummaryVO } from '../../types/statistics'
 import { downloadBlob, exportFilename } from '../../utils/download'
@@ -41,6 +42,7 @@ export default function OwnerBoardView({
   const [error, setError] = useState<string | null>(null)
   const lastKeyRef = useRef('')
   const isNarrowChart = useMediaQuery('(max-width: 900px)')
+  const { palette, tooltip } = useChartPalette()
 
   useEffect(() => {
     if (!active) return
@@ -109,7 +111,7 @@ export default function OwnerBoardView({
     const names = chartRows.map((r) => r.salesperson || '未分配')
     return {
       tooltip: {
-        ...CHART_TOOLTIP,
+        ...tooltip,
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
         formatter: (params: unknown) => {
@@ -129,38 +131,38 @@ export default function OwnerBoardView({
       },
       legend: {
         top: 0,
-        textStyle: { color: PALETTE.slate, fontSize: 12 },
+        textStyle: { color: palette.slate, fontSize: 12 },
       },
       grid: { left: 10, right: 16, top: 34, bottom: 26, containLabel: true },
       xAxis: isNarrowChart
         ? {
             type: 'value',
-            splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
-            axisLabel: { color: PALETTE.muted, fontSize: 11 },
+            splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
+            axisLabel: { color: palette.muted, fontSize: 11 },
           }
         : {
             type: 'category',
             data: names,
             axisLabel: {
-              color: PALETTE.slate,
+              color: palette.slate,
               fontSize: 12,
               interval: 0,
               width: 72,
               overflow: 'truncate',
             },
-            axisLine: { lineStyle: { color: PALETTE.line } },
+            axisLine: { lineStyle: { color: palette.line } },
           },
       yAxis: isNarrowChart
         ? {
             type: 'category',
             data: names,
-            axisLabel: { color: PALETTE.slate, fontSize: 12, width: 64, overflow: 'truncate' },
-            axisLine: { lineStyle: { color: PALETTE.line } },
+            axisLabel: { color: palette.slate, fontSize: 12, width: 64, overflow: 'truncate' },
+            axisLine: { lineStyle: { color: palette.line } },
           }
         : {
             type: 'value',
-            splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
-            axisLabel: { color: PALETTE.muted, fontSize: 11 },
+            splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
+            axisLabel: { color: palette.muted, fontSize: 11 },
           },
       series: [
         {
@@ -197,7 +199,7 @@ export default function OwnerBoardView({
         },
       ],
     }
-  }, [sortedByTotal, isNarrowChart])
+  }, [sortedByTotal, isNarrowChart, palette, tooltip])
 
   const tierStackRef = useEChart(tierStackOption)
 

@@ -169,7 +169,7 @@ const MATRIX_BASE_COLUMNS: TableColumns<OrganMatrixRowVO> = [
           return (
             <Tooltip key={key} title={`${MODULES[key].label}：${MODULE_CELL_DETAIL[key](row)}`}>
               <span className={`module-cell${value === 0 ? ' module-cell--empty' : ''}`}>
-                <i style={{ background: MODULES[key].color }} aria-hidden="true" />
+                <i style={{ background: MODULES[key].cssColor }} aria-hidden="true" />
                 <span style={{ fontSize: 12, color: CSS_PALETTE.muted }}>{MODULES[key].short}</span>
                 <span className="tabular-nums">{formatNumber(value)}</span>
               </span>

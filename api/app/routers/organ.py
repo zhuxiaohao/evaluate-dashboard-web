@@ -1,7 +1,9 @@
 """园所全模块统计路由（对齐 SysOrganStatisticsController 全部路径）。"""
 from __future__ import annotations
 
-from fastapi import Request
+import json
+
+from fastapi import HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from .base import DualPathRouter as APIRouter
 
@@ -23,6 +25,21 @@ def _u(request: Request) -> dict | None:
 
 def _um(request: Request) -> tuple[dict | None, bool]:
     return resolve_request_user(request)
+
+
+async def _json_dict(request: Request, *, allow_empty: bool = False) -> dict:
+    raw = await request.body()
+    if not raw:
+        if allow_empty:
+            return {}
+        raise HTTPException(status_code=400, detail="请求体不能为空")
+    try:
+        parsed = json.loads(raw)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="请求体不是合法的 JSON 格式") from exc
+    if not isinstance(parsed, dict):
+        raise HTTPException(status_code=400, detail="请求体必须为 JSON 对象")
+    return parsed
 
 
 def _reg(paths: list[str], handler, methods: list[str] | None = None):
@@ -278,7 +295,7 @@ def follow_up(request: Request):
 async def add_follow_up(request: Request):
     user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
     require_write_auth(user)
-    body = await request.json()
+    body = await _json_dict(request)
     return ok(await run_in_threadpool(organ_core.add_follow_up, body, user))
 
 
@@ -298,7 +315,7 @@ def risk_webhook(request: Request):
 async def save_risk_webhook(request: Request):
     user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
     require_write_auth(user)
-    body = await request.json()
+    body = await _json_dict(request)
     return ok(await run_in_threadpool(organ_core.save_risk_webhook_config, body))
 
 
@@ -306,15 +323,8 @@ async def save_risk_webhook(request: Request):
 async def test_risk_webhook(request: Request):
     user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
     require_write_auth(user)
-    body = None
-    raw = await request.body()
-    if raw:
-        try:
-            import json
-            body = json.loads(raw)
-        except ValueError:
-            body = None
-    return ok(await run_in_threadpool(organ_core.push_risk_webhook_digest, body or {}, user))
+    body = await _json_dict(request, allow_empty=True)
+    return ok(await run_in_threadpool(organ_core.push_risk_webhook_digest, body, user))
 
 
 @router.post("/organ/statistics/syncDailyStat")
@@ -325,19 +335,20 @@ def sync_daily_stat(request: Request):
         days = int(request.query_params.get("days") or 7)
     except ValueError:
         days = 7
+    if days < 1 or days > 90:
+        raise HTTPException(status_code=400, detail="补算天数须在 1 到 90 之间")
     return ok(organ_core.sync_recent_days(days, user))
 
 
 @router.post("/organ/statistics/triggerDigestPreview")
 async def trigger_digest_preview(request: Request):
-    from fastapi import HTTPException
     from ..services.digest_builder import build_daily_risk_markdown, build_weekly_executive_markdown
     from ..services.notifier import send_markdown_digest
 
     user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
     if role_id(user) != ROLE_ADMIN:
         raise HTTPException(status_code=403, detail="仅管理员可执行播报预览")
-    body = await request.json() if await request.body() else {}
+    body = await _json_dict(request, allow_empty=True)
     digest_type = str(body.get("type") or "daily_risk").strip()
     dry_run = bool(body.get("dryRun", True))
     if digest_type == "weekly_executive":

@@ -1,4 +1,4 @@
-import { MODULES, MODULE_KEYS } from '../../../constants/modules'
+import { MODULES, MODULE_KEYS, getModulePalette } from '../../../constants/modules'
 import { CHART_BAR_RADIUS, hexToRgba } from '../../../constants/theme'
 import { asNumber, formatNumber } from '../../../utils/format'
 import type { EChartOption } from '../echarts'
@@ -265,6 +265,7 @@ export function buildWowOption(
 /** 构造模块行为堆叠趋势图配置 */
 export function buildBehaviorOption(params: BuildTrendOptionParams, tokens: TrendThemeTokens): EChartOption {
   const { sorted, userActivities, containerWidth } = params
+  const modulePalette = getModulePalette(Boolean(params.dark))
   const periods = sorted.map((t) => t.statPeriod)
   const layout = resolveResponsiveGrid({
     containerWidth,
@@ -300,7 +301,7 @@ export function buildBehaviorOption(params: BuildTrendOptionParams, tokens: Tren
         type: 'bar',
         stack: 'ops',
         barMaxWidth: 24,
-        itemStyle: { color: MODULES.zhjx.color },
+        itemStyle: { color: modulePalette.zhjx },
         data: userActivities.list.map((t) => t.zhjxOps),
       },
       {
@@ -308,7 +309,7 @@ export function buildBehaviorOption(params: BuildTrendOptionParams, tokens: Tren
         type: 'bar',
         stack: 'ops',
         barMaxWidth: 24,
-        itemStyle: { color: MODULES.tysg.color },
+        itemStyle: { color: modulePalette.tysg },
         data: userActivities.list.map((t) => t.tysgOps),
       },
       {
@@ -316,7 +317,7 @@ export function buildBehaviorOption(params: BuildTrendOptionParams, tokens: Tren
         type: 'bar',
         stack: 'ops',
         barMaxWidth: 24,
-        itemStyle: { color: MODULES.jnc.color },
+        itemStyle: { color: modulePalette.jnc },
         data: userActivities.list.map((t) => t.jncOps),
       },
       {
@@ -324,7 +325,7 @@ export function buildBehaviorOption(params: BuildTrendOptionParams, tokens: Tren
         type: 'bar',
         stack: 'ops',
         barMaxWidth: 24,
-        itemStyle: { color: MODULES.gcjl.color },
+        itemStyle: { color: modulePalette.gcjl },
         data: userActivities.list.map((t) => t.gcjlOps),
       },
       {
@@ -352,6 +353,7 @@ export function buildBehaviorOption(params: BuildTrendOptionParams, tokens: Tren
 /** 构造模块产出堆叠与峰值趋势图配置 */
 export function buildOutputOption(params: BuildTrendOptionParams, tokens: TrendThemeTokens): EChartOption {
   const { sorted, containerWidth } = params
+  const modulePalette = getModulePalette(Boolean(params.dark))
   const periods = sorted.map((t) => t.statPeriod)
   const layout = resolveResponsiveGrid({
     containerWidth,
@@ -384,7 +386,7 @@ export function buildOutputOption(params: BuildTrendOptionParams, tokens: TrendT
         type: 'bar',
         stack: 'prod',
         barMaxWidth: 24,
-        itemStyle: { color: MODULES.zhjx.color },
+        itemStyle: { color: modulePalette.zhjx },
         data: sorted.map((t) => asNumber(t.zhjxCount)),
       },
       {
@@ -392,7 +394,7 @@ export function buildOutputOption(params: BuildTrendOptionParams, tokens: TrendT
         type: 'bar',
         stack: 'prod',
         barMaxWidth: 24,
-        itemStyle: { color: MODULES.tysg.color },
+        itemStyle: { color: modulePalette.tysg },
         data: sorted.map((t) => asNumber(t.tysgRecordCount)),
       },
       {
@@ -400,7 +402,7 @@ export function buildOutputOption(params: BuildTrendOptionParams, tokens: TrendT
         type: 'bar',
         stack: 'prod',
         barMaxWidth: 24,
-        itemStyle: { color: MODULES.jnc.color },
+        itemStyle: { color: modulePalette.jnc },
         data: sorted.map((t) => asNumber(t.jncPageCount)),
       },
       {
@@ -408,7 +410,7 @@ export function buildOutputOption(params: BuildTrendOptionParams, tokens: TrendT
         type: 'bar',
         stack: 'prod',
         barMaxWidth: 24,
-        itemStyle: { color: MODULES.gcjl.color, borderRadius: CHART_BAR_RADIUS.topCompact },
+        itemStyle: { color: modulePalette.gcjl, borderRadius: CHART_BAR_RADIUS.topCompact },
         data: sorted.map((t) => asNumber(t.gcjlCount)),
       },
       {
@@ -554,7 +556,7 @@ export function buildActivityOption(params: BuildTrendOptionParams, tokens: Tren
         symbolSize: 6,
         lineStyle: { color: tokens.success, width: 2.5 },
         itemStyle: { color: tokens.success },
-        areaStyle: { color: hexToRgba(MODULES.tysg.color, 0.08) },
+        areaStyle: { color: hexToRgba(tokens.success, 0.08) },
         data: userActivities.list.map((t) =>
           asNumber(realDurationSummary.map.get(t.statPeriod)?.avgDurationMinutes),
         ),
@@ -641,6 +643,7 @@ export function buildCompareOption(params: BuildTrendOptionParams, tokens: Trend
 /** 构造拾光媒体产出与智能辅教调用图配置 */
 export function buildMediaOption(params: BuildTrendOptionParams, tokens: TrendThemeTokens): EChartOption {
   const { sorted, containerWidth } = params
+  const modulePalette = getModulePalette(Boolean(params.dark))
   const periods = sorted.map((t) => t.statPeriod)
   const layout = resolveResponsiveGrid({
     containerWidth,
@@ -678,7 +681,7 @@ export function buildMediaOption(params: BuildTrendOptionParams, tokens: TrendTh
         type: 'bar',
         stack: 'media',
         barMaxWidth: 22,
-        itemStyle: { color: MODULES.tysg.color },
+        itemStyle: { color: modulePalette.tysg },
         data: sorted.map((t) => asNumber(t.tysgPhotoCount)),
       },
       {

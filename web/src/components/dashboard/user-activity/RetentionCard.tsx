@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Progress, Segmented, Select, Tooltip } from 'antd'
 import { APP_LABEL_MAP } from '../../../constants/modules'
-import { PALETTE, CSS_PALETTE } from '../../../constants/theme'
+import { CSS_PALETTE } from '../../../constants/theme'
 import type {
   ModuleBehaviorHotVO,
   UserActivityRetentionVO,
@@ -54,8 +54,8 @@ export default function RetentionCard({
   })()
 
   // 教师 / 家长两组的固定配色：和上下两张图（青=教师、紫=家长）保持一致
-  const teacherDot = PALETTE.teal
-  const parentDot = PALETTE.violet
+  const teacherDot = CSS_PALETTE.teal
+  const parentDot = CSS_PALETTE.violet
   const perTeacherMin =
     (summary?.activeTeachers ?? 0) > 0
       ? (summary?.teacherDurationMinutes ?? 0) / (summary?.activeTeachers ?? 1)
@@ -113,7 +113,7 @@ export default function RetentionCard({
       hint: `活跃教师 ${formatNumber(summary?.activeTeachers)} / 在职教师 ${formatNumber(summary?.totalTeachers)}`,
       split: [
         { label: '活跃', value: `${formatNumber(summary?.activeTeachers)} 人`, color: teacherDot },
-        { label: '在职', value: `${formatNumber(summary?.totalTeachers)} 人`, color: PALETTE.muted },
+        { label: '在职', value: `${formatNumber(summary?.totalTeachers)} 人`, color: CSS_PALETTE.muted },
       ],
     },
     {
@@ -123,7 +123,7 @@ export default function RetentionCard({
       hint: `活跃家长 ${formatNumber(summary?.activeParents)} / 已绑定家长 ${formatNumber(summary?.totalParents)}`,
       split: [
         { label: '活跃', value: `${formatNumber(summary?.activeParents)} 人`, color: parentDot },
-        { label: '已绑定', value: `${formatNumber(summary?.totalParents)} 人`, color: PALETTE.muted },
+        { label: '已绑定', value: `${formatNumber(summary?.totalParents)} 人`, color: CSS_PALETTE.muted },
       ],
     },
     {
@@ -163,21 +163,21 @@ export default function RetentionCard({
       rate: retention?.nextDayRate ?? 0,
       retained: retention?.nextDayRetained ?? 0,
       daysNeeded: 1,
-      color: PALETTE.info,
+      color: CSS_PALETTE.info,
     },
     {
       label: '7 日留存率',
       rate: retention?.day7Rate ?? 0,
       retained: retention?.day7Retained ?? 0,
       daysNeeded: 7,
-      color: PALETTE.teal,
+      color: CSS_PALETTE.teal,
     },
     {
       label: '30 日留存率',
       rate: retention?.day30Rate ?? 0,
       retained: retention?.day30Retained ?? 0,
       daysNeeded: 30,
-      color: PALETTE.brand,
+      color: CSS_PALETTE.brand,
     },
   ]
 

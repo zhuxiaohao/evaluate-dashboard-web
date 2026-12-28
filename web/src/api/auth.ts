@@ -1,5 +1,12 @@
 import axios from 'axios'
-import { AUTH_BASE_URL, ApiError, getAuthToken, setAuthToken, startAuthTokenAutoRenew } from './http'
+import {
+  AUTH_BASE_URL,
+  ApiError,
+  getAuthToken,
+  setAuthToken,
+  startAuthTokenAutoRenew,
+  type RequestConfig,
+} from './http'
 
 interface AuthApiResult<T> {
   code: number
@@ -81,17 +88,22 @@ export async function sendSmsCode(phoneNumber: string): Promise<string> {
 }
 
 /** 获取微信扫码授权二维码 */
-export async function fetchWxQrUrl(callbackUrl?: string): Promise<WxQrUrlVO> {
+export async function fetchWxQrUrl(callbackUrl?: string, config?: RequestConfig): Promise<WxQrUrlVO> {
   const { data } = await authHttp.get<AuthApiResult<WxQrUrlVO>>('/wxQrUrl', {
     params: callbackUrl ? { callbackUrl } : undefined,
+    signal: config?.signal,
   })
   return unwrapAuth(data)
 }
 
 /** 轮询微信扫码状态 */
-export async function fetchWxQrStatus(state: string): Promise<WxQrStatusVO> {
+export async function fetchWxQrStatus(
+  state: string,
+  config?: RequestConfig,
+): Promise<WxQrStatusVO> {
   const { data } = await authHttp.get<AuthApiResult<WxQrStatusVO>>('/wxQrStatus', {
     params: { state },
+    signal: config?.signal,
   })
   return unwrapAuth(data)
 }

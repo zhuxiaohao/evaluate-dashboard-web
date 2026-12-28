@@ -11,6 +11,12 @@
   box-sizing: border-box;
 }
 
+/* 统一细滚动条：标准属性 + WebKit 胶囊滑块，深浅主题共用 --border-strong */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
 html {
   scroll-behavior: smooth;
   scroll-padding-block-start: 76px;
@@ -324,8 +330,8 @@ html.zoom-scroll-locked body {
 
 @media (pointer: fine) {
   ::-webkit-scrollbar {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
   }
   ::-webkit-scrollbar-track {
     background: transparent;
@@ -336,6 +342,9 @@ html.zoom-scroll-locked body {
   }
   ::-webkit-scrollbar-thumb:hover {
     background: var(--muted);
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
   }
 }
 

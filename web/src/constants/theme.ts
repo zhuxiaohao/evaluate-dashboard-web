@@ -38,6 +38,8 @@ export const PALETTE = {
   lineStrong: '#CBD5E1',
   canvas: '#F4F7FB',
   surface: '#FFFFFF',
+  /** 表格行悬停底色：与表头底色区分层次，随深浅主题切换 */
+  rowHover: hexToRgba('#2563EB', 0.045),
 } as const
 
 /** 智慧教学热力图五档蓝阶色板 */
@@ -254,6 +256,8 @@ export const DARK_PALETTE = {
   success: '#34D399',
   warning: '#FBBF24',
   danger: '#F87171',
+  /** 表格行悬停底色：与表头底色区分层次 */
+  rowHover: hexToRgba('#60A5FA', 0.08),
 } as const
 
 /**

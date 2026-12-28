@@ -10,7 +10,7 @@ export default function AppFooter() {
       <div className="app-footer__legend">
         {MODULE_KEYS.map((key) => (
           <span key={key} className="app-footer__legend-item">
-            <i style={{ background: MODULES[key].color }} aria-hidden="true" />
+            <i style={{ background: MODULES[key].cssColor }} aria-hidden="true" />
             {MODULES[key].label}
           </span>
         ))}

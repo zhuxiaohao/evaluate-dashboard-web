@@ -12,6 +12,7 @@ import type {
 import { asNumber, formatNumber, isAbortLikeError, messageOf } from '../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
 import { usePanelZoom } from '../ui/usePanelZoom'
+import { useChartPalette } from '../../hooks/useChartPalette'
 import { useEChart, type EChartOption } from './echarts'
 import { buildTrendChartOption, type TrendMode } from './trend/buildTrendOption'
 import { computeDailyUserActivities } from './metrics'
@@ -63,6 +64,7 @@ export default function TrendWorkbenchCard({
 }: TrendWorkbenchCardProps) {
   const [mode, setMode] = useState<TrendMode>('behavior')
   const zoom = usePanelZoom('使用趋势与活跃分析')
+  const { isDark } = useChartPalette()
   const [wowLoading, setWowLoading] = useState(false)
   const [wowError, setWowError] = useState<string | null>(null)
   const [liveLoginData, setLiveLoginData] = useState<OrganLoginTrendVO[]>([])
@@ -277,6 +279,7 @@ export default function TrendWorkbenchCard({
         allMergedPeriods,
         timeUnit,
         realDurationSummary,
+        dark: isDark,
       }),
     [
       mode,
@@ -289,6 +292,7 @@ export default function TrendWorkbenchCard({
       allMergedPeriods,
       timeUnit,
       realDurationSummary,
+      isDark,
     ],
   )
 

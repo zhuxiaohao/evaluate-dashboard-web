@@ -146,25 +146,25 @@ export default function OrganBriefModal({
                   key: 'zhjx' as const,
                   label: MODULES.zhjx.label,
                   val: asNumber(organ.zhjxCount),
-                  color: MODULES.zhjx.color,
+                  color: MODULES.zhjx.cssColor,
                 },
                 {
                   key: 'tysg' as const,
                   label: MODULES.tysg.label,
                   val: asNumber(organ.tysgRecordCount),
-                  color: MODULES.tysg.color,
+                  color: MODULES.tysg.cssColor,
                 },
                 {
                   key: 'jnc' as const,
                   label: MODULES.jnc.label,
                   val: asNumber(organ.jncPageCount),
-                  color: MODULES.jnc.color,
+                  color: MODULES.jnc.cssColor,
                 },
                 {
                   key: 'gcjl' as const,
                   label: MODULES.gcjl.label,
                   val: asNumber(organ.gcjlCount),
-                  color: MODULES.gcjl.color,
+                  color: MODULES.gcjl.cssColor,
                 },
               ]
               const rawTotal = items.reduce((s, it) => s + it.val, 0)

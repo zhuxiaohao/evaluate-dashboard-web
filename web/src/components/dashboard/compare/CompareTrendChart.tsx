@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { Select } from 'antd'
 import dayjs from 'dayjs'
 import { useIsSmallScreen } from '../../../hooks/useMediaQuery'
-import { CHART_TOOLTIP, PALETTE, TOOLTIP_INK, hexToRgba } from '../../../constants/theme'
+import { useChartPalette } from '../../../hooks/useChartPalette'
+import { TOOLTIP_INK, hexToRgba } from '../../../constants/theme'
 import type { OrganModuleTrendVO, TimeUnit, UserActivityTrendVO } from '../../../types/statistics'
 import type { PeriodPair } from '../../../utils/comparePeriod'
 import { asNumber, escapeHtml, formatNumber } from '../../../utils/format'
@@ -84,6 +85,7 @@ export default function CompareTrendChart({
   const [metricKey, setMetricKey] = useState<ChartMetricKey>('prodTotal')
   const zoom = usePanelZoom('双期走势叠加对比')
   const isMobile = useIsSmallScreen()
+  const { palette, tooltip } = useChartPalette()
 
   const metricMeta = METRIC_OPTIONS.find((m) => m.value === metricKey) ?? METRIC_OPTIONS[0]
 
@@ -182,7 +184,7 @@ export default function CompareTrendChart({
     return {
       animationDuration: 320,
       tooltip: {
-        ...CHART_TOOLTIP,
+        ...tooltip,
         trigger: 'axis',
         formatter: (params: unknown) => {
           const list = Array.isArray(params) ? (params as Array<{ dataIndex?: number }>) : []
@@ -222,20 +224,20 @@ export default function CompareTrendChart({
       legend: {
         top: 0,
         right: 0,
-        textStyle: { color: PALETTE.slate, fontSize: 12 },
+        textStyle: { color: palette.slate, fontSize: 12 },
       },
       grid: { left: isMobile ? 8 : 16, right: isMobile ? 12 : 20, top: 44, bottom: 16, containLabel: true },
       xAxis: {
         type: 'category',
         data: aligned.map((a) => a.slot),
-        axisLine: { lineStyle: { color: PALETTE.line } },
-        axisLabel: { color: PALETTE.muted, fontSize: 11, interval: isMobile ? 'auto' : 0 },
+        axisLine: { lineStyle: { color: palette.line } },
+        axisLabel: { color: palette.muted, fontSize: 11, interval: isMobile ? 'auto' : 0 },
       },
       yAxis: {
         type: 'value',
         minInterval: metricKey === 'avgDurationMinutes' ? undefined : 1,
-        splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
-        axisLabel: { color: PALETTE.muted, fontSize: 11 },
+        splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
+        axisLabel: { color: palette.muted, fontSize: 11 },
       },
       series: [
         {
@@ -243,9 +245,9 @@ export default function CompareTrendChart({
           type: 'line',
           smooth: 0.3,
           symbolSize: 6,
-          lineStyle: { color: PALETTE.brand, width: 2.5 },
-          itemStyle: { color: PALETTE.brand },
-          areaStyle: { color: hexToRgba(PALETTE.brand, 0.08) },
+          lineStyle: { color: palette.brand, width: 2.5 },
+          itemStyle: { color: palette.brand },
+          areaStyle: { color: hexToRgba(palette.brand, 0.08) },
           data: aligned.map((a) => a.currVal),
         },
         {
@@ -253,13 +255,13 @@ export default function CompareTrendChart({
           type: 'line',
           smooth: 0.3,
           symbolSize: 5,
-          lineStyle: { color: PALETTE.slate, width: 2, type: 'dashed' },
-          itemStyle: { color: PALETTE.slate },
+          lineStyle: { color: palette.slate, width: 2, type: 'dashed' },
+          itemStyle: { color: palette.slate },
           data: aligned.map((a) => a.prevVal),
         },
       ],
     }
-  }, [aligned, metricKey, metricMeta, isMobile])
+  }, [aligned, metricKey, metricMeta, isMobile, palette, tooltip])
 
   const chartRef = useEChart(option)
   const chartRefZoom = useEChart(zoom.zoomed ? option : null)

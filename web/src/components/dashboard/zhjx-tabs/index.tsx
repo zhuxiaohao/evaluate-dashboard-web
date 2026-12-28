@@ -15,6 +15,7 @@ import {
 import { BIZ_TYPE_LABELS } from '../../../constants/modules'
 import { CSS_PALETTE } from '../../../constants/theme'
 import { trackFeatureView } from '../../../hooks/useActivityTracker'
+import { useChartPalette } from '../../../hooks/useChartPalette'
 import { useIsSmallScreen } from '../../../hooks/useMediaQuery'
 import type {
   OrganMatrixRowVO,
@@ -88,6 +89,7 @@ export default function ZhjxUsageTabs({
   const [semesterFilter, setSemesterFilter] = useState<number | undefined>(undefined)
   const [trajectoryTarget, setTrajectoryTarget] = useState<{ userId: number; userName?: string } | null>(null)
   const isMobile = useIsSmallScreen()
+  const { palette, tooltip } = useChartPalette()
 
   const [overview, setOverview] = useState<ZhjxOverviewVO | null>(null)
   const [overviewLoading, setOverviewLoading] = useState(false)
@@ -283,8 +285,8 @@ export default function ZhjxUsageTabs({
   }, [active, tab, hourlyViewMode, scopedQuery, scopedQueryKey, gardenPage, teacherPage, recordPage])
 
   const hourlyChartOption = useMemo<EChartOption>(
-    () => buildZhjxHourlyOption({ hourly, hourlyHeatmap, hourlyViewMode, isMobile }),
-    [hourly, hourlyHeatmap, hourlyViewMode, isMobile],
+    () => buildZhjxHourlyOption({ hourly, hourlyHeatmap, hourlyViewMode, isMobile, palette, tooltip }),
+    [hourly, hourlyHeatmap, hourlyViewMode, isMobile, palette, tooltip],
   )
   const contentColumns = useMemo(() => buildZhjxContentColumns(isMobile), [isMobile])
   const gardenColumns = useMemo(

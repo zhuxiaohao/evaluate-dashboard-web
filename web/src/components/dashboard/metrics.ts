@@ -1,4 +1,4 @@
-import { PALETTE } from '../../constants/theme'
+import { CSS_PALETTE, CSS_TIER_TEXT } from '../../constants/theme'
 import type {
   CockpitInsightsVO,
   CockpitScatterPointVO,
@@ -329,32 +329,32 @@ export function diagnoseOrganRow(row: OrganMatrixRowVO): DiagnosedOrgan {
 
   // 浅色页上的标签文字：统一取 700 色阶，保证白底 4.5:1（大屏会再映射成亮色）
   let diagnosisTag = '使用稳定'
-  let diagnosisColor: string = PALETTE.success
+  let diagnosisColor: string = CSS_PALETTE.success
   let priorityWeight = 1
 
   if (logins > 0 && prodTotal === 0) {
     diagnosisTag = '登录零产出'
-    diagnosisColor = PALETTE.tierTextD
+    diagnosisColor = CSS_TIER_TEXT.D
     priorityWeight = 100 + logins
   } else if (logins === 0 && prodTotal === 0) {
     diagnosisTag = '已建档零登录'
-    diagnosisColor = PALETTE.violet
+    diagnosisColor = CSS_PALETTE.violet
     priorityWeight = 70 + Math.min(25, asNumber(row.teacherCount))
   } else if (activeModules === 1) {
     diagnosisTag = '仅用单一模块'
-    diagnosisColor = PALETTE.warning
+    diagnosisColor = CSS_PALETTE.warning
     priorityWeight = 60 + logins
   } else if (asNumber(row.jncPageCount) > 0 && aiCount === 0) {
     diagnosisTag = '未使用智能辅教'
-    diagnosisColor = PALETTE.teal
+    diagnosisColor = CSS_PALETTE.teal
     priorityWeight = 45
   } else if (row.healthTier === 'C') {
     diagnosisTag = '中等待提升'
-    diagnosisColor = PALETTE.warning
+    diagnosisColor = CSS_PALETTE.warning
     priorityWeight = 55
   } else if (row.healthTier === 'D') {
     diagnosisTag = '低分待重点跟进'
-    diagnosisColor = PALETTE.tierTextD
+    diagnosisColor = CSS_TIER_TEXT.D
     priorityWeight = 85
   }
 
