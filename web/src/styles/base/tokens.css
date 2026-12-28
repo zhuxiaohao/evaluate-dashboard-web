@@ -231,6 +231,10 @@
   --danger-soft-2: rgba(var(--screen-red-rgb), 0.16);
   --violet: #a78bfa;
   --violet-soft: rgba(var(--screen-purple-rgb), 0.16);
+  --module-zhjx: #60a5fa;
+  --module-tysg: #34d399;
+  --module-jnc: #a78bfa;
+  --module-gcjl: #fbbf24;
   --tier-a-text: #34d399;
   --tier-b-text: #a3e635;
   --tier-c-text: #fbbf24;

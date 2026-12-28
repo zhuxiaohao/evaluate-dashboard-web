@@ -1,4 +1,5 @@
-import { CHART_BAR_RADIUS, CHART_TOOLTIP, PALETTE } from '../../../constants/theme'
+import { CHART_BAR_RADIUS } from '../../../constants/theme'
+import type { ChartThemePalette, ChartTooltipConfig } from '../../../hooks/useChartPalette'
 import type { CockpitInsightsVO, ZhjxActivityVO, ZhjxCourseVO } from '../../../types/statistics'
 import { asNumber, displayText, escapeHtml, formatNumber } from '../../../utils/format'
 import type { EChartOption } from '../echarts'
@@ -9,6 +10,11 @@ export const COURSE_PAGE_SIZE = 10
 
 export type RadarData = ReturnType<typeof buildRadarFromInsights>
 export type CityRow = CityAggregate
+
+export interface CityPulseChartTheme {
+  palette: ChartThemePalette
+  tooltip: ChartTooltipConfig
+}
 
 export function badgeOf(
   insights: CockpitInsightsVO | null | undefined,
@@ -29,9 +35,11 @@ export function buildRadarOption(
   radar: RadarData,
   matrixLength: number,
   radarMode: 'tier' | 'city',
-  activeCityA?: CityRow,
-  activeCityB?: CityRow,
+  activeCityA: CityRow | undefined,
+  activeCityB: CityRow | undefined,
+  theme: CityPulseChartTheme,
 ): EChartOption | null {
+  const { palette, tooltip } = theme
   if (radarMode === 'city') {
     if (!activeCityA || !activeCityB) return null
     const metricsOf = (c: CityRow) => [
@@ -44,34 +52,34 @@ export function buildRadarOption(
       animation: true,
       animationDuration: 360,
       animationEasing: 'cubicOut',
-      tooltip: { ...CHART_TOOLTIP, trigger: 'axis', axisPointer: { type: 'shadow' } },
+      tooltip: { ...tooltip, trigger: 'axis', axisPointer: { type: 'shadow' } },
       legend: {
         type: 'scroll',
         bottom: 0,
         itemWidth: 10,
         itemHeight: 10,
-        textStyle: { color: PALETTE.slate, fontSize: 12 },
+        textStyle: { color: palette.slate, fontSize: 12 },
       },
       grid: { left: 12, right: 18, top: 14, bottom: 38, containLabel: true },
       xAxis: {
         type: 'value',
         min: 0,
         max: 100,
-        splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
-        axisLabel: { color: PALETTE.muted, fontSize: 11 },
+        splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
+        axisLabel: { color: palette.muted, fontSize: 11 },
       },
       yAxis: {
         type: 'category',
         data: ['活跃率(%)', '健康率(%)', '平均健康分', '园均产出指数'],
-        axisLine: { lineStyle: { color: PALETTE.line } },
-        axisLabel: { color: PALETTE.ink2, fontSize: 12 },
+        axisLine: { lineStyle: { color: palette.line } },
+        axisLabel: { color: palette.ink2, fontSize: 12 },
       },
       series: [
         {
           name: activeCityA.city,
           type: 'bar',
           barMaxWidth: 11,
-          itemStyle: { color: PALETTE.brand, borderRadius: CHART_BAR_RADIUS.right },
+          itemStyle: { color: palette.brand, borderRadius: CHART_BAR_RADIUS.right },
           data: metricsOf(activeCityA).map((v) => Number(v.toFixed(1))),
         },
         {
@@ -79,7 +87,7 @@ export function buildRadarOption(
           type: 'bar',
           barMaxWidth: 11,
           itemStyle: {
-            color: PALETTE.teal,
+            color: palette.teal,
             borderRadius: CHART_BAR_RADIUS.right,
             decal: {
               symbol: 'rect',
@@ -107,7 +115,7 @@ export function buildRadarOption(
     animationDuration: 360,
     animationEasing: 'cubicOut',
     tooltip: {
-      ...CHART_TOOLTIP,
+      ...tooltip,
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
       formatter: (params: unknown) => {
@@ -131,21 +139,21 @@ export function buildRadarOption(
       bottom: 0,
       itemWidth: 10,
       itemHeight: 10,
-      textStyle: { color: PALETTE.slate, fontSize: 11 },
+      textStyle: { color: palette.slate, fontSize: 11 },
     },
     grid: { left: 46, right: 18, top: 26, bottom: 46 },
     xAxis: {
       type: 'category',
       data: radar.dimensions.map((d) => d.label),
-      axisLabel: { color: PALETTE.ink2, fontSize: 11 },
+      axisLabel: { color: palette.ink2, fontSize: 11 },
       axisTick: { show: false },
-      axisLine: { lineStyle: { color: PALETTE.line } },
+      axisLine: { lineStyle: { color: palette.line } },
     },
     yAxis: {
       type: 'value',
       max: 100,
-      axisLabel: { color: PALETTE.muted, fontSize: 11 },
-      splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
+      axisLabel: { color: palette.muted, fontSize: 11 },
+      splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
     },
     series: [
       {
@@ -153,7 +161,7 @@ export function buildRadarOption(
         type: 'bar',
         data: radar.dimensions.map((d) => d.healthyNorm),
         barMaxWidth: 24,
-        itemStyle: { color: PALETTE.success, borderRadius: CHART_BAR_RADIUS.top },
+        itemStyle: { color: palette.success, borderRadius: CHART_BAR_RADIUS.top },
       },
       {
         name: riskName,
@@ -161,7 +169,7 @@ export function buildRadarOption(
         data: radar.dimensions.map((d) => d.riskNorm),
         barMaxWidth: 24,
         itemStyle: {
-          color: PALETTE.warning,
+          color: palette.warning,
           borderRadius: CHART_BAR_RADIUS.top,
           decal: {
             symbol: 'rect',
@@ -176,15 +184,16 @@ export function buildRadarOption(
   }
 }
 
-export function buildCityOption(cities: CityRow[]): EChartOption | null {
+export function buildCityOption(cities: CityRow[], theme: CityPulseChartTheme): EChartOption | null {
   if (!cities.length) return null
+  const { palette, tooltip } = theme
   const reversed = [...cities].reverse()
   return {
     animation: true,
     animationDuration: 360,
     animationEasing: 'cubicOut',
     tooltip: {
-      ...CHART_TOOLTIP,
+      ...tooltip,
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
       formatter: (params: unknown) => {
@@ -205,7 +214,7 @@ export function buildCityOption(cities: CityRow[]): EChartOption | null {
       right: 0,
       itemWidth: 10,
       itemHeight: 10,
-      textStyle: { color: PALETTE.slate, fontSize: 12 },
+      textStyle: { color: palette.slate, fontSize: 12 },
     },
     grid: { left: 12, right: reversed.length > 10 ? 36 : 24, top: 32, bottom: 18, containLabel: true },
     dataZoom:
@@ -234,14 +243,14 @@ export function buildCityOption(cities: CityRow[]): EChartOption | null {
     xAxis: {
       type: 'value',
       minInterval: 1,
-      splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
-      axisLabel: { color: PALETTE.muted, fontSize: 11 },
+      splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
+      axisLabel: { color: palette.muted, fontSize: 11 },
     },
     yAxis: {
       type: 'category',
       data: reversed.map((c) => c.city),
-      axisLine: { lineStyle: { color: PALETTE.line } },
-      axisLabel: { color: PALETTE.ink2, fontSize: 11 },
+      axisLine: { lineStyle: { color: palette.line } },
+      axisLabel: { color: palette.ink2, fontSize: 11 },
     },
     series: [
       {
@@ -249,7 +258,7 @@ export function buildCityOption(cities: CityRow[]): EChartOption | null {
         type: 'bar',
         stack: 'city',
         barMaxWidth: 16,
-        itemStyle: { color: PALETTE.success },
+        itemStyle: { color: palette.success },
         data: reversed.map((c) => c.healthyCount),
       },
       {
@@ -258,7 +267,7 @@ export function buildCityOption(cities: CityRow[]): EChartOption | null {
         stack: 'city',
         barMaxWidth: 16,
         itemStyle: {
-          color: PALETTE.warning,
+          color: palette.warning,
           borderRadius: CHART_BAR_RADIUS.right,
           decal: {
             symbol: 'rect',
@@ -271,7 +280,7 @@ export function buildCityOption(cities: CityRow[]): EChartOption | null {
         label: {
           show: true,
           position: 'right',
-          color: PALETTE.slate,
+          color: palette.slate,
           fontSize: 12,
           formatter: (params: unknown) => {
             const idx = (params as { dataIndex?: number }).dataIndex ?? 0

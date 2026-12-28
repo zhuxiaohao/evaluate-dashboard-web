@@ -144,7 +144,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-3);
 }
 .cockpit-hero-anchor__title {
   font-size: 14px;
@@ -816,14 +816,14 @@
   gap: 8px;
 }
 .diag-list__item {
-  padding: 10px 12px;
+  padding: var(--space-3);
   border-radius: var(--radius-control);
   border: 1px solid var(--border);
   background: var(--surface-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-3);
 }
 .diag-list__main {
   min-width: 0;

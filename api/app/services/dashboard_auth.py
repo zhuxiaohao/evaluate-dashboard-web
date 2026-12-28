@@ -43,7 +43,7 @@ MENU_CATALOG: list[dict[str, Any]] = [
         "title": "核心模块使用分析",
         "items": [
             {"key": "content", "label": "四模块全景分析", "description": "童影拾光/观察记录/成长档案学期覆盖与分园产出对比"},
-            {"key": "zhjx", "label": "智慧教学与雷达", "description": "智慧教学课程/主题/活动下钻、热榜与六维能力雷达"},
+            {"key": "zhjx", "label": "智慧教学分析", "description": "智慧教学课程/主题/活动下钻、热榜与六维能力雷达"},
             {"key": "crossModule", "label": "四模块交叉渗透", "description": "4×4 共现渗透矩阵、模块数量分布与精准推广名单"},
             {"key": "featureHot", "label": "功能热度榜", "description": "模块与页面访问热度排行及低频功能诊断"},
         ],
@@ -53,17 +53,17 @@ MENU_CATALOG: list[dict[str, Any]] = [
         "title": "用户与家校参与",
         "items": [
             {"key": "activity", "label": "用户活跃与留存", "description": "DAU/MAU、留存率、分时活跃与实时在线"},
-            {"key": "gardenLogin", "label": "园所活跃名单", "description": "各园所教师与家长活跃覆盖、人天与脱敏名单"},
+            {"key": "gardenLogin", "label": "园所登录与活跃", "description": "各园所教师与家长活跃覆盖、人天与脱敏名单"},
             {"key": "parent", "label": "家长参与分析", "description": "家长绑定率、可见记录、成长档案与分享"},
         ],
     },
     {
-        "key": "organsGroup",
+        "key": "gardensGroup",
         "title": "园所与区域诊断",
         "items": [
             {"key": "region", "label": "区域分析", "description": "省市区域运营表现排行、地图热力与下钻筛选"},
-            {"key": "detail", "label": "园所明细矩阵", "description": "逐园核对健康度、登录与四模块产出"},
-            {"key": "risk", "label": "预警与诊断", "description": "C/D 预警、健康象限诊断、健康分变动与推送规则"},
+            {"key": "detail", "label": "园所明细台账", "description": "逐园核对健康分、登录与四模块产出"},
+            {"key": "risk", "label": "风险预警与诊断", "description": "C/D 预警、健康象限诊断、健康分变动与推送规则"},
             {"key": "onboarding", "label": "新园冷启动", "description": "新开通园所 30 天激活里程碑、留存对比与停滞预警"},
             {"key": "ownerBoard", "label": "运营负责人看板", "description": "负责人名下园所健康分层、四模块产出与 D 级跟进覆盖"},
         ],
@@ -73,8 +73,8 @@ MENU_CATALOG: list[dict[str, Any]] = [
         "title": "大屏与系统管理",
         "items": [
             {"key": "screen", "label": "运营大屏", "description": "全屏深色投屏查看全盘运营态势"},
-            {"key": "ops", "label": "同步与运维", "description": "日汇总同步状态、手动补算、时效与采集健康"},
-            {"key": "userManage", "label": "用户与权限管理", "description": "开通独立账号、启停状态管理与分组菜单权限配置"},
+            {"key": "ops", "label": "数据同步与运维", "description": "日汇总同步状态、手动补算、时效与采集健康"},
+            {"key": "userManage", "label": "账号与权限管理", "description": "开通独立账号、启停状态管理与分组菜单权限配置"},
         ],
     },
 ]
@@ -559,6 +559,12 @@ def list_users(
         "summary": {
             "totalCount": int(summary_row.get("totalCount") or 0),
             "enabledCount": int(summary_row.get("enabledCount") or 0),
+            "disabledCount": int(summary_row.get("disabledCount") or 0),
+            "adminCount": int(summary_row.get("adminCount") or 0),
+        },
+        "stats": {
+            "total": int(summary_row.get("totalCount") or 0),
+            "activeCount": int(summary_row.get("enabledCount") or 0),
             "disabledCount": int(summary_row.get("disabledCount") or 0),
             "adminCount": int(summary_row.get("adminCount") or 0),
         },

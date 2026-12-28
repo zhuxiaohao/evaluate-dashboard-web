@@ -128,7 +128,7 @@ const MATRIX_BASE_COLUMNS: TableColumns<OrganMatrixRowVO> = [
     ),
   },
   {
-    title: '健康度',
+    title: '健康分',
     align: 'center',
     width: 112,
     render: (_: unknown, row: OrganMatrixRowVO) => {

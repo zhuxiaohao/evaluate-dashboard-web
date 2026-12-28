@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Segmented, Select } from 'antd'
 import { CSS_PALETTE } from '../../../constants/theme'
+import { useChartPalette } from '../../../hooks/useChartPalette'
 import type { CockpitInsightsVO, OrganMatrixRowVO } from '../../../types/statistics'
 import { EmptyBlock, SkeletonRows } from '../../ui/StateBlocks'
 import { usePanelZoom } from '../../ui/usePanelZoom'
@@ -34,9 +35,10 @@ export default function CapabilityRadarCard({ matrix, matrixTotal, insights, raw
     () => rawCities.find((c) => c.city === compareCityB) ?? rawCities[1] ?? rawCities[0],
     [rawCities, compareCityB],
   )
+  const { palette, tooltip } = useChartPalette()
   const radarOption = useMemo(
-    () => buildRadarOption(radar, matrix.length, radarMode, activeCityA, activeCityB),
-    [radar, matrix.length, radarMode, activeCityA, activeCityB],
+    () => buildRadarOption(radar, matrix.length, radarMode, activeCityA, activeCityB, { palette, tooltip }),
+    [radar, matrix.length, radarMode, activeCityA, activeCityB, palette, tooltip],
   )
   const radarRef = useEChart(radarOption)
   // 弹窗里是第二份实例：独立 echarts 容器

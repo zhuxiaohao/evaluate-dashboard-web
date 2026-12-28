@@ -152,7 +152,16 @@ export default function UserManageView({
         if (!catalog) setCatalog(cat)
         setRows(list.rows ?? [])
         setTotal(list.total ?? 0)
-        if (list.summary) setSummary(list.summary)
+        if (list.stats) {
+          setSummary({
+            totalCount: list.stats.total,
+            enabledCount: list.stats.activeCount,
+            disabledCount: list.stats.disabledCount,
+            adminCount: list.stats.adminCount,
+          })
+        } else if (list.summary) {
+          setSummary(list.summary)
+        }
         setError(null)
         onLoaded?.()
       } catch (err) {
@@ -304,6 +313,29 @@ export default function UserManageView({
     }
   }
 
+  const isPermDirty = useMemo(() => {
+    if (!permTarget || permTarget.role === 'SUPER_ADMIN') return false
+    const orig = Array.from(
+      new Set(Array.isArray(permTarget.menuPermissions) ? permTarget.menuPermissions : []),
+    ).sort()
+    const draft = Array.from(new Set(permDraft)).sort()
+    return orig.length !== draft.length || orig.some((k, idx) => k !== draft[idx])
+  }, [permTarget, permDraft])
+
+  const handleClosePermDrawer = () => {
+    if (isPermDirty) {
+      Modal.confirm({
+        title: '放弃未保存的权限修改？',
+        content: '当前权限修改尚未保存，确定放弃吗？',
+        okText: '放弃修改',
+        cancelText: '继续编辑',
+        onOk: () => setPermTarget(null),
+      })
+      return
+    }
+    setPermTarget(null)
+  }
+
   const renderPermissionMatrix = (
     selected: string[],
     onChange: (next: string[]) => void,
@@ -312,7 +344,7 @@ export default function UserManageView({
     if (!catalog) return null
     const selectedSet = new Set(selected)
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
         {catalog.groups.map((group) => {
           const keys = group.items.map((item) => item.key)
           const checkedCount = keys.filter((k) => selectedSet.has(k)).length
@@ -322,13 +354,13 @@ export default function UserManageView({
             <div
               key={group.key}
               style={{
-                padding: '12px 14px',
+                padding: 'var(--space-3) var(--space-4)',
                 borderRadius: 'var(--radius-control)',
                 border: `1px solid ${CSS_PALETTE.line}`,
                 background: CSS_PALETTE.surface,
               }}
             >
-              <div style={{ marginBottom: 10 }}>
+              <div style={{ marginBottom: 'var(--space-3)' }}>
                 <Checkbox
                   disabled={disabled}
                   checked={allChecked}
@@ -347,7 +379,7 @@ export default function UserManageView({
                 style={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))',
-                  gap: 8,
+                  gap: 'var(--space-2) var(--space-3)',
                 }}
               >
                 {group.items.map((item) => {
@@ -359,8 +391,8 @@ export default function UserManageView({
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          gap: 8,
-                          padding: '8px 10px',
+                          gap: 'var(--space-2)',
+                          padding: 'var(--space-2) var(--space-3)',
                           borderRadius: 'var(--radius-md)',
                           border: `1px solid ${checked ? CSS_PALETTE.brand : CSS_PALETTE.line}`,
                           background: CSS_PALETTE.surface,
@@ -609,7 +641,11 @@ export default function UserManageView({
 
       <div
         className="kpi-grid"
-        style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14 }}
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gap: 'var(--gap-panel)',
+        }}
       >
         <KpiCard
           label="总账号数"
@@ -698,24 +734,26 @@ export default function UserManageView({
           </Space>
         </div>
 
-        <Table<AuthUserVO>
-          rowKey="id"
-          loading={loading}
-          columns={columns}
-          dataSource={rows}
-          scroll={{ x: 1120 }}
-          pagination={{
-            current: pageNum,
-            pageSize,
-            total,
-            showSizeChanger: true,
-            showTotal: (t) => `共 ${t} 个账号`,
-            onChange: (p, s) => {
-              setPageNum(p)
-              setPageSize(s)
-            },
-          }}
-        />
+        <div className={loading && rows.length > 0 ? 'ui-refetching' : undefined}>
+          <Table<AuthUserVO>
+            rowKey="id"
+            loading={loading && rows.length === 0}
+            columns={columns}
+            dataSource={rows}
+            scroll={{ x: 1120 }}
+            pagination={{
+              current: pageNum,
+              pageSize,
+              total,
+              showSizeChanger: true,
+              showTotal: (t) => `共 ${t} 个账号`,
+              onChange: (p, s) => {
+                setPageNum(p)
+                setPageSize(s)
+              },
+            }}
+          />
+        </div>
       </div>
 
       <Modal
@@ -833,14 +871,25 @@ export default function UserManageView({
         open={Boolean(permTarget)}
         width={620}
         title={
-          permTarget ? `配置菜单权限：${permTarget.displayName}（${permTarget.username}）` : '配置菜单权限'
+          <Space size={8}>
+            <span>
+              {permTarget
+                ? `配置菜单权限：${permTarget.displayName}（${permTarget.username}）`
+                : '配置菜单权限'}
+            </span>
+            {isPermDirty && (
+              <Tag color="warning" bordered={false} style={{ marginInlineEnd: 0 }}>
+                未保存
+              </Tag>
+            )}
+          </Space>
         }
-        onClose={() => setPermTarget(null)}
+        onClose={handleClosePermDrawer}
         extra={
           <Button
             type="primary"
             loading={permSaving}
-            disabled={permTarget?.role === 'SUPER_ADMIN'}
+            disabled={permTarget?.role === 'SUPER_ADMIN' || !isPermDirty}
             onClick={() => void handleSavePermissions()}
           >
             保存权限
@@ -851,7 +900,7 @@ export default function UserManageView({
           <Alert
             type="info"
             showIcon
-            style={{ marginBottom: 14 }}
+            style={{ marginBottom: 'var(--space-4)' }}
             message="超级管理员默认拥有全部菜单权限，不可缩减。"
           />
         )}

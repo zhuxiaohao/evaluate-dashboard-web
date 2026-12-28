@@ -7,10 +7,10 @@ import type { ModuleKey, SalespersonSummaryVO } from '../types/statistics'
  * - 图表 Canvas 色值统一通过 `getModulePalette(isDark)` 获取，避免静态浅色泄漏。
  */
 export const MODULES: Record<ModuleKey, { label: string; short: string; cssColor: string }> = {
-  zhjx: { label: '智慧教学', short: '教', cssColor: CSS_PALETTE.info },
-  tysg: { label: '童影拾光', short: '拾', cssColor: CSS_PALETTE.success },
-  jnc: { label: '成长档案', short: '档', cssColor: CSS_PALETTE.violet },
-  gcjl: { label: '观察记录', short: '观', cssColor: CSS_PALETTE.warning },
+  zhjx: { label: '智慧教学', short: '教', cssColor: CSS_PALETTE.moduleZhjx },
+  tysg: { label: '童影拾光', short: '拾', cssColor: CSS_PALETTE.moduleTysg },
+  jnc: { label: '成长档案', short: '档', cssColor: CSS_PALETTE.moduleJnc },
+  gcjl: { label: '观察记录', short: '观', cssColor: CSS_PALETTE.moduleGcjl },
 }
 
 /** 图表用模块色：Canvas 无法读取 CSS 变量，按深浅主题返回对应色值 */
@@ -19,7 +19,7 @@ export function getModulePalette(isDark: boolean): Record<ModuleKey, string> {
     return {
       zhjx: DARK_PALETTE.info,
       tysg: DARK_PALETTE.success,
-      jnc: DARK_PALETTE.brand,
+      jnc: DARK_PALETTE.violet,
       gcjl: DARK_PALETTE.warning,
     }
   }
@@ -42,8 +42,8 @@ export const SUMMARY_COUNT_KEYS: Record<ModuleKey, keyof SalespersonSummaryVO> =
 
 export const APP_LABEL_MAP: Record<number, string> = {
   0: '家长端 / 其他',
-  10000: '智慧教育管理后台',
-  10001: '智慧教育平台',
+  10000: '运营管理后台',
+  10001: '园所工作台',
   10002: '备授课',
   10003: '成长档案',
   10004: '园本库',

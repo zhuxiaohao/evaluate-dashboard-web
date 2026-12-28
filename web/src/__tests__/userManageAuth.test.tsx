@@ -51,7 +51,7 @@ describe('独立账号登录与菜单权限管理', () => {
       />,
     )
     expect(screen.getByText('运营总览')).toBeTruthy()
-    expect(screen.queryByText('用户与权限管理')).toBeNull()
-    expect(screen.queryByText('同步与运维')).toBeNull()
+    expect(screen.queryByText('账号与权限管理')).toBeNull()
+    expect(screen.queryByText('数据同步与运维')).toBeNull()
   })
 })

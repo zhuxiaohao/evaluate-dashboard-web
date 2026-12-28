@@ -277,7 +277,7 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
       <section className="detail-section">
         <SectionHeading
           title="园所模块使用明细"
-          description="机构与园所粒度的健康度、登录与四模块使用明细，按全部筛选结果排序分页"
+          description="机构与园所粒度的健康分、登录与四模块使用明细，按全部筛选结果排序分页"
           extra={
             <MatrixToolbar
               onlyUnfollowed={onlyUnfollowed}

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Button, Segmented } from 'antd'
+import { useChartPalette } from '../../../hooks/useChartPalette'
 import { aggregateProvinceRows, filterCitiesByProvince } from '../regionAggregation'
 import type { CockpitInsightsVO, OrganMatrixRowVO } from '../../../types/statistics'
 import { EmptyBlock, SkeletonRows } from '../../ui/StateBlocks'
@@ -48,7 +49,8 @@ export default function CityPulseChart({
   )
   const cityZoom = usePanelZoom('区域分布')
   const cityBadge = badgeOf(insights, matrix, matrixTotal, true)
-  const cityOption = useMemo(() => buildCityOption(cities), [cities])
+  const { palette, tooltip } = useChartPalette()
+  const cityOption = useMemo(() => buildCityOption(cities, { palette, tooltip }), [cities, palette, tooltip])
 
   const handleChartClick = (params: { name?: unknown }) => {
     const name = typeof params.name === 'string' ? params.name.trim() : ''

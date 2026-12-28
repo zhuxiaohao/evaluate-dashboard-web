@@ -49,7 +49,7 @@ export function buildChartPalette(isDark: boolean): {
         success: DARK_PALETTE.success,
         warning: DARK_PALETTE.warning,
         danger: DARK_PALETTE.danger,
-        violet: PALETTE.violet,
+        violet: DARK_PALETTE.violet,
         ink: DARK_PALETTE.ink,
         ink2: DARK_PALETTE.slate,
         slate: DARK_PALETTE.slate,

@@ -32,10 +32,18 @@ export interface UserSummaryVO {
   adminCount: number
 }
 
+export interface UserStatsVO {
+  total: number
+  activeCount: number
+  disabledCount: number
+  adminCount: number
+}
+
 export interface UserListVO {
   rows: AuthUserVO[]
   total: number
   summary: UserSummaryVO
+  stats?: UserStatsVO
 }
 
 export interface CreateUserPayload {

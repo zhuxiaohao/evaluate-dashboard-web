@@ -90,7 +90,7 @@ export const NAV_GROUPS: NavGroupConfig[] = [
       },
       {
         key: 'zhjx',
-        label: '智慧教学与雷达',
+        label: '智慧教学分析',
         tooltip: '智慧教学课程/主题/活动下钻、热榜与六维能力雷达',
         keywords: 'zhjx 智慧教学 课程 主题 活动 授课 雷达 六维',
         icon: <FundOutlined />,
@@ -121,7 +121,7 @@ export const NAV_GROUPS: NavGroupConfig[] = [
       },
       {
         key: 'gardenLogin',
-        label: '园所活跃名单',
+        label: '园所登录与活跃',
         tooltip: '各园所教师与家长活跃覆盖、人天与脱敏名单',
         icon: <IdcardOutlined />,
       },
@@ -145,13 +145,13 @@ export const NAV_GROUPS: NavGroupConfig[] = [
       },
       {
         key: 'detail',
-        label: '园所明细矩阵',
-        tooltip: '逐园核对健康度、登录与四模块产出',
+        label: '园所明细台账',
+        tooltip: '逐园核对健康分、登录与四模块产出',
         icon: <TableOutlined />,
       },
       {
         key: 'risk',
-        label: '预警与诊断',
+        label: '风险预警与诊断',
         tooltip: 'C/D 预警、健康象限诊断、健康分变动与推送规则',
         icon: <AlertOutlined />,
       },
@@ -174,8 +174,8 @@ export const NAV_GROUPS: NavGroupConfig[] = [
     ],
   },
   {
-    key: 'opsGroup',
-    title: '大屏与平台运维',
+    key: 'systemGroup',
+    title: '大屏与系统管理',
     items: [
       {
         key: 'screen',
@@ -185,13 +185,13 @@ export const NAV_GROUPS: NavGroupConfig[] = [
       },
       {
         key: 'ops',
-        label: '同步与运维',
+        label: '数据同步与运维',
         tooltip: '日汇总同步状态、手动补算、时效与采集健康',
         icon: <CloudSyncOutlined />,
       },
       {
         key: 'userManage',
-        label: '用户与权限管理',
+        label: '账号与权限管理',
         tooltip: '开通独立账号、启停状态管理与分组菜单权限配置',
         keywords: '用户 账号 权限 菜单 管理员 开通 密码',
         icon: <SafetyOutlined />,
@@ -225,20 +225,20 @@ export const VIEW_LABELS: Record<ViewMode, string> = {
   overview: '运营总览',
   compare: '周期数据对比',
   content: '四模块全景分析',
-  zhjx: '智慧教学与雷达',
+  zhjx: '智慧教学分析',
   crossModule: '四模块交叉渗透',
   featureHot: '功能热度榜',
   activity: '用户活跃与留存',
-  gardenLogin: '园所活跃名单',
+  gardenLogin: '园所登录与活跃',
   parent: '家长参与分析',
   region: '区域分析',
-  detail: '园所明细矩阵',
-  risk: '预警与诊断',
+  detail: '园所明细台账',
+  risk: '风险预警与诊断',
   onboarding: '新园冷启动',
   ownerBoard: '运营负责人看板',
   screen: '运营大屏',
-  ops: '同步与运维',
-  userManage: '用户与权限管理',
+  ops: '数据同步与运维',
+  userManage: '账号与权限管理',
 }
 
 /** 单视图支持的全局筛选维度（false 表示该视图不消费此筛选，界面隐藏且不计入已生效条件） */

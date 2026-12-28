@@ -73,7 +73,7 @@ function MatrixCard({
       </div>
 
       <div className="data-card__row">
-        <span className="data-card__label">健康度</span>
+        <span className="data-card__label">健康分</span>
         <HealthBar score={row.healthScore} tier={row.healthTier} />
       </div>
 

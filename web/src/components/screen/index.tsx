@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ConfigProvider, theme as antdTheme } from 'antd'
 import { fetchCockpitInsights, fetchUserActivitySummary } from '../../api/statistics'
-import { SCREEN, hexToRgba } from '../../constants/theme'
+import { ANTD_BORDER_RADIUS, SCREEN, hexToRgba } from '../../constants/theme'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 import type {
   CockpitInsightsVO,
@@ -400,7 +400,7 @@ export default function ScreenView({
           colorTextSecondary: SCREEN.textMuted,
           colorTextTertiary: SCREEN.textMuted,
           colorTextPlaceholder: SCREEN.textMuted,
-          borderRadius: 10,
+          ...ANTD_BORDER_RADIUS,
           fontSize: 13,
         },
         components: {

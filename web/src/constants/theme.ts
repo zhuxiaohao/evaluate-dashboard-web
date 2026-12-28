@@ -256,8 +256,17 @@ export const DARK_PALETTE = {
   success: '#34D399',
   warning: '#FBBF24',
   danger: '#F87171',
+  violet: '#A78BFA',
   /** 表格行悬停底色：与表头底色区分层次 */
   rowHover: hexToRgba('#60A5FA', 0.08),
+} as const
+
+/** Ant Design 5 统一圆角阶梯（main 与 screen 共用） */
+export const ANTD_BORDER_RADIUS = {
+  borderRadius: 10,
+  borderRadiusLG: 16,
+  borderRadiusSM: 6,
+  borderRadiusXS: 4,
 } as const
 
 /**
@@ -275,6 +284,10 @@ export const CSS_PALETTE = {
   danger: 'var(--danger)',
   dangerStrong: 'var(--danger-strong)',
   violet: 'var(--violet)',
+  moduleZhjx: 'var(--module-zhjx)',
+  moduleTysg: 'var(--module-tysg)',
+  moduleJnc: 'var(--module-jnc)',
+  moduleGcjl: 'var(--module-gcjl)',
   ink: 'var(--ink)',
   ink2: 'var(--ink-2)',
   slate: 'var(--slate)',

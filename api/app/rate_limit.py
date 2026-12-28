@@ -43,8 +43,15 @@ def _client_ip(headers, client_host: str | None) -> str:
     return peer
 
 
-def resolve_rate_limit_rule(path: str) -> tuple[str, int]:
+def resolve_rate_limit_rule(path: str, method: str | None = None) -> tuple[str, int]:
     """按归一化路由路径匹配限流桶名与每分钟上限。"""
+    if path in ("/auth/login", "/system/auth/login"):
+        return "auth_login", 30
+    if (
+        (path == "/users" or path.startswith("/users/") or path == "/system/users" or path.startswith("/system/users/"))
+        and (method is None or method.upper() in ("POST", "PUT", "PATCH", "DELETE"))
+    ):
+        return "users_admin", 30
     if path.startswith("/organ/statistics/export"):
         return "export", settings.rate_limit_export_per_min
     if path in ("/organ/statistics/syncDailyStat", "/organ/statistics/triggerDigestPreview"):
@@ -76,21 +83,26 @@ def _hit_bucket(rule_name: str, subject: str, window_id: int, limit: int) -> boo
         return _check_memory_bucket(f"{rule_name}:{subject}", window_id, limit)
 
 
-def check_rate_limit(path: str, headers, client_host: str | None) -> tuple[bool, int, str]:
+def check_rate_limit(
+    path: str,
+    headers,
+    client_host: str | None,
+    method: str | None = None,
+) -> tuple[bool, int, str]:
     """校验当前请求是否允许通过，返回 (是否放行, Retry-After秒数, 命中的规则名)。"""
     if not settings.rate_limit_enabled:
         return True, 0, "disabled"
     if path in ("/health", "/health/open", "/ready", "/internal/metrics"):
         return True, 0, "bypass"
 
-    rule_name, limit = resolve_rate_limit_rule(path)
+    rule_name, limit = resolve_rate_limit_rule(path, method=method)
     now = int(time.time())
     window_id = now // _WINDOW_SECONDS
     retry_after = max(1, _WINDOW_SECONDS - (now % _WINDOW_SECONDS))
     ip = _client_ip(headers, client_host)
 
-    # 1. /open 接口仅按 IP 严格限流
-    if rule_name == "open":
+    # 1. /open 与登录接口仅按 IP 严格限流
+    if rule_name in ("open", "auth_login"):
         return _hit_bucket(rule_name, f"ip:{ip}", window_id, limit), retry_after, rule_name
 
     # 2. 鉴权接口：IP 兜底桶（2x 宽限避免办公室 NAT 误杀）+ Token 哈希桶双检，防随机 Token 绕过

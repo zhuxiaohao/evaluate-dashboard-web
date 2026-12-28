@@ -59,7 +59,7 @@ export const ADMIN_ORBITAL_MODULES: readonly OrbitalModuleItem[] = [
     accentHex: SCREEN.purple,
     angleDeg: 135,
     slotClass: 'login-orbit-node--bl',
-    capability: '学期纪念册 · 风格覆盖 · 档案沉淀',
+    capability: '成长档案 · 风格覆盖 · 档案沉淀',
     detail: '追踪各学期成长档案制作进度、模板风格分布与家长查阅下载完成率。',
     tag: '学期成果册',
   },

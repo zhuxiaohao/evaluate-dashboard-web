@@ -50,7 +50,7 @@ export default function QuadrantActionRow({
   const [hideDormant, setHideDormant] = useState(true)
   const [tab, setTab] = useState<WorkbenchTab>('risk')
   const [followUpBusyKey, setFollowUpBusyKey] = useState<string | null>(null)
-  const scatterZoom = usePanelZoom('园所健康度分布')
+  const scatterZoom = usePanelZoom('园所健康分分布')
   const listZoom = usePanelZoom('重点园所与标杆清单')
   const { palette, tooltip } = useChartPalette()
 
@@ -358,7 +358,7 @@ export default function QuadrantActionRow({
           <div className="cockpit-panel">
             <div className="cockpit-panel__header">
               <div>
-                <div className="cockpit-panel__title">园所健康度分布</div>
+                <div className="cockpit-panel__title">园所健康分分布</div>
                 <div className="cockpit-panel__subtitle">
                   气泡大小映射教师数 · 点击气泡直接查看单园明细（{sampleScopeLabel}）
                 </div>

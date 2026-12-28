@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Segmented } from 'antd'
 import { CSS_PALETTE } from '../../../constants/theme'
+import { useChartPalette } from '../../../hooks/useChartPalette'
 import type { MinuteOnlineVO } from '../../../types/statistics'
 import { asNumber } from '../../../utils/format'
 import { EmptyBlock } from '../../ui/StateBlocks'
@@ -25,9 +26,10 @@ export default function OnlinePulseCard({
     () => minuteOnline.some((m) => asNumber(m.teacherOnline) + asNumber(m.parentOnline) > 0),
     [minuteOnline],
   )
+  const { palette, tooltip } = useChartPalette()
   const minuteOption = useMemo<EChartOption | null>(
-    () => buildMinuteOnlineOption(minuteOnline, minuteRoleSplitReady),
-    [minuteOnline, minuteRoleSplitReady],
+    () => buildMinuteOnlineOption(minuteOnline, minuteRoleSplitReady, { palette, tooltip }),
+    [minuteOnline, minuteRoleSplitReady, palette, tooltip],
   )
   const minuteChartRef = useEChart(minuteOption)
 

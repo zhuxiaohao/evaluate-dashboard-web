@@ -219,7 +219,9 @@ async def rate_limit_middleware(request: Request, call_next):
         return await call_next(request)
     path = _normalize_path(request.scope.get("path", ""))
     client_host = request.client.host if request.client else None
-    allowed, retry_after, rule = await run_in_threadpool(check_rate_limit, path, request.headers, client_host)
+    allowed, retry_after, rule = await run_in_threadpool(
+        check_rate_limit, path, request.headers, client_host, request.method
+    )
     if not allowed:
         req_id = get_request_id()
         log_json(logging.WARNING, "rate_limited", path=path, rule=rule)

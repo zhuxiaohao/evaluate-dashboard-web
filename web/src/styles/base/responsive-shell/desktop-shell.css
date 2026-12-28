@@ -9,8 +9,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 8px 14px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   background: var(--banner-danger-bg);
   color: var(--on-accent);
   font-size: 13px;
@@ -931,7 +931,7 @@
   max-width: var(--content-max-width);
   width: 100%;
   margin-inline: auto;
-  padding: 14px clamp(14px, 1.8vw, 24px) calc(40px + env(safe-area-inset-bottom));
+  padding: var(--gap-panel) clamp(14px, 1.8vw, 24px) calc(40px + env(safe-area-inset-bottom));
 }
 
 /* 深色运营大屏保持 100% 全宽铺满 */

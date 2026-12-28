@@ -1,14 +1,22 @@
-import { CHART_BAR_RADIUS, CHART_TOOLTIP, PALETTE, TOOLTIP_INK, hexToRgba } from '../../../constants/theme'
+import { CHART_BAR_RADIUS, TOOLTIP_INK, hexToRgba } from '../../../constants/theme'
+import type { ChartThemePalette, ChartTooltipConfig } from '../../../hooks/useChartPalette'
 import type { HourlyActivityVO, MinuteOnlineVO } from '../../../types/statistics'
 import { asNumber, escapeHtml, formatNumber } from '../../../utils/format'
 import type { EChartOption } from '../echarts'
+
+export interface ActivityChartTheme {
+  palette: ChartThemePalette
+  tooltip: ChartTooltipConfig
+}
 
 export function buildHourlyActivityOption(
   hourlyActivity: HourlyActivityVO[],
   prevHourlyActivity: HourlyActivityVO[],
   compareYesterday: boolean,
+  theme: ActivityChartTheme,
 ): EChartOption | null {
   if (!hourlyActivity.length) return null
+  const { palette, tooltip } = theme
   // 颜色区角色（教师青 / 家长紫）、形状区口径（柱=活跃，线=登录），避免同一根轴上四组柱挤在一起
   const series: EChartOption['series'] = [
     {
@@ -16,7 +24,7 @@ export function buildHourlyActivityOption(
       type: 'bar',
       yAxisIndex: 0,
       barMaxWidth: 7,
-      itemStyle: { color: PALETTE.teal, borderRadius: CHART_BAR_RADIUS.topCompact },
+      itemStyle: { color: palette.teal, borderRadius: CHART_BAR_RADIUS.topCompact },
       data: hourlyActivity.map((h) => asNumber(h.activeTeachers ?? h.activeUsers)),
     },
     {
@@ -24,7 +32,7 @@ export function buildHourlyActivityOption(
       type: 'bar',
       yAxisIndex: 0,
       barMaxWidth: 7,
-      itemStyle: { color: PALETTE.violet, borderRadius: CHART_BAR_RADIUS.topCompact },
+      itemStyle: { color: palette.violet, borderRadius: CHART_BAR_RADIUS.topCompact },
       data: hourlyActivity.map((h) => asNumber(h.activeParents)),
     },
     {
@@ -33,8 +41,8 @@ export function buildHourlyActivityOption(
       yAxisIndex: 0,
       symbol: 'circle',
       symbolSize: 5,
-      lineStyle: { width: 2, color: PALETTE.teal },
-      itemStyle: { color: PALETTE.teal },
+      lineStyle: { width: 2, color: palette.teal },
+      itemStyle: { color: palette.teal },
       data: hourlyActivity.map((h) => asNumber(h.teacherLoginUsers ?? h.loginUsers)),
     },
     {
@@ -43,8 +51,8 @@ export function buildHourlyActivityOption(
       yAxisIndex: 0,
       symbol: 'triangle',
       symbolSize: 6,
-      lineStyle: { width: 2, type: 'dashed', color: PALETTE.violet },
-      itemStyle: { color: PALETTE.violet },
+      lineStyle: { width: 2, type: 'dashed', color: palette.violet },
+      itemStyle: { color: palette.violet },
       data: hourlyActivity.map((h) => asNumber(h.parentLoginUsers)),
     },
     {
@@ -53,8 +61,8 @@ export function buildHourlyActivityOption(
       yAxisIndex: 1,
       smooth: true,
       symbolSize: 4,
-      lineStyle: { width: 1.6, color: PALETTE.warning },
-      itemStyle: { color: PALETTE.warning },
+      lineStyle: { width: 1.6, color: palette.warning },
+      itemStyle: { color: palette.warning },
       data: hourlyActivity.map((h) => asNumber(h.pv)),
     },
     ...(compareYesterday && prevHourlyActivity.length > 0
@@ -65,8 +73,8 @@ export function buildHourlyActivityOption(
             yAxisIndex: 0,
             smooth: true,
             symbol: 'none',
-            lineStyle: { width: 1.5, type: 'dashed' as const, color: PALETTE.slate },
-            itemStyle: { color: PALETTE.slate },
+            lineStyle: { width: 1.5, type: 'dashed' as const, color: palette.slate },
+            itemStyle: { color: palette.slate },
             data: prevHourlyActivity.map((h) => asNumber(h.activeUsers)),
           },
         ]
@@ -77,7 +85,7 @@ export function buildHourlyActivityOption(
     animationDuration: 360,
     animationEasing: 'cubicOut',
     tooltip: {
-      ...CHART_TOOLTIP,
+      ...tooltip,
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
       formatter: (params: unknown) => {
@@ -108,27 +116,27 @@ export function buildHourlyActivityOption(
       itemWidth: 9,
       itemHeight: 9,
       itemGap: 8,
-      textStyle: { color: PALETTE.slate, fontSize: 12 },
+      textStyle: { color: palette.slate, fontSize: 12 },
     },
     grid: { left: 44, right: 46, top: 40, bottom: 28 },
     xAxis: {
       type: 'category',
       data: hourlyActivity.map((h) => `${h.hour}时`),
-      axisLine: { lineStyle: { color: PALETTE.line } },
-      axisLabel: { color: PALETTE.muted, fontSize: 11, interval: 2 },
+      axisLine: { lineStyle: { color: palette.line } },
+      axisLabel: { color: palette.muted, fontSize: 11, interval: 2 },
     },
     yAxis: [
       {
         type: 'value',
         minInterval: 1,
-        splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
-        axisLabel: { color: PALETTE.muted, fontSize: 11 },
+        splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
+        axisLabel: { color: palette.muted, fontSize: 11 },
       },
       {
         type: 'value',
         minInterval: 1,
         splitLine: { show: false },
-        axisLabel: { color: PALETTE.warning, fontSize: 11 },
+        axisLabel: { color: palette.warning, fontSize: 11 },
       },
     ],
     series,
@@ -138,8 +146,10 @@ export function buildHourlyActivityOption(
 export function buildMinuteOnlineOption(
   minuteOnline: MinuteOnlineVO[],
   minuteRoleSplitReady: boolean,
+  theme: ActivityChartTheme,
 ): EChartOption | null {
   if (!minuteOnline.length) return null
+  const { palette, tooltip } = theme
   const unclassified = minuteOnline.map((m) =>
     Math.max(0, asNumber(m.onlineUsers) - asNumber(m.teacherOnline) - asNumber(m.parentOnline)),
   )
@@ -148,7 +158,7 @@ export function buildMinuteOnlineOption(
     animationDuration: 320,
     animationEasing: 'cubicOut',
     tooltip: {
-      ...CHART_TOOLTIP,
+      ...tooltip,
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
     },
@@ -161,21 +171,21 @@ export function buildMinuteOnlineOption(
           itemWidth: 9,
           itemHeight: 9,
           itemGap: 8,
-          textStyle: { color: PALETTE.slate, fontSize: 12 },
+          textStyle: { color: palette.slate, fontSize: 12 },
         }
       : { show: false },
     grid: { left: 44, right: 16, top: minuteRoleSplitReady ? 32 : 18, bottom: 28 },
     xAxis: {
       type: 'category',
       data: minuteOnline.map((m) => m.minute),
-      axisLine: { lineStyle: { color: PALETTE.line } },
-      axisLabel: { color: PALETTE.muted, fontSize: 11, interval: 9 },
+      axisLine: { lineStyle: { color: palette.line } },
+      axisLabel: { color: palette.muted, fontSize: 11, interval: 9 },
     },
     yAxis: {
       type: 'value',
       minInterval: 1,
-      splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
-      axisLabel: { color: PALETTE.muted, fontSize: 11 },
+      splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
+      axisLabel: { color: palette.muted, fontSize: 11 },
     },
     series: minuteRoleSplitReady
       ? [
@@ -184,7 +194,7 @@ export function buildMinuteOnlineOption(
             type: 'bar',
             stack: 'online',
             barMaxWidth: 10,
-            itemStyle: { color: hexToRgba(PALETTE.teal, 0.9) },
+            itemStyle: { color: hexToRgba(palette.teal, 0.9) },
             data: minuteOnline.map((m) => asNumber(m.teacherOnline)),
           },
           {
@@ -193,7 +203,7 @@ export function buildMinuteOnlineOption(
             stack: 'online',
             barMaxWidth: 10,
             itemStyle: {
-              color: hexToRgba(PALETTE.violet, 0.9),
+              color: hexToRgba(palette.violet, 0.9),
               decal: {
                 symbol: 'rect',
                 rotation: Math.PI / 4,
@@ -211,7 +221,7 @@ export function buildMinuteOnlineOption(
             stack: 'online',
             barMaxWidth: 10,
             itemStyle: {
-              color: hexToRgba(PALETTE.slate, 0.35),
+              color: hexToRgba(palette.slate, 0.35),
               decal: {
                 symbol: 'circle',
                 symbolSize: 1,
@@ -228,7 +238,7 @@ export function buildMinuteOnlineOption(
             name: '实时在线人数',
             type: 'bar',
             barMaxWidth: 8,
-            itemStyle: { color: hexToRgba(PALETTE.brand, 0.78), borderRadius: CHART_BAR_RADIUS.topCompact },
+            itemStyle: { color: hexToRgba(palette.brand, 0.78), borderRadius: CHART_BAR_RADIUS.topCompact },
             data: minuteOnline.map((m) => asNumber(m.onlineUsers)),
           },
         ],

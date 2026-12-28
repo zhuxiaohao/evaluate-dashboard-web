@@ -1,5 +1,5 @@
 import { theme as antdTheme, type ThemeConfig } from 'antd'
-import { DARK_PALETTE, PALETTE } from '../constants/theme'
+import { ANTD_BORDER_RADIUS, DARK_PALETTE, PALETTE } from '../constants/theme'
 
 interface BuildAntdThemeParams {
   isDark: boolean
@@ -26,10 +26,7 @@ export function buildAntdTheme({ isDark, prefersReducedMotion }: BuildAntdThemeP
       colorBgContainer: active.surface,
       colorBgElevated: elevatedBg,
       colorBorderSecondary: active.line,
-      borderRadius: 10,
-      borderRadiusLG: 16,
-      borderRadiusSM: 6,
-      borderRadiusXS: 4,
+      ...ANTD_BORDER_RADIUS,
       motion: !prefersReducedMotion,
       fontSize: 13,
       fontFamily:

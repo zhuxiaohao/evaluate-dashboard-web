@@ -383,7 +383,7 @@ function AppHeaderComponent({
                 </Tooltip>
               )}
               {!isSmallScreen && isLoggedIn && onExportPack && (
-                <Tooltip title="导出运营驾驶舱综合汇报包（4 Sheet Excel）">
+                <Tooltip title="导出智慧教育综合汇报包（4 Sheet Excel）">
                   <Button
                     className="topbar-action-btn"
                     icon={<DownloadOutlined />}

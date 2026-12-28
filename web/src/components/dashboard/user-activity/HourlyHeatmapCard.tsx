@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Switch, Tooltip } from 'antd'
 import { CSS_PALETTE } from '../../../constants/theme'
+import { useChartPalette } from '../../../hooks/useChartPalette'
 import type { HourlyActivityVO, UserActivitySummaryVO } from '../../../types/statistics'
 import { asNumber, formatNumber } from '../../../utils/format'
 import { EmptyBlock } from '../../ui/StateBlocks'
@@ -62,9 +63,11 @@ export default function HourlyHeatmapCard({
     }
   }, [hourlyActivity])
 
+  const { palette, tooltip } = useChartPalette()
   const hourlyOption = useMemo<EChartOption | null>(
-    () => buildHourlyActivityOption(hourlyActivity, prevHourlyActivity, compareYesterday),
-    [hourlyActivity, prevHourlyActivity, compareYesterday],
+    () =>
+      buildHourlyActivityOption(hourlyActivity, prevHourlyActivity, compareYesterday, { palette, tooltip }),
+    [hourlyActivity, prevHourlyActivity, compareYesterday, palette, tooltip],
   )
 
   const hourlyChartRef = useEChart(hourlyOption, (params) => {
