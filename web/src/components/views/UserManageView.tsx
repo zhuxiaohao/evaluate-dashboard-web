@@ -179,7 +179,7 @@ export default function UserManageView({
     userForm.setFieldsValue({
       role: defaultRole,
       password: defaultPwd,
-      mustChangePassword: true,
+      mustChangePassword: false,
     })
     setSelectedCreateMenus(catalog?.roleDefaults[defaultRole] ?? [])
     setCreateModalOpen(true)
@@ -450,7 +450,7 @@ export default function UserManageView({
                   setResetTarget(record)
                   resetForm.setFieldsValue({
                     newPassword: generateStrongPassword(),
-                    mustChangePassword: true,
+                    mustChangePassword: false,
                   })
                 }}
               >

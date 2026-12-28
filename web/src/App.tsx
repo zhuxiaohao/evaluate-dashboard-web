@@ -465,8 +465,8 @@ export default function App() {
         onToggleTheme={toggleThemeMode}
       />
       <ChangePasswordModal
-        open={Boolean(authUser.currentUser?.mustChangePassword) || pwdModalOpen}
-        forced={Boolean(authUser.currentUser?.mustChangePassword)}
+        open={pwdModalOpen}
+        forced={false}
         onClose={() => setPwdModalOpen(false)}
         onSuccess={(updated) => {
           authUser.setCurrentUser(updated)

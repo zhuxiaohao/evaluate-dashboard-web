@@ -390,7 +390,7 @@ def init_user_table_and_seed() -> None:
         return
     init_user = os.environ.get("DASHBOARD_INIT_ADMIN_USER", "admin").strip() or "admin"
     env_pass = os.environ.get("DASHBOARD_INIT_ADMIN_PASS", "").strip()
-    must_change = 0 if env_pass else 1
+    must_change = 0
     init_pass = env_pass or "admin123"
     pw_hash = hash_password(init_pass)
     perms_json = json.dumps(ALL_MENU_KEYS, ensure_ascii=False)
@@ -560,7 +560,7 @@ def create_user(payload: dict[str, Any], operator_username: str) -> dict[str, An
     organ_id = payload.get("organId")
     garden_id = payload.get("gardenId")
     remark = str(payload.get("remark") or "").strip()[:255]
-    must_change = 1 if payload.get("mustChangePassword", True) else 0
+    must_change = 1 if payload.get("mustChangePassword", False) else 0
     db.execute(
         """
         INSERT INTO stats_dashboard_user
