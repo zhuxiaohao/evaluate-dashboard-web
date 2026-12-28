@@ -19,9 +19,6 @@ import {
 } from 'antd'
 import {
   CopyOutlined,
-  DeleteOutlined,
-  EditOutlined,
-  KeyOutlined,
   PlusOutlined,
   ReloadOutlined,
   SafetyOutlined,
@@ -57,14 +54,6 @@ interface UserManageViewProps {
   onCurrentUserChanged?: () => void
   onLoadingChange?: (loading: boolean) => void
   onLoaded?: () => void
-}
-
-const ROLE_META: Record<DashboardUserRole, { label: string; color: string }> = {
-  SUPER_ADMIN: { label: '超级管理员', color: 'purple' },
-  ADMIN: { label: '系统管理员', color: 'blue' },
-  OPERATOR: { label: '平台运营', color: 'cyan' },
-  VIEWER: { label: '只读查看', color: 'default' },
-  PRINCIPAL: { label: '园长视角', color: 'gold' },
 }
 
 const ROLE_OPTIONS: { label: string; value: DashboardUserRole }[] = [
@@ -414,30 +403,68 @@ export default function UserManageView({
     )
   }
 
+  const menuLabelMap = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const group of catalog?.groups ?? []) {
+      for (const item of group.items) {
+        map.set(item.key, item.label)
+      }
+    }
+    return map
+  }, [catalog])
+
   const columns = useMemo<Columns<AuthUserVO>>(
     () => [
-      { title: '登录账号', dataIndex: 'username', key: 'username', width: 150 },
-      { title: '姓名', dataIndex: 'displayName', key: 'displayName', width: 130 },
       {
-        title: '角色',
-        dataIndex: 'role',
-        key: 'role',
-        width: 120,
-        render: (role: DashboardUserRole) => {
-          const meta = ROLE_META[role] ?? { label: role, color: 'default' }
-          return <Tag color={meta.color}>{meta.label}</Tag>
-        },
-      },
-      {
-        title: '菜单权限',
-        key: 'perms',
+        title: '账号',
+        dataIndex: 'username',
+        key: 'username',
         width: 150,
+        render: (username: string, record) => (
+          <Space size={6}>
+            <strong style={{ fontFamily: 'var(--font-mono)', color: CSS_PALETTE.ink }}>{username}</strong>
+            {record.id === currentUserId && (
+              <Tag bordered={false} color="processing" style={{ marginInlineEnd: 0 }}>
+                当前
+              </Tag>
+            )}
+          </Space>
+        ),
+      },
+      { title: '姓名', dataIndex: 'displayName', key: 'displayName', width: 120 },
+      {
+        title: '身份与菜单权限',
+        key: 'perms',
+        width: 300,
         render: (_, record) => {
-          const count = record.role === 'SUPER_ADMIN' ? totalMenuCount : (record.menuPermissions?.length ?? 0)
+          if (record.role === 'SUPER_ADMIN') {
+            return (
+              <Tag color="purple" bordered={false} style={{ fontWeight: 600 }}>
+                全部权限 · 超管
+              </Tag>
+            )
+          }
+          const perms = record.menuPermissions ?? []
+          const preview = perms.slice(0, 3)
+          const rest = perms.length - preview.length
           return (
-            <Button size="small" type="link" onClick={() => openPermDrawer(record)}>
-              已授权 {count} / {totalMenuCount} 项
-            </Button>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span style={{ fontSize: 12, color: CSS_PALETTE.muted }}>
+                已授权 {perms.length}/{totalMenuCount} 项
+              </span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                {preview.map((k) => (
+                  <Tag key={k} bordered={false} style={{ marginInlineEnd: 0, fontSize: 12 }}>
+                    {menuLabelMap.get(k) ?? k}
+                  </Tag>
+                ))}
+                {rest > 0 && (
+                  <Tag bordered={false} style={{ marginInlineEnd: 0, fontSize: 12 }}>
+                    +{rest}
+                  </Tag>
+                )}
+              </div>
+            </div>
           )
         },
       },
@@ -445,74 +472,52 @@ export default function UserManageView({
         title: '状态',
         dataIndex: 'status',
         key: 'status',
-        width: 100,
-        render: (status: 0 | 1, record) => {
-          const isSelf = record.id === currentUserId
-          const cannotManage = !isSuperAdmin && record.role === 'SUPER_ADMIN'
-          const disabled = isSelf || cannotManage
-          const switchNode = (
-            <Switch
-              size="small"
-              checked={status === 1}
-              disabled={disabled}
-              onChange={status === 1 ? undefined : (checked) => void handleToggleStatus(record, checked)}
-            />
-          )
-          if (isSelf) return <Tooltip title="不可禁用当前登录账号">{switchNode}</Tooltip>
-          if (cannotManage) return <Tooltip title="仅超级管理员可操作">{switchNode}</Tooltip>
-          if (status === 1) {
-            return (
-              <Popconfirm
-                title={`禁用账号「${record.username}」？`}
-                description="禁用后该账号将被立即强制下线，确认禁用？"
-                onConfirm={() => void handleToggleStatus(record, false)}
-              >
-                {switchNode}
-              </Popconfirm>
-            )
-          }
-          return switchNode
-        },
+        width: 84,
+        render: (status: 0 | 1) => (
+          <Tag color={status === 1 ? 'success' : 'error'} bordered={false} style={{ marginInlineEnd: 0 }}>
+            {status === 1 ? '启用' : '禁用'}
+          </Tag>
+        ),
       },
       {
-        title: '最后登录时间',
+        title: '最近登录',
         dataIndex: 'lastLoginAt',
         key: 'lastLoginAt',
         width: 170,
-        render: (val?: string | null) => val || '从未登录',
+        render: (val?: string | null) => <span className="tabular-nums">{val || '从未登录'}</span>,
+      },
+      {
+        title: '备注',
+        dataIndex: 'remark',
+        key: 'remark',
+        width: 150,
+        render: (val?: string) => (
+          <span style={{ color: val ? CSS_PALETTE.slate : CSS_PALETTE.muted }}>{val || '—'}</span>
+        ),
       },
       {
         title: '操作',
         key: 'actions',
-        width: 260,
+        width: 340,
         render: (_, record) => {
           const isSelf = record.id === currentUserId
           const cannotManage = !isSuperAdmin && record.role === 'SUPER_ADMIN'
+          if (record.role === 'SUPER_ADMIN' && isSelf) {
+            return <span style={{ color: CSS_PALETTE.muted, fontSize: 13 }}>系统内置</span>
+          }
+          if (cannotManage) {
+            return <span style={{ color: CSS_PALETTE.muted, fontSize: 13 }}>仅超管可操作</span>
+          }
           return (
-            <Space size={4} wrap>
-              <Button
-                size="small"
-                type="text"
-                icon={<SafetyOutlined />}
-                disabled={cannotManage}
-                onClick={() => openPermDrawer(record)}
-              >
+            <Space size={6} wrap={false}>
+              <Button size="small" onClick={() => openPermDrawer(record)}>
                 权限
               </Button>
-              <Button
-                size="small"
-                type="text"
-                icon={<EditOutlined />}
-                disabled={cannotManage}
-                onClick={() => openEditModal(record)}
-              >
+              <Button size="small" onClick={() => openEditModal(record)}>
                 编辑
               </Button>
               <Button
                 size="small"
-                type="text"
-                icon={<KeyOutlined />}
-                disabled={cannotManage}
                 onClick={() => {
                   setResetTarget(record)
                   resetForm.setFieldsValue({
@@ -521,21 +526,31 @@ export default function UserManageView({
                   })
                 }}
               >
-                改密
+                重置密码
               </Button>
+              {record.status === 1 ? (
+                <Popconfirm
+                  title={`禁用账号「${record.username}」？`}
+                  description="禁用后该账号将被立即强制下线，确认禁用？"
+                  disabled={isSelf}
+                  onConfirm={() => void handleToggleStatus(record, false)}
+                >
+                  <Button size="small" disabled={isSelf}>
+                    禁用
+                  </Button>
+                </Popconfirm>
+              ) : (
+                <Button size="small" onClick={() => void handleToggleStatus(record, true)}>
+                  启用
+                </Button>
+              )}
               <Popconfirm
                 title={`确定删除账号「${record.username}」？`}
                 description="删除后该账号所有在线终端将立即失效。"
-                disabled={isSelf || cannotManage}
+                disabled={isSelf}
                 onConfirm={() => void handleDeleteUser(record)}
               >
-                <Button
-                  size="small"
-                  type="text"
-                  danger
-                  icon={<DeleteOutlined />}
-                  disabled={isSelf || cannotManage}
-                >
+                <Button size="small" disabled={isSelf}>
                   删除
                 </Button>
               </Popconfirm>
@@ -545,7 +560,7 @@ export default function UserManageView({
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [currentUserId, totalMenuCount, catalog],
+    [currentUserId, isSuperAdmin, totalMenuCount, menuLabelMap, catalog],
   )
 
   return (
@@ -734,36 +749,38 @@ export default function UserManageView({
               <Input placeholder="如 张三" />
             </Form.Item>
           </div>
-          {!editingUser && (
-            <Form.Item
-              name="password"
-              label="初始密码"
-              rules={[
-                { required: true, message: '请输入初始密码' },
-                { min: 8, max: 64, message: '长度 8~64 位' },
-                { pattern: /^(?=.*[A-Za-z])(?=.*\d).+$/, message: '须含字母和数字' },
-              ]}
-            >
-              <Space.Compact style={{ width: '100%' }}>
-                <Input.Password placeholder="8~64 位，含字母与数字" />
-                <Button
-                  onClick={() => userForm.setFieldValue('password', generateStrongPassword())}
-                  title="随机生成强密码"
-                >
-                  随机生成
-                </Button>
-                <Button
-                  icon={<CopyOutlined />}
-                  onClick={() => void copyText(String(userForm.getFieldValue('password') ?? ''))}
-                >
-                  复制
-                </Button>
-              </Space.Compact>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: editingUser ? '1fr' : 'repeat(2, minmax(0, 1fr))',
+              gap: '0 14px',
+            }}
+          >
+            {!editingUser && (
+              <Form.Item
+                name="password"
+                label="初始密码"
+                rules={[
+                  { required: true, message: '请输入初始密码' },
+                  { min: 8, max: 64, message: '长度 8~64 位' },
+                  { pattern: /^(?=.*[A-Za-z])(?=.*\d).+$/, message: '须含字母和数字' },
+                ]}
+              >
+                <Space.Compact style={{ width: '100%' }}>
+                  <Input.Password placeholder="8~64 位，含字母与数字" />
+                  <Button
+                    onClick={() => userForm.setFieldValue('password', generateStrongPassword())}
+                    title="随机生成强密码"
+                  >
+                    随机生成
+                  </Button>
+                </Space.Compact>
+              </Form.Item>
+            )}
+            <Form.Item name="remark" label="备注 / 部门">
+              <Input placeholder="选填，如：运营部" />
             </Form.Item>
-          )}
-          <Form.Item name="remark" label="备注 / 部门">
-            <Input placeholder="选填，如：运营部" />
-          </Form.Item>
+          </div>
           {!editingUser && catalog && (
             <div>
               <div
