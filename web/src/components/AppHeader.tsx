@@ -7,6 +7,7 @@ import {
   CompressOutlined,
   DownloadOutlined,
   ExpandOutlined,
+  KeyOutlined,
   LogoutOutlined,
   MenuOutlined,
   MoonOutlined,
@@ -21,6 +22,7 @@ import { VIEW_LABELS, type ViewMode } from '../constants/nav'
 import { DARK_PALETTE, PALETTE, SCREEN } from '../constants/theme'
 import { useThemeMode } from '../hooks/useThemeMode'
 import { getSwrStatus, subscribeSwrStatus, type SwrStatus } from '../api/swrCache'
+import type { AuthUserVO } from '../api/auth'
 import { captureElementAsPng } from '../utils/screenshot'
 import MetricGlossaryDrawer from './ui/MetricGlossaryDrawer'
 
@@ -40,6 +42,8 @@ interface AppHeaderProps {
   loading: boolean
   updatedAt: Date | null
   isLoggedIn?: boolean
+  currentUser?: AuthUserVO | null
+  onChangePassword?: () => void
   isSmallScreen?: boolean
   isDrawerNav?: boolean
   onOpenMobileMenu?: () => void
@@ -77,6 +81,8 @@ function AppHeaderComponent({
   loading,
   updatedAt,
   isLoggedIn,
+  currentUser,
+  onChangePassword,
   isSmallScreen = false,
   isDrawerNav = isSmallScreen,
   onOpenMobileMenu,
@@ -207,6 +213,25 @@ function AppHeaderComponent({
             icon: <TeamOutlined />,
             label: '切换至园长工作台',
             onClick: onOpenPrincipal,
+          },
+        ]
+      : []),
+    ...(isLoggedIn && currentUser
+      ? [
+          {
+            key: 'currentUserInfo',
+            disabled: true,
+            label: `${currentUser.displayName}（${currentUser.username}）`,
+          },
+        ]
+      : []),
+    ...(isLoggedIn && onChangePassword
+      ? [
+          {
+            key: 'changePassword',
+            icon: <KeyOutlined />,
+            label: '修改密码',
+            onClick: onChangePassword,
           },
         ]
       : []),

@@ -147,6 +147,12 @@ def _start_cache_warmup() -> threading.Thread | None:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    try:
+        from .services.dashboard_auth import init_user_table_and_seed
+
+        init_user_table_and_seed()
+    except Exception as exc:
+        logger.warning("init_user_table_and_seed failed during startup: %s", exc)
     if settings.run_scheduler:
         from .scheduler import start_scheduler
         start_scheduler()
@@ -394,8 +400,9 @@ def internal_metrics(request: Request):
     }
 
 
-from .routers import organ, activity, gcjl, export  # noqa: E402
+from .routers import organ, activity, gcjl, export, auth_users  # noqa: E402
 
+app.include_router(auth_users.router)
 app.include_router(organ.router)
 app.include_router(activity.router)
 app.include_router(gcjl.router)

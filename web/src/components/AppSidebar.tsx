@@ -21,6 +21,7 @@ function readCollapsedGroups(): string[] {
 interface AppSidebarProps {
   viewMode: ViewMode
   pendingMode?: ViewMode | null
+  allowedViews?: Set<ViewMode>
   onViewModeChange: (mode: ViewMode) => void
   collapsed: boolean
   onToggleCollapse: () => void
@@ -63,19 +64,27 @@ function SidebarBrand({ compact, onClose }: { compact: boolean; onClose?: () => 
 function SidebarMenu({
   visualMode,
   compact,
+  allowedViews,
   collapsedGroups,
   onToggleGroup,
   onSelect,
 }: {
   visualMode: ViewMode
   compact: boolean
+  allowedViews?: Set<ViewMode>
   collapsedGroups: string[]
   onToggleGroup: (groupKey: string) => void
   onSelect: (mode: ViewMode) => void
 }) {
+  const visibleGroups = allowedViews
+    ? NAV_GROUPS.map((group) => ({
+        ...group,
+        items: group.items.filter((item) => allowedViews.has(item.key)),
+      })).filter((group) => group.items.length > 0)
+    : NAV_GROUPS
   return (
     <nav className="app-sidebar__nav" aria-label="主导航">
-      {NAV_GROUPS.map((group) => {
+      {visibleGroups.map((group) => {
         const isGroupCollapsed = !compact && collapsedGroups.includes(group.key)
         const hasActiveChild = group.items.some((item) => item.key === visualMode)
         const listId = `sidebar-group-${group.key}`
@@ -147,6 +156,7 @@ function SidebarMenu({
 function AppSidebarComponent({
   viewMode,
   pendingMode,
+  allowedViews,
   onViewModeChange,
   collapsed,
   onToggleCollapse,
@@ -200,6 +210,7 @@ function AppSidebarComponent({
           <SidebarMenu
             visualMode={visualMode}
             compact={false}
+            allowedViews={allowedViews}
             collapsedGroups={collapsedGroups}
             onToggleGroup={handleToggleGroup}
             onSelect={handleSelect}
@@ -245,6 +256,7 @@ function AppSidebarComponent({
       <SidebarMenu
         visualMode={visualMode}
         compact={collapsed}
+        allowedViews={allowedViews}
         collapsedGroups={collapsedGroups}
         onToggleGroup={handleToggleGroup}
         onSelect={handleSelect}

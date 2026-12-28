@@ -132,7 +132,7 @@ export function isAuthTokenDueForRenew(token: string | null = getAuthToken()): b
   return remaining !== null && remaining <= TOKEN_RENEW_AHEAD_MS
 }
 
-const http = axios.create({
+export const http = axios.create({
   baseURL: API_BASE_URL,
   timeout: 30000,
 })

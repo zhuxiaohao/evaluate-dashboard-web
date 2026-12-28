@@ -154,19 +154,13 @@ def _read_cached_session(token: str) -> dict | None:
 
 
 def resolve_login_user(token: str | None, *, allow_fallback: bool = True) -> dict | None:
-    """校验 token 有效性并返回 LoginUser；仅在 Redis 异常时才回退认证回调。"""
+    """校验独立账号 Redis 会话令牌有效性（已彻底移除旧 Sa-Token 回退）。"""
+    del allow_fallback
     if not token:
         return None
-    try:
-        token_key = map_redis_key(f"Authorization:login:token:{token}")
-        if not get_redis().exists(token_key):
-            with _session_lock:
-                _session_cache.pop(token, None)
-            return None
-        return _read_cached_session(token)
-    except Exception as exc:
-        logger.warning("Redis auth check failed, attempting callback fallback: %s", exc)
-        return fallback_auth_callback(token) if allow_fallback else None
+    from .services import dashboard_auth
+
+    return dashboard_auth.read_session(token)
 
 
 def fallback_auth_callback(token: str) -> dict | None:
@@ -308,6 +302,19 @@ def require_write_auth(user: dict | None) -> None:
         raise HTTPException(status_code=403, detail="当前为体验模式，暂不支持修改操作，请登录正式账号")
     if role_id(user) not in WRITE_ALLOWED_ROLES:
         raise HTTPException(status_code=403, detail="无权限执行该操作")
+
+
+def require_user_manage_auth(user: dict | None) -> None:
+    """用户与菜单权限管理接口鉴权：仅允许 SUPER_ADMIN 或具备 userManage 权限的 ADMIN。"""
+    from fastapi import HTTPException
+
+    if user is None:
+        raise HTTPException(status_code=401, detail="请先登录")
+    role = str(user.get("role") or "")
+    perms = user.get("menuPermissions") or []
+    if role == "SUPER_ADMIN" or (role == "ADMIN" and "userManage" in perms):
+        return
+    raise HTTPException(status_code=403, detail="无权限访问用户管理")
 
 
 def validate_webhook_url(raw_url: str | None) -> None:

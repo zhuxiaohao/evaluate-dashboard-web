@@ -2,6 +2,7 @@ import axios from 'axios'
 import {
   AUTH_BASE_URL,
   ApiError,
+  clearAuthToken,
   getAuthToken,
   setAuthToken,
   startAuthTokenAutoRenew,
@@ -14,16 +15,31 @@ interface AuthApiResult<T> {
   data: T
 }
 
-export interface WxQrUrlVO {
-  state: string
-  qrUrl: string
-  expireSeconds: number
+export type DashboardUserRole = 'SUPER_ADMIN' | 'ADMIN' | 'OPERATOR' | 'VIEWER' | 'PRINCIPAL'
+
+/** 独立账号用户信息（不含密码哈希） */
+export interface AuthUserVO {
+  id: number
+  username: string
+  displayName: string
+  role: DashboardUserRole
+  status: 0 | 1
+  menuPermissions: string[]
+  organId?: number | null
+  gardenId?: number | null
+  remark?: string
+  mustChangePassword?: boolean
+  lastLoginAt?: string | null
+  lastLoginIp?: string | null
+  createdBy?: string
+  createdAt?: string | null
+  updatedAt?: string | null
 }
 
-export interface WxQrStatusVO {
-  status: 'PENDING' | 'AUTHORIZED' | 'NEED_BIND' | 'EXPIRED' | 'ERROR'
-  ticket?: string
-  message?: string
+export interface LoginResponseVO {
+  token: string
+  expiresIn: number
+  user: AuthUserVO
 }
 
 const authHttp = axios.create({
@@ -42,119 +58,90 @@ function unwrapAuth<T>(payload: AuthApiResult<T> | T): T {
   return payload as T
 }
 
-/** 登录成功后保存令牌并启动临期自动续签 */
+function authHeaders(): Record<string, string> | undefined {
+  const token = getAuthToken()
+  if (!token) return undefined
+  return { Authorization: token.replace(/^Bearer\s+/i, '') }
+}
+
 function persistLoginToken(token: string): void {
   if (!token) return
   setAuthToken(token)
   startAuthTokenAutoRenew()
 }
 
-/** 账号密码登录并保存令牌 */
-export async function pwdLogin(params: {
-  username: string
-  password: string
-  appTypeId: number
-}): Promise<string> {
-  const { data } = await authHttp.post<AuthApiResult<string>>('/pwdLogin', {
-    ...params,
-    deviceType: 'pc',
-    portType: 1,
-  })
-  const token = unwrapAuth(data)
-  persistLoginToken(token)
-  return token
+/** 独立账号密码登录并保存令牌 */
+export async function pwdLogin(params: { username: string; password: string }): Promise<AuthUserVO> {
+  try {
+    const { data } = await authHttp.post<AuthApiResult<LoginResponseVO>>('/login', {
+      username: params.username.trim(),
+      password: params.password,
+    })
+    const res = unwrapAuth(data)
+    persistLoginToken(res.token)
+    return res.user
+  } catch (err) {
+    if (axios.isAxiosError(err)) {
+      const payload = err.response?.data as { msg?: string; detail?: string } | undefined
+      const msg = payload?.msg || payload?.detail
+      if (msg) throw new ApiError(msg, err.response?.status ?? 0)
+    }
+    throw err
+  }
 }
 
-/** 短信验证码登录并保存令牌 */
-export async function smsLogin(params: {
-  username: string
-  code: string
-  appTypeId: number
-}): Promise<string> {
-  const { data } = await authHttp.post<AuthApiResult<string>>('/smsLogin', {
-    ...params,
-    deviceType: 'pc',
-    portType: 1,
-  })
-  const token = unwrapAuth(data)
-  persistLoginToken(token)
-  return token
-}
-
-/** 发送短信验证码 */
-export async function sendSmsCode(phoneNumber: string): Promise<string> {
-  const { data } = await authHttp.post<AuthApiResult<string>>('/sendCode', { phoneNumber })
-  return unwrapAuth(data)
-}
-
-/** 获取微信扫码授权二维码 */
-export async function fetchWxQrUrl(callbackUrl?: string, config?: RequestConfig): Promise<WxQrUrlVO> {
-  const { data } = await authHttp.get<AuthApiResult<WxQrUrlVO>>('/wxQrUrl', {
-    params: callbackUrl ? { callbackUrl } : undefined,
+/** 获取当前登录用户的最新资料与实时菜单权限 */
+export async function fetchCurrentUser(config?: RequestConfig): Promise<AuthUserVO> {
+  const { data } = await authHttp.get<AuthApiResult<AuthUserVO>>('/me', {
+    headers: authHeaders(),
     signal: config?.signal,
   })
   return unwrapAuth(data)
 }
 
-/** 轮询微信扫码状态 */
-export async function fetchWxQrStatus(
-  state: string,
-  config?: RequestConfig,
-): Promise<WxQrStatusVO> {
-  const { data } = await authHttp.get<AuthApiResult<WxQrStatusVO>>('/wxQrStatus', {
-    params: { state },
-    signal: config?.signal,
-  })
-  return unwrapAuth(data)
+/** 注销当前登录账号并清理本地令牌 */
+export async function logoutAccount(): Promise<void> {
+  const headers = authHeaders()
+  try {
+    if (headers) {
+      await authHttp.post('/logout', {}, { headers })
+    }
+  } catch {
+    // 忽略登出网络异常，确保本地令牌必清理
+  } finally {
+    clearAuthToken()
+  }
 }
 
-/** 前端回跳携带 code 与 state 换取微信扫码状态与 Ticket */
-export async function exchangeWxQrCode(code: string, state: string): Promise<WxQrStatusVO> {
-  const { data } = await authHttp.get<AuthApiResult<WxQrStatusVO>>('/wxQrCallback', {
-    params: { code, state },
-  })
-  return unwrapAuth(data)
-}
-
-/** 使用一次性微信Ticket登录 */
-export async function wxTicketLogin(params: { ticket: string; appTypeId: number }): Promise<string> {
-  const { data } = await authHttp.post<AuthApiResult<string>>('/wxTicketLogin', {
-    ...params,
-    deviceType: 'pc',
-    portType: 1,
-  })
-  const token = unwrapAuth(data)
-  persistLoginToken(token)
-  return token
-}
-
-/** 使用待绑定Ticket绑定手机号并直接登录 */
-export async function wxTicketBind(params: {
-  ticket: string
-  username: string
-  code?: string
-  password?: string
-  appTypeId: number
-}): Promise<string> {
-  const { data } = await authHttp.post<AuthApiResult<string>>('/wxTicketBind', {
-    ...params,
-    deviceType: 'pc',
-    portType: 1,
-  })
-  const token = unwrapAuth(data)
-  persistLoginToken(token)
-  return token
+/** 当前登录用户修改密码 */
+export async function changeMyPassword(params: {
+  oldPassword: string
+  newPassword: string
+}): Promise<AuthUserVO> {
+  try {
+    const { data } = await authHttp.post<AuthApiResult<AuthUserVO>>('/changePassword', params, {
+      headers: authHeaders(),
+    })
+    return unwrapAuth(data)
+  } catch (err) {
+    if (axios.isAxiosError(err)) {
+      const payload = err.response?.data as { msg?: string; detail?: string } | undefined
+      const msg = payload?.msg || payload?.detail
+      if (msg) throw new ApiError(msg, err.response?.status ?? 0)
+    }
+    throw err
+  }
 }
 
 /** 刷新当前登录令牌 */
 export async function refreshAuthToken(): Promise<string> {
-  const token = getAuthToken()
-  const { data } = await authHttp.post<AuthApiResult<string>>(
+  const { data } = await authHttp.post<AuthApiResult<LoginResponseVO | string>>(
     '/refreshToken',
     {},
-    token ? { headers: { Authorization: token.replace(/^Bearer\s+/i, '') } } : undefined,
+    { headers: authHeaders() },
   )
-  const next = unwrapAuth(data)
+  const payload = unwrapAuth(data)
+  const next = typeof payload === 'string' ? payload : payload?.token
   if (next) setAuthToken(next)
-  return next
+  return next || ''
 }

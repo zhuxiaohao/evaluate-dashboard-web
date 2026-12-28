@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { message } from 'antd'
 import { clearAuthToken, getAuthToken, startAuthTokenAutoRenew, stopAuthTokenAutoRenew } from '../../api/http'
+import { logoutAccount } from '../../api/auth'
 import { resolveInitialLoginTargetPortal, resolveInitialPortalMode } from '../../utils/dashboardInit'
 
 export type PortalMode = 'platform' | 'principal' | 'login'
@@ -64,6 +65,7 @@ export function useAuthSession() {
   }, [])
 
   const handleLogout = useCallback((target: TargetPortal, silent = false) => {
+    void logoutAccount()
     clearAuthToken()
     setHasToken(false)
     setGuestReadOnly(false)

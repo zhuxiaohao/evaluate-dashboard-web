@@ -25,6 +25,7 @@ const ParentView = lazy(() => import('../components/views/ParentView'))
 const RegionView = lazy(() => import('../components/views/RegionView'))
 const RiskView = lazy(() => import('../components/views/RiskView'))
 const OpsView = lazy(() => import('../components/views/OpsView'))
+const UserManageView = lazy(() => import('../components/views/UserManageView'))
 const CompareDashboardView = lazy(() => import('../components/CompareDashboardView'))
 const DetailMatrixView = lazy(() => import('../components/DetailMatrixView'))
 
@@ -51,6 +52,8 @@ export interface ViewRenderContext {
   hasToken: boolean
   /** 登录态且非游客只读体验态，具备管理写权限 */
   canManage: boolean
+  currentUserId?: number
+  onCurrentUserChanged?: () => void
   dateRange: [string, string] | null
   timeUnit: TimeUnit
   queryParams: OrganModuleStatsQuery
@@ -265,6 +268,16 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
           canManage={ctx.canManage}
           statDate={ctx.queryParams.endDate}
           refreshKey={ctx.refreshKey}
+          onLoadingChange={ctx.onViewLoadingChange}
+          onLoaded={ctx.onViewLoaded}
+        />,
+      )
+    case 'userManage':
+      return wrap(
+        <UserManageView
+          active
+          currentUserId={ctx.currentUserId}
+          onCurrentUserChanged={ctx.onCurrentUserChanged}
           onLoadingChange={ctx.onViewLoadingChange}
           onLoaded={ctx.onViewLoaded}
         />,

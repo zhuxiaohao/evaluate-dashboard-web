@@ -34,6 +34,7 @@ export const VIEW_META: Record<Exclude<ViewMode, 'screen'>, { title: string; hin
   onboarding: { title: '新园冷启动', hint: '新开园所 30 天激活里程碑、新老留存对比与停滞预警' },
   ownerBoard: { title: '运营负责人看板', hint: '负责人健康分层分布、四模块产出贡献与 D 级跟进覆盖' },
   ops: { title: '同步与运维', hint: '日汇总同步状态、手动补算、时效口径与采集健康监控' },
+  userManage: { title: '用户与权限管理', hint: '开通独立账号、启停状态管理与分组菜单权限配置' },
 }
 
 export function resolveInitialPortalMode(hasToken = false): 'platform' | 'principal' | 'login' {

@@ -20,3 +20,13 @@ class DualPathRouter(APIRouter):
         def deco(fn):
             return self._add(path, fn, "POST", **kwargs)
         return deco
+
+    def put(self, path, **kwargs):
+        def deco(fn):
+            return self._add(path, fn, "PUT", **kwargs)
+        return deco
+
+    def delete(self, path, **kwargs):
+        def deco(fn):
+            return self._add(path, fn, "DELETE", **kwargs)
+        return deco

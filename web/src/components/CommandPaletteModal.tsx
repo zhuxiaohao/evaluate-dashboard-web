@@ -24,6 +24,7 @@ interface CommandItem {
 /** 全局命令面板入参 */
 interface CommandPaletteModalProps {
   open: boolean
+  allowedViews?: Set<ViewMode>
   onOpenChange: (open: boolean) => void
   onSelectView: (mode: ViewMode) => void
   onOpenPrincipal?: () => void
@@ -42,6 +43,7 @@ function isEditableElement(target: EventTarget | null): boolean {
 /** 全局命令面板（⌘K / Ctrl+K）：支持视图跳转、分区定位与快捷工具 */
 export default function CommandPaletteModal({
   open,
+  allowedViews,
   onOpenChange,
   onSelectView,
   onOpenPrincipal,
@@ -82,16 +84,18 @@ export default function CommandPaletteModal({
 
   const allItems = useMemo<CommandItem[]>(() => {
     const viewItems: CommandItem[] = NAV_GROUPS.flatMap((group) =>
-      group.items.map((item) => ({
-        id: `view-${item.key}`,
-        group: '主视图',
-        label: item.label,
-        desc: item.tooltip,
-        tag: group.title,
-        keywords: `${item.key} ${item.label} ${item.tooltip} ${item.keywords ?? ''}`,
-        icon: item.icon,
-        action: () => onSelectView(item.key),
-      })),
+      group.items
+        .filter((item) => !allowedViews || allowedViews.has(item.key))
+        .map((item) => ({
+          id: `view-${item.key}`,
+          group: '主视图',
+          label: item.label,
+          desc: item.tooltip,
+          tag: group.title,
+          keywords: `${item.key} ${item.label} ${item.tooltip} ${item.keywords ?? ''}`,
+          icon: item.icon,
+          action: () => onSelectView(item.key),
+        })),
     )
     if (onOpenPrincipal) {
       viewItems.push({
@@ -142,7 +146,7 @@ export default function CommandPaletteModal({
       },
     ]
     return [...viewItems, ...toolItems]
-  }, [isDark, onOpenFilterDrawer, onOpenGlossary, onOpenPrincipal, onSelectView, onToggleTheme])
+  }, [allowedViews, isDark, onOpenFilterDrawer, onOpenGlossary, onOpenPrincipal, onSelectView, onToggleTheme])
 
   const filtered = useMemo(() => {
     const kw = keyword.trim().toLowerCase()

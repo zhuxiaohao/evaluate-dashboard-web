@@ -10,6 +10,7 @@ import {
   FundOutlined,
   IdcardOutlined,
   RocketOutlined,
+  SafetyOutlined,
   SolutionOutlined,
   SwapOutlined,
   TableOutlined,
@@ -38,6 +39,7 @@ export type ViewMode =
   | 'ownerBoard'
   | 'screen'
   | 'ops'
+  | 'userManage'
 
 /** 单个导航菜单项定义 */
 export interface NavItemConfig {
@@ -187,6 +189,13 @@ export const NAV_GROUPS: NavGroupConfig[] = [
         tooltip: '日汇总同步状态、手动补算、时效与采集健康',
         icon: <CloudSyncOutlined />,
       },
+      {
+        key: 'userManage',
+        label: '用户与权限管理',
+        tooltip: '开通独立账号、启停状态管理与分组菜单权限配置',
+        keywords: '用户 账号 权限 菜单 管理员 开通 密码',
+        icon: <SafetyOutlined />,
+      },
     ],
   },
 ]
@@ -208,6 +217,7 @@ const VALID_VIEW_SET = new Set<ViewMode>([
   'ownerBoard',
   'screen',
   'ops',
+  'userManage',
 ])
 
 /** 视图键中文标签映射（用于埋点与页面展示） */
@@ -228,6 +238,7 @@ export const VIEW_LABELS: Record<ViewMode, string> = {
   ownerBoard: '运营负责人看板',
   screen: '运营大屏',
   ops: '同步与运维',
+  userManage: '用户与权限管理',
 }
 
 /** 单视图支持的全局筛选维度（false 表示该视图不消费此筛选，界面隐藏且不计入已生效条件） */
@@ -266,6 +277,7 @@ export const VIEW_FILTER_CAPABILITIES: Record<ViewMode, ViewFilterCapabilities> 
   ownerBoard: { ...DEFAULT_FILTER_CAPABILITIES, timeUnit: false },
   screen: { ...DEFAULT_FILTER_CAPABILITIES, healthTier: supportsHealthTier('screen') },
   ops: { ...DEFAULT_FILTER_CAPABILITIES },
+  userManage: { dateRange: false, timeUnit: false, healthTier: false },
 }
 
 /** 解析 URL 中的 view 参数，兼容历史 chart 深链并默认落在运营总览 */

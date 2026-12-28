@@ -1,112 +1,83 @@
-import axios, { type AxiosInstance } from 'axios'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { clearAuthToken, getAuthToken, stopAuthTokenAutoRenew } from './http'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { changeMyPassword, fetchCurrentUser, logoutAccount, pwdLogin, refreshAuthToken } from './auth'
+import { getAuthToken, setAuthToken } from './http'
 
-// 捕获 auth.ts 通过 axios.create 生成的独立实例（http.ts 先静态初始化，不受 spy 影响）
-let authHttp: AxiosInstance
-const realCreate = axios.create.bind(axios)
-vi.spyOn(axios, 'create').mockImplementation((config) => {
-  authHttp = realCreate(config)
-  return authHttp
-})
-const {
-  exchangeWxQrCode,
-  fetchWxQrStatus,
-  fetchWxQrUrl,
-  pwdLogin,
-  refreshAuthToken,
-  sendSmsCode,
-  smsLogin,
-  wxTicketBind,
-  wxTicketLogin,
-} = await import('./auth')
+const { mockPost, mockGet } = vi.hoisted(() => ({
+  mockPost: vi.fn(),
+  mockGet: vi.fn(),
+}))
 
-afterEach(() => {
-  stopAuthTokenAutoRenew()
-  clearAuthToken()
-})
+vi.mock('axios', () => ({
+  default: {
+    create: () => ({
+      post: mockPost,
+      get: mockGet,
+      interceptors: { request: { use: vi.fn() }, response: { use: vi.fn() } },
+    }),
+    isCancel: () => false,
+    isAxiosError: () => false,
+  },
+}))
 
-function mockAuthAdapter(handler: (config: { url?: string; method?: string; data?: unknown }) => unknown) {
-  authHttp.defaults.adapter = async (config) => ({
-    data: handler(config),
-    status: 200,
-    statusText: 'OK',
-    headers: {},
-    config,
-  })
+const SAMPLE_USER = {
+  id: 1,
+  username: 'admin',
+  displayName: '超级管理员',
+  role: 'SUPER_ADMIN' as const,
+  status: 1 as const,
+  menuPermissions: ['overview', 'userManage'],
 }
 
-describe('auth api', () => {
-  it('账号密码登录与短信登录均保存令牌并附设备参数', async () => {
-    mockAuthAdapter((cfg) => ({
-      code: 200,
-      msg: 'ok',
-      data: cfg.url === '/pwdLogin' ? 'token-pwd' : 'token-sms',
-    }))
-    await expect(pwdLogin({ username: 'admin', password: '123', appTypeId: 10000 })).resolves.toBe(
-      'token-pwd',
+describe('auth api（独立账号体系）', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    window.sessionStorage.clear()
+    window.localStorage.clear()
+  })
+
+  it('pwdLogin 保存令牌并返回用户信息', async () => {
+    mockPost.mockResolvedValueOnce({
+      data: { code: 200, data: { token: 'tok-123', expiresIn: 86400, user: SAMPLE_USER } },
+    })
+    const user = await pwdLogin({ username: 'admin', password: 'Password123' })
+    expect(user.username).toBe('admin')
+    expect(getAuthToken()).toBe('tok-123')
+    expect(mockPost).toHaveBeenCalledWith('/login', { username: 'admin', password: 'Password123' })
+  })
+
+  it('fetchCurrentUser 携带 Authorization 请求 /me', async () => {
+    setAuthToken('tok-abc')
+    mockGet.mockResolvedValueOnce({ data: { code: 200, data: SAMPLE_USER } })
+    const user = await fetchCurrentUser()
+    expect(user.displayName).toBe('超级管理员')
+    expect(mockGet).toHaveBeenCalledWith('/me', {
+      headers: { Authorization: 'tok-abc' },
+      signal: undefined,
+    })
+  })
+
+  it('changeMyPassword 与 refreshAuthToken 正常调用', async () => {
+    setAuthToken('tok-old')
+    mockPost.mockResolvedValueOnce({ data: { code: 200, data: SAMPLE_USER } })
+    await changeMyPassword({ oldPassword: 'OldPassword1', newPassword: 'NewPassword2' })
+    expect(mockPost).toHaveBeenCalledWith(
+      '/changePassword',
+      { oldPassword: 'OldPassword1', newPassword: 'NewPassword2' },
+      { headers: { Authorization: 'tok-old' } },
     )
-    expect(getAuthToken()).toBe('token-pwd')
-    await expect(smsLogin({ username: '13800000000', code: '123456', appTypeId: 10000 })).resolves.toBe(
-      'token-sms',
-    )
-    expect(getAuthToken()).toBe('token-sms')
+
+    mockPost.mockResolvedValueOnce({
+      data: { code: 200, data: { token: 'tok-new', expiresIn: 86400, user: SAMPLE_USER } },
+    })
+    const next = await refreshAuthToken()
+    expect(next).toBe('tok-new')
+    expect(getAuthToken()).toBe('tok-new')
   })
 
-  it('业务失败码统一抛 ApiError 且不覆盖令牌', async () => {
-    setTokenForTest('token-keep')
-    mockAuthAdapter(() => ({ code: 500, msg: '密码错误', data: null }))
-    await expect(pwdLogin({ username: 'admin', password: 'bad', appTypeId: 10000 })).rejects.toThrow(
-      '密码错误',
-    )
-    expect(getAuthToken()).toBe('token-keep')
-  })
-
-  it('短信验证码、微信二维码与轮询接口解包业务数据', async () => {
-    mockAuthAdapter((cfg) => {
-      if (cfg.url === '/sendCode') return { code: 200, data: '123456' }
-      if (cfg.url === '/wxQrUrl')
-        return { code: 200, data: { state: 'st-1', qrUrl: 'https://wx/qr', expireSeconds: 120 } }
-      if (cfg.url === '/wxQrStatus') return { code: 200, data: { status: 'AUTHORIZED', ticket: 'tk-1' } }
-      return { code: 200, data: { status: 'NEED_BIND', ticket: 'tk-bind' } }
-    })
-    await expect(sendSmsCode('13800000000')).resolves.toBe('123456')
-    await expect(fetchWxQrUrl('https://callback')).resolves.toEqual({
-      state: 'st-1',
-      qrUrl: 'https://wx/qr',
-      expireSeconds: 120,
-    })
-    await expect(fetchWxQrStatus('st-1')).resolves.toEqual({ status: 'AUTHORIZED', ticket: 'tk-1' })
-    await expect(exchangeWxQrCode('code-1', 'st-1')).resolves.toEqual({
-      status: 'NEED_BIND',
-      ticket: 'tk-bind',
-    })
-  })
-
-  it('微信 Ticket 登录与首次绑定均保存令牌', async () => {
-    mockAuthAdapter((cfg) => ({
-      code: 200,
-      data: cfg.url === '/wxTicketLogin' ? 'token-wx' : 'token-bind',
-    }))
-    await expect(wxTicketLogin({ ticket: 'tk-1', appTypeId: 10001 })).resolves.toBe('token-wx')
-    expect(getAuthToken()).toBe('token-wx')
-    await expect(
-      wxTicketBind({ ticket: 'tk-bind', username: '13800000000', code: '123456', appTypeId: 10001 }),
-    ).resolves.toBe('token-bind')
-    expect(getAuthToken()).toBe('token-bind')
-  })
-
-  it('refreshAuthToken 携带当前令牌并写回新令牌', async () => {
-    setTokenForTest('token-old')
-    mockAuthAdapter((cfg) => {
-      expect((cfg as { headers?: Record<string, string> }).headers?.Authorization).toBe('token-old')
-      return { code: 200, data: 'token-refreshed' }
-    })
-    await expect(refreshAuthToken()).resolves.toBe('token-refreshed')
-    expect(getAuthToken()).toBe('token-refreshed')
+  it('logoutAccount 注销并清理本地令牌', async () => {
+    setAuthToken('tok-logout')
+    mockPost.mockResolvedValueOnce({ data: { code: 200, data: true } })
+    await logoutAccount()
+    expect(getAuthToken()).toBeNull()
   })
 })
-
-function setTokenForTest(token: string) {
-  window.sessionStorage.setItem('dashboard.auth.token', token)
-}

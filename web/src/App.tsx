@@ -2,6 +2,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Button, message } from 'antd'
 import { requestLogin } from './api/http'
 import { useAuthSession } from './app/hooks/useAuthSession'
+import { useAuthUser } from './app/hooks/useAuthUser'
 import { useDashboardCoreData } from './app/hooks/useDashboardCoreData'
 import { useSidebarLayout } from './app/hooks/useSidebarLayout'
 import { useUrlFilterSync } from './app/hooks/useUrlFilterSync'
@@ -15,6 +16,7 @@ import {
 import AppFooter from './components/AppFooter'
 import AppHeader from './components/AppHeader'
 import AppSidebar from './components/AppSidebar'
+import ChangePasswordModal from './components/ChangePasswordModal'
 import CommandPaletteModal from './components/CommandPaletteModal'
 import EmptyDataGuide from './components/EmptyDataGuide'
 import FilterBar from './components/FilterBar'
@@ -31,10 +33,12 @@ import { VIEW_META } from './utils/dashboardInit'
 /** 智慧教育运营数据中心主应用外壳 */
 export default function App() {
   const auth = useAuthSession()
+  const authUser = useAuthUser(auth.hasToken)
   const filters = useUrlFilterSync()
   const layout = useSidebarLayout()
   const { isDark, toggleThemeMode } = useThemeMode()
   const [cmdOpen, setCmdOpen] = useState(false)
+  const [pwdModalOpen, setPwdModalOpen] = useState(false)
   const [glossaryOpen, setGlossaryOpen] = useState(false)
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false)
   const [subViewLoading, setSubViewLoading] = useState(false)
@@ -91,6 +95,15 @@ export default function App() {
     document.title = `${pageTitle} · ${brand}`
   }, [auth.portalMode, auth.hasToken, auth.loginTargetPortal, filters.viewMode])
 
+  useEffect(() => {
+    if (!auth.hasToken || !authUser.currentUser) return
+    if (auth.portalMode !== 'platform') return
+    if (authUser.canAccessView(filters.viewMode)) return
+    if (authUser.firstAllowedView) {
+      filters.changeViewMode(authUser.firstAllowedView)
+    }
+  }, [auth.hasToken, auth.portalMode, authUser, filters])
+
   if (auth.portalMode === 'login' || !auth.hasToken) {
     const targetPortal = auth.portalMode === 'principal' ? 'principal' : auth.loginTargetPortal
     return (
@@ -119,7 +132,7 @@ export default function App() {
   }
 
   const isScreenMode = filters.viewMode === 'screen'
-  const showFilterBar = !isScreenMode && filters.viewMode !== 'ops'
+  const showFilterBar = !isScreenMode && filters.viewMode !== 'ops' && filters.viewMode !== 'userManage'
   const headerLoading = data.loading || subViewLoading
   const filterCapabilities = VIEW_FILTER_CAPABILITIES[filters.viewMode]
 
@@ -134,6 +147,8 @@ export default function App() {
       loading={headerLoading}
       updatedAt={data.updatedAt}
       isLoggedIn={auth.hasToken}
+      currentUser={authUser.currentUser}
+      onChangePassword={() => setPwdModalOpen(true)}
       isSmallScreen={layout.isSmallScreen}
       isDrawerNav={layout.isDrawerNav}
       onOpenMobileMenu={() => layout.setMobileMenuOpen(true)}
@@ -300,6 +315,8 @@ export default function App() {
               isSmallScreen: layout.isSmallScreen,
               hasToken: auth.hasToken,
               canManage,
+              currentUserId: authUser.currentUser?.id,
+              onCurrentUserChanged: () => void authUser.refreshCurrentUser(),
               dateRange: filters.dateRange,
               timeUnit: filters.timeUnit,
               queryParams: filters.queryParams,
@@ -409,6 +426,7 @@ export default function App() {
           <AppSidebar
             viewMode={filters.viewMode}
             pendingMode={filters.pendingMode}
+            allowedViews={authUser.currentUser ? authUser.allowedViews : undefined}
             onViewModeChange={filters.changeViewMode}
             collapsed={layout.sidebarCollapsed}
             onToggleCollapse={layout.toggleSidebarCollapse}
@@ -437,6 +455,7 @@ export default function App() {
       </Suspense>
       <CommandPaletteModal
         open={cmdOpen}
+        allowedViews={authUser.currentUser ? authUser.allowedViews : undefined}
         onOpenChange={setCmdOpen}
         onSelectView={filters.changeViewMode}
         onOpenPrincipal={() => auth.setPortalMode('principal')}
@@ -444,6 +463,15 @@ export default function App() {
         onOpenGlossary={() => setGlossaryOpen(true)}
         isDark={isDark}
         onToggleTheme={toggleThemeMode}
+      />
+      <ChangePasswordModal
+        open={Boolean(authUser.currentUser?.mustChangePassword) || pwdModalOpen}
+        forced={Boolean(authUser.currentUser?.mustChangePassword)}
+        onClose={() => setPwdModalOpen(false)}
+        onSuccess={(updated) => {
+          authUser.setCurrentUser(updated)
+          setPwdModalOpen(false)
+        }}
       />
     </>
   )
