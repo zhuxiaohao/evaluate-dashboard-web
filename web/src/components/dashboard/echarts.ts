@@ -211,9 +211,12 @@ function ensureAccessibleLabel(element: HTMLDivElement, option: EChartOption | n
   if (!element.hasAttribute('role')) element.setAttribute('role', 'img')
 }
 
+const CHART_RESIZE_DEBOUNCE_MS = 120
+
 interface ChartRuntime {
   observer: ResizeObserver | null
   rafId: number
+  resizeTimer: ReturnType<typeof setTimeout> | null
   handleClick: (params: unknown) => void
   handleResize: () => void
 }
@@ -272,6 +275,10 @@ export function useEChart(
     const runtime = runtimeRef.current
     if (runtime) {
       if (runtime.rafId) cancelAnimationFrame(runtime.rafId)
+      if (runtime.resizeTimer !== null) {
+        clearTimeout(runtime.resizeTimer)
+        runtime.resizeTimer = null
+      }
       runtime.observer?.disconnect()
       window.removeEventListener('resize', runtime.handleResize)
       const instance = chartRef.current
@@ -300,9 +307,14 @@ export function useEChart(
       }
       instance.on('click', handleClick)
 
-      const runtime: ChartRuntime = { observer: null, rafId: 0, handleClick, handleResize: () => undefined }
-      const handleResize = () => {
-        if (element.clientWidth <= 0 || element.clientHeight <= 0) return
+      const runtime: ChartRuntime = {
+        observer: null,
+        rafId: 0,
+        resizeTimer: null,
+        handleClick,
+        handleResize: () => undefined,
+      }
+      const flushResize = () => {
         if (runtime.rafId) cancelAnimationFrame(runtime.rafId)
         runtime.rafId = requestAnimationFrame(() => {
           runtime.rafId = 0
@@ -310,6 +322,14 @@ export function useEChart(
             instance.resize()
           }
         })
+      }
+      const handleResize = () => {
+        if (element.clientWidth <= 0 || element.clientHeight <= 0) return
+        if (runtime.resizeTimer !== null) clearTimeout(runtime.resizeTimer)
+        runtime.resizeTimer = setTimeout(() => {
+          runtime.resizeTimer = null
+          flushResize()
+        }, CHART_RESIZE_DEBOUNCE_MS)
       }
       runtime.handleResize = handleResize
       const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResize) : null

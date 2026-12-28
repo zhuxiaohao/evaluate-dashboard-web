@@ -42,12 +42,10 @@ function SidebarBrand({ compact, onClose }: { compact: boolean; onClose?: () => 
           />
         </svg>
       </span>
-      {!compact && (
-        <span className="app-sidebar__brand-text">
-          <span className="app-sidebar__brand-name">智慧教育运营数据中心</span>
-          <span className="app-sidebar__brand-sub">数据看板</span>
-        </span>
-      )}
+      <span className="app-sidebar__brand-text" aria-hidden={compact || undefined}>
+        <span className="app-sidebar__brand-name">智慧教育运营数据中心</span>
+        <span className="app-sidebar__brand-sub">数据看板</span>
+      </span>
       {onClose && (
         <Button
           type="text"
@@ -83,54 +81,60 @@ function SidebarMenu({
         const listId = `sidebar-group-${group.key}`
         return (
           <div key={group.key} className="app-sidebar__group">
-            {!compact && (
-              <button
-                type="button"
-                className="app-sidebar__group-title"
-                aria-expanded={!isGroupCollapsed}
-                aria-controls={listId}
-                onClick={() => onToggleGroup(group.key)}
-              >
-                <span className="app-sidebar__group-title-text">{group.title}</span>
-                <span className="app-sidebar__group-title-meta">
-                  {isGroupCollapsed && hasActiveChild && (
-                    <span className="app-sidebar__group-dot" aria-label="包含当前页面" />
-                  )}
-                  <DownOutlined
-                    aria-hidden="true"
-                    className={`app-sidebar__group-chevron${isGroupCollapsed ? ' app-sidebar__group-chevron--collapsed' : ''}`}
-                  />
-                </span>
-              </button>
-            )}
-            <div id={listId} className="app-sidebar__group-list" hidden={isGroupCollapsed}>
-              {group.items.map((item) => {
-                const active = visualMode === item.key
-                const btn = (
-                  <button
-                    key={item.key}
-                    type="button"
-                    data-view-key={item.key}
-                    aria-current={active ? 'page' : undefined}
-                    className={`app-sidebar__item${active ? ' app-sidebar__item--active' : ''}${
-                      compact ? ' app-sidebar__item--compact' : ''
-                    }`}
-                    onClick={() => onSelect(item.key)}
-                  >
-                    <span className="app-sidebar__item-icon" aria-hidden="true">
-                      {item.icon}
-                    </span>
-                    {!compact && <span className="app-sidebar__item-label">{item.label}</span>}
-                  </button>
-                )
-                return compact ? (
-                  <Tooltip key={item.key} title={item.label} placement="right">
-                    {btn}
-                  </Tooltip>
-                ) : (
-                  btn
-                )
-              })}
+            <button
+              type="button"
+              className="app-sidebar__group-title"
+              aria-expanded={compact ? undefined : !isGroupCollapsed}
+              aria-controls={compact ? undefined : listId}
+              aria-hidden={compact || undefined}
+              tabIndex={compact ? -1 : undefined}
+              onClick={() => {
+                if (!compact) onToggleGroup(group.key)
+              }}
+            >
+              <span className="app-sidebar__group-title-text">{group.title}</span>
+              <span className="app-sidebar__group-title-meta">
+                {!compact && isGroupCollapsed && hasActiveChild && (
+                  <span className="app-sidebar__group-dot" aria-label="包含当前页面" />
+                )}
+                <DownOutlined
+                  aria-hidden="true"
+                  className={`app-sidebar__group-chevron${isGroupCollapsed ? ' app-sidebar__group-chevron--collapsed' : ''}`}
+                />
+              </span>
+            </button>
+            <div
+              id={listId}
+              className={`app-sidebar__group-collapse${isGroupCollapsed ? ' app-sidebar__group-collapse--closed' : ''}`}
+              aria-hidden={isGroupCollapsed || undefined}
+            >
+              <div className="app-sidebar__group-list">
+                {group.items.map((item) => {
+                  const active = visualMode === item.key
+                  return (
+                    <Tooltip key={item.key} title={compact ? item.label : undefined} placement="right">
+                      <button
+                        type="button"
+                        data-view-key={item.key}
+                        aria-current={active ? 'page' : undefined}
+                        aria-label={compact ? item.label : undefined}
+                        tabIndex={isGroupCollapsed ? -1 : undefined}
+                        className={`app-sidebar__item${active ? ' app-sidebar__item--active' : ''}${
+                          compact ? ' app-sidebar__item--compact' : ''
+                        }`}
+                        onClick={() => onSelect(item.key)}
+                      >
+                        <span className="app-sidebar__item-icon" aria-hidden="true">
+                          {item.icon}
+                        </span>
+                        <span className="app-sidebar__item-label" aria-hidden={compact || undefined}>
+                          {item.label}
+                        </span>
+                      </button>
+                    </Tooltip>
+                  )
+                })}
+              </div>
             </div>
           </div>
         )
@@ -229,8 +233,12 @@ function AppSidebarComponent({
             onClick={onToggleCollapse}
             aria-label={collapsed ? '展开菜单' : '收起菜单'}
           >
-            {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-            {!collapsed && <span>收起侧栏</span>}
+            <span className="app-sidebar__collapse-icon" aria-hidden="true">
+              {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+            </span>
+            <span className="app-sidebar__collapse-label" aria-hidden={collapsed || undefined}>
+              收起侧栏
+            </span>
           </button>
         </Tooltip>
       </div>
