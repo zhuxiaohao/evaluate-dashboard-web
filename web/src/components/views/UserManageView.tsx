@@ -8,7 +8,6 @@ import {
   Input,
   Modal,
   Popconfirm,
-  Select,
   Space,
   Switch,
   Table,
@@ -56,14 +55,6 @@ interface UserManageViewProps {
   onLoaded?: () => void
 }
 
-const ROLE_OPTIONS: { label: string; value: DashboardUserRole }[] = [
-  { label: '超级管理员', value: 'SUPER_ADMIN' },
-  { label: '系统管理员', value: 'ADMIN' },
-  { label: '平台运营', value: 'OPERATOR' },
-  { label: '只读查看', value: 'VIEWER' },
-  { label: '园长视角', value: 'PRINCIPAL' },
-]
-
 function generateStrongPassword(length = 12): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$'
   const buf = new Uint32Array(length)
@@ -107,8 +98,6 @@ export default function UserManageView({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [keyword, setKeyword] = useState('')
-  const [roleFilter, setRoleFilter] = useState<string | undefined>()
-  const [statusFilter, setStatusFilter] = useState<number | undefined>()
   const [pageNum, setPageNum] = useState(1)
   const [pageSize, setPageSize] = useState(20)
 
@@ -140,8 +129,6 @@ export default function UserManageView({
           fetchUsers(
             {
               keyword: keyword.trim() || undefined,
-              role: roleFilter,
-              status: statusFilter,
               pageNum,
               pageSize,
             },
@@ -174,7 +161,7 @@ export default function UserManageView({
         }
       }
     },
-    [catalog, keyword, roleFilter, statusFilter, pageNum, pageSize, onLoadingChange, onLoaded],
+    [catalog, keyword, pageNum, pageSize, onLoadingChange, onLoaded],
   )
 
   useEffect(() => {
@@ -451,9 +438,8 @@ export default function UserManageView({
         title: '账号',
         dataIndex: 'username',
         key: 'username',
-        width: 150,
         render: (username: string, record) => (
-          <Space size={6}>
+          <Space size={6} style={{ whiteSpace: 'nowrap' }}>
             <strong style={{ fontFamily: 'var(--font-mono)', color: CSS_PALETTE.ink }}>{username}</strong>
             {record.id === currentUserId && (
               <Tag bordered={false} color="processing" style={{ marginInlineEnd: 0 }}>
@@ -467,17 +453,15 @@ export default function UserManageView({
         title: '姓名',
         dataIndex: 'displayName',
         key: 'displayName',
-        width: 140,
         render: (val?: string) => <span style={{ whiteSpace: 'nowrap' }}>{val || '—'}</span>,
       },
       {
         title: '身份与菜单权限',
         key: 'perms',
-        width: 300,
         render: (_, record) => {
           if (record.role === 'SUPER_ADMIN') {
             return (
-              <Tag color="purple" bordered={false} style={{ fontWeight: 600 }}>
+              <Tag color="purple" bordered={false} style={{ fontWeight: 600, marginInlineEnd: 0 }}>
                 全部权限 · 超管
               </Tag>
             )
@@ -510,9 +494,12 @@ export default function UserManageView({
         title: '状态',
         dataIndex: 'status',
         key: 'status',
-        width: 84,
         render: (status: 0 | 1) => (
-          <Tag color={status === 1 ? 'success' : 'error'} bordered={false} style={{ marginInlineEnd: 0 }}>
+          <Tag
+            color={status === 1 ? 'success' : 'error'}
+            bordered={false}
+            style={{ marginInlineEnd: 0, whiteSpace: 'nowrap' }}
+          >
             {status === 1 ? '启用' : '禁用'}
           </Tag>
         ),
@@ -521,30 +508,40 @@ export default function UserManageView({
         title: '最近登录',
         dataIndex: 'lastLoginAt',
         key: 'lastLoginAt',
-        width: 170,
-        render: (val?: string | null) => <span className="tabular-nums">{val || '从未登录'}</span>,
+        render: (val?: string | null) => (
+          <span className="tabular-nums" style={{ whiteSpace: 'nowrap' }}>
+            {val || '从未登录'}
+          </span>
+        ),
       },
       {
         title: '备注',
         dataIndex: 'remark',
         key: 'remark',
-        width: 150,
+        ellipsis: true,
         render: (val?: string) => (
-          <span style={{ color: val ? CSS_PALETTE.slate : CSS_PALETTE.muted }}>{val || '—'}</span>
+          <span style={{ color: val ? CSS_PALETTE.slate : CSS_PALETTE.muted, whiteSpace: 'nowrap' }}>
+            {val || '—'}
+          </span>
         ),
       },
       {
         title: '操作',
         key: 'actions',
-        width: 340,
         render: (_, record) => {
           const isSelf = record.id === currentUserId
           const cannotManage = !isSuperAdmin && record.role === 'SUPER_ADMIN'
           if (record.role === 'SUPER_ADMIN' && isSelf) {
-            return <span style={{ color: CSS_PALETTE.muted, fontSize: 13 }}>系统内置</span>
+            return (
+              <span style={{ color: CSS_PALETTE.muted, fontSize: 13, whiteSpace: 'nowrap' }}>系统内置</span>
+            )
           }
           if (cannotManage) {
-            return <span style={{ color: CSS_PALETTE.muted, fontSize: 13 }}>仅超管可操作</span>
+            return (
+              <span style={{ color: CSS_PALETTE.muted, fontSize: 13, whiteSpace: 'nowrap' }}>
+                仅超管可操作
+              </span>
+            )
           }
           return (
             <Space size={6} wrap={false}>
@@ -696,32 +693,7 @@ export default function UserManageView({
                 setKeyword(e.target.value)
                 setPageNum(1)
               }}
-              style={{ width: 'min(240px, 100%)' }}
-            />
-            <Select
-              allowClear
-              placeholder="全部角色"
-              value={roleFilter}
-              onChange={(v) => {
-                setRoleFilter(v)
-                setPageNum(1)
-              }}
-              options={ROLE_OPTIONS}
-              style={{ width: 140 }}
-            />
-            <Select
-              allowClear
-              placeholder="全部状态"
-              value={statusFilter}
-              onChange={(v) => {
-                setStatusFilter(v)
-                setPageNum(1)
-              }}
-              options={[
-                { label: '已启用', value: 1 },
-                { label: '已禁用', value: 0 },
-              ]}
-              style={{ width: 120 }}
+              style={{ width: 'min(260px, 100%)' }}
             />
           </Space>
           <Space>
@@ -740,7 +712,6 @@ export default function UserManageView({
             loading={loading && rows.length === 0}
             columns={columns}
             dataSource={rows}
-            scroll={{ x: 1120 }}
             pagination={{
               current: pageNum,
               pageSize,
