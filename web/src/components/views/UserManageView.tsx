@@ -106,10 +106,6 @@ export default function UserManageView({
   onLoaded,
 }: UserManageViewProps) {
   const isSuperAdmin = currentUserRole === 'SUPER_ADMIN'
-  const availableRoleOptions = useMemo(
-    () => (isSuperAdmin ? ROLE_OPTIONS : ROLE_OPTIONS.filter((opt) => opt.value !== 'SUPER_ADMIN')),
-    [isSuperAdmin],
-  )
   const [catalog, setCatalog] = useState<MenuCatalogVO | null>(null)
   const [rows, setRows] = useState<AuthUserVO[]>([])
   const [total, setTotal] = useState(0)
@@ -223,8 +219,9 @@ export default function UserManageView({
     try {
       if (editingUser) {
         await updateUser(editingUser.id, {
+          username: String(values.username ?? '').trim(),
           displayName: String(values.displayName ?? ''),
-          role: values.role as DashboardUserRole,
+          role: editingUser.role,
           organId: values.organId ? Number(values.organId) : null,
           gardenId: values.gardenId ? Number(values.gardenId) : null,
           remark: String(values.remark ?? ''),
@@ -237,12 +234,12 @@ export default function UserManageView({
           username: String(values.username ?? ''),
           password: rawPwd,
           displayName: String(values.displayName ?? ''),
-          role: values.role as DashboardUserRole,
+          role: 'OPERATOR',
           menuPermissions: selectedCreateMenus,
           organId: values.organId ? Number(values.organId) : null,
           gardenId: values.gardenId ? Number(values.gardenId) : null,
           remark: String(values.remark ?? ''),
-          mustChangePassword: Boolean(values.mustChangePassword),
+          mustChangePassword: false,
         })
         message.success('账号开通成功')
         setCredentialTip({ username: created.username, password: rawPwd })
@@ -727,7 +724,7 @@ export default function UserManageView({
                 { pattern: /^[A-Za-z0-9._@-]{3,64}$/, message: '3~64 位字母、数字或 . _ @ -' },
               ]}
             >
-              <Input disabled={Boolean(editingUser)} placeholder="3-64 位字母/数字/._@-" />
+              <Input placeholder="3-64 位字母/数字/._@-" />
             </Form.Item>
             <Form.Item
               name="displayName"
@@ -764,26 +761,9 @@ export default function UserManageView({
               </Space.Compact>
             </Form.Item>
           )}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0 14px' }}>
-            <Form.Item name="role" label="角色" rules={[{ required: true }]}>
-              <Select
-                options={availableRoleOptions}
-                onChange={(role: DashboardUserRole) => {
-                  if (!editingUser && catalog) {
-                    setSelectedCreateMenus(catalog.roleDefaults[role] ?? [])
-                  }
-                }}
-              />
-            </Form.Item>
-            <Form.Item name="remark" label="备注 / 部门">
-              <Input placeholder="选填，如：运营部" />
-            </Form.Item>
-          </div>
-          {!editingUser && (
-            <Form.Item name="mustChangePassword" valuePropName="checked" style={{ marginBottom: 12 }}>
-              <Checkbox>首次登录强制改密</Checkbox>
-            </Form.Item>
-          )}
+          <Form.Item name="remark" label="备注 / 部门">
+            <Input placeholder="选填，如：运营部" />
+          </Form.Item>
           {!editingUser && catalog && (
             <div>
               <div

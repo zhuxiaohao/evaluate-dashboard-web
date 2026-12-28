@@ -51,6 +51,7 @@ export interface CreateUserPayload {
 }
 
 export interface UpdateUserPayload {
+  username?: string
   displayName?: string
   role?: DashboardUserRole
   organId?: number | null

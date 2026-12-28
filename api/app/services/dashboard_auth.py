@@ -630,6 +630,14 @@ def update_user_profile(
             raise HTTPException(status_code=400, detail="禁止降权当前登录账号本身")
         if _count_enabled_super_admins(exclude_user_id=user_id) == 0:
             raise HTTPException(status_code=400, detail="禁止降权最后一个启用态超级管理员")
+    current_username = str(row.get("username") or "")
+    next_username = str(payload.get("username") if payload.get("username") is not None else current_username).strip()
+    if not USERNAME_RE.match(next_username):
+        raise HTTPException(status_code=400, detail="登录账号格式不合法（3~64 位字母、数字或 . _ @ -）")
+    if next_username != current_username:
+        existing = get_user_row_by_username(next_username)
+        if existing and int(existing["id"]) != user_id:
+            raise HTTPException(status_code=400, detail="该登录账号已存在")
     display_name = str(payload.get("displayName") if payload.get("displayName") is not None else row.get("display_name") or "").strip()
     if not display_name:
         raise HTTPException(status_code=400, detail="请输入姓名/显示名称")
@@ -644,11 +652,12 @@ def update_user_profile(
     db.execute(
         f"""
         UPDATE stats_dashboard_user
-        SET display_name = %s, role = %s, organ_id = %s, garden_id = %s, remark = %s{perms_sql}
+        SET username = %s, display_name = %s, role = %s, organ_id = %s, garden_id = %s, remark = %s{perms_sql}
         WHERE id = %s
         """,
         tuple(
             [
+                next_username,
                 display_name[:64],
                 next_role,
                 int(organ_id) if organ_id not in (None, "") else None,
