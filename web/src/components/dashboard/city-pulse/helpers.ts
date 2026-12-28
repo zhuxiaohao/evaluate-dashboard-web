@@ -1,4 +1,4 @@
-import { CHART_TOOLTIP, PALETTE } from '../../../constants/theme'
+import { CHART_BAR_RADIUS, CHART_TOOLTIP, PALETTE } from '../../../constants/theme'
 import type { CockpitInsightsVO, ZhjxActivityVO, ZhjxCourseVO } from '../../../types/statistics'
 import { asNumber, displayText, escapeHtml, formatNumber } from '../../../utils/format'
 import type { EChartOption } from '../echarts'
@@ -71,7 +71,7 @@ export function buildRadarOption(
           name: activeCityA.city,
           type: 'bar',
           barMaxWidth: 11,
-          itemStyle: { color: PALETTE.brand, borderRadius: [0, 4, 4, 0] },
+          itemStyle: { color: PALETTE.brand, borderRadius: CHART_BAR_RADIUS.right },
           data: metricsOf(activeCityA).map((v) => Number(v.toFixed(1))),
         },
         {
@@ -80,7 +80,7 @@ export function buildRadarOption(
           barMaxWidth: 11,
           itemStyle: {
             color: PALETTE.teal,
-            borderRadius: [0, 4, 4, 0],
+            borderRadius: CHART_BAR_RADIUS.right,
             decal: {
               symbol: 'rect',
               rotation: Math.PI / 4,
@@ -153,7 +153,7 @@ export function buildRadarOption(
         type: 'bar',
         data: radar.dimensions.map((d) => d.healthyNorm),
         barMaxWidth: 24,
-        itemStyle: { color: PALETTE.success, borderRadius: [4, 4, 0, 0] },
+        itemStyle: { color: PALETTE.success, borderRadius: CHART_BAR_RADIUS.top },
       },
       {
         name: riskName,
@@ -162,7 +162,7 @@ export function buildRadarOption(
         barMaxWidth: 24,
         itemStyle: {
           color: PALETTE.warning,
-          borderRadius: [4, 4, 0, 0],
+          borderRadius: CHART_BAR_RADIUS.top,
           decal: {
             symbol: 'rect',
             rotation: -Math.PI / 4,
@@ -259,7 +259,7 @@ export function buildCityOption(cities: CityRow[]): EChartOption | null {
         barMaxWidth: 16,
         itemStyle: {
           color: PALETTE.warning,
-          borderRadius: [0, 4, 4, 0],
+          borderRadius: CHART_BAR_RADIUS.right,
           decal: {
             symbol: 'rect',
             rotation: -Math.PI / 4,

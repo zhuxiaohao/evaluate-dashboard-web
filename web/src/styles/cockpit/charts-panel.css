@@ -387,7 +387,7 @@
 }
 .cockpit-funnel-step__tag {
   padding: 2px 7px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font-size: 12px;
   font-weight: 700;
   color: var(--surface);
@@ -522,7 +522,7 @@
 .cockpit-rank-dot {
   width: 19px;
   height: 19px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--brand-soft);
   color: var(--info);
   font-size: 12px;
@@ -544,13 +544,13 @@
 }
 .cockpit-activity-bar-bg {
   height: 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--line-soft);
   overflow: hidden;
 }
 .cockpit-activity-bar-fill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--brand);
 }
 .cockpit-activity-item__meta {
@@ -665,7 +665,7 @@
 .cockpit-tier-pill {
   flex-shrink: 0;
   padding: 2px 7px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   border: 1px solid transparent;
   font-size: 12px;
   font-weight: 700;
@@ -678,7 +678,7 @@
 }
 .cockpit-diag-badge {
   padding: 2px 7px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font-size: 12px;
   font-weight: 600;
 }

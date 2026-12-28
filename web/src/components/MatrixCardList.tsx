@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { Button, Tag, Tooltip } from 'antd'
 import { StarOutlined } from '@ant-design/icons'
 import { MODULES, MODULE_KEYS } from '../constants/modules'
-import { PALETTE } from '../constants/theme'
+import { CSS_PALETTE } from '../constants/theme'
 import type { OrganFollowUpStatus, OrganMatrixRowVO } from '../types/statistics'
 import { asNumber, displayText, formatNumber } from '../utils/format'
 import { HealthBar, MODULE_CELL_DETAIL, MODULE_CELL_VALUE } from './cardShared'
@@ -51,7 +51,7 @@ function MatrixCard({
               type="text"
               size="small"
               aria-label={starred ? '取消关注园所' : '关注园所'}
-              icon={<StarOutlined style={starred ? { color: PALETTE.brand } : undefined} />}
+              icon={<StarOutlined style={starred ? { color: CSS_PALETTE.brand } : undefined} />}
               onClick={(e) => {
                 e.stopPropagation()
                 onToggleStar(`${row.organId}-${row.gardenId ?? 0}`)

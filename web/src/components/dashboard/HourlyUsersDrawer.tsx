@@ -3,7 +3,7 @@ import { Drawer, Input, Segmented, Select, Table, type TableProps } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
 import { fetchHourlyActiveUsers } from '../../api/statistics'
 import type { HourlyActiveUserVO } from '../../types/statistics'
-import { PALETTE, CSS_PALETTE } from '../../constants/theme'
+import { CSS_PALETTE } from '../../constants/theme'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 import { usePagedDrawerQuery } from '../../hooks/usePagedDrawerQuery'
 import { displayText, formatNumber } from '../../utils/format'
@@ -39,9 +39,9 @@ const PAGE_SIZE_OPTIONS = ['10', '20', '50']
 const DEFAULT_PAGE_SIZE = 20
 
 function roleTextColor(roleType?: string) {
-  if (roleType === 'PARENT') return PALETTE.violet
-  if (roleType === 'TEACHER') return PALETTE.teal
-  return PALETTE.muted
+  if (roleType === 'PARENT') return CSS_PALETTE.violet
+  if (roleType === 'TEACHER') return CSS_PALETTE.teal
+  return CSS_PALETTE.muted
 }
 
 function todayStamp(): string {

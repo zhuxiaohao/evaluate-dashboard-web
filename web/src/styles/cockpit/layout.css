@@ -217,7 +217,7 @@
   display: flex;
   height: 8px;
   width: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
   background: var(--line-soft);
   gap: 2px;
@@ -272,7 +272,7 @@
 .cockpit-tier-dot {
   width: 7px;
   height: 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .cockpit-signal-card {
@@ -338,7 +338,7 @@
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 12px;
   font-weight: 700;
 }

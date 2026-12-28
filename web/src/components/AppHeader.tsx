@@ -267,21 +267,40 @@ function AppHeaderComponent({
         </div>
 
         <div className="app-topbar__right">
-          <div className="topbar-status">
-            <span
-              className={`live-dot${loading ? ' live-dot--busy' : ' live-dot--pulse'}`}
-              aria-hidden="true"
-            />
-            <span className="topbar-status__text" role="status">
-              {loading
-                ? '加载中…'
-                : swrStatus.revalidating
-                  ? '数据更新中…'
-                  : updatedAt
-                    ? `数据更新于 ${formatTime(updatedAt)}`
-                    : '等待数据'}
-            </span>
-          </div>
+          {swrStatus.lastRevalidateError && !loading && !swrStatus.revalidating ? (
+            <Tooltip
+              title={`后台同步失败：${swrStatus.lastRevalidateError}${updatedAt ? `（当前展示 ${formatTime(updatedAt)} 快照）` : ''}，点击强制刷新`}
+            >
+              <button
+                type="button"
+                className="topbar-status"
+                onClick={onRefresh}
+                style={{ cursor: 'pointer', color: 'var(--warning-strong)' }}
+                aria-label="缓存态同步失败，点击强制刷新"
+              >
+                <span className="live-dot live-dot--busy" aria-hidden="true" />
+                <span className="topbar-status__text" role="status">
+                  缓存态 · 同步失败
+                </span>
+              </button>
+            </Tooltip>
+          ) : (
+            <div className="topbar-status">
+              <span
+                className={`live-dot${loading ? ' live-dot--busy' : ' live-dot--pulse'}`}
+                aria-hidden="true"
+              />
+              <span className="topbar-status__text" role="status">
+                {loading
+                  ? '加载中…'
+                  : swrStatus.revalidating
+                    ? '数据更新中…'
+                    : updatedAt
+                      ? `数据更新于 ${formatTime(updatedAt)}`
+                      : '等待数据'}
+              </span>
+            </div>
+          )}
 
           {isScreen ? (
             <>

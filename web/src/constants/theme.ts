@@ -104,6 +104,13 @@ export const TIER_SYMBOL = {
   D: 'rect',
 } as const
 
+/** ECharts 柱状图统一圆角常量（常规柱、高密度细柱、横向条形图） */
+export const CHART_BAR_RADIUS = {
+  top: [4, 4, 0, 0] as [number, number, number, number],
+  topCompact: [3, 3, 0, 0] as [number, number, number, number],
+  right: [0, 4, 4, 0] as [number, number, number, number],
+}
+
 /** ECharts 通用提示框样式，避免各处重复硬编码深色卡片。 */
 export const CHART_TOOLTIP = {
   // 放大态面板是 overflow:auto，不限制会把提示框裁在边缘外

@@ -18,7 +18,7 @@ import type {
   UserActivityRetentionVO,
   UserActivitySummaryVO,
 } from '../../types/statistics'
-import { messageOf } from '../../utils/format'
+import { isAbortLikeError, messageOf } from '../../utils/format'
 import UserActivityBand, { type RetentionRole } from '../dashboard/UserActivityBand'
 import '../../styles/cockpit.css'
 
@@ -252,8 +252,10 @@ export default function ActivityView({
       .then((res) => {
         if (!cancelled && Array.isArray(res)) setMinuteOnline(res)
       })
-      .catch(() => {
-        if (!cancelled) setMinuteOnline([])
+      .catch((err: unknown) => {
+        if (cancelled || controller.signal.aborted || isAbortLikeError(err)) return
+        setMinuteOnline([])
+        setError((prev) => prev || `实时在线趋势加载失败：${messageOf(err)}`)
       })
     return () => {
       cancelled = true

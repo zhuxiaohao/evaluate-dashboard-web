@@ -13,7 +13,7 @@
 .login-wx-box__loading {
   width: 100%;
   height: 214px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   border: 1px dashed rgba(var(--screen-line-rgb), 0.28);
   background: rgba(5, 11, 24, 0.5);
   display: flex;
@@ -37,7 +37,7 @@
   width: 174px;
   height: 214px;
   padding: 6px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: rgba(5, 11, 24, 0.65);
   border: 1px solid rgba(var(--screen-cyan-rgb), 0.32);
   box-shadow: 0 10px 24px rgba(5, 11, 24, 0.52);

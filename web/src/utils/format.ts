@@ -32,6 +32,18 @@ export function formatDurationSeconds(seconds?: number): string {
   return rem > 0 ? `${m}分${rem}秒` : `${m}分钟`
 }
 
+/** 判断异常是否属于请求取消/中止错误（AbortError 或 axios ERR_CANCELED） */
+export function isAbortLikeError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false
+  const record = err as { name?: unknown; code?: unknown; __CANCEL__?: unknown }
+  return (
+    record.name === 'AbortError' ||
+    record.name === 'CanceledError' ||
+    record.code === 'ERR_CANCELED' ||
+    record.__CANCEL__ === true
+  )
+}
+
 export function messageOf(err: unknown): string {
   if (err instanceof Error) return err.message
   if (err && typeof err === 'object') {

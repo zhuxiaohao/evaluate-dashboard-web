@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { Tooltip } from 'antd'
-import { PALETTE, CSS_PALETTE } from '../../constants/theme'
+import { CSS_PALETTE } from '../../constants/theme'
 import { formatNumber } from '../../utils/format'
 import { PanelZoomTrigger } from '../ui/usePanelZoom'
 
@@ -307,7 +307,7 @@ export default function ContentInsightCard({
                         </span>
                         <span
                           className="insight-r__v tabular-nums"
-                          style={row.warn ? { color: PALETTE.warningStrong } : undefined}
+                          style={row.warn ? { color: CSS_PALETTE.warningStrong } : undefined}
                         >
                           {row.value}
                           {expanded && row.meta ? <small>{row.meta}</small> : null}

@@ -9,7 +9,7 @@ import type {
   ZhjxActivityVO,
   ZhjxCourseVO,
 } from '../../types/statistics'
-import { messageOf } from '../../utils/format'
+import { isAbortLikeError, messageOf } from '../../utils/format'
 import CapabilityCityPulseRow from '../dashboard/CapabilityCityPulseRow'
 import ZhjxInsightPanel from '../dashboard/ZhjxInsightPanel'
 import { normalizeZhjxActivities, normalizeZhjxCourses } from './zhjxNormalizers'
@@ -131,8 +131,10 @@ export default function ZhjxView({
         lastActivitiesKeyRef.current = key
         setActivities(Array.isArray(rows) ? normalizeZhjxActivities(rows) : [])
       })
-      .catch(() => {
-        if (!cancelled) setActivities([])
+      .catch((err: unknown) => {
+        if (cancelled || controller.signal.aborted || isAbortLikeError(err)) return
+        setActivities([])
+        setCoursesError((prev) => prev || `教研活动加载失败：${messageOf(err)}`)
       })
       .finally(() => {
         if (!cancelled) setActivitiesLoading(false)

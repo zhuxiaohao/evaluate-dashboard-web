@@ -53,6 +53,6 @@
 .app-footer__legend-item i {
   width: 8px;
   height: 8px;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   flex-shrink: 0;
 }

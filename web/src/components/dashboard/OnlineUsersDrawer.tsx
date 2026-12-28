@@ -3,7 +3,7 @@ import { Button, Drawer, Input, Pagination, Segmented, Switch, Tooltip } from 'a
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { fetchOnlineUsersPage } from '../../api/statistics'
 import type { OnlineUserVO } from '../../types/statistics'
-import { PALETTE, CSS_PALETTE } from '../../constants/theme'
+import { CSS_PALETTE } from '../../constants/theme'
 import { usePagedDrawerQuery } from '../../hooks/usePagedDrawerQuery'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 import { formatNumber } from '../../utils/format'
@@ -32,7 +32,7 @@ const ROLE_COPY: Record<string, string> = {
 }
 
 function roleDotColor(roleType?: string) {
-  return roleType === 'PARENT' ? PALETTE.violet : PALETTE.teal
+  return roleType === 'PARENT' ? CSS_PALETTE.violet : CSS_PALETTE.teal
 }
 
 function formatLastActive(seconds?: number) {
@@ -224,7 +224,7 @@ export default function OnlineUsersDrawer({ open, onClose, gardenId, gardenName 
                   style={{
                     width: 6,
                     height: 6,
-                    borderRadius: 3,
+                    borderRadius: 'var(--radius-xs)',
                     background: roleDotColor(row.roleType),
                     flex: '0 0 auto',
                   }}

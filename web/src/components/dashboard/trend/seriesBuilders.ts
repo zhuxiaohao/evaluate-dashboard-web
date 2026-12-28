@@ -1,5 +1,5 @@
 import { MODULES, MODULE_KEYS } from '../../../constants/modules'
-import { hexToRgba } from '../../../constants/theme'
+import { CHART_BAR_RADIUS, hexToRgba } from '../../../constants/theme'
 import { asNumber, formatNumber } from '../../../utils/format'
 import type { EChartOption } from '../echarts'
 import { buildDataZoom, resolveResponsiveGrid } from './responsiveLayout'
@@ -94,7 +94,7 @@ export function buildLiveLoginOption(
         type: 'bar',
         yAxisIndex: 0,
         barMaxWidth: 22,
-        itemStyle: { color: hexToRgba(tokens.brand, 0.85), borderRadius: [4, 4, 0, 0] },
+        itemStyle: { color: hexToRgba(tokens.brand, 0.85), borderRadius: CHART_BAR_RADIUS.top },
         data: rows.map((r) => asNumber(r.loginPv)),
       },
       {
@@ -164,21 +164,21 @@ export function buildDauVsLoginOption(
         type: 'bar',
         barMaxWidth: 16,
         barGap: '18%',
-        itemStyle: { color: tokens.teal, borderRadius: [3, 3, 0, 0] },
+        itemStyle: { color: tokens.teal, borderRadius: CHART_BAR_RADIUS.topCompact },
         data: dauUsers,
       },
       {
         name: '登录人数(教师)',
         type: 'bar',
         barMaxWidth: 16,
-        itemStyle: { color: tokens.brand, borderRadius: [3, 3, 0, 0] },
+        itemStyle: { color: tokens.brand, borderRadius: CHART_BAR_RADIUS.topCompact },
         data: loginUsers,
       },
       {
         name: '登录人次数',
         type: 'bar',
         barMaxWidth: 16,
-        itemStyle: { color: tokens.info, borderRadius: [3, 3, 0, 0] },
+        itemStyle: { color: tokens.info, borderRadius: CHART_BAR_RADIUS.topCompact },
         data: loginTimes,
       },
     ],
@@ -248,14 +248,14 @@ export function buildWowOption(
         name: '上期',
         type: 'bar',
         barMaxWidth: 20,
-        itemStyle: { color: hexToRgba(tokens.slate, 0.35), borderRadius: [3, 3, 0, 0] },
+        itemStyle: { color: hexToRgba(tokens.slate, 0.35), borderRadius: CHART_BAR_RADIUS.topCompact },
         data: metrics.map((m) => m.prev),
       },
       {
         name: '本期',
         type: 'bar',
         barMaxWidth: 20,
-        itemStyle: { color: tokens.brand, borderRadius: [3, 3, 0, 0] },
+        itemStyle: { color: tokens.brand, borderRadius: CHART_BAR_RADIUS.topCompact },
         data: metrics.map((m) => m.curr),
       },
     ],
@@ -332,7 +332,7 @@ export function buildBehaviorOption(params: BuildTrendOptionParams, tokens: Tren
         type: 'bar',
         stack: 'ops',
         barMaxWidth: 24,
-        itemStyle: { color: tokens.teal, borderRadius: [3, 3, 0, 0] },
+        itemStyle: { color: tokens.teal, borderRadius: CHART_BAR_RADIUS.topCompact },
         data: userActivities.list.map((t) => t.aiOps),
       },
       {
@@ -408,7 +408,7 @@ export function buildOutputOption(params: BuildTrendOptionParams, tokens: TrendT
         type: 'bar',
         stack: 'prod',
         barMaxWidth: 24,
-        itemStyle: { color: MODULES.gcjl.color, borderRadius: [3, 3, 0, 0] },
+        itemStyle: { color: MODULES.gcjl.color, borderRadius: CHART_BAR_RADIUS.topCompact },
         data: sorted.map((t) => asNumber(t.gcjlCount)),
       },
       {
@@ -510,7 +510,7 @@ export function buildActivityOption(params: BuildTrendOptionParams, tokens: Tren
         name: '登录次数',
         type: 'bar',
         barMaxWidth: 20,
-        itemStyle: { color: hexToRgba(tokens.info, 0.25), borderRadius: [3, 3, 0, 0] },
+        itemStyle: { color: hexToRgba(tokens.info, 0.25), borderRadius: CHART_BAR_RADIUS.topCompact },
         data: userActivities.list.map((t) => t.pv),
       },
       {
@@ -610,7 +610,7 @@ export function buildCompareOption(params: BuildTrendOptionParams, tokens: Trend
         type: 'bar',
         stack: 'users',
         barMaxWidth: 20,
-        itemStyle: { color: tokens.teal, borderRadius: [4, 4, 0, 0] },
+        itemStyle: { color: tokens.teal, borderRadius: CHART_BAR_RADIUS.top },
         data: allMergedPeriods.map((p) => asNumber(actMap.get(p)?.activeParents)),
       },
       {
@@ -694,7 +694,7 @@ export function buildMediaOption(params: BuildTrendOptionParams, tokens: TrendTh
         type: 'bar',
         stack: 'media',
         barMaxWidth: 22,
-        itemStyle: { color: tokens.warning, borderRadius: [3, 3, 0, 0] },
+        itemStyle: { color: tokens.warning, borderRadius: CHART_BAR_RADIUS.topCompact },
         data: sorted.map((t) => asNumber(t.tysgVideoCount)),
       },
       {

@@ -8,7 +8,7 @@ import type {
   OrganModuleStatsQuery,
   SalespersonSummaryVO,
 } from '../../types/statistics'
-import { messageOf } from '../../utils/format'
+import { isAbortLikeError, messageOf } from '../../utils/format'
 import RiskAlertPanel from '../RiskAlertPanel'
 import QuadrantActionRow from '../dashboard/QuadrantActionRow'
 import '../../styles/cockpit.css'
@@ -46,7 +46,9 @@ export default function RiskView({
   const [healthDelta, setHealthDelta] = useState<OrganHealthDeltaVO[]>([])
   const [insightsLoading, setInsightsLoading] = useState(false)
   const [deltaLoading, setDeltaLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [insightsError, setInsightsError] = useState<string | null>(null)
+  const [deltaError, setDeltaError] = useState<string | null>(null)
+  const error = [insightsError, deltaError].filter(Boolean).join('；') || null
   const lastInsightsKeyRef = useRef('')
   const lastDeltaKeyRef = useRef('')
 
@@ -62,12 +64,12 @@ export default function RiskView({
         if (cancelled) return
         lastInsightsKeyRef.current = key
         setInsights(res ?? null)
-        setError(null)
+        setInsightsError(null)
       })
       .catch((err: unknown) => {
-        if (cancelled || controller.signal.aborted) return
+        if (cancelled || controller.signal.aborted || isAbortLikeError(err)) return
         setInsights(null)
-        setError(`全量洞察统计：${messageOf(err)}`)
+        setInsightsError(`全量洞察统计：${messageOf(err)}`)
       })
       .finally(() => {
         if (!cancelled) setInsightsLoading(false)
@@ -91,9 +93,12 @@ export default function RiskView({
         if (cancelled) return
         lastDeltaKeyRef.current = key
         setHealthDelta(Array.isArray(rows) ? rows : [])
+        setDeltaError(null)
       })
-      .catch(() => {
-        if (!cancelled) setHealthDelta([])
+      .catch((err: unknown) => {
+        if (cancelled || controller.signal.aborted || isAbortLikeError(err)) return
+        setHealthDelta([])
+        setDeltaError(`健康分环比异动：${messageOf(err)}`)
       })
       .finally(() => {
         if (!cancelled) setDeltaLoading(false)

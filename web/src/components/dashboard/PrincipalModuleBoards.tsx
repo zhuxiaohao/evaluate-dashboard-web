@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { Alert, Button, Progress, Segmented, Space, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import type { ClassSummaryVO, PrincipalModuleBoardVO } from '../../types/statistics'
-import { CHART_TOOLTIP, CSS_PALETTE, PALETTE, hexToRgba } from '../../constants/theme'
+import { CHART_BAR_RADIUS, CSS_PALETTE, hexToRgba } from '../../constants/theme'
+import { useChartPalette } from '../../hooks/useChartPalette'
 import { asNumber, formatNumber } from '../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
 import ClassPrescriptionCard from './ClassPrescriptionCard'
@@ -24,6 +25,7 @@ export function PrincipalModuleBoards({
   loading,
   onSelectClass,
 }: PrincipalModuleBoardsProps) {
+  const { palette, tooltip } = useChartPalette()
   const [tab, setTab] = useState<BoardTab>('tysg')
 
   const tysgAgg = useMemo(() => {
@@ -103,24 +105,36 @@ export function PrincipalModuleBoards({
       const periods = rows.map((r) => String(r.statPeriod ?? ''))
       return {
         animationDuration: 320,
-        tooltip: { ...CHART_TOOLTIP, trigger: 'axis', axisPointer: { type: 'shadow' } },
+        tooltip: { ...tooltip, trigger: 'axis', axisPointer: { type: 'shadow' } },
         legend: {
           top: 0,
           left: 'center',
           itemWidth: 10,
           itemHeight: 10,
-          textStyle: { color: PALETTE.slate, fontSize: 12 },
+          textStyle: { color: palette.slate, fontSize: 12 },
         },
         grid: { left: 46, right: 44, top: 56, bottom: 28 },
-        xAxis: { type: 'category', data: periods, axisLabel: { color: PALETTE.muted, fontSize: 11 } },
+        xAxis: {
+          type: 'category',
+          data: periods,
+          axisLine: { lineStyle: { color: palette.line } },
+          axisLabel: { color: palette.muted, fontSize: 11 },
+        },
         yAxis: [
           {
             type: 'value',
             name: '动态数',
             minInterval: 1,
-            splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
+            axisLabel: { color: palette.muted, fontSize: 11 },
+            splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
           },
-          { type: 'value', name: '素材数', minInterval: 1, splitLine: { show: false } },
+          {
+            type: 'value',
+            name: '素材数',
+            minInterval: 1,
+            axisLabel: { color: palette.muted, fontSize: 11 },
+            splitLine: { show: false },
+          },
         ],
         series: [
           {
@@ -128,7 +142,7 @@ export function PrincipalModuleBoards({
             type: 'bar',
             stack: 'share',
             barMaxWidth: 20,
-            itemStyle: { color: PALETTE.teal, borderRadius: [0, 0, 0, 0] },
+            itemStyle: { color: palette.teal, borderRadius: [0, 0, 0, 0] },
             data: rows.map((r) => asNumber(r.gardenShareCount)),
           },
           {
@@ -136,7 +150,7 @@ export function PrincipalModuleBoards({
             type: 'bar',
             stack: 'share',
             barMaxWidth: 20,
-            itemStyle: { color: PALETTE.brand, borderRadius: [4, 4, 0, 0] },
+            itemStyle: { color: palette.brand, borderRadius: CHART_BAR_RADIUS.top },
             data: rows.map((r) => asNumber(r.homeShareCount)),
           },
           {
@@ -144,7 +158,7 @@ export function PrincipalModuleBoards({
             type: 'line',
             yAxisIndex: 1,
             smooth: true,
-            itemStyle: { color: PALETTE.warning },
+            itemStyle: { color: palette.warning },
             data: rows.map((r) => asNumber(r.photoCount) + asNumber(r.videoCount)),
           },
         ],
@@ -157,42 +171,48 @@ export function PrincipalModuleBoards({
       const periods = rows.map((r) => String(r.statPeriod ?? ''))
       return {
         animationDuration: 320,
-        tooltip: { ...CHART_TOOLTIP, trigger: 'axis', axisPointer: { type: 'shadow' } },
+        tooltip: { ...tooltip, trigger: 'axis', axisPointer: { type: 'shadow' } },
         legend: {
           top: 0,
           left: 'center',
           itemWidth: 10,
           itemHeight: 10,
-          textStyle: { color: PALETTE.slate, fontSize: 12 },
+          textStyle: { color: palette.slate, fontSize: 12 },
         },
         grid: { left: 46, right: 20, top: 52, bottom: 28 },
-        xAxis: { type: 'category', data: periods, axisLabel: { color: PALETTE.muted, fontSize: 11 } },
+        xAxis: {
+          type: 'category',
+          data: periods,
+          axisLine: { lineStyle: { color: palette.line } },
+          axisLabel: { color: palette.muted, fontSize: 11 },
+        },
         yAxis: {
           type: 'value',
           name: '篇数',
           minInterval: 1,
-          splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
+          axisLabel: { color: palette.muted, fontSize: 11 },
+          splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
         },
         series: [
           {
             name: '观察记录篇数',
             type: 'bar',
             barMaxWidth: 20,
-            itemStyle: { color: PALETTE.info, borderRadius: [4, 4, 0, 0] },
+            itemStyle: { color: palette.info, borderRadius: CHART_BAR_RADIUS.top },
             data: rows.map((r) => asNumber(r.detailCount)),
           },
           {
             name: '家长可见篇数',
             type: 'line',
             smooth: true,
-            itemStyle: { color: PALETTE.success },
+            itemStyle: { color: palette.success },
             data: rows.map((r) => asNumber(r.parentVisibleCount)),
           },
           {
             name: 'AI辅教次数',
             type: 'line',
             smooth: true,
-            itemStyle: { color: PALETTE.warning },
+            itemStyle: { color: palette.warning },
             data: rows.map((r) => asNumber(r.aiUseCount)),
           },
         ],
@@ -204,54 +224,60 @@ export function PrincipalModuleBoards({
     const periods = rows.map((r) => String(r.statPeriod ?? ''))
     return {
       animationDuration: 320,
-      tooltip: { ...CHART_TOOLTIP, trigger: 'axis', axisPointer: { type: 'shadow' } },
+      tooltip: { ...tooltip, trigger: 'axis', axisPointer: { type: 'shadow' } },
       legend: {
         top: 0,
         left: 'center',
         itemWidth: 10,
         itemHeight: 10,
-        textStyle: { color: PALETTE.slate, fontSize: 12 },
+        textStyle: { color: palette.slate, fontSize: 12 },
       },
       grid: { left: 46, right: 20, top: 52, bottom: 28 },
-      xAxis: { type: 'category', data: periods, axisLabel: { color: PALETTE.muted, fontSize: 11 } },
+      xAxis: {
+        type: 'category',
+        data: periods,
+        axisLine: { lineStyle: { color: palette.line } },
+        axisLabel: { color: palette.muted, fontSize: 11 },
+      },
       yAxis: {
         type: 'value',
         name: '页数',
         minInterval: 1,
-        splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
+        axisLabel: { color: palette.muted, fontSize: 11 },
+        splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
       },
       series: [
         {
           name: '新建页数',
           type: 'bar',
           barMaxWidth: 20,
-          itemStyle: { color: hexToRgba(PALETTE.brand, 0.35), borderRadius: [4, 4, 0, 0] },
+          itemStyle: { color: hexToRgba(palette.brand, 0.35), borderRadius: CHART_BAR_RADIUS.top },
           data: rows.map((r) => asNumber(r.totalPages)),
         },
         {
           name: '已编辑页数',
           type: 'bar',
           barMaxWidth: 20,
-          itemStyle: { color: PALETTE.brand, borderRadius: [4, 4, 0, 0] },
+          itemStyle: { color: palette.brand, borderRadius: CHART_BAR_RADIUS.top },
           data: rows.map((r) => asNumber(r.editedPages)),
         },
         {
           name: 'AI 评语与分析使用',
           type: 'line',
           smooth: true,
-          itemStyle: { color: PALETTE.teal },
+          itemStyle: { color: palette.teal },
           data: rows.map((r) => asNumber(r.aiUseCount)),
         },
         {
           name: '已发布批次',
           type: 'line',
           smooth: true,
-          itemStyle: { color: PALETTE.success },
+          itemStyle: { color: palette.success },
           data: rows.map((r) => asNumber(r.publishBatches)),
         },
       ],
     }
-  }, [board, tab])
+  }, [board, tab, palette, tooltip])
 
   const chartRef = useEChart(chartOption)
 

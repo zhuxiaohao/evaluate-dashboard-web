@@ -234,7 +234,7 @@ export default function UserTrajectoryDrawer({
                 key={item.label}
                 style={{
                   padding: '10px 12px',
-                  borderRadius: 8,
+                  borderRadius: 'var(--radius-md)',
                   background: CSS_PALETTE.canvas,
                   border: `1px solid ${CSS_PALETTE.lineSoft}`,
                 }}
@@ -272,7 +272,7 @@ export default function UserTrajectoryDrawer({
                           key={`${item.moduleName}-${item.pageKey}`}
                           style={{
                             padding: '10px 12px',
-                            borderRadius: 8,
+                            borderRadius: 'var(--radius-md)',
                             border: `1px solid ${CSS_PALETTE.lineSoft}`,
                             background: CSS_PALETTE.canvas,
                           }}

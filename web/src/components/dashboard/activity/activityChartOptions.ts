@@ -1,4 +1,4 @@
-import { CHART_TOOLTIP, PALETTE, TOOLTIP_INK, hexToRgba } from '../../../constants/theme'
+import { CHART_BAR_RADIUS, CHART_TOOLTIP, PALETTE, TOOLTIP_INK, hexToRgba } from '../../../constants/theme'
 import type { HourlyActivityVO, MinuteOnlineVO } from '../../../types/statistics'
 import { asNumber, escapeHtml, formatNumber } from '../../../utils/format'
 import type { EChartOption } from '../echarts'
@@ -16,7 +16,7 @@ export function buildHourlyActivityOption(
       type: 'bar',
       yAxisIndex: 0,
       barMaxWidth: 7,
-      itemStyle: { color: PALETTE.teal, borderRadius: [2, 2, 0, 0] },
+      itemStyle: { color: PALETTE.teal, borderRadius: CHART_BAR_RADIUS.topCompact },
       data: hourlyActivity.map((h) => asNumber(h.activeTeachers ?? h.activeUsers)),
     },
     {
@@ -24,7 +24,7 @@ export function buildHourlyActivityOption(
       type: 'bar',
       yAxisIndex: 0,
       barMaxWidth: 7,
-      itemStyle: { color: PALETTE.violet, borderRadius: [2, 2, 0, 0] },
+      itemStyle: { color: PALETTE.violet, borderRadius: CHART_BAR_RADIUS.topCompact },
       data: hourlyActivity.map((h) => asNumber(h.activeParents)),
     },
     {
@@ -228,7 +228,7 @@ export function buildMinuteOnlineOption(
             name: '实时在线人数',
             type: 'bar',
             barMaxWidth: 8,
-            itemStyle: { color: hexToRgba(PALETTE.brand, 0.78), borderRadius: [2, 2, 0, 0] },
+            itemStyle: { color: hexToRgba(PALETTE.brand, 0.78), borderRadius: CHART_BAR_RADIUS.topCompact },
             data: minuteOnline.map((m) => asNumber(m.onlineUsers)),
           },
         ],

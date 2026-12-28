@@ -2,7 +2,8 @@ import { useMemo } from 'react'
 import { Progress, Tag, Tooltip } from 'antd'
 import type { ParentEngagementVO, ParentEngagementTrendVO } from '../../types/statistics'
 import { GROUP_COPY } from '../../constants/copy'
-import { CHART_TOOLTIP, PALETTE, hexToRgba, CSS_PALETTE } from '../../constants/theme'
+import { CHART_BAR_RADIUS, hexToRgba, CSS_PALETTE } from '../../constants/theme'
+import { useChartPalette } from '../../hooks/useChartPalette'
 import { formatNumber } from '../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
 import { useEChart, type EChartOption } from './echarts'
@@ -22,6 +23,7 @@ export default function ParentEngagementBand({
   loading,
   fallbackActiveParents = 0,
 }: ParentEngagementBandProps) {
+  const { palette, tooltip } = useChartPalette()
   const effectiveParentMau =
     (engagement?.parentMau ?? 0) > 0 ? (engagement?.parentMau ?? 0) : fallbackActiveParents
   /**
@@ -49,7 +51,7 @@ export default function ParentEngagementBand({
         type: 'bar',
         yAxisIndex: 0,
         barMaxWidth: 20,
-        itemStyle: { color: hexToRgba(PALETTE.teal, 0.85), borderRadius: [4, 4, 0, 0] },
+        itemStyle: { color: hexToRgba(palette.teal, 0.85), borderRadius: CHART_BAR_RADIUS.top },
         data: supplyData,
       },
       {
@@ -57,7 +59,7 @@ export default function ParentEngagementBand({
         type: 'bar',
         yAxisIndex: 0,
         barMaxWidth: 16,
-        itemStyle: { color: hexToRgba(PALETTE.brand, 0.78), borderRadius: [4, 4, 0, 0] },
+        itemStyle: { color: hexToRgba(palette.brand, 0.78), borderRadius: CHART_BAR_RADIUS.top },
         data: homeShareData,
       },
       ...(!pending && !dailyActiveOnly
@@ -68,8 +70,8 @@ export default function ParentEngagementBand({
               yAxisIndex: 1,
               smooth: true,
               symbolSize: 5,
-              lineStyle: { width: 2, color: PALETTE.brand },
-              itemStyle: { color: PALETTE.brand },
+              lineStyle: { width: 2, color: palette.brand },
+              itemStyle: { color: palette.brand },
               data: activeData,
             },
             {
@@ -78,8 +80,8 @@ export default function ParentEngagementBand({
               yAxisIndex: 1,
               smooth: true,
               symbolSize: 5,
-              lineStyle: { width: 2, color: PALETTE.warning },
-              itemStyle: { color: PALETTE.warning },
+              lineStyle: { width: 2, color: palette.warning },
+              itemStyle: { color: palette.warning },
               data: viewData,
             },
           ]
@@ -88,7 +90,7 @@ export default function ParentEngagementBand({
     return {
       animationDuration: 300,
       tooltip: {
-        ...CHART_TOOLTIP,
+        ...tooltip,
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
       },
@@ -98,41 +100,41 @@ export default function ParentEngagementBand({
         right: 0,
         itemWidth: 10,
         itemHeight: 10,
-        textStyle: { color: PALETTE.slate, fontSize: 11 },
+        textStyle: { color: palette.slate, fontSize: 11 },
       },
       grid: { left: 12, right: pending ? 16 : 18, top: 34, bottom: 24, containLabel: true },
       xAxis: {
         type: 'category',
         data: periods,
-        axisLine: { lineStyle: { color: PALETTE.line } },
-        axisLabel: { color: PALETTE.muted, fontSize: 11, hideOverlap: true },
+        axisLine: { lineStyle: { color: palette.line } },
+        axisLabel: { color: palette.muted, fontSize: 11, hideOverlap: true },
       },
       yAxis: pending
         ? [
             {
               type: 'value',
               minInterval: 1,
-              splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
-              axisLabel: { color: PALETTE.muted, fontSize: 11 },
+              splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
+              axisLabel: { color: palette.muted, fontSize: 11 },
             },
           ]
         : [
             {
               type: 'value',
               minInterval: 1,
-              splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
-              axisLabel: { color: PALETTE.muted, fontSize: 11 },
+              splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
+              axisLabel: { color: palette.muted, fontSize: 11 },
             },
             {
               type: 'value',
               minInterval: 1,
               splitLine: { show: false },
-              axisLabel: { color: PALETTE.brand, fontSize: 11 },
+              axisLabel: { color: palette.brand, fontSize: 11 },
             },
           ],
       series,
     }
-  }, [sortedTrend, supplyTotal, pending, dailyActiveOnly])
+  }, [sortedTrend, supplyTotal, pending, dailyActiveOnly, palette, tooltip])
   const trendChartRef = useEChart(trendOption)
 
   const readyCards = [
@@ -324,7 +326,7 @@ export default function ParentEngagementBand({
             style={{
               marginTop: 12,
               padding: '10px 12px',
-              borderRadius: 10,
+              borderRadius: 'var(--radius-control)',
               border: `1px solid ${CSS_PALETTE.line}`,
               background: CSS_PALETTE.surface,
             }}
@@ -338,7 +340,7 @@ export default function ParentEngagementBand({
                   label: '1. 家长绑定率（占全园学生）',
                   pct: Math.min(100, engagement?.bindRate ?? 0),
                   desc: `${formatNumber(engagement?.boundStudentCount)} / ${formatNumber(engagement?.studentCount)} 生`,
-                  color: PALETTE.brand,
+                  color: CSS_PALETTE.brand,
                 },
                 {
                   label: '2. 家长激活率（占绑定家长）',
@@ -355,7 +357,7 @@ export default function ParentEngagementBand({
                     : (engagement?.boundParentCount ?? 0) > 0
                       ? `${formatNumber(effectiveParentMau)} / ${formatNumber(engagement?.boundParentCount)} 位家长`
                       : `${formatNumber(effectiveParentMau)} 活跃家长`,
-                  color: PALETTE.info,
+                  color: CSS_PALETTE.info,
                 },
                 {
                   label: '3. 内容打开率',
@@ -365,7 +367,7 @@ export default function ParentEngagementBand({
                     : dailyActiveOnly
                       ? '浏览埋点未覆盖本园'
                       : `打开 ${formatNumber(engagement?.contentViewCount)} 次`,
-                  color: PALETTE.teal,
+                  color: CSS_PALETTE.teal,
                 },
                 {
                   label: '4. 家长在家分享（占全园学生）',
@@ -380,7 +382,7 @@ export default function ParentEngagementBand({
                       : 0,
                   ),
                   desc: `${formatNumber(engagement?.homeShareCount)} 篇分享`,
-                  color: PALETTE.success,
+                  color: CSS_PALETTE.success,
                 },
               ].map((step) => (
                 <div key={step.label}>

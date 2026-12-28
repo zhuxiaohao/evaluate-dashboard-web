@@ -55,7 +55,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--success);
   animation: liveRadarPulse 2.2s ease-out infinite;
 }
@@ -77,9 +77,12 @@
 
 @media (hover: hover) {
   .lux-card:hover {
-    transform: translateY(-2px);
     border-color: var(--spotlight-border);
     box-shadow: var(--shadow-hover);
+  }
+
+  .lux-card--interactive:hover {
+    transform: translateY(-2px);
   }
 }
 
@@ -99,23 +102,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-@keyframes viewEnter {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 .app-main > .view-stage {
   display: flex;
   flex-direction: column;
   gap: var(--gap-section);
   min-width: 0;
-  animation: viewEnter 180ms var(--ease-out-expo) backwards;
 }
 
 /* 全局无障碍减弱动效降级 */
@@ -137,7 +128,8 @@
     transform: none !important;
   }
 
-  .lux-card:hover {
+  .lux-card:hover,
+  .lux-card--interactive:hover {
     transform: none !important;
   }
 }

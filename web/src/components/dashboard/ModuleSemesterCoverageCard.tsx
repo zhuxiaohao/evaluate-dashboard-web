@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { ModuleSemesterCoverageItemVO, ModuleSemesterCoverageVO } from '../../types/statistics'
-import { PALETTE } from '../../constants/theme'
+import { CSS_PALETTE } from '../../constants/theme'
 import { asNumber, formatNumber } from '../../utils/format'
 import { semesterKeyOf } from '../../utils/semester'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
@@ -213,7 +213,7 @@ export default function ModuleSemesterCoverageCard({
           label: '在家分享',
           value: `${Math.max(0, 100 - inGarden).toFixed(1)}%`,
           ratio: 100 - inGarden,
-          tone: PALETTE.lineStrong,
+          tone: CSS_PALETTE.lineStrong,
           barTip: shareTip,
         },
         {
@@ -226,7 +226,7 @@ export default function ModuleSemesterCoverageCard({
           label: '视频',
           value: formatNumber(asNumber(item.videoCount)),
           ratio: ratioOf(item.videoCount, mediaCount),
-          tone: PALETTE.lineStrong,
+          tone: CSS_PALETTE.lineStrong,
           barTip: `视频 ${formatNumber(asNumber(item.videoCount))} 个 · 素材合计 ${formatNumber(mediaCount)} 个`,
         },
         { label: '每条媒体', value: `${(item.mediaPerRecord ?? 0).toFixed(1)} 个`, ratio: null },

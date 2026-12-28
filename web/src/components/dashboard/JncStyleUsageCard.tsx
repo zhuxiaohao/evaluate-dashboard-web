@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Segmented, Select, Tag, Tooltip } from 'antd'
 import type { JncStyleUsageSemesterVO, JncStyleUsageSummaryVO, JncStyleUsageVO } from '../../types/statistics'
 import { MODULES } from '../../constants/modules'
-import { PALETTE } from '../../constants/theme'
+import { CSS_PALETTE } from '../../constants/theme'
 import { asNumber, formatNumber } from '../../utils/format'
 import { semesterKeyOf } from '../../utils/semester'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
@@ -208,7 +208,7 @@ export default function JncStyleUsageCard({
           label: nameOf(row),
           value: `${shareOf(value).toFixed(1)}%`,
           ratio: shareOf(value),
-          tone: PALETTE.violet,
+          tone: CSS_PALETTE.violet,
           meta: compact ? undefined : metaOf(row),
           // 悬浮给具体份数，不给百分比：行尾已是份额，提示要回答「到底多少」
           barTip: metaOf(row),
@@ -223,7 +223,7 @@ export default function JncStyleUsageCard({
         label: `其余 ${rest.length} 种`,
         value: `${shareOf(value).toFixed(1)}%`,
         ratio: shareOf(value),
-        tone: PALETTE.lineStrong,
+        tone: CSS_PALETTE.lineStrong,
         barTip: `${formatNumber(rest.reduce((sum, row) => sum + asNumber(row.gardenCount), 0))} 园 · ${formatNumber(rest.reduce((sum, row) => sum + asNumber(row.classCount), 0))} 班 · ${formatNumber(rest.reduce((sum, row) => sum + asNumber(row.studentCount), 0))} 孩子`,
       })
     }
@@ -238,7 +238,7 @@ export default function JncStyleUsageCard({
       label: '未设置风格',
       value: `${shareOf(unsetValue).toFixed(1)}%`,
       ratio: shareOf(unsetValue),
-      tone: PALETTE.lineStrong,
+      tone: CSS_PALETTE.lineStrong,
       meta: compact ? undefined : unsetTip,
       barTip: unsetTip,
     })

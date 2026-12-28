@@ -1,6 +1,6 @@
 import { Space, Tooltip } from 'antd'
 import { HEALTH_SCORE_FORMULA_TEXT } from '../constants/copy'
-import { PALETTE, TIER_HEX, TIER_TEXT_HEX, CSS_PALETTE, CSS_TIER_TEXT } from '../constants/theme'
+import { TIER_HEX, CSS_PALETTE, CSS_TIER_TEXT } from '../constants/theme'
 import type { ModuleKey, OrganMatrixRowVO, SalespersonSummaryVO } from '../types/statistics'
 import { asNumber, formatNumber } from '../utils/format'
 
@@ -54,8 +54,8 @@ export function renderHealthDistribution(row: SalespersonSummaryVO) {
 
 export function HealthBar({ score, tier }: { score: number; tier: string }) {
   const safeTier = tier === 'A' || tier === 'B' || tier === 'C' || tier === 'D' ? tier : 'D'
-  const barColor = TIER_HEX[safeTier] ?? PALETTE.faint
-  const textColor = TIER_TEXT_HEX[safeTier] ?? PALETTE.faint
+  const barColor = TIER_HEX[safeTier] ?? CSS_PALETTE.faint
+  const textColor = CSS_TIER_TEXT[safeTier] ?? CSS_PALETTE.faint
   const pct = Math.max(0, Math.min(100, asNumber(score)))
   return (
     <Tooltip title={HEALTH_SCORE_FORMULA_TEXT}>

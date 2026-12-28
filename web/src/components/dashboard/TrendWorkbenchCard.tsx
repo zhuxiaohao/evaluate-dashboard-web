@@ -9,7 +9,7 @@ import type {
   TimeUnit,
   UserActivityTrendVO,
 } from '../../types/statistics'
-import { asNumber, formatNumber } from '../../utils/format'
+import { asNumber, formatNumber, isAbortLikeError, messageOf } from '../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
 import { usePanelZoom } from '../ui/usePanelZoom'
 import { useEChart, type EChartOption } from './echarts'
@@ -67,6 +67,7 @@ export default function TrendWorkbenchCard({
   const [wowError, setWowError] = useState<string | null>(null)
   const [liveLoginData, setLiveLoginData] = useState<OrganLoginTrendVO[]>([])
   const [liveLoginLoading, setLiveLoginLoading] = useState(false)
+  const [liveLoginError, setLiveLoginError] = useState<string | null>(null)
   const [wowData, setWowData] = useState<{
     currTrend: OrganModuleTrendVO[]
     prevTrend: OrganModuleTrendVO[]
@@ -89,16 +90,22 @@ export default function TrendWorkbenchCard({
   } | null>(null)
 
   useEffect(() => {
-    if (mode !== 'liveLogin') return
+    if (mode !== 'liveLogin') {
+      setLiveLoginError(null)
+      return
+    }
     const controller = new AbortController()
     let cancelled = false
     setLiveLoginLoading(true)
+    setLiveLoginError(null)
     void fetchOrganLoginTrend({ ...(queryParams ?? {}), timeUnit }, { signal: controller.signal }, authOnly)
       .then((rows) => {
         if (!cancelled) setLiveLoginData(Array.isArray(rows) ? rows : [])
       })
-      .catch(() => {
-        if (!cancelled) setLiveLoginData([])
+      .catch((err: unknown) => {
+        if (cancelled || controller.signal.aborted || isAbortLikeError(err)) return
+        setLiveLoginData([])
+        setLiveLoginError(`登录趋势加载失败：${messageOf(err)}`)
       })
       .finally(() => {
         if (!cancelled) setLiveLoginLoading(false)
@@ -357,11 +364,11 @@ export default function TrendWorkbenchCard({
       {(loading || (mode === 'wow' && wowLoading) || (mode === 'liveLogin' && liveLoginLoading)) &&
       !option ? (
         <SkeletonRows rows={5} />
-      ) : mode === 'wow' && wowError ? (
+      ) : (mode === 'wow' && wowError) || (mode === 'liveLogin' && liveLoginError) ? (
         <Alert
           type="warning"
           showIcon
-          message={wowError}
+          message={mode === 'wow' ? wowError : liveLoginError}
           action={
             <Button
               size="small"

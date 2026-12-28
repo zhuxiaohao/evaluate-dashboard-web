@@ -27,7 +27,7 @@ import type {
   TimeUnit,
   UserActivitySummaryVO,
 } from '../../../types/statistics'
-import { asNumber, messageOf, type DetailRow } from '../../../utils/format'
+import { asNumber, isAbortLikeError, messageOf, type DetailRow } from '../../../utils/format'
 import type { DrawerTabKey } from '../types'
 import { setBoundedCache, useOrganDetailCache } from './useOrganDetailCache'
 
@@ -158,8 +158,10 @@ export function useOrganDetailData({
       .then((res) => {
         if (!cancelled) setBenchmark(res ?? null)
       })
-      .catch(() => {
-        if (!cancelled) setBenchmark(null)
+      .catch((err: unknown) => {
+        if (cancelled || controller.signal.aborted || isAbortLikeError(err)) return
+        setBenchmark(null)
+        setError(`对标基准加载失败：${messageOf(err)}`)
       })
 
     if (organ.gardenId) {
@@ -167,8 +169,9 @@ export function useOrganDetailData({
         .then((count) => {
           if (!cancelled) setOrganOnlineCount(asNumber(count))
         })
-        .catch(() => {
-          if (!cancelled) setOrganOnlineCount(null)
+        .catch((err: unknown) => {
+          if (cancelled || controller.signal.aborted || isAbortLikeError(err)) return
+          setOrganOnlineCount(null)
         })
     } else {
       setOrganOnlineCount(null)
@@ -182,8 +185,10 @@ export function useOrganDetailData({
         .then((res) => {
           if (!cancelled) setSiblingGardens(Array.isArray(res?.rows) ? res.rows : [])
         })
-        .catch(() => {
-          if (!cancelled) setSiblingGardens([])
+        .catch((err: unknown) => {
+          if (cancelled || controller.signal.aborted || isAbortLikeError(err)) return
+          setSiblingGardens([])
+          setError((prev) => prev || `分园列表加载失败：${messageOf(err)}`)
         })
     } else {
       setSiblingGardens([])

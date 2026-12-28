@@ -1,5 +1,6 @@
 import { getAuthToken } from './http'
 import { registerCacheClearHandler } from './queryCache'
+import { isAbortLikeError, messageOf } from '../utils/format'
 
 /** 双层 SWR 缓存结果（见 issues/121） */
 export interface SwrResult<T> {
@@ -40,13 +41,22 @@ let generation = 0
 export interface SwrStatus {
   updatedAt: number
   revalidating: boolean
+  lastRevalidateError: string | null
+  lastRevalidateErrorAt: number
 }
 let latestSnapshotAt = 0
 let revalidatingCount = 0
+let lastRevalidateError: string | null = null
+let lastRevalidateErrorAt = 0
 const statusListeners = new Set<(status: SwrStatus) => void>()
 
 export function getSwrStatus(): SwrStatus {
-  return { updatedAt: latestSnapshotAt, revalidating: revalidatingCount > 0 }
+  return {
+    updatedAt: latestSnapshotAt,
+    revalidating: revalidatingCount > 0,
+    lastRevalidateError,
+    lastRevalidateErrorAt,
+  }
 }
 
 export function subscribeSwrStatus(listener: (status: SwrStatus) => void): () => void {
@@ -70,10 +80,19 @@ function endRevalidate(): void {
 }
 
 function markSnapshotAt(updatedAt: number): void {
-  if (updatedAt > latestSnapshotAt) {
-    latestSnapshotAt = updatedAt
+  if (updatedAt > latestSnapshotAt || lastRevalidateError !== null) {
+    if (updatedAt > latestSnapshotAt) latestSnapshotAt = updatedAt
+    lastRevalidateError = null
+    lastRevalidateErrorAt = 0
     emitSwrStatus()
   }
+}
+
+function recordRevalidateError(err: unknown): void {
+  if (isAbortLikeError(err)) return
+  lastRevalidateError = messageOf(err)
+  lastRevalidateErrorAt = Date.now()
+  emitSwrStatus()
 }
 
 function hashOwner(raw: string | null): string {
@@ -200,8 +219,8 @@ export async function fetchWithSwr<T>(options: SwrOptions<T>): Promise<SwrResult
       .then((fresh) => {
         if (genAtStart === generation) onRevalidate?.(fresh)
       })
-      .catch(() => {
-        // 后台刷新失败保留旧快照
+      .catch((err: unknown) => {
+        if (genAtStart === generation) recordRevalidateError(err)
       })
       .finally(endRevalidate)
     return { data: mem.data, source: 'memory', isStale: true, updatedAt: mem.updatedAt }
@@ -217,8 +236,8 @@ export async function fetchWithSwr<T>(options: SwrOptions<T>): Promise<SwrResult
         .then((fresh) => {
           if (genAtStart === generation) onRevalidate?.(fresh)
         })
-        .catch(() => {
-          // 后台刷新失败保留旧快照
+        .catch((err: unknown) => {
+          if (genAtStart === generation) recordRevalidateError(err)
         })
         .finally(endRevalidate)
       return { data: disk.data, source: 'idb', isStale: true, updatedAt: disk.updatedAt }
@@ -234,6 +253,8 @@ export async function clearSwrCache(): Promise<void> {
   memoryCache.clear()
   latestSnapshotAt = 0
   revalidatingCount = 0
+  lastRevalidateError = null
+  lastRevalidateErrorAt = 0
   emitSwrStatus()
   const db = await openDb()
   if (!db) return

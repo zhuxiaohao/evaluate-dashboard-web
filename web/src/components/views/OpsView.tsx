@@ -81,7 +81,8 @@ export default function OpsView({
   const [sdkReloadKey, setSdkReloadKey] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const syncReqIdRef = useRef(0)
-  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pollAbortRef = useRef<AbortController | null>(null)
   const pageLoading = syncLoading || sdkLoading
 
   useEffect(() => {
@@ -92,8 +93,12 @@ export default function OpsView({
 
   const stopPolling = useCallback(() => {
     if (pollTimerRef.current !== null) {
-      clearInterval(pollTimerRef.current)
+      clearTimeout(pollTimerRef.current)
       pollTimerRef.current = null
+    }
+    if (pollAbortRef.current) {
+      pollAbortRef.current.abort()
+      pollAbortRef.current = null
     }
   }, [])
 
@@ -102,15 +107,20 @@ export default function OpsView({
   /** 基于最新成功同步记录计算 T-1 数据源时效状态灯 */
   const freshness = useMemo(() => resolveFreshness(syncHistory), [syncHistory])
 
-  /** 手动补算后短轮询同步历史，直到出现新记录 */
+  /** 手动补算后串行短轮询同步历史，避免慢响应重叠并发与无限重试 */
   const pollSyncAfterTrigger = useCallback(
     (baseline: string | undefined) => {
       stopPolling()
       let ticks = 0
-      pollTimerRef.current = setInterval(() => {
+      let consecutiveErrors = 0
+      const runTick = () => {
         ticks += 1
-        void fetchSyncHistory()
+        const controller = new AbortController()
+        pollAbortRef.current = controller
+        void fetchSyncHistory({ signal: controller.signal })
           .then((rows) => {
+            if (controller.signal.aborted) return
+            consecutiveErrors = 0
             const list = Array.isArray(rows) ? rows : []
             setSyncHistory(list)
             const latest = list[0]?.syncTime
@@ -121,12 +131,26 @@ export default function OpsView({
               } else {
                 message.warning('补算仍在后台执行，请稍后刷新记录')
               }
+              return
             }
+            pollTimerRef.current = setTimeout(runTick, 3000)
           })
           .catch(() => {
-            if (ticks >= 10) stopPolling()
+            if (controller.signal.aborted) return
+            consecutiveErrors += 1
+            if (consecutiveErrors >= 3) {
+              stopPolling()
+              message.error('查询补算进度连续失败，请稍后手动刷新')
+              return
+            }
+            if (ticks >= 10) {
+              stopPolling()
+              return
+            }
+            pollTimerRef.current = setTimeout(runTick, 3000)
           })
-      }, 3000)
+      }
+      pollTimerRef.current = setTimeout(runTick, 3000)
     },
     [stopPolling],
   )

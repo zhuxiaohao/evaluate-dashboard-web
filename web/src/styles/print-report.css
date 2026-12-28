@@ -10,7 +10,7 @@
   padding: 20px 24px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   margin-bottom: 16px;
 }
 
@@ -47,7 +47,7 @@
 .principal-print-kpi {
   padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--canvas);
 }
 
@@ -80,7 +80,7 @@
 
 .principal-print-diagnosis {
   padding: 12px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--canvas);
   border: 1px solid var(--line);
   color: var(--ink-2);
@@ -121,7 +121,7 @@
   width: 100%;
   height: auto;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 .principal-print-footer {

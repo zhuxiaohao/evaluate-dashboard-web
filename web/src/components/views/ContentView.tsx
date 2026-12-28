@@ -16,7 +16,7 @@ import type {
   OrganModuleStatsQuery,
   ZhjxOverviewVO,
 } from '../../types/statistics'
-import { asNumber, displayText, formatNumber, messageOf } from '../../utils/format'
+import { asNumber, displayText, formatNumber, isAbortLikeError, messageOf } from '../../utils/format'
 import ContentInsightSection from '../dashboard/ContentInsightSection'
 import HealthTierTag from '../ui/HealthTierTag'
 import { EmptyBlock, KpiSkeleton, SkeletonRows } from '../ui/StateBlocks'
@@ -126,8 +126,10 @@ export default function ContentView({
         lastZhjxKeyRef.current = key
         setZhjxOverview(res ?? null)
       })
-      .catch(() => {
-        if (!cancelled) setZhjxOverview(null)
+      .catch((err: unknown) => {
+        if (cancelled || controller.signal.aborted || isAbortLikeError(err)) return
+        setZhjxOverview(null)
+        setInsightsError((prev) => prev || `智慧教学总览加载失败：${messageOf(err)}`)
       })
       .finally(() => {
         if (!cancelled) setZhjxOverviewLoading(false)

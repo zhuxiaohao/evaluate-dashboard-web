@@ -631,7 +631,7 @@
   width: 7px;
   height: 7px;
   flex-shrink: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--screen-green);
   box-shadow: 0 0 0 3px rgba(var(--screen-green-rgb), 0.16);
 }
@@ -820,7 +820,7 @@
   align-items: center;
   padding: 0 5px;
   height: 18px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   border: 1px solid var(--border-strong);
   background: var(--surface-solid);
   font-family: var(--font-mono);

@@ -299,6 +299,9 @@ async function handleUnauthorized<T = unknown>(
     reqConfig._refreshed = true
     const nextToken = await tryRefreshAuthToken(existingToken)
     if (nextToken) {
+      if (reqConfig.signal?.aborted) {
+        return Promise.reject(new axios.CanceledError('Request aborted during token refresh'))
+      }
       reqConfig.headers.Authorization = nextToken.replace(/^Bearer\s+/i, '')
       return http.request(reqConfig) as Promise<T>
     }
@@ -351,9 +354,18 @@ http.interceptors.response.use(
       status === 504 ||
       error.code === 'ECONNABORTED' ||
       error.code === 'ETIMEDOUT'
-    if (reqConfig && method === 'get' && isTransient && !reqConfig._retried && !reqConfig.signal?.aborted) {
+    const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false
+    if (
+      reqConfig &&
+      method === 'get' &&
+      isTransient &&
+      isOnline &&
+      !reqConfig._retried &&
+      !reqConfig.signal?.aborted
+    ) {
       reqConfig._retried = true
-      await new Promise((resolve) => setTimeout(resolve, 300))
+      const backoffMs = 300 + Math.floor(Math.random() * 250)
+      await new Promise((resolve) => setTimeout(resolve, backoffMs))
       if (!reqConfig.signal?.aborted) {
         return http.request(reqConfig)
       }

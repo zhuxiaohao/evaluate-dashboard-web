@@ -86,10 +86,10 @@
 .skeleton-line {
   flex: 1;
   height: 11px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: linear-gradient(90deg, var(--line-soft) 25%, var(--line) 50%, var(--line-soft) 75%);
   background-size: 200% 100%;
-  animation: skeletonShimmer 1.6s ease-in-out infinite;
+  animation: skeletonShimmer var(--dur-skeleton) ease-in-out infinite;
 }
 /* 奇数行（1-based）首段用深一档静态色，形成两档色阶；几何与 flex 比例不变 */
 .skeleton-line--tint {
