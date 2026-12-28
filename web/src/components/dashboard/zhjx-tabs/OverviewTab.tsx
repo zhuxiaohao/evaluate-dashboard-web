@@ -74,7 +74,7 @@ export default function OverviewTab({
       style={{
         marginBottom: 14,
         padding: isMobile ? 10 : 12,
-        borderRadius: 10,
+        borderRadius: 'var(--radius-control)',
         background: CSS_PALETTE.canvas,
         border: `1px solid ${CSS_PALETTE.lineSoft}`,
       }}

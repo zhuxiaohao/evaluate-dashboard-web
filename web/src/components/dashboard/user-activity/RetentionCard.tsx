@@ -243,7 +243,7 @@ export default function RetentionCard({
           <div
             style={{
               padding: 12,
-              borderRadius: 10,
+              borderRadius: 'var(--radius-control)',
               border: `1px solid ${CSS_PALETTE.line}`,
               background: CSS_PALETTE.surface,
               height: '100%',
@@ -338,7 +338,7 @@ export default function RetentionCard({
           <div
             style={{
               padding: 12,
-              borderRadius: 10,
+              borderRadius: 'var(--radius-control)',
               border: `1px solid ${CSS_PALETTE.line}`,
               background: CSS_PALETTE.surface,
               height: '100%',

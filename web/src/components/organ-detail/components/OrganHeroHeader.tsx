@@ -1,7 +1,7 @@
 import { Button, Select, Tag } from 'antd'
 import { FileTextOutlined } from '@ant-design/icons'
 import { TIER_LABELS } from '../../../constants/copy'
-import { PALETTE, TIER_HEX, TIER_TEXT_HEX, hexToRgba, CSS_TIER_TEXT } from '../../../constants/theme'
+import { TIER_HEX, hexToRgba, CSS_PALETTE, CSS_TIER_TEXT } from '../../../constants/theme'
 import type { OrganBenchmarkVO, OrganMatrixRowVO } from '../../../types/statistics'
 import { asNumber, displayText, formatNumber } from '../../../utils/format'
 
@@ -28,22 +28,22 @@ export default function OrganHeroHeader({
     {
       label: '健康评分',
       value: unaggregated ? '—' : `${formatNumber(organ.healthScore)} 分`,
-      color: unaggregated ? PALETTE.muted : TIER_TEXT_HEX[organ.healthTier ?? 'D'],
+      color: unaggregated ? CSS_PALETTE.muted : CSS_TIER_TEXT[organ.healthTier ?? 'D'],
     },
     {
       label: '在职教师',
       value: unaggregated ? '—' : `${formatNumber(organ.teacherCount)} 人`,
-      color: unaggregated ? PALETTE.muted : PALETTE.info,
+      color: unaggregated ? CSS_PALETTE.muted : CSS_PALETTE.info,
     },
     {
       label: '教师登录',
       value: unaggregated ? '—' : `${formatNumber(organ.loginCount)} 次`,
-      color: unaggregated ? PALETTE.muted : PALETTE.brand,
+      color: unaggregated ? CSS_PALETTE.muted : CSS_PALETTE.brand,
     },
     {
       label: '智能辅教',
       value: unaggregated ? '—' : `${formatNumber(asNumber(organ.aiUseCount ?? organ.jncAiCount))} 次`,
-      color: unaggregated ? PALETTE.muted : PALETTE.teal,
+      color: unaggregated ? CSS_PALETTE.muted : CSS_PALETTE.teal,
     },
   ]
 

@@ -169,7 +169,7 @@ export default function OrganParentTab({
                   <div
                     style={{
                       height: 7,
-                      borderRadius: 999,
+                      borderRadius: 'var(--radius-pill)',
                       background: CSS_PALETTE.lineSoft,
                       overflow: 'hidden',
                     }}
@@ -179,7 +179,7 @@ export default function OrganParentTab({
                         width: `${step.pending ? 0 : step.rate}%`,
                         height: '100%',
                         background: CSS_PALETTE.teal,
-                        borderRadius: 999,
+                        borderRadius: 'var(--radius-pill)',
                       }}
                     />
                   </div>

@@ -213,6 +213,25 @@ export default function App() {
       aria-busy={headerLoading}
       className={`app-main${isScreenMode ? ' app-main--screen' : ''}${filters.leaving ? ' app-main--leaving' : ''}`}
     >
+      {authUser.userError && !authUser.currentUser && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message="获取账号权限失败"
+          description={authUser.userError}
+          action={
+            <div style={{ display: 'flex', gap: 8 }}>
+              <Button size="small" type="primary" onClick={() => void authUser.refreshCurrentUser()}>
+                重新加载权限
+              </Button>
+              <Button size="small" onClick={() => auth.handleLogout('admin')}>
+                退出登录
+              </Button>
+            </div>
+          }
+        />
+      )}
       {auth.guestReadOnly && (
         <Alert
           type="warning"
@@ -316,6 +335,7 @@ export default function App() {
               hasToken: auth.hasToken,
               canManage,
               currentUserId: authUser.currentUser?.id,
+              currentUserRole: authUser.currentUser?.role,
               onCurrentUserChanged: () => void authUser.refreshCurrentUser(),
               dateRange: filters.dateRange,
               timeUnit: filters.timeUnit,
@@ -426,7 +446,7 @@ export default function App() {
           <AppSidebar
             viewMode={filters.viewMode}
             pendingMode={filters.pendingMode}
-            allowedViews={authUser.currentUser ? authUser.allowedViews : undefined}
+            allowedViews={authUser.allowedViews}
             onViewModeChange={filters.changeViewMode}
             collapsed={layout.sidebarCollapsed}
             onToggleCollapse={layout.toggleSidebarCollapse}
@@ -455,7 +475,7 @@ export default function App() {
       </Suspense>
       <CommandPaletteModal
         open={cmdOpen}
-        allowedViews={authUser.currentUser ? authUser.allowedViews : undefined}
+        allowedViews={authUser.allowedViews}
         onOpenChange={setCmdOpen}
         onSelectView={filters.changeViewMode}
         onOpenPrincipal={() => auth.setPortalMode('principal')}
@@ -468,6 +488,7 @@ export default function App() {
         open={pwdModalOpen}
         forced={false}
         onClose={() => setPwdModalOpen(false)}
+        onLogout={() => auth.handleLogout('admin')}
         onSuccess={(updated) => {
           authUser.setCurrentUser(updated)
           setPwdModalOpen(false)

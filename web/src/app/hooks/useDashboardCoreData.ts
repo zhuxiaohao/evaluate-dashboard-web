@@ -19,7 +19,7 @@ import type {
   SalespersonSummaryVO,
 } from '../../types/statistics'
 import { downloadBlob, exportFilename } from '../../utils/download'
-import { asNumber, messageOf } from '../../utils/format'
+import { asNumber, isAbortLikeError, messageOf } from '../../utils/format'
 import type { PortalMode } from './useAuthSession'
 import type { SortBy } from './useUrlFilterSync'
 
@@ -123,7 +123,8 @@ export function useDashboardCoreData({
           setSalespersonDirectory((prev) => (prev.length === 0 ? nextDir : prev))
         }
       })
-      .catch(() => {
+      .catch((err: unknown) => {
+        if (controller.signal.aborted || isAbortLikeError(err)) return
         // 失败时不置完成标记，后续有账号态变化时可重试
       })
     return () => {

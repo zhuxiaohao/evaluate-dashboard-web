@@ -8,14 +8,16 @@ interface ChangePasswordModalProps {
   forced?: boolean
   onClose: () => void
   onSuccess: (updatedUser: AuthUserVO) => void
+  onLogout?: () => void
 }
 
-/** 当前登录用户修改密码弹窗（forced=true 时不可关闭，用于首次登录强制改密） */
+/** 当前登录用户修改密码弹窗（forced=true 时不可关闭，提供退出登录逃生出口） */
 export default function ChangePasswordModal({
   open,
   forced = false,
   onClose,
   onSuccess,
+  onLogout,
 }: ChangePasswordModalProps) {
   const [form] = Form.useForm<{ oldPassword: string; newPassword: string; confirmPassword: string }>()
   const [submitting, setSubmitting] = useState(false)
@@ -58,7 +60,19 @@ export default function ChangePasswordModal({
         }
       }}
       footer={[
-        !forced ? (
+        forced && onLogout ? (
+          <Button
+            key="logout"
+            danger
+            onClick={() => {
+              form.resetFields()
+              setError(null)
+              onLogout()
+            }}
+          >
+            退出登录
+          </Button>
+        ) : !forced ? (
           <Button
             key="cancel"
             onClick={() => {
@@ -104,10 +118,17 @@ export default function ChangePasswordModal({
         <Form.Item
           name="newPassword"
           label="新密码"
+          dependencies={['oldPassword']}
           rules={[
             { required: true, message: '请输入新密码' },
             { min: 8, max: 64, message: '密码长度须为 8~64 位' },
             { pattern: /^(?=.*[A-Za-z])(?=.*\d).+$/, message: '密码须同时包含字母和数字' },
+            ({ getFieldValue }) => ({
+              validator(_, value) {
+                if (!value || getFieldValue('oldPassword') !== value) return Promise.resolve()
+                return Promise.reject(new Error('新密码不能与当前密码相同'))
+              },
+            }),
           ]}
         >
           <Input.Password placeholder="8~64 位，须包含字母和数字" autoComplete="new-password" />

@@ -3,7 +3,7 @@ import { Alert, Button, Col, Input, Row, Select, Space, Tag, Timeline, message }
 import { addOrganFollowUp } from '../../api/statistics'
 import { FOLLOW_UP_STATUS_META } from '../../constants/copy'
 import { getAuthToken as readAuthToken, requestLogin } from '../../api/http'
-import { PALETTE, CSS_PALETTE } from '../../constants/theme'
+import { CSS_PALETTE } from '../../constants/theme'
 import type { OrganFollowUpStatus, OrganFollowUpVO } from '../../types/statistics'
 import { messageOf } from '../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
@@ -50,7 +50,7 @@ export default function OrganFollowUpTab({
       <div
         style={{
           padding: 12,
-          borderRadius: 8,
+          borderRadius: 'var(--radius-md)',
           background: CSS_PALETTE.surface,
           border: `1px solid ${CSS_PALETTE.line}`,
         }}
@@ -191,10 +191,10 @@ export default function OrganFollowUpTab({
             return {
               color:
                 opt?.color === 'success'
-                  ? PALETTE.teal
+                  ? CSS_PALETTE.teal
                   : opt?.color === 'warning'
-                    ? PALETTE.warning
-                    : PALETTE.brand,
+                    ? CSS_PALETTE.warning
+                    : CSS_PALETTE.brand,
               children: (
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

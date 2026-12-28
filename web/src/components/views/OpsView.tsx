@@ -18,7 +18,7 @@ import { fetchSdkHealthStats, fetchSyncHistory, triggerSyncDailyStat } from '../
 import { requestLogin } from '../../api/http'
 import { APP_LABEL_MAP } from '../../constants/modules'
 import type { SdkHealthVO, SyncHistoryVO } from '../../types/statistics'
-import { asNumber, formatNumber, messageOf } from '../../utils/format'
+import { asNumber, formatNumber, isAbortLikeError, messageOf } from '../../utils/format'
 import '../../styles/cockpit.css'
 
 /** 调度与监控页入参 */
@@ -135,8 +135,8 @@ export default function OpsView({
             }
             pollTimerRef.current = setTimeout(runTick, 3000)
           })
-          .catch(() => {
-            if (controller.signal.aborted) return
+          .catch((err: unknown) => {
+            if (controller.signal.aborted || isAbortLikeError(err)) return
             consecutiveErrors += 1
             if (consecutiveErrors >= 3) {
               stopPolling()

@@ -46,7 +46,13 @@ export default function OrganActivityTab({
             ))}
           </div>
           {organHourly.length > 0 && (
-            <div style={{ padding: 12, borderRadius: 10, border: `1px solid ${CSS_PALETTE.line}` }}>
+            <div
+              style={{
+                padding: 12,
+                borderRadius: 'var(--radius-control)',
+                border: `1px solid ${CSS_PALETTE.line}`,
+              }}
+            >
               <div style={{ fontSize: 12.5, fontWeight: 600, color: CSS_PALETTE.ink, marginBottom: 8 }}>
                 本园 00~23 时活跃与登录分布（{endDate || '今日'}）
               </div>

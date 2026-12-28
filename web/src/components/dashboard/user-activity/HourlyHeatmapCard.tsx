@@ -82,7 +82,7 @@ export default function HourlyHeatmapCard({
       <div
         style={{
           padding: '12px 14px',
-          borderRadius: 10,
+          borderRadius: 'var(--radius-control)',
           border: `1px solid ${CSS_PALETTE.line}`,
           background: CSS_PALETTE.surface,
         }}

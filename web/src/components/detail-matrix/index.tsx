@@ -7,7 +7,7 @@ import {
   RiseOutlined,
   SafetyCertificateOutlined,
 } from '@ant-design/icons'
-import { PALETTE, TIER_HEX, CSS_PALETTE } from '../../constants/theme'
+import { TIER_HEX, CSS_PALETTE } from '../../constants/theme'
 import type {
   OrganMatrixRowVO,
   OrganModuleStatsQuery,
@@ -110,7 +110,7 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
       unit: '家',
       caption: salesperson ? `当前负责人：${salesperson}` : '全平台机构总数（已去重）',
       icon: <DatabaseOutlined />,
-      accent: PALETTE.brand,
+      accent: CSS_PALETTE.brand,
       footer: (
         <div className="ui-mt-2">
           <div className="mini-stack">
@@ -138,7 +138,7 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
       unit: '家',
       caption: '与漏斗中「核心业务活跃产出」口径一致',
       icon: <RiseOutlined />,
-      accent: PALETTE.brand,
+      accent: CSS_PALETTE.brand,
       footer: (
         <div className="ui-mt-3">
           <div className="ui-row--between ui-text-muted ui-mb-1">
@@ -160,7 +160,7 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
       unit: '次',
       caption: '统计周期内在职教师的登录次数',
       icon: <SafetyCertificateOutlined />,
-      accent: PALETTE.brand,
+      accent: CSS_PALETTE.brand,
       series: trendSeries.logins,
       delta: halfPeriodDelta(trendSeries.logins),
     },
@@ -170,7 +170,7 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
       unit: '所',
       caption: '当前管辖机构中的 D 级待跟进园所，需重点回访',
       icon: <AlertOutlined />,
-      accent: PALETTE.dangerStrong,
+      accent: CSS_PALETTE.dangerStrong,
       footer: (
         <div className="ui-mt-3">
           <div className="ui-row--between ui-text-muted ui-mb-1">

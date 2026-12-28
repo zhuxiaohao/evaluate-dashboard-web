@@ -53,6 +53,7 @@ export interface ViewRenderContext {
   /** 登录态且非游客只读体验态，具备管理写权限 */
   canManage: boolean
   currentUserId?: number
+  currentUserRole?: string
   onCurrentUserChanged?: () => void
   dateRange: [string, string] | null
   timeUnit: TimeUnit
@@ -277,6 +278,7 @@ export function renderActiveView(ctx: ViewRenderContext): ReactNode {
         <UserManageView
           active
           currentUserId={ctx.currentUserId}
+          currentUserRole={ctx.currentUserRole}
           onCurrentUserChanged={ctx.onCurrentUserChanged}
           onLoadingChange={ctx.onViewLoadingChange}
           onLoaded={ctx.onViewLoaded}

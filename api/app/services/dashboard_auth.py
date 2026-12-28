@@ -21,6 +21,7 @@ logger = logging.getLogger("eval_dashboard.dashboard_auth")
 TOKEN_TTL_SECONDS = 86400
 LOGIN_FAIL_TTL_SECONDS = 900
 LOGIN_FAIL_LIMIT = 5
+LOGIN_USER_FAIL_LIMIT = 15
 SCRYPT_N = 2**14
 SCRYPT_R = 8
 SCRYPT_P = 1
@@ -138,6 +139,18 @@ def _fail_key(username: str, client_ip: str) -> str:
     safe_user = (username or "").strip().lower()
     safe_ip = (client_ip or "unknown").strip()
     return f"dashboard:auth:fail:{safe_user}:{safe_ip}"
+
+
+def _fail_user_key(username: str) -> str:
+    safe_user = (username or "").strip().lower()
+    return f"dashboard:auth:fail_user:{safe_user}"
+
+
+def _ensure_super_admin_actor(actor_role: str, target_role: str, next_role: str | None = None) -> None:
+    if actor_role == "SUPER_ADMIN":
+        return
+    if target_role == "SUPER_ADMIN" or next_role == "SUPER_ADMIN":
+        raise HTTPException(status_code=403, detail="仅超级管理员可操作超级管理员账号")
 
 
 def validate_password_strength(raw: str) -> None:
@@ -355,9 +368,13 @@ def refresh_user_sessions(user_vo: dict[str, Any]) -> None:
 
 def _check_login_locked(username: str, client_ip: str) -> None:
     try:
-        cnt = int(_get_redis().get(_fail_key(username, client_ip)) or 0)
-        if cnt >= LOGIN_FAIL_LIMIT:
+        r = _get_redis()
+        ip_cnt = int(r.get(_fail_key(username, client_ip)) or 0)
+        if ip_cnt >= LOGIN_FAIL_LIMIT:
             raise HTTPException(status_code=429, detail="密码错误次数过多，请 15 分钟后再试")
+        user_cnt = int(r.get(_fail_user_key(username)) or 0)
+        if user_cnt >= LOGIN_USER_FAIL_LIMIT:
+            raise HTTPException(status_code=429, detail="该账号密码错误次数过多，请 15 分钟后再试")
     except HTTPException:
         raise
     except Exception as exc:
@@ -371,13 +388,19 @@ def _record_login_failure(username: str, client_ip: str) -> None:
         cnt = r.incr(key)
         if cnt == 1:
             r.expire(key, LOGIN_FAIL_TTL_SECONDS)
+        ukey = _fail_user_key(username)
+        ucnt = r.incr(ukey)
+        if ucnt == 1:
+            r.expire(ukey, LOGIN_FAIL_TTL_SECONDS)
     except Exception as exc:
         logger.warning("Record login failure failed: %s", exc)
 
 
 def _clear_login_failures(username: str, client_ip: str) -> None:
     try:
-        _get_redis().delete(_fail_key(username, client_ip))
+        r = _get_redis()
+        r.delete(_fail_key(username, client_ip))
+        r.delete(_fail_user_key(username))
     except Exception:
         pass
 
@@ -542,7 +565,7 @@ def list_users(
     }
 
 
-def create_user(payload: dict[str, Any], operator_username: str) -> dict[str, Any]:
+def create_user(payload: dict[str, Any], operator_username: str, actor_role: str = "SUPER_ADMIN") -> dict[str, Any]:
     username = str(payload.get("username") or "").strip()
     if not USERNAME_RE.match(username):
         raise HTTPException(status_code=400, detail="登录账号格式不合法（3~64 位字母、数字或 . _ @ -）")
@@ -554,6 +577,7 @@ def create_user(payload: dict[str, Any], operator_username: str) -> dict[str, An
     role = str(payload.get("role") or "OPERATOR").strip()
     if role not in VALID_ROLES:
         raise HTTPException(status_code=400, detail="非法的角色类型")
+    _ensure_super_admin_actor(actor_role, role)
     if get_user_row_by_username(username):
         raise HTTPException(status_code=400, detail="该登录账号已存在")
     perms = normalize_menu_permissions(role, payload.get("menuPermissions"))
@@ -587,7 +611,12 @@ def create_user(payload: dict[str, Any], operator_username: str) -> dict[str, An
     return format_user_row(created)
 
 
-def update_user_profile(user_id: int, payload: dict[str, Any], operator_id: int) -> dict[str, Any]:
+def update_user_profile(
+    user_id: int,
+    payload: dict[str, Any],
+    operator_id: int,
+    actor_role: str = "SUPER_ADMIN",
+) -> dict[str, Any]:
     row = get_user_row_by_id(user_id)
     if not row:
         raise HTTPException(status_code=404, detail="账号不存在")
@@ -595,6 +624,7 @@ def update_user_profile(user_id: int, payload: dict[str, Any], operator_id: int)
     next_role = str(payload.get("role") if payload.get("role") is not None else current_role).strip()
     if next_role not in VALID_ROLES:
         raise HTTPException(status_code=400, detail="非法的角色类型")
+    _ensure_super_admin_actor(actor_role, current_role, next_role)
     if current_role == "SUPER_ADMIN" and next_role != "SUPER_ADMIN":
         if int(row["id"]) == operator_id:
             raise HTTPException(status_code=400, detail="禁止降权当前登录账号本身")
@@ -635,11 +665,16 @@ def update_user_profile(user_id: int, payload: dict[str, Any], operator_id: int)
     return updated
 
 
-def update_user_permissions(user_id: int, menu_permissions: Any) -> dict[str, Any]:
+def update_user_permissions(
+    user_id: int,
+    menu_permissions: Any,
+    actor_role: str = "SUPER_ADMIN",
+) -> dict[str, Any]:
     row = get_user_row_by_id(user_id)
     if not row:
         raise HTTPException(status_code=404, detail="账号不存在")
     role = str(row.get("role") or "OPERATOR")
+    _ensure_super_admin_actor(actor_role, role)
     perms = normalize_menu_permissions(role, menu_permissions)
     db.execute(
         "UPDATE stats_dashboard_user SET menu_permissions = %s WHERE id = %s",
@@ -651,12 +686,18 @@ def update_user_permissions(user_id: int, menu_permissions: Any) -> dict[str, An
     return updated
 
 
-def update_user_status(user_id: int, status: int, operator_id: int) -> dict[str, Any]:
+def update_user_status(
+    user_id: int,
+    status: int,
+    operator_id: int,
+    actor_role: str = "SUPER_ADMIN",
+) -> dict[str, Any]:
     if status not in (0, 1):
         raise HTTPException(status_code=400, detail="状态值仅支持 0 或 1")
     row = get_user_row_by_id(user_id)
     if not row:
         raise HTTPException(status_code=404, detail="账号不存在")
+    _ensure_super_admin_actor(actor_role, str(row.get("role") or ""))
     if status == 0:
         if user_id == operator_id:
             raise HTTPException(status_code=400, detail="禁止禁用当前登录账号本身")
@@ -668,10 +709,16 @@ def update_user_status(user_id: int, status: int, operator_id: int) -> dict[str,
     return format_user_row(get_user_row_by_id(user_id) or row)
 
 
-def reset_user_password(user_id: int, new_password: str, must_change_password: bool = True) -> dict[str, Any]:
+def reset_user_password(
+    user_id: int,
+    new_password: str,
+    must_change_password: bool = True,
+    actor_role: str = "SUPER_ADMIN",
+) -> dict[str, Any]:
     row = get_user_row_by_id(user_id)
     if not row:
         raise HTTPException(status_code=404, detail="账号不存在")
+    _ensure_super_admin_actor(actor_role, str(row.get("role") or ""))
     validate_password_strength(new_password)
     db.execute(
         "UPDATE stats_dashboard_user SET password_hash = %s, must_change_password = %s WHERE id = %s",
@@ -682,10 +729,11 @@ def reset_user_password(user_id: int, new_password: str, must_change_password: b
     return format_user_row(get_user_row_by_id(user_id) or row)
 
 
-def delete_user(user_id: int, operator_id: int) -> None:
+def delete_user(user_id: int, operator_id: int, actor_role: str = "SUPER_ADMIN") -> None:
     row = get_user_row_by_id(user_id)
     if not row:
         raise HTTPException(status_code=404, detail="账号不存在")
+    _ensure_super_admin_actor(actor_role, str(row.get("role") or ""))
     if user_id == operator_id:
         raise HTTPException(status_code=400, detail="禁止删除当前登录账号本身")
     if str(row.get("role") or "") == "SUPER_ADMIN" and _count_enabled_super_admins(exclude_user_id=user_id) == 0:

@@ -2,7 +2,7 @@ import { Button, Select, Space, Tag, Tooltip, type TableProps } from 'antd'
 import { StarOutlined } from '@ant-design/icons'
 import { FOLLOW_UP_STATUS_META, HEALTH_SCORE_FORMULA_TEXT, TIER_LABELS } from '../../constants/copy'
 import { MODULES, MODULE_KEYS, SUMMARY_COUNT_KEYS } from '../../constants/modules'
-import { PALETTE, TIER_HEX, TIER_TEXT_HEX, CSS_PALETTE } from '../../constants/theme'
+import { TIER_HEX, CSS_PALETTE, CSS_TIER_TEXT } from '../../constants/theme'
 import type { OrganFollowUpStatus, OrganMatrixRowVO, SalespersonSummaryVO } from '../../types/statistics'
 import { asNumber, displayText, formatNumber } from '../../utils/format'
 import { MODULE_CELL_DETAIL, MODULE_CELL_VALUE, renderHealthDistribution } from '../cardShared'
@@ -133,8 +133,8 @@ const MATRIX_BASE_COLUMNS: TableColumns<OrganMatrixRowVO> = [
     width: 112,
     render: (_: unknown, row: OrganMatrixRowVO) => {
       const tier = row.healthTier ?? 'D'
-      const barColor = TIER_HEX[tier] ?? PALETTE.faint
-      const textColor = TIER_TEXT_HEX[tier] ?? PALETTE.faint
+      const barColor = TIER_HEX[tier] ?? CSS_PALETTE.faint
+      const textColor = CSS_TIER_TEXT[tier] ?? CSS_PALETTE.faint
       return (
         <Tooltip title={HEALTH_SCORE_FORMULA_TEXT}>
           <div className="health-score">
@@ -231,7 +231,7 @@ export function buildMatrixColumns(opts: {
             type="text"
             size="small"
             aria-label={starred ? '取消关注园所' : '关注园所'}
-            icon={<StarOutlined style={starred ? { color: PALETTE.brand } : undefined} />}
+            icon={<StarOutlined style={starred ? { color: CSS_PALETTE.brand } : undefined} />}
             onClick={(e) => {
               e.stopPropagation()
               opts.onToggleStar(key)

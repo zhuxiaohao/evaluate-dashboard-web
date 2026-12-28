@@ -44,7 +44,7 @@ import {
   type UserSummaryVO,
 } from '../../api/users'
 import { CSS_PALETTE } from '../../constants/theme'
-import { messageOf } from '../../utils/format'
+import { isAbortLikeError, messageOf } from '../../utils/format'
 import KpiCard from '../ui/KpiCard'
 import '../../styles/cockpit.css'
 
@@ -53,6 +53,7 @@ type Columns<T> = NonNullable<TableProps<T>['columns']>
 interface UserManageViewProps {
   active?: boolean
   currentUserId?: number
+  currentUserRole?: string
   onCurrentUserChanged?: () => void
   onLoadingChange?: (loading: boolean) => void
   onLoaded?: () => void
@@ -99,10 +100,16 @@ async function copyText(text: string): Promise<void> {
 export default function UserManageView({
   active = true,
   currentUserId,
+  currentUserRole,
   onCurrentUserChanged,
   onLoadingChange,
   onLoaded,
 }: UserManageViewProps) {
+  const isSuperAdmin = currentUserRole === 'SUPER_ADMIN'
+  const availableRoleOptions = useMemo(
+    () => (isSuperAdmin ? ROLE_OPTIONS : ROLE_OPTIONS.filter((opt) => opt.value !== 'SUPER_ADMIN')),
+    [isSuperAdmin],
+  )
   const [catalog, setCatalog] = useState<MenuCatalogVO | null>(null)
   const [rows, setRows] = useState<AuthUserVO[]>([])
   const [total, setTotal] = useState(0)
@@ -138,37 +145,49 @@ export default function UserManageView({
 
   const totalMenuCount = catalog?.allMenuKeys.length ?? 17
 
-  const loadData = useCallback(async () => {
-    setLoading(true)
-    onLoadingChange?.(true)
-    try {
-      const [cat, list] = await Promise.all([
-        catalog ? Promise.resolve(catalog) : fetchMenuCatalog(),
-        fetchUsers({
-          keyword: keyword.trim() || undefined,
-          role: roleFilter,
-          status: statusFilter,
-          pageNum,
-          pageSize,
-        }),
-      ])
-      if (!catalog) setCatalog(cat)
-      setRows(list.rows ?? [])
-      setTotal(list.total ?? 0)
-      if (list.summary) setSummary(list.summary)
-      setError(null)
-      onLoaded?.()
-    } catch (err) {
-      setError(messageOf(err) || '加载用户列表失败')
-    } finally {
-      setLoading(false)
-      onLoadingChange?.(false)
-    }
-  }, [catalog, keyword, roleFilter, statusFilter, pageNum, pageSize, onLoadingChange, onLoaded])
+  const loadData = useCallback(
+    async (signal?: AbortSignal) => {
+      setLoading(true)
+      onLoadingChange?.(true)
+      try {
+        const [cat, list] = await Promise.all([
+          catalog ? Promise.resolve(catalog) : fetchMenuCatalog({ signal }),
+          fetchUsers(
+            {
+              keyword: keyword.trim() || undefined,
+              role: roleFilter,
+              status: statusFilter,
+              pageNum,
+              pageSize,
+            },
+            { signal },
+          ),
+        ])
+        if (signal?.aborted) return
+        if (!catalog) setCatalog(cat)
+        setRows(list.rows ?? [])
+        setTotal(list.total ?? 0)
+        if (list.summary) setSummary(list.summary)
+        setError(null)
+        onLoaded?.()
+      } catch (err) {
+        if (signal?.aborted || isAbortLikeError(err)) return
+        setError(messageOf(err) || '加载用户列表失败')
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false)
+          onLoadingChange?.(false)
+        }
+      }
+    },
+    [catalog, keyword, roleFilter, statusFilter, pageNum, pageSize, onLoadingChange, onLoaded],
+  )
 
   useEffect(() => {
     if (!active) return
-    void loadData()
+    const controller = new AbortController()
+    void loadData(controller.signal)
+    return () => controller.abort()
   }, [active, loadData])
 
   const openCreateModal = () => {
@@ -405,15 +424,30 @@ export default function UserManageView({
         width: 100,
         render: (status: 0 | 1, record) => {
           const isSelf = record.id === currentUserId
-          const node = (
+          const cannotManage = !isSuperAdmin && record.role === 'SUPER_ADMIN'
+          const disabled = isSelf || cannotManage
+          const switchNode = (
             <Switch
               size="small"
               checked={status === 1}
-              disabled={isSelf}
-              onChange={(checked) => void handleToggleStatus(record, checked)}
+              disabled={disabled}
+              onChange={status === 1 ? undefined : (checked) => void handleToggleStatus(record, checked)}
             />
           )
-          return isSelf ? <Tooltip title="不可禁用当前登录账号">{node}</Tooltip> : node
+          if (isSelf) return <Tooltip title="不可禁用当前登录账号">{switchNode}</Tooltip>
+          if (cannotManage) return <Tooltip title="仅超级管理员可操作">{switchNode}</Tooltip>
+          if (status === 1) {
+            return (
+              <Popconfirm
+                title={`禁用账号「${record.username}」？`}
+                description="禁用后该账号将被立即强制下线，确认禁用？"
+                onConfirm={() => void handleToggleStatus(record, false)}
+              >
+                {switchNode}
+              </Popconfirm>
+            )
+          }
+          return switchNode
         },
       },
       {
@@ -429,23 +463,32 @@ export default function UserManageView({
         width: 260,
         render: (_, record) => {
           const isSelf = record.id === currentUserId
+          const cannotManage = !isSuperAdmin && record.role === 'SUPER_ADMIN'
           return (
             <Space size={4} wrap>
               <Button
                 size="small"
                 type="text"
                 icon={<SafetyOutlined />}
+                disabled={cannotManage}
                 onClick={() => openPermDrawer(record)}
               >
                 权限
               </Button>
-              <Button size="small" type="text" icon={<EditOutlined />} onClick={() => openEditModal(record)}>
+              <Button
+                size="small"
+                type="text"
+                icon={<EditOutlined />}
+                disabled={cannotManage}
+                onClick={() => openEditModal(record)}
+              >
                 编辑
               </Button>
               <Button
                 size="small"
                 type="text"
                 icon={<KeyOutlined />}
+                disabled={cannotManage}
                 onClick={() => {
                   setResetTarget(record)
                   resetForm.setFieldsValue({
@@ -459,10 +502,16 @@ export default function UserManageView({
               <Popconfirm
                 title={`确定删除账号「${record.username}」？`}
                 description="删除后该账号所有在线终端将立即失效。"
-                disabled={isSelf}
+                disabled={isSelf || cannotManage}
                 onConfirm={() => void handleDeleteUser(record)}
               >
-                <Button size="small" type="text" danger icon={<DeleteOutlined />} disabled={isSelf}>
+                <Button
+                  size="small"
+                  type="text"
+                  danger
+                  icon={<DeleteOutlined />}
+                  disabled={isSelf || cannotManage}
+                >
                   删除
                 </Button>
               </Popconfirm>
@@ -566,7 +615,7 @@ export default function UserManageView({
                 setKeyword(e.target.value)
                 setPageNum(1)
               }}
-              style={{ width: 220 }}
+              style={{ width: 'min(240px, 100%)' }}
             />
             <Select
               allowClear
@@ -653,7 +702,7 @@ export default function UserManageView({
             </Form.Item>
             <Form.Item name="role" label="角色" rules={[{ required: true }]}>
               <Select
-                options={ROLE_OPTIONS}
+                options={availableRoleOptions}
                 onChange={(role: DashboardUserRole) => {
                   if (!editingUser && catalog) {
                     setSelectedCreateMenus(catalog.roleDefaults[role] ?? [])

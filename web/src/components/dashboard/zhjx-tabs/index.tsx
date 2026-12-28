@@ -28,7 +28,7 @@ import type {
   ZhjxOverviewVO,
   ZhjxUsageRecordVO,
 } from '../../../types/statistics'
-import { asNumber, formatNumber, messageOf } from '../../../utils/format'
+import { asNumber, formatNumber, isAbortLikeError, messageOf } from '../../../utils/format'
 import UserTrajectoryDrawer from '../UserTrajectoryDrawer'
 import type { EChartOption } from '../echarts'
 import {
@@ -158,13 +158,19 @@ export default function ZhjxUsageTabs({
         setTeachersTotal(asNumber(res?.teacherTotal))
         setRecordsTotal(asNumber(res?.recordTotal))
       })
-      .catch(() => undefined)
+      .catch((err: unknown) => {
+        if (metaController.signal.aborted || isAbortLikeError(err)) return
+        setGardensTotal(0)
+        setTeachersTotal(0)
+        setRecordsTotal(0)
+      })
     fetchZhjxOverview(baseScopedQuery, { signal: metaController.signal }, authOnly)
       .then((res) => {
         if (!metaController.signal.aborted) setOverview(res || null)
       })
-      .catch(() => {
-        if (!metaController.signal.aborted) setOverview(null)
+      .catch((err: unknown) => {
+        if (metaController.signal.aborted || isAbortLikeError(err)) return
+        setOverview(null)
       })
       .finally(() => {
         if (!metaController.signal.aborted) setOverviewLoading(false)

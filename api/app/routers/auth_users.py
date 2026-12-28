@@ -6,6 +6,7 @@ from typing import Any
 from fastapi import Body, HTTPException, Query, Request
 
 from ..auth import extract_token, require_login, require_user_manage_auth
+from ..rate_limit import _client_ip as resolve_client_ip
 from ..responses import ok
 from ..services import dashboard_auth
 from .base import DualPathRouter
@@ -14,11 +15,24 @@ router = DualPathRouter(tags=["dashboard-auth-users"])
 
 
 def _client_ip(request: Request) -> str:
-    return (
-        (request.headers.get("x-real-ip") or "").strip()
-        or (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
-        or (request.client.host if request.client else "unknown")
-    )
+    return resolve_client_ip(request.headers, request.client.host if request.client else None)
+
+
+def _session_differs(session_user: dict[str, Any], user_vo: dict[str, Any]) -> bool:
+    for field in ("role", "menuPermissions", "mustChangePassword", "displayName", "organId", "gardenId"):
+        if session_user.get(field) != user_vo.get(field):
+            return True
+    return False
+
+
+def _parse_status_param(raw_status: Any) -> int:
+    if isinstance(raw_status, bool):
+        raise HTTPException(status_code=400, detail="状态参数仅支持 0（禁用）或 1（启用）")
+    if raw_status in (0, 1):
+        return int(raw_status)
+    if isinstance(raw_status, str) and raw_status.strip() in ("0", "1"):
+        return int(raw_status.strip())
+    raise HTTPException(status_code=400, detail="状态参数仅支持 0（禁用）或 1（启用）")
 
 
 @router.post(["/auth/login", "/system/auth/login"])
@@ -64,7 +78,8 @@ def auth_me(request: Request):
     if not row or int(row.get("status") or 0) != 1:
         raise HTTPException(status_code=401, detail="账号已禁用或不存在，请重新登录")
     user_vo = dashboard_auth.format_user_row(row)
-    dashboard_auth.refresh_user_sessions(user_vo)
+    if _session_differs(user, user_vo):
+        dashboard_auth.refresh_user_sessions(user_vo)
     return ok(user_vo)
 
 
@@ -124,7 +139,11 @@ def users_create(request: Request, body: dict[str, Any] = Body(...)):
     """开通新账号。"""
     user = require_login(request.headers, allow_guest=False)
     require_user_manage_auth(user)
-    created = dashboard_auth.create_user(body, str(user.get("username") or ""))
+    created = dashboard_auth.create_user(
+        body,
+        str(user.get("username") or ""),
+        actor_role=str(user.get("role") or ""),
+    )
     return ok(created, msg="账号开通成功")
 
 
@@ -133,7 +152,12 @@ def users_update(request: Request, user_id: int, body: dict[str, Any] = Body(...
     """编辑账号基础资料与角色。"""
     user = require_login(request.headers, allow_guest=False)
     require_user_manage_auth(user)
-    updated = dashboard_auth.update_user_profile(user_id, body, int(user["id"]))
+    updated = dashboard_auth.update_user_profile(
+        user_id,
+        body,
+        int(user["id"]),
+        actor_role=str(user.get("role") or ""),
+    )
     return ok(updated, msg="账号信息已更新")
 
 
@@ -142,7 +166,11 @@ def users_update_permissions(request: Request, user_id: int, body: dict[str, Any
     """更新账号菜单权限并热刷新在线会话。"""
     user = require_login(request.headers, allow_guest=False)
     require_user_manage_auth(user)
-    updated = dashboard_auth.update_user_permissions(user_id, body.get("menuPermissions"))
+    updated = dashboard_auth.update_user_permissions(
+        user_id,
+        body.get("menuPermissions"),
+        actor_role=str(user.get("role") or ""),
+    )
     return ok(updated, msg="菜单权限已更新")
 
 
@@ -151,8 +179,13 @@ def users_update_status(request: Request, user_id: int, body: dict[str, Any] = B
     """启用/禁用账号，禁用后立即踢下线。"""
     user = require_login(request.headers, allow_guest=False)
     require_user_manage_auth(user)
-    status = int(body.get("status")) if body.get("status") is not None else -1
-    updated = dashboard_auth.update_user_status(user_id, status, int(user["id"]))
+    status = _parse_status_param(body.get("status"))
+    updated = dashboard_auth.update_user_status(
+        user_id,
+        status,
+        int(user["id"]),
+        actor_role=str(user.get("role") or ""),
+    )
     return ok(updated, msg="账号状态已更新")
 
 
@@ -164,7 +197,8 @@ def users_reset_password(request: Request, user_id: int, body: dict[str, Any] = 
     updated = dashboard_auth.reset_user_password(
         user_id,
         str(body.get("newPassword") or ""),
-        bool(body.get("mustChangePassword", True)),
+        bool(body.get("mustChangePassword", False)),
+        actor_role=str(user.get("role") or ""),
     )
     return ok(updated, msg="密码已重置")
 
@@ -174,5 +208,9 @@ def users_delete(request: Request, user_id: int):
     """删除账号并清理在线会话。"""
     user = require_login(request.headers, allow_guest=False)
     require_user_manage_auth(user)
-    dashboard_auth.delete_user(user_id, int(user["id"]))
+    dashboard_auth.delete_user(
+        user_id,
+        int(user["id"]),
+        actor_role=str(user.get("role") or ""),
+    )
     return ok(True, msg="账号已删除")

@@ -84,7 +84,13 @@ export default function ModuleDetailTab({
         </div>
       )}
       {ranked.length > 0 && (
-        <div style={{ padding: 10, borderRadius: 10, border: `1px solid ${CSS_PALETTE.line}` }}>
+        <div
+          style={{
+            padding: 10,
+            borderRadius: 'var(--radius-control)',
+            border: `1px solid ${CSS_PALETTE.line}`,
+          }}
+        >
           <div style={{ fontSize: 12, fontWeight: 600, color: CSS_PALETTE.ink, marginBottom: 6 }}>
             班级维度产出 Top 6 横评
           </div>
@@ -101,7 +107,7 @@ export default function ModuleDetailTab({
                   style={{
                     flex: 1,
                     height: 7,
-                    borderRadius: 99,
+                    borderRadius: 'var(--radius-pill)',
                     background: CSS_PALETTE.lineSoft,
                     overflow: 'hidden',
                   }}

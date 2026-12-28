@@ -76,7 +76,7 @@ export default function OrganBriefModal({
           <div
             style={{
               padding: 12,
-              borderRadius: 8,
+              borderRadius: 'var(--radius-md)',
               background: CSS_PALETTE.surface,
               border: `1px solid ${CSS_PALETTE.line}`,
             }}
@@ -94,7 +94,13 @@ export default function OrganBriefModal({
           </div>
           <Row gutter={[10, 10]}>
             <Col xs={24} md={8}>
-              <div style={{ padding: 10, borderRadius: 6, border: `1px solid ${CSS_PALETTE.line}` }}>
+              <div
+                style={{
+                  padding: 10,
+                  borderRadius: 'var(--radius-sm)',
+                  border: `1px solid ${CSS_PALETTE.line}`,
+                }}
+              >
                 <div style={{ fontSize: 12.5, color: CSS_PALETTE.muted }}>健康度定位</div>
                 <div style={{ fontSize: 18, fontWeight: 700, color: CSS_TIER_TEXT[organ.healthTier ?? 'D'] }}>
                   {formatNumber(organ.healthScore)} 分 · {organ.healthTier ?? 'D'}级
@@ -102,7 +108,13 @@ export default function OrganBriefModal({
               </div>
             </Col>
             <Col xs={24} md={8}>
-              <div style={{ padding: 10, borderRadius: 6, border: `1px solid ${CSS_PALETTE.line}` }}>
+              <div
+                style={{
+                  padding: 10,
+                  borderRadius: 'var(--radius-sm)',
+                  border: `1px solid ${CSS_PALETTE.line}`,
+                }}
+              >
                 <div style={{ fontSize: 12.5, color: CSS_PALETTE.muted }}>师资活跃与登录</div>
                 <div style={{ fontSize: 18, fontWeight: 700, color: CSS_PALETTE.ink }}>
                   {formatNumber(organ.activeTeachers)} / {formatNumber(organ.teacherCount)} 人
@@ -110,7 +122,13 @@ export default function OrganBriefModal({
               </div>
             </Col>
             <Col xs={24} md={8}>
-              <div style={{ padding: 10, borderRadius: 6, border: `1px solid ${CSS_PALETTE.line}` }}>
+              <div
+                style={{
+                  padding: 10,
+                  borderRadius: 'var(--radius-sm)',
+                  border: `1px solid ${CSS_PALETTE.line}`,
+                }}
+              >
                 <div style={{ fontSize: 12.5, color: CSS_PALETTE.muted }}>家长绑定覆盖</div>
                 <div style={{ fontSize: 18, fontWeight: 700, color: CSS_PALETTE.teal }}>
                   {asNumber(organ.studentCount) > 0
@@ -123,7 +141,7 @@ export default function OrganBriefModal({
           <div
             style={{
               padding: 12,
-              borderRadius: 8,
+              borderRadius: 'var(--radius-md)',
               border: `1px solid ${CSS_PALETTE.line}`,
               fontSize: 12.5,
               lineHeight: 1.8,
@@ -185,7 +203,7 @@ export default function OrganBriefModal({
                     style={{
                       display: 'flex',
                       height: 8,
-                      borderRadius: 4,
+                      borderRadius: 'var(--radius-xs)',
                       overflow: 'hidden',
                       background: CSS_PALETTE.surface,
                     }}
@@ -217,7 +235,7 @@ export default function OrganBriefModal({
                             display: 'inline-block',
                             width: 8,
                             height: 8,
-                            borderRadius: 2,
+                            borderRadius: 'var(--radius-xs)',
                             background: it.color,
                           }}
                         />

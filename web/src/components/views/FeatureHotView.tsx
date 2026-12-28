@@ -4,7 +4,8 @@ import type { ColumnsType } from 'antd/es/table'
 import { ArrowRightOutlined } from '@ant-design/icons'
 import { fetchModuleBehaviorHot, fetchPageBehaviorHot } from '../../api/statistics'
 import { APP_LABEL_MAP, BIZ_TYPE_LABELS } from '../../constants/modules'
-import { CHART_TOOLTIP, CSS_PALETTE, PALETTE, TOOLTIP_INK } from '../../constants/theme'
+import { CHART_BAR_RADIUS, CSS_PALETTE, TOOLTIP_INK } from '../../constants/theme'
+import { useChartPalette } from '../../hooks/useChartPalette'
 import type { ModuleBehaviorHotVO, OrganModuleStatsQuery } from '../../types/statistics'
 import { asNumber, escapeHtml, formatDurationSeconds, formatNumber, messageOf } from '../../utils/format'
 import { useEChart, type EChartOption } from '../dashboard/echarts'
@@ -50,6 +51,7 @@ export default function FeatureHotView({
   const [error, setError] = useState<string | null>(null)
   const [clientFilter, setClientFilter] = useState<string>('ALL')
   const [metric, setMetric] = useState<'pv' | 'uv'>('pv')
+  const { palette, tooltip } = useChartPalette()
   const [activeTab, setActiveTab] = useState<'module' | 'page'>('module')
   const [keyword, setKeyword] = useState('')
   const [page, setPage] = useState(1)
@@ -189,7 +191,7 @@ export default function FeatureHotView({
     const reversed = [...topChartRows].reverse()
     return {
       tooltip: {
-        ...CHART_TOOLTIP,
+        ...tooltip,
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
         formatter: (params: unknown) => {
@@ -207,15 +209,15 @@ export default function FeatureHotView({
       grid: { left: 10, right: 56, top: 8, bottom: 20, containLabel: true },
       xAxis: {
         type: 'value',
-        splitLine: { lineStyle: { color: PALETTE.lineSoft, type: 'dashed' } },
-        axisLabel: { color: PALETTE.muted, fontSize: 11 },
+        splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
+        axisLabel: { color: palette.muted, fontSize: 11 },
       },
       yAxis: {
         type: 'category',
         data: reversed.map((r) => formatBizLabel(r)),
         axisLine: { show: false },
         axisTick: { show: false },
-        axisLabel: { color: PALETTE.slate, fontSize: 12, width: 130, overflow: 'truncate' },
+        axisLabel: { color: palette.slate, fontSize: 12, width: 130, overflow: 'truncate' },
       },
       series: [
         {
@@ -225,21 +227,21 @@ export default function FeatureHotView({
           data: reversed.map((r) => ({
             value: asNumber(r[metric]),
             itemStyle: {
-              color: metric === 'pv' ? PALETTE.brand : PALETTE.info,
-              borderRadius: [0, 4, 4, 0],
+              color: metric === 'pv' ? palette.brand : palette.info,
+              borderRadius: CHART_BAR_RADIUS.right,
             },
           })),
           label: {
             show: true,
             position: 'right',
-            color: PALETTE.muted,
+            color: palette.muted,
             fontSize: 11,
             formatter: (params: { value?: number | string }) => formatNumber(params.value),
           },
         },
       ],
     }
-  }, [topChartRows, metric])
+  }, [topChartRows, metric, palette, tooltip])
 
   const chartRef = useEChart(chartOption)
 
