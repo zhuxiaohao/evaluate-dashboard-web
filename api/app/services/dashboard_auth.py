@@ -391,7 +391,7 @@ def init_user_table_and_seed() -> None:
     init_user = os.environ.get("DASHBOARD_INIT_ADMIN_USER", "admin").strip() or "admin"
     env_pass = os.environ.get("DASHBOARD_INIT_ADMIN_PASS", "").strip()
     must_change = 0 if env_pass else 1
-    init_pass = env_pass or "Admin@2026"
+    init_pass = env_pass or "admin123"
     pw_hash = hash_password(init_pass)
     perms_json = json.dumps(ALL_MENU_KEYS, ensure_ascii=False)
     db.execute(
