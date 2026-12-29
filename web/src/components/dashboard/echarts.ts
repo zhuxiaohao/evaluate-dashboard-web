@@ -171,77 +171,109 @@ function adaptOptionForDarkMode(node: unknown, key?: string): unknown {
   return out
 }
 
-function enhanceSeriesMotion(seriesList: unknown[]): unknown[] {
+export interface MotionOptions {
+  /** 切 Tab / 换视角时的轻量入场模式 */
+  lightweight?: boolean
+  /** 纯换色/放大弹窗等需要静默渲染的场景 */
+  disableAnimation?: boolean
+}
+
+function enhanceSeriesMotion(seriesList: unknown[], mode: { lightweight: boolean }): unknown[] {
   const hasBar = seriesList.some(
     (item) => item && typeof item === 'object' && (item as Record<string, unknown>).type === 'bar',
   )
+  const hasLine = seriesList.some(
+    (item) => item && typeof item === 'object' && (item as Record<string, unknown>).type === 'line',
+  )
+  const isCombo = hasBar && hasLine
+  const baseDur = mode.lightweight ? 420 : isCombo ? 520 : 560
+  const updateDur = 380
   return seriesList.map((item) => {
     if (!item || typeof item !== 'object') return item
     const s = item as Record<string, unknown>
     if (s.animation === false) return s
     if (s.type === 'bar') {
       const count = Array.isArray(s.data) ? s.data.length : 0
-      const barStep = count > 1 ? Math.min(16, Math.floor(220 / (count - 1))) : 0
+      const barStep =
+        isCombo || mode.lightweight || count <= 1 ? 0 : Math.min(12, Math.floor(140 / (count - 1)))
       return {
         ...s,
-        animationDuration: 720,
-        animationEasing: 'quarticOut',
-        animationDelay: barStep > 0 ? (idx: number) => idx * barStep : 0,
-        animationDurationUpdate: 460,
-        animationEasingUpdate: 'cubicInOut',
-        animationDelayUpdate: 0,
+        animationDuration: s.animationDuration ?? baseDur,
+        animationEasing: s.animationEasing ?? 'cubicOut',
+        animationDelay: s.animationDelay ?? (barStep > 0 ? (idx: number) => idx * barStep : 0),
+        animationDurationUpdate: s.animationDurationUpdate ?? updateDur,
+        animationEasingUpdate: s.animationEasingUpdate ?? 'cubicInOut',
+        animationDelayUpdate: s.animationDelayUpdate ?? 0,
       }
     }
     if (s.type === 'line') {
       return {
         ...s,
-        animationDuration: 820,
-        animationEasing: 'cubicOut',
-        animationDelay: hasBar ? 160 : 0,
-        animationDurationUpdate: 460,
-        animationEasingUpdate: 'cubicInOut',
-        animationDelayUpdate: 0,
+        animationDuration: s.animationDuration ?? baseDur,
+        animationEasing: s.animationEasing ?? 'cubicOut',
+        animationDelay: s.animationDelay ?? 0,
+        animationDurationUpdate: s.animationDurationUpdate ?? updateDur,
+        animationEasingUpdate: s.animationEasingUpdate ?? 'cubicInOut',
+        animationDelayUpdate: s.animationDelayUpdate ?? 0,
       }
     }
     if (s.type === 'pie') {
       return {
         ...s,
         animationType: s.animationType ?? 'scale',
-        animationDuration: 700,
-        animationEasing: 'cubicOut',
-        animationDelay: 0,
-        animationDelayUpdate: 0,
+        animationDuration: s.animationDuration ?? (mode.lightweight ? 420 : 540),
+        animationEasing: s.animationEasing ?? 'cubicOut',
+        animationDurationUpdate: s.animationDurationUpdate ?? updateDur,
+        animationEasingUpdate: s.animationEasingUpdate ?? 'cubicInOut',
+        animationDelay: s.animationDelay ?? 0,
+        animationDelayUpdate: s.animationDelayUpdate ?? 0,
       }
     }
-    if (s.type === 'scatter' || s.type === 'heatmap' || s.type === 'map') {
+    if (s.type === 'scatter') {
       return {
         ...s,
-        animationDuration: 640,
-        animationEasing: 'quarticOut',
-        animationDelay: s.type === 'scatter' ? (idx: number) => Math.min(idx * 6, 160) : 0,
-        animationDelayUpdate: 0,
+        animationDuration: s.animationDuration ?? (mode.lightweight ? 400 : 520),
+        animationEasing: s.animationEasing ?? 'cubicOut',
+        animationDelay:
+          s.animationDelay ?? (mode.lightweight || s.large ? 0 : (idx: number) => Math.min(idx * 4, 100)),
+        animationDurationUpdate: s.animationDurationUpdate ?? updateDur,
+        animationEasingUpdate: s.animationEasingUpdate ?? 'cubicInOut',
+        animationDelayUpdate: s.animationDelayUpdate ?? 0,
+      }
+    }
+    if (s.type === 'heatmap' || s.type === 'map') {
+      return {
+        ...s,
+        animationDuration: s.animationDuration ?? (mode.lightweight ? 400 : 520),
+        animationEasing: s.animationEasing ?? 'cubicOut',
+        animationDelay: s.animationDelay ?? 0,
+        animationDurationUpdate: s.animationDurationUpdate ?? updateDur,
+        animationEasingUpdate: s.animationEasingUpdate ?? 'cubicInOut',
+        animationDelayUpdate: s.animationDelayUpdate ?? 0,
       }
     }
     return s
   })
 }
 
-export function withMotionPreference(option: EChartOption): EChartOption {
+export function withMotionPreference(option: EChartOption, motionOpts: MotionOptions = {}): EChartOption {
   const raw = option as Record<string, unknown>
-  const base =
-    raw.animation === false
-      ? ({ ...raw, animation: false } as Record<string, unknown>)
-      : ({
-          ...raw,
-          animation: true,
-          animationDuration: 720,
-          animationEasing: 'quarticOut',
-          animationDurationUpdate: 460,
-          animationEasingUpdate: 'cubicInOut',
-          animationDelay: 0,
-          animationDelayUpdate: 0,
-          ...(Array.isArray(raw.series) ? { series: enhanceSeriesMotion(raw.series) } : {}),
-        } as Record<string, unknown>)
+  const lightweight = Boolean(motionOpts.lightweight)
+  const disable = raw.animation === false || Boolean(motionOpts.disableAnimation) || isCoarsePointer()
+  const rootDuration = lightweight ? 420 : 560
+  const base = disable
+    ? ({ ...raw, animation: false } as Record<string, unknown>)
+    : ({
+        ...raw,
+        animation: true,
+        animationDuration: raw.animationDuration ?? rootDuration,
+        animationEasing: raw.animationEasing ?? 'cubicOut',
+        animationDurationUpdate: raw.animationDurationUpdate ?? 380,
+        animationEasingUpdate: raw.animationEasingUpdate ?? 'cubicInOut',
+        animationDelay: raw.animationDelay ?? 0,
+        animationDelayUpdate: raw.animationDelayUpdate ?? 0,
+        ...(Array.isArray(raw.series) ? { series: enhanceSeriesMotion(raw.series, { lightweight }) } : {}),
+      } as Record<string, unknown>)
   const themed = isDocumentDarkMode() ? (adaptOptionForDarkMode(base) as Record<string, unknown>) : base
   if (
     isCoarsePointer() &&
@@ -270,12 +302,9 @@ function ensureAccessibleLabel(element: HTMLDivElement, option: EChartOption | n
   if (!element.hasAttribute('role')) element.setAttribute('role', 'img')
 }
 
-const CHART_RESIZE_DEBOUNCE_MS = 120
-
 interface ChartRuntime {
   observer: ResizeObserver | null
   rafId: number
-  resizeTimer: ReturnType<typeof setTimeout> | null
   handleClick: (params: unknown) => void
   handleResize: () => void
 }
@@ -283,6 +312,7 @@ interface ChartRuntime {
 export interface UseEChartConfig {
   preserveZoom?: boolean
   zoomKey?: string | number
+  disableAnimation?: boolean
 }
 
 function getAxisCount(axis: unknown): number {
@@ -337,39 +367,45 @@ export function useEChart(
   const optionRef = useRef(option)
   const clickHandlerRef = useRef(onClick)
   const lastZoomKeyRef = useRef<string | number | undefined>(config?.zoomKey)
+  const lastThemeRef = useRef<boolean>(isDocumentDarkMode())
   const renderGenerationRef = useRef(0)
+  const disableAnimation = Boolean(config?.disableAnimation)
   optionRef.current = option
   clickHandlerRef.current = onClick
 
-  const applyOption = useCallback((instance: EChartsType, target: EChartOption, preserveZoom: boolean) => {
-    renderGenerationRef.current += 1
-    if (instance.isDisposed()) return
-    const prevOpt = instance.getOption() as Record<string, unknown> | undefined
-    const prevSeries = Array.isArray(prevOpt?.series) ? prevOpt.series : []
-    const resolved = preserveZoom ? mergePreservedDataZoom(instance, target) : target
-    const morph = canMorphUpdate(instance, resolved)
-    if (morph) {
-      instance.setOption(withMotionPreference(resolved), {
-        notMerge: false,
-        replaceMerge: ['series', 'xAxis', 'yAxis', 'legend'],
-        lazyUpdate: false,
-      })
-      return
-    }
-    if (prevSeries.length > 0) {
-      instance.clear()
-    }
-    instance.setOption(withMotionPreference(resolved), { notMerge: true, lazyUpdate: false })
-  }, [])
+  const applyOption = useCallback(
+    (instance: EChartsType, target: EChartOption, preserveZoom: boolean, silent = false) => {
+      renderGenerationRef.current += 1
+      if (instance.isDisposed()) return
+      lastThemeRef.current = isDocumentDarkMode()
+      const prevOpt = instance.getOption() as Record<string, unknown> | undefined
+      const prevSeries = Array.isArray(prevOpt?.series) ? prevOpt.series : []
+      const resolved = preserveZoom ? mergePreservedDataZoom(instance, target) : target
+      const morph = canMorphUpdate(instance, resolved)
+      const effectiveDisable = silent || disableAnimation
+      if (morph) {
+        instance.setOption(withMotionPreference(resolved, { disableAnimation: effectiveDisable }), {
+          notMerge: false,
+          replaceMerge: ['series', 'xAxis', 'yAxis', 'legend'],
+          lazyUpdate: false,
+        })
+        return
+      }
+      instance.setOption(
+        withMotionPreference(resolved, {
+          lightweight: prevSeries.length > 0,
+          disableAnimation: effectiveDisable,
+        }),
+        { notMerge: true, lazyUpdate: false },
+      )
+    },
+    [disableAnimation],
+  )
 
   const disposeChart = useCallback(() => {
     const runtime = runtimeRef.current
     if (runtime) {
       if (runtime.rafId) cancelAnimationFrame(runtime.rafId)
-      if (runtime.resizeTimer !== null) {
-        clearTimeout(runtime.resizeTimer)
-        runtime.resizeTimer = null
-      }
       runtime.observer?.disconnect()
       window.removeEventListener('resize', runtime.handleResize)
       const instance = chartRef.current
@@ -401,26 +437,18 @@ export function useEChart(
       const runtime: ChartRuntime = {
         observer: null,
         rafId: 0,
-        resizeTimer: null,
         handleClick,
         handleResize: () => undefined,
       }
-      const flushResize = () => {
+      const handleResize = () => {
+        if (element.clientWidth <= 0 || element.clientHeight <= 0) return
         if (runtime.rafId) cancelAnimationFrame(runtime.rafId)
         runtime.rafId = requestAnimationFrame(() => {
           runtime.rafId = 0
           if (!instance.isDisposed() && element.clientWidth > 0 && element.clientHeight > 0) {
-            instance.resize()
+            instance.resize({ animation: { duration: 0 } })
           }
         })
-      }
-      const handleResize = () => {
-        if (element.clientWidth <= 0 || element.clientHeight <= 0) return
-        if (runtime.resizeTimer !== null) clearTimeout(runtime.resizeTimer)
-        runtime.resizeTimer = setTimeout(() => {
-          runtime.resizeTimer = null
-          flushResize()
-        }, CHART_RESIZE_DEBOUNCE_MS)
       }
       runtime.handleResize = handleResize
       const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResize) : null
@@ -451,13 +479,16 @@ export function useEChart(
     applyOption(instance, option, preserveZoom && !keyChanged)
   }, [applyOption, option, preserveZoom, zoomKey])
 
-  // 监听根节点 data-theme 切换，实时刷新当前图表配色
+  // 监听根节点 data-theme 切换，静默刷新配色且同帧去重
   useEffect(() => {
     if (typeof MutationObserver === 'undefined' || typeof document === 'undefined') return
     const observer = new MutationObserver(() => {
       const instance = chartRef.current
       if (!instance || instance.isDisposed() || !optionRef.current) return
-      applyOption(instance, optionRef.current, preserveZoom)
+      const nextDark = isDocumentDarkMode()
+      if (nextDark === lastThemeRef.current) return
+      lastThemeRef.current = nextDark
+      applyOption(instance, optionRef.current, preserveZoom, true)
     })
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
     return () => observer.disconnect()

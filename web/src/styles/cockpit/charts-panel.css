@@ -305,7 +305,7 @@
 }
 .pe-funnel .ant-progress-bg {
   transform-origin: left center;
-  animation: funnelScaleX 620ms var(--ease-out-expo) backwards;
+  animation: funnelScaleX 320ms var(--ease) backwards;
 }
 .trend-mode-bar::-webkit-scrollbar {
   display: none;

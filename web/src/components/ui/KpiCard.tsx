@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { Skeleton } from 'antd'
 import type { DeltaMetric } from '../../components/dashboard/metrics'
 import AnimatedNumber from './AnimatedNumber'
@@ -47,6 +47,16 @@ export default function KpiCard({
   loading = false,
   onClick,
 }: KpiCardProps) {
+  const prevLoadingRef = useRef(loading)
+  const hasRealData =
+    (typeof numericValue === 'number' && Number.isFinite(numericValue) && numericValue !== 0) ||
+    (numericValue === undefined && Boolean(value && value !== '—' && value !== '0'))
+  const hasLoadedRef = useRef(!loading && hasRealData)
+  if ((prevLoadingRef.current && !loading) || (!loading && hasRealData)) {
+    hasLoadedRef.current = true
+  }
+  prevLoadingRef.current = loading
+  const showSkeleton = loading && !hasLoadedRef.current
   // 软底走 CSS 的 --kpi-tint 中性令牌：强调色只上文字/图形，避免同色叠加压低对比度
   const style: CSSProperties =
     staggerIndex !== undefined
@@ -61,7 +71,7 @@ export default function KpiCard({
       onClick={onClick}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
-      aria-label={onClick ? `${label}：${loading ? '加载中' : `${value}${unit ?? ''}`}` : undefined}
+      aria-label={onClick ? `${label}：${showSkeleton ? '加载中' : `${value}${unit ?? ''}`}` : undefined}
       onKeyDown={
         onClick
           ? (event) => {
@@ -82,7 +92,7 @@ export default function KpiCard({
       </div>
 
       <div className="kpi-card__value tabular-nums">
-        {loading ? (
+        {showSkeleton ? (
           <KpiSkeleton />
         ) : (
           <>
@@ -94,9 +104,9 @@ export default function KpiCard({
 
       <div className="kpi-card__bottom">
         <div className="kpi-caption">
-          {loading ? <Skeleton.Input active size="small" style={{ width: 132, height: 12 }} /> : caption}
+          {showSkeleton ? <Skeleton.Input active size="small" style={{ width: 132, height: 12 }} /> : caption}
         </div>
-        {!loading && delta && delta.dir !== 'flat' && (
+        {!showSkeleton && delta && delta.dir !== 'flat' && (
           <span className={deltaClass(delta)} title={delta.text}>
             <span>{arrow}</span>
             <span className="tabular-nums">{delta.text.replace(/^较上期\s*/, '')}</span>
@@ -104,7 +114,7 @@ export default function KpiCard({
         )}
       </div>
 
-      {!loading &&
+      {!showSkeleton &&
         (footer ??
           (series && series.length > 0 ? <Sparkline values={series} color={accent} height={34} /> : null))}
     </div>

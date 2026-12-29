@@ -2,20 +2,11 @@
    筛选面板
    ========================================================================== */
 .filter-panel {
-  background: var(--surface-glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--surface-solid);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   padding: 14px 18px 15px;
-}
-@media (max-width: 767px) {
-  .filter-panel {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    background: var(--surface-solid);
-  }
 }
 
 .filter-panel__head {

@@ -141,7 +141,7 @@ describe('侧边栏丝滑折叠动效与图表防抖', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
-  it('ECharts ResizeObserver 连续触发 10 次按 120ms 防抖合并并在卸载时清理定时器', () => {
+  it('ECharts ResizeObserver 连续触发 10 次按单帧 rAF 合并且卸载时清理帧句柄', () => {
     vi.useFakeTimers()
     let observerCallback: ResizeObserverCallback | null = null
     class MockResizeObserver {
@@ -167,14 +167,15 @@ describe('侧边栏丝滑折叠动效与图表防抖', () => {
       })
     }
     act(() => {
-      vi.advanceTimersByTime(100)
+      vi.advanceTimersByTime(10)
     })
     expect(mockResize).toHaveBeenCalledTimes(0)
 
     act(() => {
-      vi.advanceTimersByTime(40)
+      vi.advanceTimersByTime(10)
     })
     expect(mockResize).toHaveBeenCalledTimes(1)
+    expect(mockResize).toHaveBeenCalledWith({ animation: { duration: 0 } })
 
     for (let i = 0; i < 5; i += 1) {
       act(() => {
@@ -183,7 +184,7 @@ describe('侧边栏丝滑折叠动效与图表防抖', () => {
     }
     unmount()
     act(() => {
-      vi.advanceTimersByTime(200)
+      vi.advanceTimersByTime(100)
     })
     expect(mockResize).toHaveBeenCalledTimes(1)
     expect(mockDispose).toHaveBeenCalledTimes(1)

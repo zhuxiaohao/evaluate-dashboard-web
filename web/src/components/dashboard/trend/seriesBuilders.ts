@@ -86,7 +86,7 @@ export function buildLiveLoginOption(
           ]
         : []),
     ],
-    dataZoom: buildDataZoom(rows.length, tokens, true),
+    dataZoom: buildDataZoom(rows.length, tokens),
     series: [
       {
         name: '登录人次',
@@ -335,11 +335,12 @@ export function buildBehaviorOption(params: BuildTrendOptionParams, tokens: Tren
       {
         name: '全模块操作总量',
         type: 'line',
+        z: 3,
         smooth: 0.3,
         symbol: 'circle',
         symbolSize: 6,
         lineStyle: { color: tokens.ink, width: 2 },
-        itemStyle: { color: tokens.ink },
+        itemStyle: { color: tokens.ink, borderColor: tokens.surface, borderWidth: 1.5 },
         data: userActivities.list.map((t) => t.totalOps),
       },
     ],
@@ -411,11 +412,12 @@ export function buildOutputOption(params: BuildTrendOptionParams, tokens: TrendT
       {
         name: '总产出趋势',
         type: 'line',
+        z: 3,
         smooth: 0.3,
         symbol: 'circle',
         symbolSize: 6,
         lineStyle: { color: tokens.ink, width: 2 },
-        itemStyle: { color: tokens.ink },
+        itemStyle: { color: tokens.ink, borderColor: tokens.surface, borderWidth: 1.5 },
         markPoint: {
           symbol: 'roundRect',
           symbolSize: [72, 24],

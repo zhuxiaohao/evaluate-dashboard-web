@@ -111,17 +111,26 @@
 
 > Ant Design `Modal` / `Drawer` / `Dropdown` / `Tooltip` 默认在 `1000 ~ 1070`，任何常规页面元素禁止越界到 `>=1000` 造成遮挡。
 
-### 3.3 动效、60fps 性能与 ECharts 规范
+### 3.3 动效、60fps 性能与 ECharts 规范（含 Round 19 防生硬红线）
 
-1. **动效体系统一复用**：
-   - 入场与微交互统一使用 `web/src/styles/base/motion.css` 已有类名：`stagger-in`、`panel-stagger-in`、`funnel-fill`、`funnel-fill--sync`、`lux-card`、`live-dot--pulse`。
-   - 数字滚动统一使用 `web/src/hooks/useCountUp.ts`（含 `resolveInitialFrom` 防首帧闪满值回弹、Quartic-Out 缓动、jsdom 测试环境直出终值），**禁止**在业务组件里另起一套 `setInterval` 数字递增。
-   - **性能与动效红线**：只对 `transform`、`opacity`、注册的 CSS `@property` 做动画，禁止动画化 `width`/`height`/`margin`/`top`/`left`；移动端（`<=767px`）须关闭 `.lux-card` 的 `backdrop-filter` 降级为 `--surface-solid`；按用户明确约定强制保留核心动效（不因系统 `prefers-reduced-motion: reduce` 自动屏蔽，见提交 `24f043b`）。
-2. **ECharts 封装红线（`web/src/components/dashboard/echarts.ts`）**：
-   - ECharts 所需图表与组件已在 `echarts.ts` 模块顶层**同步全量注册**，**严禁**改回按需异步注册（会导致 `BarView` 等 layout 处理器未就绪报错）。
-   - Canvas 无法解析 CSS 变量：模块色与图表色板必须通过 `getModulePalette(isDark)` 或 `useChartPalette` 获取；深色模式中性色由 `adaptOptionForDarkMode()` 自动映射，禁止手写写死浅色文字。
-   - ECharts 动效由 `echarts.ts` 中心化注入（按 `series.type` 编排），业务层除非明确需要关闭（显式设 `animation: false`），否则不要在每个图表里重复硬写参差不齐的 `animationDuration`。
-   - 所有图表组件必须包裹 `ChartErrorBoundary`，并在 `vite.config.ts` 中保持 `echarts` 与 `zrender` 同属 `echarts-lib` chunk。
+1. **动效曲线收敛与禁止多层套娃**：
+   - 全站缓动曲线严格收敛为两档：交互反馈（hover/active/focus）统一 `150ms var(--ease-ui)`；位移/进出场统一 `240ms~320ms var(--ease)`。**禁止**在高频看板卡片中混用多种裸写 `ease-in`/`ease-in-out` 或极端陡峭的 `--ease-out-expo` 长拖尾。
+   - **严禁父子多层 `opacity` / `translateY` 套娃动画**：视图切换仅保留外层 `.view-stage` 单层轻量淡入，禁止在 `.view-stage` 内部再同时叠加 `.panel-stagger-in` + `.stagger-in` + `.funnel-fill` 三层延迟起跳。
+   - **放大弹窗副本禁用入场动画**：所有通过 `usePanelZoom` 克隆渲染的 `expanded === true` 视图必须跳过入场类名、数字挂载滚动与 ECharts 入场动画，防止与 Modal 缩放叠出双重晃动。
+2. **禁止重排动画、限制毛玻璃范围与加载条跨度校验**：
+   - 仅允许对 `transform`、`opacity`、CSS `@property` 做动画；**严禁**对 `width`/`height`/`gap`/`max-width`/`margin`/`padding`/`background-position` 做逐帧过渡（尤其是侧边栏与顶部 Tab 指示器 `.view-switch__thumb`）。
+   - **毛玻璃（`backdrop-filter`）严格限域**：仅顶栏、吸顶副栏、侧栏与弹窗浮层允许使用 `backdrop-filter`；数据卡片（`.lux-card`、`.cockpit-panel`、`.panel-card`、`.filter-panel`、`.dash-card`、`.principal-health-hero`）一律使用实色 `var(--surface-solid)`。
+   - 顶部加载条（`topLoadingSweep`）移动终点必须覆盖完整视口宽度（`width: 32%` 时终点 `>= translateX(350%)` 并首尾淡入淡出）。
+   - 按用户明确约定强制保留核心动效（不因系统 `prefers-reduced-motion: reduce` 自动屏蔽，见提交 `24f043b`）；如需恢复系统无障碍降级须由用户显式确认。
+3. **数字递增（`useCountUp` / `AnimatedNumber`）红线**：
+   - 统一使用 `web/src/hooks/useCountUp.ts` 与 `AnimatedNumber.tsx`，严禁业务组件另写 `setInterval` 滚动。
+   - 首次挂载默认直出终值（`animateOnMount = false`），仅在数据值变化时使用 `Cubic-Out` 平滑过渡；可见步数 `< 5` 直接落终值；空值（`null`/`undefined`/`NaN`）严禁喂 `0` 给 `useCountUp`；`AnimatedNumber` 必须内聚 `tabular-nums`。
+   - 数据刷新期间保留已有数值与图表容器挂载，**严禁**先 `setData(null)` 卸载重建触发骨架屏闪断。
+4. **ECharts 封装红线（`web/src/components/dashboard/echarts.ts`）**：
+   - 图表与组件已在 `echarts.ts` 模块顶层**同步全量注册**，**严禁**改回异步分片注册；`vite.config.ts` 中 `echarts` 与 `zrender` 必须同属 `echarts-lib` chunk；所有图表必须包裹 `ChartErrorBoundary`。
+   - **柱折组合图同步铁律**：`bar` 与 `line` 同图共存时统一 `cubicOut`、`520ms`、`animationDelay: 0` 同步启动。
+   - **切 Tab 禁止 `instance.clear()` 白屏闪断**：无法 morph 时直接 `setOption(..., { notMerge: true })` 并启用轻量入场（`420ms, delay: 0`）；深浅主题切换必须静默刷新（`animation: false`）且同帧去重；`ResizeObserver` 仅走 `rAF` 节流并关掉 `resize` 补间动画。
+   - `withMotionPreference` 须用 `??` 尊重调用方显式参数；Canvas 色值通过 `getModulePalette(isDark)` / `useChartPalette` 获取，禁止直接传 CSS 变量给 ECharts。
 
 ### 3.4 TypeScript 与客户端存储规范
 
@@ -159,7 +168,9 @@
 | 续签并发 401 | 刷新 Token 时立即删除旧 Token | `revoke_token(old_token, grace_seconds=30)` 宽限 30s | `api/tests/test_round17_permissions_and_refresh.py` |
 | 数据越权泄漏 | `apply_data_scope` 在无用户/无角色时直接返回原 `query` | 非 `/open` 且非 `open_scope()` 一律强制 `organId=-1` | `api/tests/test_round11_auth_security.py` |
 | 对比度不达标 | JSX 文字色直接用 `TIER_HEX`、`--danger` 配 `--danger-soft`、手写 `rgba` | 文字用 `--tier-*-text` / `--danger-strong`，半透明用 `--*-rgb` | `web/scripts/check-hardcoded-colors.mjs` |
-| 数字动画首帧闪烁 | `useCountUp` 初始状态设为 `target` 再在 `useEffect` 里重置为 0 | 复用 `resolveInitialFrom()` 从合理起点平滑递增 | `web/src/__tests__/round14-motion.test.tsx`、`round15-motion-polish.test.tsx` |
+| 数字动画首帧闪烁 | `useCountUp` 初始状态设为 `target` 再在 `useEffect` 里重置为 0，或空值喂 `0`、小步长顿挫 | 默认 `animateOnMount=false`、改 `Cubic-Out`、少步长直出、空值不挂载 `useCountUp` | `web/src/__tests__/round14-motion.test.tsx`、`round19-motion-refinement.test.tsx` |
+| 柱折脱节与切 Tab 白闪 | 柱错峰 + 折线延迟 `160ms`；切 Tab 前调用 `instance.clear()` | 组合图柱折 `0ms` 同步 `cubicOut`；去 `clear()` 走轻量 `notMerge: true` | `web/src/__tests__/round15-motion-polish.test.tsx`、`round19-motion-refinement.test.tsx` |
+| 套娃重排与毛玻璃闪烁 | 三层入场动画套娃；数据卡片叠 `backdrop-filter` + `transform`；侧栏过渡 `gap/max-width/height` | 单层轻量入场；数据卡片改 `--surface-solid`；侧栏只过渡 `opacity/transform`；加载条终点 `translateX(350%)` | `web/src/__tests__/round19-motion-refinement.test.tsx`、`e2e/specs/14-sidebar-collapse-motion.spec.ts` |
 | ECharts 运行时报错 | 异步动态注册组件或把 `echarts`/`zrender` 拆进不同 chunk | 保持 `echarts.ts` 同步全量注册与 `echarts-lib` 同 chunk | `web/vite.config.ts`、`web/src/components/dashboard/echarts.dark.test.ts` |
 | 视图内联样式失控 | 在视图组件大量写 `style={{ ... }}` 绕过主题与响应式 | 抽离到 `src/styles/views/*.css` 并复用令牌 | `web/scripts/check-inline-styles.mjs`、`round18-polish.test.tsx` |
 | 体积膨胀超预算 | 全量引入重型库导致首屏 chunk 爆表或漏产 `.gz`/`.br` | 保持按需导入与 `precompressAssets()` 预压缩插件 | `web/scripts/check-bundle-budget.mjs` |

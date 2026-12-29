@@ -263,7 +263,7 @@ export default function CompareTrendChart({
   }, [aligned, metricKey, metricMeta, isMobile, palette, tooltip])
 
   const chartRef = useEChart(option)
-  const chartRefZoom = useEChart(zoom.zoomed ? option : null)
+  const chartRefZoom = useEChart(zoom.zoomed ? option : null, undefined, { disableAnimation: true })
 
   return zoom.wrap((expanded) => (
     <div className="cockpit-panel" style={{ marginBottom: 14 }}>

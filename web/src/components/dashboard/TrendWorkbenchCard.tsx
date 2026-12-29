@@ -136,7 +136,6 @@ export default function TrendWorkbenchCard({
     let cancelled = false
     setWowLoading(true)
     setWowError(null)
-    setWowData(null)
     const fallbackEnd = dayjs().subtract(1, 'day')
     const parsedEnd = queryParams?.endDate ? dayjs(queryParams.endDate) : fallbackEnd
     const end = parsedEnd.isValid() ? parsedEnd : fallbackEnd
@@ -301,11 +300,14 @@ export default function TrendWorkbenchCard({
     mode === 'dauVsLogin' || mode === 'compare' ? allMergedPeriods.length : sorted.length
   const zoomKey = `${mode}-${timeUnit}-${queryParams?.startDate ?? ''}-${queryParams?.endDate ?? ''}-${activeZoomLength}`
   const chartRef = useEChart(option, undefined, { preserveZoom: true, zoomKey })
-  // 弹窗里是第二份实例：独立 echarts 容器，尺寸由 ResizeObserver 按放大后的宽度重算
-  const chartRefZoom = useEChart(option, undefined, { zoomKey })
+  // 弹窗里是第二份实例：静默渲染避免与 Modal 缩放叠出双重晃动
+  const chartRefZoom = useEChart(option, undefined, { preserveZoom: true, zoomKey, disableAnimation: true })
 
   return zoom.wrap((expanded) => (
-    <div className="cockpit-panel lux-card panel-stagger-in" style={{ '--stagger-i': 1 } as CSSProperties}>
+    <div
+      className={`cockpit-panel lux-card${expanded ? '' : ' panel-stagger-in'}`}
+      style={{ '--stagger-i': 1 } as CSSProperties}
+    >
       <div className="cockpit-panel__header">
         <div>
           <div className="cockpit-panel__title">使用趋势与活跃分析</div>
@@ -344,28 +346,38 @@ export default function TrendWorkbenchCard({
           <div className="cockpit-telemetry-pill">
             <span>最近一期登录教师</span>
             <strong className="tabular-nums">
-              <AnimatedNumber value={userActivities.summary.latestUv} suffix=" 人" />
+              <AnimatedNumber value={userActivities.summary.latestUv} suffix=" 人" animateOnMount={false} />
             </strong>
           </div>
         </Tooltip>
         <div className="cockpit-telemetry-pill">
           <span>人均登录频次</span>
           <strong className="tabular-nums cockpit-telemetry-pill__val--warning">
-            <AnimatedNumber value={userActivities.summary.latestVisitsPerUser} decimals={1} suffix=" 次/人" />
+            <AnimatedNumber
+              value={userActivities.summary.latestVisitsPerUser}
+              decimals={1}
+              suffix=" 次/人"
+              animateOnMount={false}
+            />
           </strong>
         </div>
         <Tooltip title="基于前端与小程序真实交互心跳及页面停留采集的实测人均在线时长，未接入采集前的历史周期计为 0">
           <div className="cockpit-telemetry-pill">
             <span>周期实测人均时长 ⓘ</span>
             <strong className="tabular-nums cockpit-telemetry-pill__val--success">
-              <AnimatedNumber value={realDurationSummary.avgMinutes} decimals={1} suffix=" 分钟/人" />
+              <AnimatedNumber
+                value={realDurationSummary.avgMinutes}
+                decimals={1}
+                suffix=" 分钟/人"
+                animateOnMount={false}
+              />
             </strong>
           </div>
         </Tooltip>
         <div className="cockpit-telemetry-pill">
           <span>核心模块{PERIOD_AVG_LABEL[timeUnit]}操作</span>
           <strong className="tabular-nums">
-            <AnimatedNumber value={userActivities.summary.avgDailyOps} suffix=" 次" />
+            <AnimatedNumber value={userActivities.summary.avgDailyOps} suffix=" 次" animateOnMount={false} />
           </strong>
         </div>
       </div>

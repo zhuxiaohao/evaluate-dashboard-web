@@ -66,7 +66,7 @@
   contain: layout style;
   z-index: 60;
   transition:
-    width 240ms var(--ease-out-expo),
+    width 180ms var(--ease-ui),
     background-color var(--dur-mid) var(--ease-ui);
 }
 
@@ -91,7 +91,6 @@
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
   overflow: hidden;
-  transition: gap 220ms var(--ease-out-expo);
 }
 
 .app-sidebar__logo {
@@ -117,9 +116,8 @@
   opacity: 1;
   transform: translateX(0);
   transition:
-    opacity 160ms var(--ease-ui) 60ms,
-    transform 180ms var(--ease-out-expo) 60ms,
-    max-width 220ms var(--ease-out-expo);
+    opacity 150ms var(--ease-ui),
+    transform 150ms var(--ease-ui);
 }
 
 .app-sidebar__brand-text {
@@ -136,9 +134,8 @@
   transform: translateX(-6px);
   pointer-events: none;
   transition:
-    opacity 100ms ease-out 0ms,
-    transform 100ms ease-out 0ms,
-    max-width 180ms var(--ease-out-expo) 40ms;
+    opacity 120ms var(--ease-ui),
+    transform 120ms var(--ease-ui);
 }
 
 .app-sidebar__brand-name {
@@ -186,7 +183,6 @@
   text-align: left;
   overflow: hidden;
   transition:
-    height 220ms var(--ease-out-expo),
     color var(--dur-fast) var(--ease-ui),
     background-color var(--dur-fast) var(--ease-ui);
 }
@@ -202,8 +198,8 @@
   transform: translate(-50%, -50%) scaleX(0);
   opacity: 0;
   transition:
-    opacity 160ms var(--ease-ui),
-    transform 200ms var(--ease-out-expo);
+    opacity 150ms var(--ease-ui),
+    transform 150ms var(--ease-ui);
 }
 
 .app-sidebar--collapsed .app-sidebar__group-title {
@@ -272,8 +268,8 @@
   grid-template-rows: 1fr;
   opacity: 1;
   transition:
-    grid-template-rows 220ms var(--ease-out-expo),
-    opacity 180ms var(--ease-ui);
+    grid-template-rows 180ms var(--ease-ui),
+    opacity 150ms var(--ease-ui);
 }
 
 .app-sidebar__group-collapse--closed {
@@ -289,7 +285,7 @@
   flex-direction: column;
   gap: 3px;
   transform: translateY(0);
-  transition: transform 220ms var(--ease-out-expo);
+  transition: transform 180ms var(--ease-ui);
 }
 
 .app-sidebar__group-collapse > .app-sidebar__group-list > :first-child {
@@ -321,7 +317,6 @@
   transition:
     background-color var(--dur-fast) var(--ease-ui),
     color var(--dur-fast) var(--ease-ui),
-    gap 220ms var(--ease-out-expo),
     transform var(--dur-fast) var(--ease-ui);
 }
 
@@ -403,8 +398,7 @@
   overflow: hidden;
   transition:
     background-color var(--dur-fast) var(--ease-ui),
-    color var(--dur-fast) var(--ease-ui),
-    gap 220ms var(--ease-out-expo);
+    color var(--dur-fast) var(--ease-ui);
 }
 
 .app-sidebar__collapse-btn:hover {
@@ -678,6 +672,8 @@
   background: var(--line);
 }
 .view-switch__thumb {
+  --thumb-x: 0px;
+  --thumb-scale: 1;
   position: absolute;
   top: 4px;
   bottom: 4px;
@@ -688,10 +684,11 @@
     inset 0 0 0 1px rgba(var(--screen-brand-rgb), 0.42),
     inset 0 -2px 0 0 var(--screen-brand);
   pointer-events: none;
+  transform-origin: left center;
+  transform: translateX(var(--thumb-x)) scaleX(var(--thumb-scale));
   transition:
     transform 240ms var(--ease-ui),
-    width 240ms var(--ease-ui),
-    opacity 160ms ease-out;
+    opacity 150ms var(--ease-ui);
 }
 .app-topbar--light .view-switch__thumb {
   background: var(--brand-soft);

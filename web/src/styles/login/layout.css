@@ -52,7 +52,6 @@
 .login-aurora-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(96px);
   will-change: transform;
   pointer-events: none;
 }
@@ -62,7 +61,12 @@
   height: min(52vw, 680px);
   top: -18%;
   left: -6%;
-  background: radial-gradient(circle, rgba(var(--brand-rgb), 0.24) 0%, rgba(5, 11, 24, 0) 72%);
+  background: radial-gradient(
+    circle,
+    rgba(var(--brand-rgb), 0.18) 0%,
+    rgba(var(--brand-rgb), 0.08) 38%,
+    rgba(5, 11, 24, 0) 72%
+  );
   animation: loginAuroraDriftPrimary 18s ease-in-out infinite alternate;
 }
 
@@ -84,19 +88,39 @@
 }
 
 .login-aurora-layer--cyan {
-  background: radial-gradient(circle, rgba(var(--screen-cyan-rgb), 0.24) 0%, rgba(5, 11, 24, 0) 72%);
+  background: radial-gradient(
+    circle,
+    rgba(var(--screen-cyan-rgb), 0.18) 0%,
+    rgba(var(--screen-cyan-rgb), 0.07) 38%,
+    rgba(5, 11, 24, 0) 72%
+  );
 }
 
 .login-aurora-layer--green {
-  background: radial-gradient(circle, rgba(var(--screen-green-rgb), 0.24) 0%, rgba(5, 11, 24, 0) 72%);
+  background: radial-gradient(
+    circle,
+    rgba(var(--screen-green-rgb), 0.18) 0%,
+    rgba(var(--screen-green-rgb), 0.07) 38%,
+    rgba(5, 11, 24, 0) 72%
+  );
 }
 
 .login-aurora-layer--purple {
-  background: radial-gradient(circle, rgba(var(--screen-purple-rgb), 0.24) 0%, rgba(5, 11, 24, 0) 72%);
+  background: radial-gradient(
+    circle,
+    rgba(var(--screen-purple-rgb), 0.18) 0%,
+    rgba(var(--screen-purple-rgb), 0.07) 38%,
+    rgba(5, 11, 24, 0) 72%
+  );
 }
 
 .login-aurora-layer--orange {
-  background: radial-gradient(circle, rgba(var(--screen-orange-rgb), 0.24) 0%, rgba(5, 11, 24, 0) 72%);
+  background: radial-gradient(
+    circle,
+    rgba(var(--screen-orange-rgb), 0.18) 0%,
+    rgba(var(--screen-orange-rgb), 0.07) 38%,
+    rgba(5, 11, 24, 0) 72%
+  );
 }
 
 .login-gateway[data-tone='cyan'] .login-aurora-layer--cyan,

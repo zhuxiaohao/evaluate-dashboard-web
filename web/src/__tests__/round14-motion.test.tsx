@@ -17,9 +17,9 @@ describe('Round 14 全站加载与数据填充动效', () => {
   it('withMotionPreference 注入默认生长与平滑更新动画，显式 false 时保持关闭', () => {
     const enhanced = withMotionPreference({} as EChartOption) as Record<string, unknown>
     expect(enhanced.animation).toBe(true)
-    expect(enhanced.animationDuration).toBe(720)
-    expect(enhanced.animationEasing).toBe('quarticOut')
-    expect(enhanced.animationDurationUpdate).toBe(460)
+    expect(enhanced.animationDuration).toBe(560)
+    expect(enhanced.animationEasing).toBe('cubicOut')
+    expect(enhanced.animationDurationUpdate).toBe(380)
     expect(enhanced.animationEasingUpdate).toBe('cubicInOut')
     expect(enhanced.animationDelay).toBe(0)
     expect(enhanced.animationDelayUpdate).toBe(0)

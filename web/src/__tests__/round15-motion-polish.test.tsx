@@ -29,7 +29,7 @@ afterEach(() => {
 })
 
 describe('Round 15 全站动效丝滑质感与防生硬回归门禁', () => {
-  it('withMotionPreference 按 series.type 编排柱折动效且根级 animationDelay 为 0', () => {
+  it('withMotionPreference 组合图柱折严格同步（520ms cubicOut / delay 0）且根级 delay 为 0', () => {
     const data30 = Array.from({ length: 30 }, (_, i) => i + 1)
     const enhanced = withMotionPreference({
       series: [
@@ -46,22 +46,19 @@ describe('Round 15 全站动效丝滑质感与防生硬回归门禁', () => {
     const line1 = series[1]
     const line2 = series[2]
 
-    expect(typeof bar.animationDelay).toBe('function')
-    const barDelay = bar.animationDelay as (idx: number) => number
-    expect(barDelay(15)).toBeLessThan(barDelay(29))
-    expect(barDelay(29)).toBeLessThanOrEqual(220)
-    expect(bar.animationDuration).toBe(720)
-    expect(bar.animationEasing).toBe('quarticOut')
+    expect(bar.animationDelay).toBe(0)
+    expect(bar.animationDuration).toBe(520)
+    expect(bar.animationEasing).toBe('cubicOut')
     expect(bar.animationDelayUpdate).toBe(0)
 
-    expect(line1.animationDelay).toBe(160)
-    expect(line2.animationDelay).toBe(160)
-    expect(line1.animationDuration).toBe(820)
+    expect(line1.animationDelay).toBe(0)
+    expect(line2.animationDelay).toBe(0)
+    expect(line1.animationDuration).toBe(520)
     expect(line1.animationEasing).toBe('cubicOut')
     expect(line1.animationDelayUpdate).toBe(0)
   })
 
-  it('useEChart 在切换不同系列名或 yAxis 数量时先 clear 再 notMerge 渲染，同视角更新保持 morph', () => {
+  it('useEChart 在切换不同系列名或 yAxis 数量时不再调用 clear()，直接走轻量 notMerge 渲染', () => {
     const optA = {
       yAxis: [{ type: 'value' }, { type: 'value' }],
       series: [
@@ -112,36 +109,33 @@ describe('Round 15 全站动效丝滑质感与防生硬回归门禁', () => {
     )
 
     rerender({ option: optBNameDiff })
-    expect(mockChartInstance.clear).toHaveBeenCalledTimes(1)
+    expect(mockChartInstance.clear).not.toHaveBeenCalled()
     expect(mockChartInstance.setOption).toHaveBeenLastCalledWith(
-      expect.any(Object),
+      expect.objectContaining({ animationDuration: 420, animationDelay: 0 }),
       expect.objectContaining({ notMerge: true, lazyUpdate: false }),
     )
 
     mockChartInstance.getOption.mockReturnValue(optBNameDiff)
     rerender({ option: optCYAxisDiff })
-    expect(mockChartInstance.clear).toHaveBeenCalledTimes(2)
+    expect(mockChartInstance.clear).not.toHaveBeenCalled()
     expect(mockChartInstance.setOption).toHaveBeenLastCalledWith(
-      expect.any(Object),
+      expect.objectContaining({ animationDuration: 420, animationDelay: 0 }),
       expect.objectContaining({ notMerge: true, lazyUpdate: false }),
     )
     result.current(null)
   })
 
-  it('useCountUp 首帧起始值 <= 目标值，杜绝先满后跌再涨的倒退闪烁', () => {
-    expect(resolveInitialFrom(2565, true, false)).toBeCloseTo(2565 * 0.62, 4)
-    expect(resolveInitialFrom(2565, true, false)).toBeLessThan(2565)
-    expect(resolveInitialFrom(1.2, true, false)).toBeCloseTo(1.2 * 0.72, 4)
-    expect(resolveInitialFrom(1.2, true, false)).toBeLessThan(1.2)
+  it('useCountUp 默认挂载直出终值，显式开启 animateOnMount 时从 0 平滑起跳', () => {
     expect(resolveInitialFrom(2565, false, false)).toBe(2565)
+    expect(resolveInitialFrom(2565, true, false)).toBe(0)
+    expect(resolveInitialFrom(1.2, true, false)).toBe(0)
     expect(resolveInitialFrom(0, true, false)).toBe(0)
 
     const origUa = navigator.userAgent
     Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 Chrome/130', configurable: true })
     try {
-      const { result } = renderHook(() => useCountUp(2565, 560, true))
-      expect(result.current).toBeLessThanOrEqual(2565)
-      expect(result.current).toBeCloseTo(2565 * 0.62, 2)
+      const { result } = renderHook(() => useCountUp(2565, 420, true))
+      expect(result.current).toBe(0)
     } finally {
       Object.defineProperty(navigator, 'userAgent', { value: origUa, configurable: true })
     }

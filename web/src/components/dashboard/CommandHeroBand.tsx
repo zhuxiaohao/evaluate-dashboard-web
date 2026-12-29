@@ -37,8 +37,12 @@ export default function CommandHeroBand({
 
   if (loading && signals.totalOrgans === 0) {
     return (
-      <div className="cockpit-panel">
-        <SkeletonRows rows={3} />
+      <div className="kpi-grid cockpit-hero-grid" aria-busy="true">
+        {[0, 1, 2, 3].map((idx) => (
+          <div key={idx} className="clean-kpi-card lux-card">
+            <SkeletonRows rows={2} />
+          </div>
+        ))}
       </div>
     )
   }

@@ -4,21 +4,12 @@
 .dash-card.ant-card {
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  background: var(--surface-glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--surface-solid);
   box-shadow: var(--shadow-card);
   /* 与同行的漏斗卡等高：卡片铺满列高，图表区随剩余空间伸展 */
   height: 100%;
   display: flex;
   flex-direction: column;
-}
-@media (max-width: 767px) {
-  .dash-card.ant-card {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    background: var(--surface-solid);
-  }
 }
 .dash-card .ant-card-head {
   border-bottom: 1px solid var(--line-soft);
