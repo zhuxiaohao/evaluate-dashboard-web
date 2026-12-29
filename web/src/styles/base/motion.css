@@ -77,12 +77,9 @@
 
 @media (hover: hover) {
   .lux-card:hover {
+    transform: translateY(-2px);
     border-color: var(--spotlight-border);
     box-shadow: var(--shadow-hover);
-  }
-
-  .lux-card--interactive:hover {
-    transform: translateY(-2px);
   }
 }
 
@@ -102,11 +99,23 @@
   font-variant-numeric: tabular-nums;
 }
 
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .app-main > .view-stage {
   display: flex;
   flex-direction: column;
   gap: var(--gap-section);
   min-width: 0;
+  animation: viewEnter 220ms var(--ease-out-expo) backwards;
 }
 
 /* 全局无障碍减弱动效降级 */

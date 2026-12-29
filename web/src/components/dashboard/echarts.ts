@@ -180,9 +180,12 @@ function adaptOptionForDarkMode(node: unknown, key?: string): unknown {
 export function withMotionPreference(option: EChartOption): EChartOption {
   const raw = option as Record<string, unknown>
   const base =
-    prefersReducedMotion() || raw.animation !== true
+    prefersReducedMotion() || raw.animation === false
       ? ({ ...raw, animation: false } as Record<string, unknown>)
-      : { ...raw }
+      : ({ ...raw, animation: true, animationDuration: raw.animationDuration ?? 360 } as Record<
+          string,
+          unknown
+        >)
   const themed = isDocumentDarkMode() ? (adaptOptionForDarkMode(base) as Record<string, unknown>) : base
   if (
     isCoarsePointer() &&
