@@ -221,7 +221,7 @@ describe('Round 5 深度细节打磨', () => {
       const options = screen.getAllByRole('option')
       const matched = options.filter((option) => option.textContent?.includes('智慧教学'))
       expect(matched).toHaveLength(1)
-      expect(matched[0].textContent).toContain('智慧教学与雷达')
+      expect(matched[0].textContent).toContain('智慧教学分析')
     })
   })
 

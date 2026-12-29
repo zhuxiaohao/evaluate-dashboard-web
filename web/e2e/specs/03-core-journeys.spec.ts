@@ -45,7 +45,7 @@ test.describe('核心交互链路：筛选同步与侧边栏', () => {
     await page.locator('.overview-module-card').filter({ hasText: '智慧教学' }).click()
     await page.waitForTimeout(300)
     await expect(page).toHaveURL(/view=zhjx/)
-    await expect(page.locator('header.app-topbar h1')).toHaveText('智慧教学与雷达')
+    await expect(page.locator('header.app-topbar h1')).toHaveText('智慧教学分析')
 
     await page.locator('.app-sidebar [data-view-key="content"]').click()
     await page.waitForTimeout(350)

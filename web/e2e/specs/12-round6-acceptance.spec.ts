@@ -73,7 +73,7 @@ test.describe('Round 6 必测验收清单', () => {
 
     await page.goto('/?view=zhjx')
     await page.waitForLoadState('networkidle')
-    await expect(page.locator('header.app-topbar h1')).toHaveText('智慧教学与雷达')
+    await expect(page.locator('header.app-topbar h1')).toHaveText('智慧教学分析')
 
     const scrollable = await page.evaluate(
       () => document.documentElement.scrollHeight > window.innerHeight + 200,

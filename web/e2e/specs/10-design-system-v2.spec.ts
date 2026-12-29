@@ -3,7 +3,7 @@ import { attachErrorCollector, expectNoHorizontalOverflow } from '../fixtures/as
 import { setupMockApi } from '../fixtures/mockApi'
 
 test.describe('Design System 2.0 与四模块合并验收', () => {
-  test('侧栏升级为 5 组 16 项，?view=zhjx 直接渲染独立智慧教学与雷达页', async ({ page }) => {
+  test('侧栏升级为 5 组 17 项，?view=zhjx 直接渲染独立智慧教学分析页', async ({ page }) => {
     const errors = attachErrorCollector(page)
     await page.setViewportSize({ width: 1440, height: 900 })
     await setupMockApi(page, { authenticated: true })
@@ -12,10 +12,10 @@ test.describe('Design System 2.0 与四模块合并验收', () => {
     await page.waitForTimeout(300)
 
     await expect(page.locator('.app-sidebar__group')).toHaveCount(5)
-    await expect(page.locator('.app-sidebar__item')).toHaveCount(16)
+    await expect(page.locator('.app-sidebar__item')).toHaveCount(17)
     await expect(page.locator('.app-sidebar [data-view-key="zhjx"]')).toHaveCount(1)
     await expect(page.locator('.app-sidebar [data-view-key="onboarding"]')).toHaveCount(1)
-    await expect(page.locator('header.app-topbar h1')).toHaveText('智慧教学与雷达')
+    await expect(page.locator('header.app-topbar h1')).toHaveText('智慧教学分析')
     await expect(page.getByText(/智慧教学使用明细诊断/)).toBeVisible()
     await expectNoHorizontalOverflow(page, 'zhjx-standalone-view')
     expect(errors).toEqual([])
@@ -56,10 +56,10 @@ test.describe('Design System 2.0 与四模块合并验收', () => {
     const input = page.getByRole('textbox', { name: '全局命令搜索' })
     await expect(input).toBeVisible()
     await input.fill('智慧教学')
-    await expect(page.getByRole('option', { name: /智慧教学与雷达/ }).first()).toBeVisible()
-    await page.getByRole('option', { name: /智慧教学与雷达/ }).first().click()
+    await expect(page.getByRole('option', { name: /智慧教学分析/ }).first()).toBeVisible()
+    await page.getByRole('option', { name: /智慧教学分析/ }).first().click()
     await page.waitForTimeout(400)
-    await expect(page.locator('header.app-topbar h1')).toHaveText('智慧教学与雷达')
+    await expect(page.locator('header.app-topbar h1')).toHaveText('智慧教学分析')
     await expect(page.getByText(/智慧教学使用明细诊断/)).toBeVisible()
 
     await page.keyboard.press('Control+k')

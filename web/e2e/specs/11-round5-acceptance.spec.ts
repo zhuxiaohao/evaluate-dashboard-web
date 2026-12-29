@@ -60,7 +60,7 @@ test.describe('Round 5 必测验收清单', () => {
     // zhjx 直达：独立页面也需初始化负责人下拉目录（不依赖总览 rewrite 请求）
     await page.goto('/?view=zhjx')
     await page.waitForLoadState('networkidle')
-    await expect(page.locator('header.app-topbar h1')).toHaveText('智慧教学与雷达')
+    await expect(page.locator('header.app-topbar h1')).toHaveText('智慧教学分析')
     await openSalespersonSelect(page)
     await expect(page.locator('.ant-select-item-option').filter({ hasText: '张运营' }).first()).toBeVisible()
     await expect(page.locator('.ant-select-item-option').filter({ hasText: '李运营' }).first()).toBeVisible()
@@ -338,7 +338,7 @@ test.describe('Round 5 必测验收清单', () => {
     const matchedOptions = page.getByRole('option').filter({ hasText: '智慧教学' })
     await expect(matchedOptions.first()).toBeVisible()
     await expect(matchedOptions).toHaveCount(1)
-    await expect(matchedOptions.first()).toContainText('智慧教学与雷达')
+    await expect(matchedOptions.first()).toContainText('智慧教学分析')
     await page.keyboard.press('Escape')
     expect(errors).toEqual([])
   })

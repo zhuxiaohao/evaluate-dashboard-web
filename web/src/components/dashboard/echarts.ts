@@ -50,12 +50,6 @@ export async function ensureEChartsFeatures(_option: EChartOption | null): Promi
   return Promise.resolve()
 }
 
-export function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    : false
-}
-
 /**
  * 中心化注入 ECharts 入场与筛选更新动效（按 series.type 精准编排，避免折线点线分离与柱图后半砸墙）；
  * 仅当调用方显式写了 animation === false 时保持关闭。

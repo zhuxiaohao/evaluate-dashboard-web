@@ -102,3 +102,49 @@ def test_export_endpoints_enforce_menu_permissions(env):
     pack_resp = client.post("/organ/statistics/exportExecutivePack", headers=viewer_headers, json={})
     assert pack_resp.status_code == 200
     assert pack_resp.content[:4] == b"PK\x03\x04"
+
+
+def test_trigger_digest_preview_enforces_menu_permissions(env, monkeypatch):
+    from app.services import digest_builder
+
+    monkeypatch.setattr(digest_builder, "build_daily_risk_markdown", lambda: ("日报", "内容"))
+    client = TestClient(app)
+    sa_headers = _login(client, "admin", "AdminPass2026")
+
+    # 未登录返回 401
+    assert client.post("/organ/statistics/triggerDigestPreview", json={"type": "daily_risk", "dryRun": True}).status_code == 401
+
+    # 无 risk/ops 权限的 ADMIN 被拒绝（403）
+    assert client.post(
+        "/users",
+        headers=sa_headers,
+        json={
+            "username": "admin_no_ops",
+            "password": "AdminPass2026",
+            "displayName": "无运维管理员",
+            "role": "ADMIN",
+            "menuPermissions": ["overview"],
+        },
+    ).status_code == 200
+    no_ops_headers = _login(client, "admin_no_ops", "AdminPass2026")
+    assert client.post("/organ/statistics/triggerDigestPreview", headers=no_ops_headers, json={"type": "daily_risk", "dryRun": True}).status_code == 403
+
+    # 含 risk 权限的 ADMIN 放行预览
+    assert client.post(
+        "/users",
+        headers=sa_headers,
+        json={
+            "username": "admin_risk",
+            "password": "AdminPass2026",
+            "displayName": "风险管理员",
+            "role": "ADMIN",
+            "menuPermissions": ["risk"],
+        },
+    ).status_code == 200
+    risk_headers = _login(client, "admin_risk", "AdminPass2026")
+    ok_resp = client.post("/organ/statistics/triggerDigestPreview", headers=risk_headers, json={"type": "daily_risk", "dryRun": True})
+    assert ok_resp.status_code == 200
+    assert ok_resp.json()["data"]["dryRun"] is True
+
+    # SUPER_ADMIN 自动放行
+    assert client.post("/organ/statistics/triggerDigestPreview", headers=sa_headers, json={"type": "daily_risk", "dryRun": True}).status_code == 200

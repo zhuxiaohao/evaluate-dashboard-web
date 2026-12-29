@@ -39,8 +39,12 @@ describe('Round 12 色彩语义、静态 PALETTE 清零与术语门禁', () => {
     }
     expect(offenders).toEqual([])
     // AppHeader / principal 仅允许在 isDark 条件分支中回退浅色 canvas
-    expect(RAW_SOURCES['../components/AppHeader.tsx']).toContain('isDark ? DARK_PALETTE.canvas : PALETTE.canvas')
-    expect(RAW_SOURCES['../components/principal/index.tsx']).toContain('isDark ? DARK_PALETTE.canvas : PALETTE.canvas')
+    expect(RAW_SOURCES['../components/AppHeader.tsx']).toContain(
+      'isDark ? DARK_PALETTE.canvas : PALETTE.canvas',
+    )
+    expect(RAW_SOURCES['../components/principal/index.tsx']).toContain(
+      'isDark ? DARK_PALETTE.canvas : PALETTE.canvas',
+    )
   })
 
   it('深浅模式四大模块色互不相等且深色 jnc 不撞色 brand', () => {

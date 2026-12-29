@@ -434,6 +434,16 @@ export async function setupMockApi(page: Page, options: MockAuthOptions = {}) {
     if (path.endsWith('/auth/pwdLogin') || path.endsWith('/auth/smsLogin') || path.endsWith('/auth/refreshToken')) {
       return jsonOk(route, 'e2e-mock-token')
     }
+    if (path.endsWith('/auth/me')) {
+      return jsonOk(route, {
+        id: 1,
+        username: 'admin',
+        displayName: 'E2E 管理员',
+        role: portal === 'principal' ? 'PRINCIPAL' : 'SUPER_ADMIN',
+        status: 1,
+        menuPermissions: [],
+      })
+    }
     if (path.endsWith('/auth/wxQrUrl')) {
       return jsonOk(route, { state: 'mock-state', qrUrl: 'https://data.21weixiao.com/mock-qr', expireSeconds: 300 })
     }

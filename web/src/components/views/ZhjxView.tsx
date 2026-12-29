@@ -17,7 +17,7 @@ import '../../styles/cockpit.css'
 
 const ACTIVITY_FETCH_LIMIT = 200
 
-/** 智慧教学与雷达独立页入参 */
+/** 智慧教学分析独立页入参 */
 interface ZhjxViewProps {
   active?: boolean
   matrix: OrganMatrixRowVO[]

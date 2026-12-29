@@ -375,6 +375,7 @@ async def trigger_digest_preview(request: Request):
     user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
     if role_id(user) != ROLE_ADMIN:
         raise HTTPException(status_code=403, detail="仅管理员可执行播报预览")
+    require_menu_permission(user, "risk", "ops")
     body = await _json_dict(request, allow_empty=True)
     digest_type = str(body.get("type") or "daily_risk").strip()
     dry_run = _parse_bool(body.get("dryRun"), default=True)
