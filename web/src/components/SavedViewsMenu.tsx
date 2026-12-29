@@ -35,7 +35,7 @@ function writeViews(views: SavedView[]): void {
 const SEARCH_LABELS: Record<string, string> = {
   sp: '负责人',
   city: '城市',
-  organ: '机构',
+  organ: '所属机构',
   garden: '园所',
   tier: '健康等级',
   start: '开始',
@@ -252,7 +252,7 @@ export default function SavedViewsMenu({ currentSearch, onApply }: SavedViewsMen
             onPressEnter={save}
           />
           <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>
-            将保存当前负责人、城市、机构、园所、健康等级、周期、粒度、排序及开关状态。
+            将保存当前负责人、城市、所属机构、园所、健康等级、周期、粒度、排序及开关状态。
           </div>
           {currentSearch && <Tag color="processing">条件已就绪</Tag>}
         </Space>

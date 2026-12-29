@@ -116,7 +116,7 @@ export default function CommandPaletteModal({
               id: 'tool-filter',
               group: '快捷工具',
               label: '打开高级筛选抽屉',
-              desc: '按负责人、城市、统计周期、机构与健康等级筛选',
+              desc: '按负责人、城市、统计周期、所属机构与健康等级筛选',
               tag: '工具',
               keywords: 'filter 筛选 负责人 城市 周期 健康等级',
               icon: <FilterOutlined />,

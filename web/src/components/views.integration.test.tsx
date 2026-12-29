@@ -198,7 +198,7 @@ describe('五大核心视图集成测试', () => {
         onPageChange={vi.fn()}
       />,
     )
-    expect(screen.getByText('管辖机构总数')).toBeTruthy()
+    expect(screen.getByText('管辖园所总数')).toBeTruthy()
     fireEvent.click(screen.getByText('查看模块明细'))
     expect(onSelectOrgan).toHaveBeenCalledWith(sampleOrgan)
   })

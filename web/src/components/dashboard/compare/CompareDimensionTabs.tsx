@@ -179,14 +179,14 @@ export default function CompareDimensionTabs({
 
   const organColumns: NonNullable<TableProps<OrganPeriodCompareRowVO>['columns']> = [
     {
-      title: '机构 / 园所',
+      title: '园所 / 所属机构',
       width: isMobile ? 160 : 240,
       fixed: isMobile ? undefined : 'left',
       render: (_, r) => (
         <div>
-          <div className="ui-fw-600 ui-text-ink">{displayText(r.organName)}</div>
+          <div className="ui-fw-600 ui-text-ink">{displayText(r.gardenName || r.organName)}</div>
           <div className="ui-text-muted">
-            {displayText(r.gardenName)} · {r.cityName || '-'} · {r.salesperson || '未分配'}
+            {displayText(r.organName)} · {r.cityName || '-'} · {r.salesperson || '未分配'}
           </div>
         </div>
       ),
@@ -314,7 +314,7 @@ export default function CompareDimensionTabs({
               <Input.Search
                 size="small"
                 allowClear
-                placeholder="搜园所 / 机构 / 城市 / 负责人"
+                placeholder="搜园所 / 所属机构 / 城市 / 负责人"
                 className="compare-dim-controls__search"
                 value={searchInput}
                 onChange={(e) => {
@@ -355,7 +355,7 @@ export default function CompareDimensionTabs({
                   downloadCsv(
                     organRows,
                     [
-                      { title: '机构', render: (r) => r.organName || `机构#${r.organId}` },
+                      { title: '所属机构', render: (r) => r.organName || `园所#${r.organId}` },
                       { title: '园所', render: (r) => r.gardenName || '' },
                       { title: '负责人', render: (r) => r.salesperson || '未分配' },
                       { title: '城市', render: (r) => r.cityName || '' },

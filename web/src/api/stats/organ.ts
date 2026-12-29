@@ -388,7 +388,7 @@ export function fetchSyncHistory(config?: RequestConfig): Promise<SyncHistoryVO[
 }
 
 export function fetchRiskWebhookConfig(config?: RequestConfig): Promise<RiskWebhookConfigVO> {
-  return apiClient.get<RiskWebhookConfigVO>(withOpenAccess(`${STATS_BASE}/riskWebhook`), undefined, {
+  return apiClient.get<RiskWebhookConfigVO>(`${STATS_BASE}/riskWebhook`, undefined, {
     signal: config?.signal,
   })
 }

@@ -478,7 +478,7 @@ export default function QuadrantActionRow({
                     const isSlide = item.trendType === 'SLIDE'
                     const color = isSlide ? CSS_PALETTE.dangerStrong : CSS_PALETTE.success
                     const borderColor = isSlide ? TIER_HEX.D : TIER_HEX.A
-                    const displayTitle = item.gardenName || item.organName || `机构#${item.organId}`
+                    const displayTitle = item.gardenName || item.organName || `园所#${item.organId}`
                     const rowKey = `${item.organId}-${item.gardenId ?? 0}`
                     const openDeltaOrgan = () =>
                       onSelectOrgan(

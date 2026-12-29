@@ -226,7 +226,7 @@ export default function RiskAlertPanel({
     downloadCsv(
       rows,
       [
-        { title: '机构', render: (r) => r.organName || `机构#${r.organId}` },
+        { title: '所属机构', render: (r) => r.organName || `园所#${r.organId}` },
         { title: '园所', render: (r) => r.gardenName || '' },
         { title: '负责人', render: (r) => r.salesperson || '未分配' },
         { title: '城市', render: (r) => r.cityName || '' },
@@ -250,7 +250,7 @@ export default function RiskAlertPanel({
     const grouped = new Map<string, string[]>()
     digestRows.forEach((row) => {
       const owner = row.salesperson || '未分配'
-      const name = row.gardenName || row.organName || `机构#${row.organId}`
+      const name = row.gardenName || row.organName || `园所#${row.organId}`
       const list = grouped.get(owner) ?? []
       list.push(`${name}(${formatNumber(row.healthScore)}分)`)
       grouped.set(owner, list)
@@ -561,10 +561,10 @@ export default function RiskAlertPanel({
           locale={{ emptyText: '当前筛选范围下暂无 D 级高危园所' }}
           columns={[
             {
-              title: '机构 / 园所',
+              title: '园所 / 所属机构',
               width: 220,
               ellipsis: true,
-              render: (_: unknown, r: OrganMatrixRowVO) => r.gardenName || r.organName || `机构#${r.organId}`,
+              render: (_: unknown, r: OrganMatrixRowVO) => r.gardenName || r.organName || `园所#${r.organId}`,
             },
             { title: '负责人', dataIndex: 'salesperson', width: 95, render: (v?: string) => v || '未分配' },
             { title: '城市', dataIndex: 'cityName', width: 90, render: (v?: string) => v || '—' },
@@ -772,7 +772,7 @@ export default function RiskAlertPanel({
                     return (
                       <div className="risk-alert__row" key={key}>
                         <button type="button" className="risk-alert__org" onClick={() => onSelectOrgan(row)}>
-                          {row.gardenName || row.organName || `机构#${row.organId}`}
+                          {row.gardenName || row.organName || `园所#${row.organId}`}
                           <span className="risk-alert__score tabular-nums">
                             {formatNumber(row.healthScore)} 分 · {row.healthTier}
                           </span>

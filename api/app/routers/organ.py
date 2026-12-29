@@ -308,9 +308,10 @@ def sync_status(request: Request):
     return ok(organ_core.sync_history(masked))
 
 
-@router.get(["/organ/statistics/riskWebhook", "/organ/statistics/riskWebhook/open"])
+@router.get("/organ/statistics/riskWebhook")
 def risk_webhook(request: Request):
-    _um(request)
+    user = require_login(request.headers, allow_guest=False)
+    require_menu_permission(user, "risk")
     return ok(organ_core.get_risk_webhook_config())
 
 

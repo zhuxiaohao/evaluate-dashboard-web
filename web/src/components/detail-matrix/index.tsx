@@ -105,11 +105,11 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
 
   const kpiCards = [
     {
-      label: '管辖机构总数',
+      label: '管辖园所总数',
       value: formatNumber(kpi.total),
       numericValue: kpi.total,
       unit: '家',
-      caption: salesperson ? `当前负责人：${salesperson}` : '全平台机构总数（已去重）',
+      caption: salesperson ? `当前负责人：${salesperson}` : '全平台园所总数（已去重）',
       icon: <DatabaseOutlined />,
       accent: CSS_PALETTE.brand,
       footer: (
@@ -134,7 +134,7 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
       ),
     },
     {
-      label: '有核心产出机构',
+      label: '有核心产出园所',
       value: formatNumber(kpi.active),
       numericValue: kpi.active,
       unit: '家',

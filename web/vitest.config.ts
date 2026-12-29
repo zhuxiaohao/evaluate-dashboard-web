@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
+    css: { include: [/\?raw/] },
     setupFiles: ['src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}', 'tracker/**/*.test.mjs'],
     // 覆盖率默认关闭；安装 @vitest/coverage-v8 后可用 npm test -- --coverage 开启（issues/125 Q-01）

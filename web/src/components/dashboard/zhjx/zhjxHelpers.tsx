@@ -297,7 +297,7 @@ export function buildZhjxGardenColumns(params: {
   const { isMobile, onSelectOrgan, setFollowTarget, setFollowContent } = params
   const gardenColumns: TableProps<ZhjxCourseGardenVO>['columns'] = [
     {
-      title: '园所 / 机构',
+      title: '园所 / 所属机构',
       width: isMobile ? 190 : 240,
       render: (_, r) => (
         <div>
@@ -438,7 +438,7 @@ export function buildZhjxTeacherColumns(params: {
         ),
     },
     {
-      title: '所属园所 / 机构',
+      title: '园所 / 所属机构',
       width: 220,
       render: (_, r) => (
         <div>

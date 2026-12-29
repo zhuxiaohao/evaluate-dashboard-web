@@ -375,14 +375,14 @@ export default function CoveredGardensDrawer({
         />
         <span style={{ fontSize: 12, color: CSS_PALETTE.muted }}>
           {coverageStatus === 'silent'
-            ? `共 ${formatNumber(total)} 个在册但零产出园所 · 按机构与园所排序`
+            ? `共 ${formatNumber(total)} 个在册但零产出园所 · 按所属机构与园所排序`
             : `共 ${formatNumber(total)} 个覆盖园所 · 按使用量降序排列 · 展开行可看各班孩子与记录数`}
         </span>
         <Input
           allowClear
           size="small"
           prefix={<SearchOutlined />}
-          placeholder="搜索园所 / 机构 / 城市 / 负责人"
+          placeholder="搜索园所 / 所属机构 / 城市 / 负责人"
           value={keywordInput}
           onChange={(event) => setKeywordInput(event.target.value)}
           aria-label="搜索覆盖园所"

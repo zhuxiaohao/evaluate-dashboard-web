@@ -13,7 +13,7 @@ from fastapi.concurrency import run_in_threadpool
 from .base import DualPathRouter as APIRouter
 from fastapi.responses import Response
 
-from ..auth import require_login
+from ..auth import require_login, require_menu_permission
 from ..services import organ_compare, organ_core
 
 router = APIRouter()
@@ -358,6 +358,7 @@ async def _json_dict(request: Request) -> dict:
 @router.post("/organ/statistics/exportSummary")
 async def export_summary(request: Request):
     user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
+    require_menu_permission(user, "detail", "ownerBoard")
     body = await _json_dict(request)
     return await run_in_threadpool(_run_export, organ_core.salesperson_summary, body, user, "负责人管辖汇总")
 
@@ -365,6 +366,7 @@ async def export_summary(request: Request):
 @router.post("/organ/statistics/exportMatrix")
 async def export_matrix(request: Request):
     user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
+    require_menu_permission(user, "detail", "risk", "ownerBoard")
     body = await _json_dict(request)
     return await run_in_threadpool(_run_export, organ_core.export_organ_matrix, body, user, "园所全模块使用矩阵")
 
@@ -372,6 +374,7 @@ async def export_matrix(request: Request):
 @router.post("/organ/statistics/exportTeachers")
 async def export_teachers(request: Request):
     user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
+    require_menu_permission(user, "detail", "activity", "gardenLogin")
     body = await _json_dict(request)
     return await run_in_threadpool(_run_export, organ_core.export_teacher_daily_stats, body, user, "教师活跃与行为明细")
 
@@ -379,6 +382,7 @@ async def export_teachers(request: Request):
 @router.post("/organ/statistics/exportRiskDigest")
 async def export_risk_digest(request: Request):
     user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
+    require_menu_permission(user, "risk")
     body = await _json_dict(request)
     return await run_in_threadpool(_run_multi_export, _risk_sheets, body, user, "风险预警园所明细")
 
@@ -386,6 +390,7 @@ async def export_risk_digest(request: Request):
 @router.post("/organ/statistics/exportPeriodCompare")
 async def export_period_compare(request: Request):
     user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
+    require_menu_permission(user, "compare")
     body = await _json_dict(request)
     return await run_in_threadpool(_run_multi_export, _period_compare_sheets, body, user, "周期对比分析")
 
@@ -393,5 +398,6 @@ async def export_period_compare(request: Request):
 @router.post("/organ/statistics/exportExecutivePack")
 async def export_executive_pack(request: Request):
     user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
+    require_menu_permission(user, "overview", "compare", "detail")
     body = await _json_dict(request)
     return await run_in_threadpool(_run_multi_export, _executive_pack_sheets, body, user, "运营驾驶舱综合汇报包")

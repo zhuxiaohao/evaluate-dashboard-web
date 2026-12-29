@@ -44,6 +44,7 @@ import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 import { copyText as copyToClipboard, isAbortLikeError, messageOf } from '../../utils/format'
 import KpiCard from '../ui/KpiCard'
 import '../../styles/cockpit.css'
+import '../../styles/views/user-manage.css'
 
 type Columns<T> = NonNullable<TableProps<T>['columns']>
 
@@ -338,23 +339,15 @@ export default function UserManageView({
     if (!catalog) return null
     const selectedSet = new Set(selected)
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+      <div className="user-manage-perm-list">
         {catalog.groups.map((group) => {
           const keys = group.items.map((item) => item.key)
           const checkedCount = keys.filter((k) => selectedSet.has(k)).length
           const allChecked = checkedCount === keys.length && keys.length > 0
           const indeterminate = checkedCount > 0 && checkedCount < keys.length
           return (
-            <div
-              key={group.key}
-              style={{
-                padding: 'var(--space-3) var(--space-4)',
-                borderRadius: 'var(--radius-control)',
-                border: `1px solid ${CSS_PALETTE.line}`,
-                background: CSS_PALETTE.surface,
-              }}
-            >
-              <div style={{ marginBottom: 'var(--space-3)' }}>
+            <div key={group.key} className="user-manage-perm-group">
+              <div className="user-manage-perm-group__head">
                 <Checkbox
                   disabled={disabled}
                   checked={allChecked}
@@ -366,32 +359,16 @@ export default function UserManageView({
                     onChange(Array.from(next))
                   }}
                 >
-                  <strong style={{ color: CSS_PALETTE.ink, fontSize: 13 }}>{group.title}</strong>
+                  <strong className="user-manage-perm-group__title">{group.title}</strong>
                 </Checkbox>
               </div>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))',
-                  gap: 'var(--space-2) var(--space-3)',
-                }}
-              >
+              <div className="user-manage-perm-group__grid">
                 {group.items.map((item) => {
                   const checked = selectedSet.has(item.key)
                   return (
                     <Tooltip key={item.key} title={item.description}>
                       <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 'var(--space-2)',
-                          padding: 'var(--space-2) var(--space-3)',
-                          borderRadius: 'var(--radius-md)',
-                          border: `1px solid ${checked ? CSS_PALETTE.brand : CSS_PALETTE.line}`,
-                          background: CSS_PALETTE.surface,
-                          transition: 'border-color 150ms ease',
-                        }}
+                        className={`user-manage-perm-item${checked ? ' user-manage-perm-item--checked' : ''}`}
                       >
                         <Checkbox
                           disabled={disabled}
@@ -402,21 +379,11 @@ export default function UserManageView({
                             else next.delete(item.key)
                             onChange(Array.from(next))
                           }}
-                          style={{ minWidth: 0, flex: 1 }}
+                          className="user-manage-perm-item__checkbox"
                         >
-                          <span style={{ color: CSS_PALETTE.ink, fontSize: 13 }}>{item.label}</span>
+                          <span className="user-manage-perm-item__label">{item.label}</span>
                         </Checkbox>
-                        <span
-                          style={{
-                            fontFamily: 'var(--font-mono)',
-                            fontSize: 11,
-                            color: CSS_PALETTE.muted,
-                            whiteSpace: 'nowrap',
-                            flexShrink: 0,
-                          }}
-                        >
-                          {item.key}
-                        </span>
+                        <span className="user-manage-perm-item__key">{item.key}</span>
                       </div>
                     </Tooltip>
                   )
@@ -446,10 +413,10 @@ export default function UserManageView({
         dataIndex: 'username',
         key: 'username',
         render: (username: string, record) => (
-          <Space size={6} style={{ whiteSpace: 'nowrap' }}>
-            <strong style={{ fontFamily: 'var(--font-mono)', color: CSS_PALETTE.ink }}>{username}</strong>
+          <Space size={6} className="user-manage-nowrap">
+            <strong className="user-manage-mono">{username}</strong>
             {record.id === currentUserId && (
-              <Tag bordered={false} color="processing" style={{ marginInlineEnd: 0 }}>
+              <Tag bordered={false} color="processing" className="user-manage-tag">
                 当前
               </Tag>
             )}
@@ -460,7 +427,7 @@ export default function UserManageView({
         title: '姓名',
         dataIndex: 'displayName',
         key: 'displayName',
-        render: (val?: string) => <span style={{ whiteSpace: 'nowrap' }}>{val || '—'}</span>,
+        render: (val?: string) => <span className="user-manage-nowrap">{val || '—'}</span>,
       },
       {
         title: '身份与菜单权限',
@@ -468,7 +435,7 @@ export default function UserManageView({
         render: (_, record) => {
           if (record.role === 'SUPER_ADMIN') {
             return (
-              <Tag color="purple" bordered={false} style={{ fontWeight: 600, marginInlineEnd: 0 }}>
+              <Tag color="purple" bordered={false} className="user-manage-tag user-manage-tag--strong">
                 全部权限 · 超管
               </Tag>
             )
@@ -477,18 +444,18 @@ export default function UserManageView({
           const preview = perms.slice(0, 3)
           const rest = perms.length - preview.length
           return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ fontSize: 12, color: CSS_PALETTE.muted }}>
+            <div className="user-manage-perms-cell">
+              <span className="user-manage-text-meta">
                 已授权 {perms.length}/{totalMenuCount} 项
               </span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+              <div className="user-manage-perms-cell__tags">
                 {preview.map((k) => (
-                  <Tag key={k} bordered={false} style={{ marginInlineEnd: 0, fontSize: 12 }}>
+                  <Tag key={k} bordered={false} className="user-manage-tag user-manage-tag--compact">
                     {menuLabelMap.get(k) ?? k}
                   </Tag>
                 ))}
                 {rest > 0 && (
-                  <Tag bordered={false} style={{ marginInlineEnd: 0, fontSize: 12 }}>
+                  <Tag bordered={false} className="user-manage-tag user-manage-tag--compact">
                     +{rest}
                   </Tag>
                 )}
@@ -502,11 +469,7 @@ export default function UserManageView({
         dataIndex: 'status',
         key: 'status',
         render: (status: 0 | 1) => (
-          <Tag
-            color={status === 1 ? 'success' : 'error'}
-            bordered={false}
-            style={{ marginInlineEnd: 0, whiteSpace: 'nowrap' }}
-          >
+          <Tag color={status === 1 ? 'success' : 'error'} bordered={false} className="user-manage-tag">
             {status === 1 ? '启用' : '禁用'}
           </Tag>
         ),
@@ -516,9 +479,7 @@ export default function UserManageView({
         dataIndex: 'lastLoginAt',
         key: 'lastLoginAt',
         render: (val?: string | null) => (
-          <span className="tabular-nums" style={{ whiteSpace: 'nowrap' }}>
-            {val || '从未登录'}
-          </span>
+          <span className="tabular-nums user-manage-nowrap">{val || '从未登录'}</span>
         ),
       },
       {
@@ -527,7 +488,7 @@ export default function UserManageView({
         key: 'remark',
         ellipsis: true,
         render: (val?: string) => (
-          <span style={{ color: val ? CSS_PALETTE.slate : CSS_PALETTE.muted, whiteSpace: 'nowrap' }}>
+          <span className={`user-manage-nowrap ${val ? 'user-manage-text-slate' : 'user-manage-text-muted'}`}>
             {val || '—'}
           </span>
         ),
@@ -539,16 +500,10 @@ export default function UserManageView({
           const isSelf = record.id === currentUserId
           const cannotManage = !isSuperAdmin && record.role === 'SUPER_ADMIN'
           if (record.role === 'SUPER_ADMIN' && isSelf) {
-            return (
-              <span style={{ color: CSS_PALETTE.muted, fontSize: 13, whiteSpace: 'nowrap' }}>系统内置</span>
-            )
+            return <span className="user-manage-text-muted user-manage-nowrap">系统内置</span>
           }
           if (cannotManage) {
-            return (
-              <span style={{ color: CSS_PALETTE.muted, fontSize: 13, whiteSpace: 'nowrap' }}>
-                仅超管可操作
-              </span>
-            )
+            return <span className="user-manage-text-muted user-manage-nowrap">仅超管可操作</span>
           }
           return (
             <Space size={6} wrap={false}>
@@ -691,11 +646,8 @@ export default function UserManageView({
       </div>
 
       <div className="cockpit-panel lux-card panel-stagger-in" style={{ '--stagger-i': 1 } as CSSProperties}>
-        <div
-          className="cockpit-panel__header"
-          style={{ flexWrap: 'wrap', gap: 12, justifyContent: 'space-between' }}
-        >
-          <Space wrap style={{ width: isSmallScreen ? '100%' : undefined }}>
+        <div className="cockpit-panel__header user-manage-toolbar">
+          <Space wrap className="user-manage-toolbar__search-wrap">
             <Input
               allowClear
               prefix={<SearchOutlined />}
@@ -705,15 +657,10 @@ export default function UserManageView({
                 setKeyword(e.target.value)
                 setPageNum(1)
               }}
-              style={{ width: isSmallScreen ? '100%' : 'min(260px, 100%)' }}
+              className="user-manage-toolbar__search"
             />
           </Space>
-          <Space
-            style={{
-              width: isSmallScreen ? '100%' : undefined,
-              justifyContent: isSmallScreen ? 'flex-end' : undefined,
-            }}
-          >
+          <Space className="user-manage-toolbar__actions">
             <Button icon={<ReloadOutlined />} onClick={() => void loadData()} loading={loading}>
               刷新
             </Button>
@@ -725,49 +672,23 @@ export default function UserManageView({
 
         <div className={loading && rows.length > 0 ? 'ui-refetching' : undefined}>
           {isSmallScreen ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-              {rows.map((record) => {
+            <div className="user-manage-mobile-list">
+              {rows.map((record, idx) => {
                 const isSelf = record.id === currentUserId
                 const cannotManage = !isSuperAdmin && record.role === 'SUPER_ADMIN'
                 const perms = record.menuPermissions ?? []
                 return (
                   <div
                     key={record.id}
-                    style={{
-                      padding: 'var(--space-3)',
-                      borderRadius: 'var(--radius-lg)',
-                      border: `1px solid ${CSS_PALETTE.line}`,
-                      background: CSS_PALETTE.surface,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 'var(--space-2)',
-                    }}
+                    className="user-manage-mobile-card stagger-in"
+                    style={{ '--stagger-i': idx } as CSSProperties}
                   >
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 'var(--space-2)',
-                      }}
-                    >
-                      <div
-                        style={{
-                          minWidth: 0,
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 6,
-                          flexWrap: 'wrap',
-                        }}
-                      >
-                        <strong style={{ fontFamily: 'var(--font-mono)', color: CSS_PALETTE.ink }}>
-                          {record.username}
-                        </strong>
-                        <span style={{ color: CSS_PALETTE.slate, fontSize: 13 }}>
-                          {record.displayName || '—'}
-                        </span>
+                    <div className="user-manage-mobile-card__head">
+                      <div className="user-manage-mobile-card__identity">
+                        <strong className="user-manage-mono">{record.username}</strong>
+                        <span className="user-manage-text-slate">{record.displayName || '—'}</span>
                         {isSelf && (
-                          <Tag bordered={false} color="processing" style={{ marginInlineEnd: 0 }}>
+                          <Tag bordered={false} color="processing" className="user-manage-tag">
                             当前
                           </Tag>
                         )}
@@ -775,30 +696,24 @@ export default function UserManageView({
                       <Tag
                         color={record.status === 1 ? 'success' : 'error'}
                         bordered={false}
-                        style={{ marginInlineEnd: 0, flexShrink: 0 }}
+                        className="user-manage-tag user-manage-tag--shrink0"
                       >
                         {record.status === 1 ? '启用' : '禁用'}
                       </Tag>
                     </div>
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 'var(--space-2)',
-                        flexWrap: 'wrap',
-                        fontSize: 12,
-                        color: CSS_PALETTE.muted,
-                      }}
-                    >
+                    <div className="user-manage-mobile-card__meta">
                       {record.role === 'SUPER_ADMIN' ? (
-                        <Tag color="purple" bordered={false} style={{ marginInlineEnd: 0, fontWeight: 600 }}>
+                        <Tag
+                          color="purple"
+                          bordered={false}
+                          className="user-manage-tag user-manage-tag--strong"
+                        >
                           全部权限 · 超管
                         </Tag>
                       ) : (
                         <Tag
                           bordered={false}
-                          style={{ marginInlineEnd: 0, cursor: cannotManage ? 'default' : 'pointer' }}
+                          className={`user-manage-tag${cannotManage ? '' : ' user-manage-tag--clickable'}`}
                           onClick={cannotManage ? undefined : () => openPermDrawer(record)}
                         >
                           已授权 {perms.length}/{totalMenuCount} 项
@@ -806,22 +721,12 @@ export default function UserManageView({
                       )}
                       <span className="tabular-nums">{record.lastLoginAt || '从未登录'}</span>
                     </div>
-                    {record.remark && (
-                      <div style={{ fontSize: 12, color: CSS_PALETTE.slate }}>{record.remark}</div>
-                    )}
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: 6,
-                        paddingTop: 'var(--space-2)',
-                        borderTop: `1px solid ${CSS_PALETTE.lineSoft}`,
-                      }}
-                    >
+                    {record.remark && <div className="user-manage-text-remark">{record.remark}</div>}
+                    <div className="user-manage-mobile-card__actions">
                       {record.role === 'SUPER_ADMIN' && isSelf ? (
-                        <span style={{ color: CSS_PALETTE.muted, fontSize: 12 }}>系统内置</span>
+                        <span className="user-manage-text-meta">系统内置</span>
                       ) : cannotManage ? (
-                        <span style={{ color: CSS_PALETTE.muted, fontSize: 12 }}>仅超管可操作</span>
+                        <span className="user-manage-text-meta">仅超管可操作</span>
                       ) : (
                         <>
                           <Button size="small" onClick={() => openPermDrawer(record)}>
@@ -916,13 +821,7 @@ export default function UserManageView({
         confirmLoading={submitting}
       >
         <Form form={userForm} layout="vertical" onFinish={(v) => void handleUserSubmit(v)}>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: isSmallScreen ? '1fr' : 'repeat(2, minmax(0, 1fr))',
-              gap: '0 14px',
-            }}
-          >
+          <div className="user-manage-form-grid">
             <Form.Item
               name="username"
               label="登录账号"
@@ -941,13 +840,7 @@ export default function UserManageView({
               <Input placeholder="如 张三" />
             </Form.Item>
           </div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: editingUser || isSmallScreen ? '1fr' : 'repeat(2, minmax(0, 1fr))',
-              gap: '0 14px',
-            }}
-          >
+          <div className={`user-manage-form-grid${editingUser ? ' user-manage-form-grid--single' : ''}`}>
             {!editingUser && (
               <Form.Item
                 name="password"
@@ -958,7 +851,7 @@ export default function UserManageView({
                   { pattern: /^(?=.*[A-Za-z])(?=.*\d).+$/, message: '须含字母和数字' },
                 ]}
               >
-                <Space.Compact style={{ width: '100%' }}>
+                <Space.Compact className="user-manage-full-width">
                   <Input.Password placeholder="8~64 位，含字母与数字" />
                   <Button
                     onClick={() => userForm.setFieldValue('password', generateStrongPassword())}
@@ -975,17 +868,8 @@ export default function UserManageView({
           </div>
           {!editingUser && catalog && (
             <div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: 8,
-                  marginBottom: 10,
-                }}
-              >
-                <strong style={{ color: CSS_PALETTE.ink, fontSize: 13.5 }}>
+              <div className="user-manage-section-head">
+                <strong className="user-manage-section-head__title">
                   菜单权限（已选 {selectedCreateMenus.length} / {totalMenuCount} 项）
                 </strong>
                 <Space size={6} wrap>
@@ -1026,7 +910,7 @@ export default function UserManageView({
                 : '配置菜单权限'}
             </span>
             {isPermDirty && (
-              <Tag color="warning" bordered={false} style={{ marginInlineEnd: 0 }}>
+              <Tag color="warning" bordered={false} className="user-manage-tag">
                 未保存
               </Tag>
             )}
@@ -1048,22 +932,13 @@ export default function UserManageView({
           <Alert
             type="info"
             showIcon
-            style={{ marginBottom: 'var(--space-4)' }}
+            className="user-manage-drawer-alert"
             message="超级管理员默认拥有全部菜单权限，不可缩减。"
           />
         )}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: 12,
-            flexWrap: 'wrap',
-            gap: 8,
-          }}
-        >
-          <span style={{ color: CSS_PALETTE.slate }}>
-            已选 <strong style={{ color: CSS_PALETTE.ink }}>{permDraft.length}</strong> / {totalMenuCount} 项
+        <div className="user-manage-drawer-bar">
+          <span className="user-manage-text-slate">
+            已选 <strong className="user-manage-text-ink">{permDraft.length}</strong> / {totalMenuCount} 项
           </span>
           <Space>
             <Button
@@ -1111,7 +986,7 @@ export default function UserManageView({
               { pattern: /^(?=.*[A-Za-z])(?=.*\d).+$/, message: '须含字母和数字' },
             ]}
           >
-            <Space.Compact style={{ width: '100%' }}>
+            <Space.Compact className="user-manage-full-width">
               <Input placeholder="8~64 位，须包含字母和数字" />
               <Button onClick={() => resetForm.setFieldValue('newPassword', generateStrongPassword())}>
                 随机

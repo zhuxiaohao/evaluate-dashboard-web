@@ -72,7 +72,11 @@ def test_exports_reject_unauthenticated():
 
 def test_exports_return_valid_xlsx_with_data_and_empty():
     client = _build_client()
-    admin = {"currentUseRole": {"roleId": 1}, "userInfo": {"userId": 1, "nickName": "测试管理员"}}
+    admin = {
+        "role": "SUPER_ADMIN",
+        "currentUseRole": {"roleId": 1},
+        "userInfo": {"userId": 1, "nickName": "测试管理员"},
+    }
     sample_row = _sample_matrix_row()
     sample_sales = [
         {

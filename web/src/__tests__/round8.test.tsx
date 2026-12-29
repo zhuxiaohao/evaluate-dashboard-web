@@ -205,7 +205,7 @@ describe('Round 8 深度细节打磨回归测试', () => {
       string,
     ]
     expect(cols.map((c) => c.title)).toEqual([
-      '机构',
+      '所属机构',
       '园所',
       '负责人',
       '城市',
