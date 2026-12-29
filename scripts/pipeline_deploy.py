@@ -218,7 +218,7 @@ tar -xzf {tmp} -C "{staging}"
 rm -f {tmp}
 rsync -a --delete \\
   --exclude='web/node_modules' --exclude='node_modules' --exclude='.npm-cache' \\
-  --exclude='.env' --exclude='.deploy-backup' \\
+  --exclude='web/dist' --exclude='.env' --exclude='.deploy-backup' \\
   "{staging}/" "{remote_dir}/"
 rm -rf "{staging}"
 echo "打包机源码已同步（{len(files)} 个文件）：{remote_dir}"
@@ -433,11 +433,14 @@ EXCLUDES_RSYNC = [
 ]
 
 
-def mirror_build_to_prod(build, prod):
+def mirror_build_to_prod(build, prod, do_frontend=True):
     client = connect(build)
     try:
         ssh_key = build.get("sshKeyOnBuild", "/root/.ssh/xiaobu_build")
-        excl = " ".join(f"--exclude='{e}'" for e in EXCLUDES_RSYNC)
+        excludes = list(EXCLUDES_RSYNC)
+        if not do_frontend:
+            excludes.append("/web/dist")
+        excl = " ".join(f"--exclude='{e}'" for e in excludes)
         script = f"""set -e
 ssh -n -i {ssh_key} -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 {prod['user']}@{prod['host']} 'mkdir -p "{prod["remoteDir"]}/.deploy-backup"' </dev/null
 echo "== 打包机 -> 线上 rsync（web/ + api/ + 构建产物；保护 .env/.deploy-backup） =="
@@ -765,15 +768,20 @@ echo "== api 域名统计分流（应返回 code=200） =="
 
 
 def ship_with_verify(build, prod, ts, do_frontend=True, do_backend=True, do_nginx=True):
+    nginx_touched = False
+    dist_touched = False
     try:
         prepare_prod(prod, ts)
         expected = ship_image(build, prod) if do_backend else None
-        mirror_build_to_prod(build, prod)
+        if do_frontend:
+            dist_touched = True
+        mirror_build_to_prod(build, prod, do_frontend=do_frontend)
         if do_backend:
             cutover_prod(prod, ts)
         else:
             print("== 跳过容器重启（仅前端/静态资源改动，零中断切换） ==", flush=True)
         if do_nginx:
+            nginx_touched = True
             install_nginx(prod, ts)
         else:
             print("== 跳过 Nginx 配置同步（无变更） ==", flush=True)
@@ -781,18 +789,18 @@ def ship_with_verify(build, prod, ts, do_frontend=True, do_backend=True, do_ngin
     except SystemExit as exc:
         print(f"[回滚] 发布/验证失败：{exc}", flush=True)
         try:
-            if do_nginx:
+            if nginx_touched:
                 rollback_nginx(prod, ts)
-            if do_frontend:
+            if dist_touched:
                 rollback_dist(prod, ts)
         finally:
             raise
     except Exception as exc:
         print(f"[回滚] 发布/验证异常：{exc}", flush=True)
         try:
-            if do_nginx:
+            if nginx_touched:
                 rollback_nginx(prod, ts)
-            if do_frontend:
+            if dist_touched:
                 rollback_dist(prod, ts)
         finally:
             raise
