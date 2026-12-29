@@ -288,9 +288,12 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding-top: 2px;
   transform: translateY(0);
   transition: transform 220ms var(--ease-out-expo);
+}
+
+.app-sidebar__group-collapse > .app-sidebar__group-list > :first-child {
+  margin-top: 2px;
 }
 
 .app-sidebar__group-collapse--closed > .app-sidebar__group-list {
