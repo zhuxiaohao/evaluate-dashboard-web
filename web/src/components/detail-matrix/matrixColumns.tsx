@@ -1,6 +1,6 @@
 import { Button, Select, Space, Tag, Tooltip, type TableProps } from 'antd'
 import { StarOutlined } from '@ant-design/icons'
-import { FOLLOW_UP_STATUS_META, HEALTH_SCORE_FORMULA_TEXT, TIER_LABELS } from '../../constants/copy'
+import { FOLLOW_UP_STATUS_META, HEALTH_SCORE_FORMULA_TEXT } from '../../constants/copy'
 import { MODULES, MODULE_KEYS, SUMMARY_COUNT_KEYS } from '../../constants/modules'
 import { TIER_HEX, CSS_PALETTE, CSS_TIER_TEXT } from '../../constants/theme'
 import type { OrganFollowUpStatus, OrganMatrixRowVO, SalespersonSummaryVO } from '../../types/statistics'
@@ -9,13 +9,6 @@ import { MODULE_CELL_DETAIL, MODULE_CELL_VALUE, renderHealthDistribution } from 
 
 export type TableColumns<T> = NonNullable<TableProps<T>['columns']>
 const FOLLOW_UP_BADGE: Record<OrganFollowUpStatus, { label: string; color: string }> = FOLLOW_UP_STATUS_META
-
-export const HEALTH_TIER_OPTIONS: { label: string; value: 'A' | 'B' | 'C' | 'D' }[] = [
-  { label: TIER_LABELS.A, value: 'A' },
-  { label: TIER_LABELS.B, value: 'B' },
-  { label: TIER_LABELS.C, value: 'C' },
-  { label: TIER_LABELS.D, value: 'D' },
-]
 
 export const SUMMARY_COLUMNS: TableColumns<SalespersonSummaryVO> = [
   {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert,
   Button,
@@ -41,7 +41,7 @@ import {
 } from '../../api/users'
 import { CSS_PALETTE } from '../../constants/theme'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
-import { isAbortLikeError, messageOf } from '../../utils/format'
+import { copyText as copyToClipboard, isAbortLikeError, messageOf } from '../../utils/format'
 import KpiCard from '../ui/KpiCard'
 import '../../styles/cockpit.css'
 
@@ -70,7 +70,7 @@ function generateStrongPassword(length = 12): string {
 
 async function copyText(text: string): Promise<void> {
   try {
-    await navigator.clipboard.writeText(text)
+    await copyToClipboard(text)
     message.success('已复制到剪贴板')
   } catch {
     message.warning('复制失败，请手动选中复制')
@@ -89,6 +89,7 @@ export default function UserManageView({
   const isSuperAdmin = currentUserRole === 'SUPER_ADMIN'
   const isSmallScreen = useIsSmallScreen()
   const [catalog, setCatalog] = useState<MenuCatalogVO | null>(null)
+  const catalogRef = useRef<MenuCatalogVO | null>(null)
   const [rows, setRows] = useState<AuthUserVO[]>([])
   const [total, setTotal] = useState(0)
   const [summary, setSummary] = useState<UserSummaryVO>({
@@ -126,8 +127,9 @@ export default function UserManageView({
       setLoading(true)
       onLoadingChange?.(true)
       try {
+        const cachedCatalog = catalogRef.current
         const [cat, list] = await Promise.all([
-          catalog ? Promise.resolve(catalog) : fetchMenuCatalog({ signal }),
+          cachedCatalog ? Promise.resolve(cachedCatalog) : fetchMenuCatalog({ signal }),
           fetchUsers(
             {
               keyword: keyword.trim() || undefined,
@@ -138,7 +140,10 @@ export default function UserManageView({
           ),
         ])
         if (signal?.aborted) return
-        if (!catalog) setCatalog(cat)
+        if (!cachedCatalog) {
+          catalogRef.current = cat
+          setCatalog(cat)
+        }
         setRows(list.rows ?? [])
         setTotal(list.total ?? 0)
         if (list.stats) {
@@ -163,7 +168,7 @@ export default function UserManageView({
         }
       }
     },
-    [catalog, keyword, pageNum, pageSize, onLoadingChange, onLoaded],
+    [keyword, pageNum, pageSize, onLoadingChange, onLoaded],
   )
 
   useEffect(() => {

@@ -64,7 +64,7 @@ export default function ZhjxView({
     const controller = new AbortController()
     let cancelled = false
     setInsightsLoading(true)
-    fetchCockpitInsights(queryParams, { signal: controller.signal })
+    fetchCockpitInsights({ ...queryParams, includeScatter: false }, { signal: controller.signal })
       .then((res) => {
         if (cancelled) return
         lastInsightsKeyRef.current = key

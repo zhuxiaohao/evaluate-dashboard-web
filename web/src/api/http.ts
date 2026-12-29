@@ -294,10 +294,16 @@ async function handleUnauthorized<T = unknown>(
   backendMessage?: string,
 ): Promise<T> {
   const existingToken = getAuthToken()
+  const sentToken = String(reqConfig?.headers?.Authorization ?? '')
+    .replace(/^Bearer\s+/i, '')
+    .trim()
   const url = reqConfig?.url ?? ''
   if (existingToken && reqConfig && !reqConfig._refreshed && !/\/open(?:$|\?)/.test(url)) {
     reqConfig._refreshed = true
-    const nextToken = await tryRefreshAuthToken(existingToken)
+    const cleanExisting = existingToken.replace(/^Bearer\s+/i, '').trim()
+    // 并发 401：若其他请求已完成续签并写入新令牌，直接复用新令牌重放，不再重复请求 /refreshToken
+    const nextToken =
+      sentToken && sentToken !== cleanExisting ? existingToken : await tryRefreshAuthToken(existingToken)
     if (nextToken) {
       if (reqConfig.signal?.aborted) {
         return Promise.reject(new axios.CanceledError('Request aborted during token refresh'))
@@ -492,11 +498,13 @@ async function postBlob(url: string, body?: object, config?: RequestConfig): Pro
     contentType.includes('application/json') ||
     contentType.includes('text/html') ||
     contentType.includes('text/plain') ||
-    contentType.includes('xml') ||
+    contentType.includes('text/xml') ||
+    contentType.includes('application/xml') ||
     blobType.includes('application/json') ||
     blobType.includes('text/html') ||
     blobType.includes('text/plain') ||
-    blobType.includes('xml')
+    blobType.includes('text/xml') ||
+    blobType.includes('application/xml')
   if (isInvalidType) {
     const message = await response.data.text()
     if (/^\s*</.test(message)) {
@@ -512,7 +520,11 @@ async function postBlob(url: string, body?: object, config?: RequestConfig): Pro
       extracted = message.trim().slice(0, 200)
     }
     if (parsedCode === 401) {
-      await handleUnauthorized(response.config as RetryableConfig | undefined, extracted)
+      const replayed = await handleUnauthorized<Blob>(
+        response.config as RetryableConfig | undefined,
+        extracted,
+      )
+      if (replayed instanceof Blob && replayed.size > 0) return replayed
     }
     throw new ApiError(extracted || '导出失败：后端返回了非文件响应', parsedCode)
   }

@@ -223,7 +223,12 @@ export function useUrlFilterSync() {
     const start = sp.get('start')
     const end = sp.get('end')
     const validDate = (val: string | null): val is string =>
-      Boolean(val && /^\d{4}-\d{2}-\d{2}$/.test(val) && dayjs(val).isValid())
+      Boolean(
+        val &&
+        /^\d{4}-\d{2}-\d{2}$/.test(val) &&
+        dayjs(val).isValid() &&
+        dayjs(val).format('YYYY-MM-DD') === val,
+      )
     setDateRange(
       validDate(start) && validDate(end) && start <= end
         ? [start, end]
@@ -232,7 +237,7 @@ export function useUrlFilterSync() {
           : getPresetDateRange('30d'),
     )
     const view = sp.get('view')
-    if (view) setViewMode(resolveViewMode(view))
+    setViewMode(resolveViewMode(view))
     setOnlyUnfollowed(sp.get('unfollowed') === '1')
     setOnlyMultiGarden(sp.get('multi') === '1')
     setOnlyStarred(sp.get('starred') === '1')

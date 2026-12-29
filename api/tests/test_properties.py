@@ -65,7 +65,7 @@ def test_mask_idempotent():
 def test_page_params_bounds():
     assert page_params({}) == (1, 1000)
     assert page_params({"pageNum": 0, "pageSize": 99999}) == (1, 5000)
-    assert page_params({"pageNum": 3, "pageSize": -1}) == (3, 5000)
+    assert page_params({"pageNum": 3, "pageSize": -1}) == (3, 1000)
 
 
 def test_normalize_zhjx_query():
@@ -211,26 +211,25 @@ def test_v2_auth_no_double_callback_and_fail_closed():
     with auth.open_scope():
         assert auth.apply_data_scope({}, None).get("organId") is None
 
-    # 2) Redis 正常返回 miss 时严禁触发 fallback_auth_callback
+    # 2) 独立账号会话模式下，Redis miss 或故障一律 Fail-Closed 返回 None（不再回退 Java Sa-Token）
     class _FakeRedisMiss:
-        def exists(self, _k):
-            return 0
+        def get(self, _k):
+            return None
 
-    with patch.object(auth, "get_redis", return_value=_FakeRedisMiss()), \
-         patch.object(auth, "fallback_auth_callback", return_value={"userInfo": {"userId": 1}}) as mock_cb:
+    with patch.object(auth, "get_redis", return_value=_FakeRedisMiss()):
         assert auth.current_user({"satoken": "expired-token"}) is None
-        assert mock_cb.call_count == 0
 
-    # 3) Redis 抛异常时才触发 fallback_auth_callback
+    # 3) Redis 抛异常时同样 Fail-Closed 返回 None
     class _FakeRedisDown:
-        def exists(self, _k):
+        def get(self, _k):
             raise ConnectionError("redis down")
 
-    with patch.object(auth, "get_redis", return_value=_FakeRedisDown()), \
-         patch.object(auth, "fallback_auth_callback", return_value={"userInfo": {"userId": 9}}) as mock_cb:
-        res = auth.current_user({"satoken": "tok-when-down"})
-        assert res == {"userInfo": {"userId": 9}}
-        assert mock_cb.call_count == 1
+    with patch.object(auth, "get_redis", return_value=_FakeRedisDown()):
+        assert auth.current_user({"satoken": "tok-when-down"}) is None
+
+    # 4) 未绑定机构/园所的非管理角色传入任意 gardenId 仍 Fail-Closed
+    viewer = {"currentUseRole": {"roleId": 3}}
+    assert auth.apply_data_scope({"gardenId": 5661}, viewer) == {"organId": -1, "gardenId": -1}
 
 
 def test_v2_zhjx_wide_extra_json_and_sort_whitelist():

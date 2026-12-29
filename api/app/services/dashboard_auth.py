@@ -339,11 +339,19 @@ def revoke_user_sessions(user_id: int, *, keep_token: str | None = None) -> None
         ukey = _user_tokens_key(user_id)
         keep_key = _token_redis_key(keep_token) if keep_token else None
         members = r.smembers(ukey) or set()
-        for tkey in members:
-            if keep_key and tkey == keep_key:
-                continue
-            r.delete(tkey)
-            r.srem(ukey, tkey)
+        targets = [tkey for tkey in members if not (keep_key and tkey == keep_key)]
+        if not targets:
+            return
+        if hasattr(r, "pipeline"):
+            pipe = r.pipeline(transaction=False)
+            for tkey in targets:
+                pipe.delete(tkey)
+                pipe.srem(ukey, tkey)
+            pipe.execute()
+        else:
+            for tkey in targets:
+                r.delete(tkey)
+                r.srem(ukey, tkey)
     except Exception as exc:
         logger.warning("Revoke user sessions failed for user_id=%s: %s", user_id, exc)
 
@@ -352,16 +360,29 @@ def refresh_user_sessions(user_vo: dict[str, Any]) -> None:
     try:
         r = _get_redis()
         ukey = _user_tokens_key(user_vo["id"])
-        members = r.smembers(ukey) or set()
+        members = list(r.smembers(ukey) or set())
         if not members:
             return
         payload = json.dumps(build_session_user(user_vo), ensure_ascii=False, default=str)
-        for tkey in members:
-            ttl = r.ttl(tkey)
-            if ttl and ttl > 0:
-                r.setex(tkey, int(ttl), payload)
-            else:
-                r.srem(ukey, tkey)
+        if hasattr(r, "pipeline"):
+            pipe = r.pipeline(transaction=False)
+            for tkey in members:
+                pipe.ttl(tkey)
+            ttls = pipe.execute()
+            write_pipe = r.pipeline(transaction=False)
+            for tkey, ttl in zip(members, ttls):
+                if ttl and ttl > 0:
+                    write_pipe.setex(tkey, int(ttl), payload)
+                else:
+                    write_pipe.srem(ukey, tkey)
+            write_pipe.execute()
+        else:
+            for tkey in members:
+                ttl = r.ttl(tkey)
+                if ttl and ttl > 0:
+                    r.setex(tkey, int(ttl), payload)
+                else:
+                    r.srem(ukey, tkey)
     except Exception as exc:
         logger.warning("Refresh user sessions failed for user_id=%s: %s", user_vo["id"], exc)
 
@@ -381,17 +402,45 @@ def _check_login_locked(username: str, client_ip: str) -> None:
         logger.warning("Check login lock failed: %s", exc)
 
 
+def _safe_fail_subject(username: str) -> str:
+    clean = (username or "").strip().lower()[:64]
+    return hashlib.sha256(clean.encode("utf-8")).hexdigest()[:24]
+
+
+_LUA_INCR_EXPIRE = """
+local c = redis.call('INCR', KEYS[1])
+if c == 1 then
+    redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1]))
+end
+return c
+"""
+
+
+def _parse_optional_int(value: Any, field_name: str) -> int | None:
+    if value in (None, ""):
+        return None
+    if isinstance(value, bool):
+        raise HTTPException(status_code=400, detail=f"{field_name} 必须是整数")
+    try:
+        return int(value)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=f"{field_name} 必须是整数") from exc
+
+
+def _incr_with_ttl(r: Any, key: str, ttl: int) -> None:
+    if hasattr(r, "eval"):
+        r.eval(_LUA_INCR_EXPIRE, 1, key, ttl)
+        return
+    cnt = r.incr(key)
+    if cnt == 1:
+        r.expire(key, ttl)
+
+
 def _record_login_failure(username: str, client_ip: str) -> None:
     try:
         r = _get_redis()
-        key = _fail_key(username, client_ip)
-        cnt = r.incr(key)
-        if cnt == 1:
-            r.expire(key, LOGIN_FAIL_TTL_SECONDS)
-        ukey = _fail_user_key(username)
-        ucnt = r.incr(ukey)
-        if ucnt == 1:
-            r.expire(ukey, LOGIN_FAIL_TTL_SECONDS)
+        _incr_with_ttl(r, _fail_key(username, client_ip), LOGIN_FAIL_TTL_SECONDS)
+        _incr_with_ttl(r, _fail_user_key(username), LOGIN_FAIL_TTL_SECONDS)
     except Exception as exc:
         logger.warning("Record login failure failed: %s", exc)
 
@@ -587,8 +636,8 @@ def create_user(payload: dict[str, Any], operator_username: str, actor_role: str
     if get_user_row_by_username(username):
         raise HTTPException(status_code=400, detail="该登录账号已存在")
     perms = normalize_menu_permissions(role, payload.get("menuPermissions"))
-    organ_id = payload.get("organId")
-    garden_id = payload.get("gardenId")
+    organ_id = _parse_optional_int(payload.get("organId"), "机构 ID")
+    garden_id = _parse_optional_int(payload.get("gardenId"), "园所 ID")
     remark = str(payload.get("remark") or "").strip()[:255]
     must_change = 1 if payload.get("mustChangePassword", False) else 0
     db.execute(
@@ -603,8 +652,8 @@ def create_user(payload: dict[str, Any], operator_username: str, actor_role: str
             display_name[:64],
             role,
             json.dumps(perms, ensure_ascii=False),
-            int(organ_id) if organ_id not in (None, "") else None,
-            int(garden_id) if garden_id not in (None, "") else None,
+            organ_id,
+            garden_id,
             remark,
             must_change,
             operator_username[:64],
@@ -648,8 +697,12 @@ def update_user_profile(
     if not display_name:
         raise HTTPException(status_code=400, detail="请输入姓名/显示名称")
     remark = str(payload.get("remark") if payload.get("remark") is not None else row.get("remark") or "").strip()[:255]
-    organ_id = payload["organId"] if "organId" in payload else row.get("organ_id")
-    garden_id = payload["gardenId"] if "gardenId" in payload else row.get("garden_id")
+    organ_id = _parse_optional_int(
+        payload["organId"] if "organId" in payload else row.get("organ_id"), "机构 ID"
+    )
+    garden_id = _parse_optional_int(
+        payload["gardenId"] if "gardenId" in payload else row.get("garden_id"), "园所 ID"
+    )
     perms_sql = ""
     extra_args: list[Any] = []
     if next_role == "SUPER_ADMIN":
@@ -666,8 +719,8 @@ def update_user_profile(
                 next_username,
                 display_name[:64],
                 next_role,
-                int(organ_id) if organ_id not in (None, "") else None,
-                int(garden_id) if garden_id not in (None, "") else None,
+                organ_id,
+                garden_id,
                 remark,
                 *extra_args,
                 user_id,

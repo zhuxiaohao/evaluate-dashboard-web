@@ -2,9 +2,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } fr
 import { Button, Modal } from 'antd'
 import { FullscreenOutlined } from '@ant-design/icons'
 
-/** 放大弹窗统一宽度：图表卡与内容三卡共用同一尺寸，避免同类交互出现两种弹窗 */
-export const PANEL_ZOOM_WIDTH = 1120
-
 interface PanelZoomTriggerProps {
   onOpen: () => void
   /** 读屏用模块名，拼成「放大xx」 */

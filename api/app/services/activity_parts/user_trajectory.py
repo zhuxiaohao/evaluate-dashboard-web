@@ -181,7 +181,11 @@ def user_trajectory(user_id: Any, start_date: str | None, end_date: str | None,
                     query: dict, user: dict | None, masked: bool = False) -> dict:
     from fastapi import HTTPException
 
-    if user_id is None or int(user_id) <= 0:
+    try:
+        uid_int = int(user_id) if user_id is not None and not isinstance(user_id, bool) else 0
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail="用户ID必须为正整数") from exc
+    if uid_int <= 0:
         raise HTTPException(status_code=400, detail="用户ID不能为空")
     start, end = default_date_range(start_date, end_date)
     if masked:
@@ -190,7 +194,7 @@ def user_trajectory(user_id: Any, start_date: str | None, end_date: str | None,
         if not is_staff(user):
             raise HTTPException(status_code=403, detail="仅已登录的平台或教职工账号可查看用户行为轨迹")
         scope = apply_data_scope({}, user)
-    profile = q1("selectUserTrajectoryProfile", {"userId": user_id})
+    profile = q1("selectUserTrajectoryProfile", {"userId": uid_int})
     if not profile:
         raise HTTPException(status_code=400, detail="未找到该用户信息")
     role_type = str(profile.get("roleType") or "UNKNOWN")

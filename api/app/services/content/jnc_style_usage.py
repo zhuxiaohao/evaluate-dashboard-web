@@ -37,14 +37,7 @@ def _enrich_style_semester(item: dict, page_map: dict, weekly_map: dict, garden_
     key = semester_key(year, semester)
     classes, gardens = int(item.get("classCount") or 0), int(item.get("gardenCount") or 0)
     page_stat = page_map.get(key)
-    if page_stat:
-        pages = int(page_stat.get("totalPages") or 0)
-        for k in ("totalPages", "editedPages", "aiUsedPages", "lastPageDate"):
-            if k in page_stat:
-                item[k] = page_stat[k]
-        item["pagesPerClass"] = round1(pages / classes) if classes else None
-        item["pageCompletionRate"] = percent(page_stat.get("editedPages"), pages) if pages else None
-        item["aiPageRate"] = percent(page_stat.get("aiUsedPages"), pages) if pages else None
+    _apply_page_stat(item, page_stat)
     in_school = class_by_year.get(int(year)) if year is not None else None
     item["inSchoolClassCount"] = in_school
     if in_school and in_school > 0:

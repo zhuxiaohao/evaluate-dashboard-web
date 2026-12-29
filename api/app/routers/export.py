@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import io
+import json
+import math
 import threading
 from datetime import datetime
 from urllib.parse import quote
 
-from fastapi import Request
+from fastapi import HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from .base import DualPathRouter as APIRouter
 from fastapi.responses import Response
@@ -63,7 +65,10 @@ def _excel_response(rows: list[dict], sheet_name: str, columns: list[tuple[str, 
                 if v is None:
                     continue
                 if isinstance(v, (int, float)) and not isinstance(v, bool):
-                    ws.write_number(r, c, v)
+                    if math.isfinite(float(v)):
+                        ws.write_number(r, c, v)
+                    else:
+                        ws.write_string(r, c, "")
                 else:
                     ws.write_string(r, c, _safe_excel_text(v))
     wb.close()
@@ -337,43 +342,56 @@ def _run_multi_export(builder, body: dict, user: dict, filename_prefix: str) -> 
         return _multi_sheet_excel_response(builder(body or {}, user), filename_prefix)
 
 
+async def _json_dict(request: Request) -> dict:
+    raw = await request.body()
+    if not raw:
+        return {}
+    try:
+        parsed = json.loads(raw)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="请求体不是合法的 JSON 格式") from exc
+    if not isinstance(parsed, dict):
+        raise HTTPException(status_code=400, detail="请求体必须为 JSON 对象")
+    return parsed
+
+
 @router.post("/organ/statistics/exportSummary")
 async def export_summary(request: Request):
     user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
-    body = await request.json() if await request.body() else {}
+    body = await _json_dict(request)
     return await run_in_threadpool(_run_export, organ_core.salesperson_summary, body, user, "负责人管辖汇总")
 
 
 @router.post("/organ/statistics/exportMatrix")
 async def export_matrix(request: Request):
     user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
-    body = await request.json() if await request.body() else {}
+    body = await _json_dict(request)
     return await run_in_threadpool(_run_export, organ_core.export_organ_matrix, body, user, "园所全模块使用矩阵")
 
 
 @router.post("/organ/statistics/exportTeachers")
 async def export_teachers(request: Request):
     user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
-    body = await request.json() if await request.body() else {}
+    body = await _json_dict(request)
     return await run_in_threadpool(_run_export, organ_core.export_teacher_daily_stats, body, user, "教师活跃与行为明细")
 
 
 @router.post("/organ/statistics/exportRiskDigest")
 async def export_risk_digest(request: Request):
     user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
-    body = await request.json() if await request.body() else {}
+    body = await _json_dict(request)
     return await run_in_threadpool(_run_multi_export, _risk_sheets, body, user, "风险预警园所明细")
 
 
 @router.post("/organ/statistics/exportPeriodCompare")
 async def export_period_compare(request: Request):
     user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
-    body = await request.json() if await request.body() else {}
+    body = await _json_dict(request)
     return await run_in_threadpool(_run_multi_export, _period_compare_sheets, body, user, "周期对比分析")
 
 
 @router.post("/organ/statistics/exportExecutivePack")
 async def export_executive_pack(request: Request):
     user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
-    body = await request.json() if await request.body() else {}
+    body = await _json_dict(request)
     return await run_in_threadpool(_run_multi_export, _executive_pack_sheets, body, user, "运营驾驶舱综合汇报包")

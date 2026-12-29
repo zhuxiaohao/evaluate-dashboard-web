@@ -8,7 +8,7 @@ from ...auth import apply_data_scope
 from ...repositories import q1, scalar, stats_wide_repo
 from ..common import cached, round1, run_parallel, scope_cache_dict, skip_scope_cache, today_str
 from ._shared import normalize_role_filter
-from .online_users import count_online_users, count_online_users_by_role
+from .online_users import count_online_breakdown
 
 
 def _assemble_activity_summary(stat_date: str, act: dict, total_teachers: int, total_parents: int,
@@ -84,9 +84,10 @@ def activity_summary(stat_date: str | None, query: dict, user: dict | None) -> d
     has_text_scope = any(scoped.get(k) for k in ("salesperson", "cityName", "organName", "gardenName")) or scoped.get("organId") is not None
     if d == today_str() and not has_text_scope:
         gid = scoped.get("gardenId")
-        result["onlineUserCount"] = count_online_users(gid)
-        result["onlineTeacherCount"] = count_online_users_by_role(gid, "TEACHER")
-        result["onlineParentCount"] = count_online_users_by_role(gid, "PARENT")
+        total_on, teacher_on, parent_on = count_online_breakdown(gid)
+        result["onlineUserCount"] = total_on
+        result["onlineTeacherCount"] = teacher_on
+        result["onlineParentCount"] = parent_on
     else:
         result["onlineUserCount"] = result["onlineTeacherCount"] = result["onlineParentCount"] = 0
     return result

@@ -88,7 +88,7 @@ export default function RegionView({
     let cancelled = false
     setLoading(true)
     onLoadingChange?.(true)
-    void fetchCockpitInsights(queryParams, { signal: controller.signal })
+    void fetchCockpitInsights({ ...queryParams, includeScatter: false }, { signal: controller.signal })
       .then((res) => {
         if (cancelled) return
         lastKeyRef.current = key

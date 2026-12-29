@@ -76,9 +76,21 @@ class ConnectionPool:
         try:
             conn = self._pool.get_nowait()
         except queue.Empty:
+            reserved = False
             with self._lock:
                 if self._created < self.cfg.pool_size:
-                    return self._new()
+                    self._created += 1
+                    reserved = True
+            if reserved:
+                try:
+                    conn = self._new()
+                except Exception:
+                    with self._lock:
+                        self._created = max(0, self._created - 1)
+                    raise
+                with self._lock:
+                    self._created = max(0, self._created - 1)
+                return conn
             return self._pool.get(timeout=timeout)
         try:
             conn.ping(reconnect=True)
@@ -175,23 +187,39 @@ def connection(pool: str = "ro", timeout: float = 30.0):
 
 @contextmanager
 def transaction(pool: str = "rw"):
-    """单事务上下文：退出时统一 commit，异常时 rollback，退出前恢复 autocommit。"""
-    with connection(pool) as conn:
+    """单事务上下文：退出时统一 commit，异常时 rollback，退出前恢复 autocommit；异常恢复失败则丢弃连接。"""
+    p = RW_POOL if pool == "rw" else RO_POOL
+    conn = p.get(timeout=30.0)
+    broken = False
+    try:
+        conn.autocommit(False)
+        yield conn
+        conn.commit()
+    except pymysql.MySQLError:
+        broken = True
         try:
-            conn.autocommit(False)
-            yield conn
-            conn.commit()
+            conn.rollback()
         except Exception:
-            try:
-                conn.rollback()
-            except Exception:
-                logging.getLogger("eval_dashboard.db").debug("rollback failed", exc_info=True)
-            raise
-        finally:
+            logging.getLogger("eval_dashboard.db").debug("rollback failed", exc_info=True)
+        raise
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            broken = True
+            logging.getLogger("eval_dashboard.db").debug("rollback failed", exc_info=True)
+        raise
+    finally:
+        if not broken:
             try:
                 conn.autocommit(True)
             except Exception:
+                broken = True
                 logging.getLogger("eval_dashboard.db").debug("restore autocommit failed", exc_info=True)
+        if broken:
+            p.discard(conn)
+        else:
+            p.put(conn)
 
 
 _NAMED_PARAM_RE = re.compile(r"%\(([A-Za-z_][A-Za-z0-9_]*)\)s")
@@ -283,11 +311,13 @@ def execute(sql: str, args: Any = None, pool: str = "rw") -> int:
 
 def executemany(sql: str, seq: Iterable[Any], pool: str = "rw") -> int:
     sql = rewrite_wide_tables(sql)
-    first = next(iter(seq), None) if not isinstance(seq, (list, tuple)) else (seq[0] if seq else None)
-    if isinstance(first, Mapping):
-        sql = _escape_percent_for_pymysql(sql, first)
+    items = seq if isinstance(seq, (list, tuple)) else list(seq)
+    if not items:
+        return 0
+    if isinstance(items[0], Mapping):
+        sql = _escape_percent_for_pymysql(sql, items[0])
     with connection(pool) as conn:
         with conn.cursor() as cur:
-            affected = cur.executemany(sql, seq)
+            affected = cur.executemany(sql, items)
             conn.commit()
     return affected

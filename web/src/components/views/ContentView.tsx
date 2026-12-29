@@ -95,7 +95,7 @@ export default function ContentView({
     if (lastInsightsKeyRef.current === key) return
     const controller = new AbortController()
     let cancelled = false
-    fetchCockpitInsights(queryParams, { signal: controller.signal })
+    fetchCockpitInsights({ ...queryParams, includeScatter: false }, { signal: controller.signal })
       .then((res) => {
         if (cancelled) return
         lastInsightsKeyRef.current = key

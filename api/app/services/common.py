@@ -141,13 +141,11 @@ def page_params(raw: dict[str, Any] | None) -> tuple[int, int]:
     except (TypeError, ValueError):
         size = 1000
     num = max(num, 1)
-    if size <= 0 or size > 5000:
+    if size <= 0:
+        size = 1000
+    elif size > 5000:
         size = 5000
     return num, size
-
-
-def page_result(rows: list[dict], total: int, page_num: int, page_size: int) -> dict:
-    return {"total": int(total or 0), "rows": rows if total else []}
 
 
 def mask_person_name(name: str | None) -> str | None:
@@ -248,10 +246,6 @@ def compare_cache_ttl(q: dict, base: int = 300) -> int:
 
 def today_str() -> str:
     return date.today().isoformat()
-
-
-def shift_date(d: str, days: int) -> str:
-    return (date.fromisoformat(d[:10]) + timedelta(days=days)).isoformat()
 
 
 def pick(obj: dict, *keys: str) -> dict:

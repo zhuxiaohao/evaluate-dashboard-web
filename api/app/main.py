@@ -344,6 +344,15 @@ def _probe_readiness() -> tuple[bool, dict]:
     except Exception as exc:
         all_ok = False
         checks["mysqlRo"] = {"ok": False, "error": type(exc).__name__, "elapsedMs": round((time.monotonic() - t0) * 1000.0, 1)}
+    t_rw = time.monotonic()
+    try:
+        with db.connection("rw", timeout=2.0) as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1")
+        checks["mysqlRw"] = {"ok": True, "elapsedMs": round((time.monotonic() - t_rw) * 1000.0, 1)}
+    except Exception as exc:
+        all_ok = False
+        checks["mysqlRw"] = {"ok": False, "error": type(exc).__name__, "elapsedMs": round((time.monotonic() - t_rw) * 1000.0, 1)}
     t1 = time.monotonic()
     try:
         base = get_redis()

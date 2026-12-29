@@ -244,6 +244,9 @@ def apply_data_scope(query: dict, user: dict | None, *, is_open: bool | None = N
         except (TypeError, ValueError):
             organ_id = -1
         q["organId"] = organ_id
+        if organ_id <= 0:
+            q["gardenId"] = -1
+            return q
         if q.get("gardenId") is not None:
             # 机构管理员请求指定园所时，校验园所归属；无法确认归属时收口为 -1
             from .db import query as db_query
@@ -257,17 +260,22 @@ def apply_data_scope(query: dict, user: dict | None, *, is_open: bool | None = N
                 q["gardenId"] = -1
         return q
     gardens = (user or {}).get("gardenInfoList") or []
+    organ_info = (user or {}).get("organInfo") or {}
     if gardens:
         requested = q.get("gardenId")
         allowed = requested is not None and any(
             str(g.get("gardenId")) == str(requested) for g in gardens
         )
         q["gardenId"] = requested if allowed else gardens[0].get("gardenId")
-    organ_info = (user or {}).get("organInfo") or {}
+        if organ_info.get("organId") is not None:
+            q["organId"] = organ_info.get("organId")
+        return q
     if organ_info.get("organId") is not None:
         q["organId"] = organ_info.get("organId")
-    elif q.get("gardenId") is None:
-        q["organId"] = -1
+        return q
+    # 无绑定机构与园所的非管理角色一律 Fail-Closed，防止传入任意 gardenId 越权
+    q["organId"] = -1
+    q["gardenId"] = -1
     return q
 
 

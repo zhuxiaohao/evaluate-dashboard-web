@@ -42,11 +42,6 @@ async def _json_dict(request: Request, *, allow_empty: bool = False) -> dict:
     return parsed
 
 
-def _reg(paths: list[str], handler, methods: list[str] | None = None):
-    for p in paths:
-        router.add_api_route(p, handler, methods=methods or ["GET"])
-
-
 # ---------- 园所核心统计 ----------
 @router.get(["/organ/statistics/salespersonSummary", "/organ/statistics/salespersonSummary/open"])
 def salesperson_summary(request: Request):
@@ -331,13 +326,33 @@ async def test_risk_webhook(request: Request):
 def sync_daily_stat(request: Request):
     user = require_login(request.headers, allow_guest=False)
     require_write_auth(user)
-    try:
-        days = int(request.query_params.get("days") or 7)
-    except ValueError:
+    raw_days = request.query_params.get("days")
+    if raw_days is None or str(raw_days).strip() == "":
         days = 7
+    else:
+        try:
+            days = int(raw_days)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="补算天数必须是整数") from exc
     if days < 1 or days > 90:
         raise HTTPException(status_code=400, detail="补算天数须在 1 到 90 之间")
     return ok(organ_core.sync_recent_days(days, user))
+
+
+def _parse_bool(value: object, default: bool = True) -> bool:
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value != 0
+    if isinstance(value, str):
+        low = value.strip().lower()
+        if low in ("false", "0", "no", "off"):
+            return False
+        if low in ("true", "1", "yes", "on"):
+            return True
+    return default
 
 
 @router.post("/organ/statistics/triggerDigestPreview")
@@ -350,7 +365,7 @@ async def trigger_digest_preview(request: Request):
         raise HTTPException(status_code=403, detail="仅管理员可执行播报预览")
     body = await _json_dict(request, allow_empty=True)
     digest_type = str(body.get("type") or "daily_risk").strip()
-    dry_run = bool(body.get("dryRun", True))
+    dry_run = _parse_bool(body.get("dryRun"), default=True)
     if digest_type == "weekly_executive":
         title, markdown = await run_in_threadpool(build_weekly_executive_markdown)
     elif digest_type == "daily_risk":

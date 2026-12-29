@@ -36,8 +36,23 @@ def count_online_users(garden_id: Any = None) -> int:
     return _count_online_in_set(user_set_key(str(garden_id) if garden_id is not None else "all", None))
 
 
+def count_online_breakdown(garden_id: Any = None) -> tuple[int, int, int]:
+    """单次 Redis pipeline 批量查询在线总数/教师/家长（3 次 RTT 合并为 1 次）。"""
+    scope = str(garden_id) if garden_id is not None else "all"
+    try:
+        cutoff = int(time.time()) - ONLINE_WINDOW_SECONDS
+        pipe = get_redis().pipeline(transaction=False)
+        pipe.zcount(user_set_key(scope, None), f"({cutoff}", "+inf")
+        pipe.zcount(user_set_key(scope, "TEACHER"), f"({cutoff}", "+inf")
+        pipe.zcount(user_set_key(scope, "PARENT"), f"({cutoff}", "+inf")
+        total, teachers, parents = pipe.execute()
+        return int(total or 0), int(teachers or 0), int(parents or 0)
+    except Exception:
+        return 0, 0, 0
+
+
 def count_online_users_for_organ(organ_id: Any) -> int:
-    """按机构汇总名下全部园所的实时在线人数。"""
+    """按机构批量 pipeline 汇总名下全部园所的实时在线人数。"""
     try:
         oid = int(organ_id)
     except (TypeError, ValueError):
@@ -48,12 +63,17 @@ def count_online_users_for_organ(organ_id: Any) -> int:
         "SELECT garden_id FROM sys_garden WHERE organ_id = %s AND del_flag = 0 ORDER BY garden_id ASC",
         (oid,),
     )
-    total = 0
-    for r in rows:
-        gid = r.get("garden_id")
-        if gid is not None:
-            total += count_online_users(gid)
-    return total
+    garden_ids = [r.get("garden_id") for r in rows if r.get("garden_id") is not None]
+    if not garden_ids:
+        return 0
+    try:
+        cutoff = int(time.time()) - ONLINE_WINDOW_SECONDS
+        pipe = get_redis().pipeline(transaction=False)
+        for gid in garden_ids:
+            pipe.zcount(user_set_key(str(gid), None), f"({cutoff}", "+inf")
+        return sum(int(c or 0) for c in pipe.execute())
+    except Exception:
+        return 0
 
 
 def count_online_users_by_role(garden_id: Any = None, role_type: str = "TEACHER") -> int:

@@ -37,7 +37,7 @@ def test_ready_probe_ok_and_503_on_failure():
 
     @contextmanager
     def _fake_connection(pool="ro", timeout=30.0):
-        assert pool == "ro" and timeout == 2.0
+        assert pool in ("ro", "rw") and timeout == 2.0
         yield fake_conn
 
     with (

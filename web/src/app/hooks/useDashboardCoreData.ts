@@ -108,6 +108,13 @@ export function useDashboardCoreData({
   useEffect(() => {
     if (portalMode !== 'platform' || !hasToken) {
       salespersonDirectoryInitRef.current = false
+      setSalespersonDirectory([])
+      setSpList([])
+      setFunnel(null)
+      setTrend([])
+      setMatrix([])
+      setMatrixTotal(0)
+      setDrawerOrgan(null)
       return
     }
     if (salespersonDirectoryInitRef.current || salespersonDirectory.length > 0) return

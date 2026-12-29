@@ -56,22 +56,6 @@ export const TIER_HEX: Record<'A' | 'B' | 'C' | 'D', string> = {
   D: PALETTE.danger,
 }
 
-/** 健康分层「文字专用」色：白底 >= 4.5:1（WCAG AA），仅用于数字/图例文字。 */
-export const TIER_TEXT_HEX: Record<'A' | 'B' | 'C' | 'D', string> = {
-  A: PALETTE.tierTextA,
-  B: PALETTE.tierTextB,
-  C: PALETTE.tierTextC,
-  D: PALETTE.tierTextD,
-}
-
-/** 模块「文字专用」色：白底 >= 4.5:1（WCAG AA），仅用于 meta 行简称/数字文字。 */
-export const MODULE_TEXT_HEX: Record<'zhjx' | 'tysg' | 'jnc' | 'gcjl', string> = {
-  zhjx: PALETTE.info,
-  tysg: PALETTE.tierTextA,
-  jnc: PALETTE.violet,
-  gcjl: PALETTE.tierTextC,
-}
-
 /**
  * 色觉障碍形状冗余：四模块堆叠柱的纹理（ECharts itemStyle.decal）。
  * 色相不变，只叠加低对比度白纹。绿色盲下 zhjx 蓝与 jnc 紫色差仅 1.8，
@@ -320,11 +304,3 @@ export const THEME_META_COLOR = {
   light: '#F6F8FC',
   dark: '#070B14',
 } as const
-
-/** React DOM 模块文字专用 CSS 变量映射 */
-export const CSS_MODULE_TEXT: Record<'zhjx' | 'tysg' | 'jnc' | 'gcjl', string> = {
-  zhjx: 'var(--info)',
-  tysg: 'var(--tier-a-text)',
-  jnc: 'var(--violet)',
-  gcjl: 'var(--tier-c-text)',
-}

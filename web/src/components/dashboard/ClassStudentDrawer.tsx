@@ -137,7 +137,11 @@ export function ClassStudentDrawer({
         r.totalOutput || 0,
         reasons,
       ]
-        .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+        .map((v) => {
+          const text = String(v)
+          const safe = text && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text
+          return `"${safe.replace(/"/g, '""')}"`
+        })
         .join(',')
     })
     const blob = new Blob([`\uFEFF${[header, ...lines].join('\n')}`], {

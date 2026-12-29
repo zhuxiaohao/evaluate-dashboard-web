@@ -1,7 +1,9 @@
 """Single-Flight + 有界 LRU 缓存 + 深拷贝防污染（对齐 qrzdapi P5）。"""
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+import contextvars
 import copy
 import json
 import threading
@@ -58,6 +60,7 @@ class SingleFlightCache:
         self._lock = threading.RLock()
         self._inflight: dict[str, _InflightSlot] = {}
         self._refreshing: set[str] = set()
+        self._bg_executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="cache-swr")
         self._local = threading.local()
         self._hits = 0
         self._misses = 0
@@ -126,7 +129,8 @@ class SingleFlightCache:
                 with self._lock:
                     self._refreshing.discard(key)
 
-        threading.Thread(target=_worker, name="cache-swr-refresh", daemon=True).start()
+        ctx = contextvars.copy_context()
+        self._bg_executor.submit(ctx.run, _worker)
 
     def get_or_load(self, key: str, loader: Callable[[], Any], ttl: int | None = None) -> Any:
         effective_ttl = self.ttl if ttl is None else ttl

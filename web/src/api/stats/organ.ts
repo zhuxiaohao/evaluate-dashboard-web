@@ -31,12 +31,14 @@ import { STATS_BASE, accessTag, withInnerSignal, withOpenAccess } from './shared
 export function fetchSalespersonSummary(
   params: OrganModuleStatsQuery,
   config?: RequestConfig,
+  onRevalidate?: (fresh: SalespersonSummaryVO[]) => void,
 ): Promise<SalespersonSummaryVO[]> {
   const endpoint = withOpenAccess(`${STATS_BASE}/salespersonSummary`)
-  return fetchWithSwr({
+  return fetchWithSwr<SalespersonSummaryVO[]>({
     key: `salespersonSummary:${accessTag(endpoint)}:${stableStringify(params)}`,
     persist: true,
     signal: config?.signal,
+    onRevalidate: onRevalidate ? (res) => onRevalidate(res.data) : undefined,
     loader: (signal) =>
       apiClient.get<SalespersonSummaryVO[]>(endpoint, params, withInnerSignal(config, signal)),
   }).then((res) => res.data)
@@ -45,11 +47,13 @@ export function fetchSalespersonSummary(
 export function fetchOrganFunnel(
   params: OrganModuleStatsQuery,
   config?: RequestConfig,
+  onRevalidate?: (fresh: OrganFunnelVO) => void,
 ): Promise<OrganFunnelVO> {
   const endpoint = withOpenAccess(`${STATS_BASE}/funnel`)
-  return fetchWithSwr({
+  return fetchWithSwr<OrganFunnelVO>({
     key: `organFunnel:${accessTag(endpoint)}:${stableStringify(params)}`,
     signal: config?.signal,
+    onRevalidate: onRevalidate ? (res) => onRevalidate(res.data) : undefined,
     loader: (signal) => apiClient.get<OrganFunnelVO>(endpoint, params, withInnerSignal(config, signal)),
   }).then((res) => res.data)
 }
@@ -291,10 +295,7 @@ export function exportSalespersonSummary(
 }
 
 /** 导出园所全模块使用矩阵 Excel（需登录） */
-export function exportOrganMatrix(
-  params: OrganModuleStatsQuery,
-  config?: RequestConfig,
-): Promise<Blob> {
+export function exportOrganMatrix(params: OrganModuleStatsQuery, config?: RequestConfig): Promise<Blob> {
   return apiClient.postBlob(`${STATS_BASE}/exportMatrix`, params, { signal: config?.signal })
 }
 
@@ -307,10 +308,7 @@ export function exportTeacherDailyStats(
 }
 
 /** 导出风险预警统计汇总与 D/C 级明细多 Sheet Excel（需登录） */
-export function exportRiskDigest(
-  params: OrganModuleStatsQuery,
-  config?: RequestConfig,
-): Promise<Blob> {
+export function exportRiskDigest(params: OrganModuleStatsQuery, config?: RequestConfig): Promise<Blob> {
   return apiClient.postBlob(`${STATS_BASE}/exportRiskDigest`, params, { signal: config?.signal })
 }
 
@@ -328,10 +326,7 @@ export function exportPeriodCompare(
 }
 
 /** 导出运营驾驶舱综合汇报包 4 Sheet Excel（需登录） */
-export function exportExecutivePack(
-  params: OrganModuleStatsQuery,
-  config?: RequestConfig,
-): Promise<Blob> {
+export function exportExecutivePack(params: OrganModuleStatsQuery, config?: RequestConfig): Promise<Blob> {
   return apiClient.postBlob(`${STATS_BASE}/exportExecutivePack`, params, { signal: config?.signal })
 }
 
@@ -347,12 +342,14 @@ export function triggerDigestPreview(payload: {
 export function fetchCockpitInsights(
   params: OrganModuleStatsQuery,
   config?: RequestConfig,
+  onRevalidate?: (fresh: CockpitInsightsVO) => void,
 ): Promise<CockpitInsightsVO> {
   const endpoint = withOpenAccess(`${STATS_BASE}/cockpitInsights`)
-  return fetchWithSwr({
+  return fetchWithSwr<CockpitInsightsVO>({
     key: `cockpitInsights:${accessTag(endpoint)}:${stableStringify(params)}`,
     persist: true,
     signal: config?.signal,
+    onRevalidate: onRevalidate ? (res) => onRevalidate(res.data) : undefined,
     loader: (innerSignal) =>
       apiClient.get<CockpitInsightsVO>(endpoint, params, withInnerSignal(config, innerSignal)),
   }).then((res) => res.data)
@@ -380,11 +377,9 @@ export function fetchRiskDigest(
   params: OrganModuleStatsQuery,
   config?: RequestConfig,
 ): Promise<OrganMatrixRowVO[]> {
-  return apiClient.get<OrganMatrixRowVO[]>(
-    withOpenAccess(`${STATS_BASE}/riskDigest`),
-    params,
-    { signal: config?.signal },
-  )
+  return apiClient.get<OrganMatrixRowVO[]>(withOpenAccess(`${STATS_BASE}/riskDigest`), params, {
+    signal: config?.signal,
+  })
 }
 
 /** 查询宽表同步执行历史状态 */
