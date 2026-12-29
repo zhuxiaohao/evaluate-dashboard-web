@@ -1,6 +1,5 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Button, message } from 'antd'
-import { requestLogin } from './api/http'
 import { useAuthSession } from './app/hooks/useAuthSession'
 import { useAuthUser } from './app/hooks/useAuthUser'
 import { useDashboardCoreData } from './app/hooks/useDashboardCoreData'
@@ -43,7 +42,7 @@ export default function App() {
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false)
   const [subViewLoading, setSubViewLoading] = useState(false)
   useActivityTracker(10000, auth.hasToken)
-  const canManage = auth.hasToken && !auth.guestReadOnly
+  const canManage = auth.hasToken
 
   const data = useDashboardCoreData({
     portalMode: auth.portalMode,
@@ -229,19 +228,6 @@ export default function App() {
                 退出登录
               </Button>
             </div>
-          }
-        />
-      )}
-      {auth.guestReadOnly && (
-        <Alert
-          type="warning"
-          showIcon
-          style={{ marginBottom: 12 }}
-          message="当前为游客体验模式（只读），绑定正式账号后可导出、登记跟进与配置推送"
-          action={
-            <Button size="small" type="primary" onClick={() => requestLogin()}>
-              登录正式账号
-            </Button>
           }
         />
       )}

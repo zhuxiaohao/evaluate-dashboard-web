@@ -50,7 +50,7 @@ export interface ViewRenderContext {
   matrixLoading: boolean
   isSmallScreen: boolean
   hasToken: boolean
-  /** 登录态且非游客只读体验态，具备管理写权限 */
+  /** 是否具备登录管理权限（后端仍按角色与菜单权限独立校验） */
   canManage: boolean
   currentUserId?: number
   currentUserRole?: string

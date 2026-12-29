@@ -24,9 +24,9 @@ import '../../styles/cockpit.css'
 /** 调度与监控页入参 */
 interface OpsViewProps {
   active?: boolean
-  /** 是否处于登录态（游客只读体验态下仍为 true） */
+  /** 是否处于登录态 */
   isLoggedIn?: boolean
-  /** 是否具备管理写权限（登录态且非游客只读体验态） */
+  /** 是否具备管理写权限 */
   canManage?: boolean
   statDate?: string
   refreshKey?: number
@@ -269,7 +269,7 @@ export default function OpsView({
               <Tooltip
                 title={
                   isLoggedIn
-                    ? '当前为游客只读体验模式，登录正式管理员账号后可触发补算'
+                    ? '当前账号暂无数据同步权限，请切换具备运维权限的管理员账号'
                     : '请先登录平台管理员账号后再同步统计数据'
                 }
               >
@@ -291,7 +291,7 @@ export default function OpsView({
             canManage
               ? '已登录平台管理员账号，可直接触发日汇总数据补算'
               : isLoggedIn
-                ? '当前为游客只读体验模式，登录正式管理员账号后可触发补算'
+                ? '当前账号暂无数据同步权限，请切换具备运维权限的管理员账号'
                 : '当前未检测到登录态，重新登录后可触发日汇总数据手动补算'
           }
           action={

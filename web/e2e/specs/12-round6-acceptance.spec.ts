@@ -118,7 +118,7 @@ test.describe('Round 6 必测验收清单', () => {
     expect(errors).toEqual([])
   })
 
-  test('必测5 游客只读态禁用重新同步并提示只读，埋点接口失败弹出告警与重试', async ({ page }) => {
+  test('必测5 埋点接口 403 权限拒绝时弹出告警与重试，重试成功后恢复表格', async ({ page }) => {
     const errors = attachErrorCollector(page)
     await page.setViewportSize({ width: 1440, height: 900 })
     await setupMockApi(page, { authenticated: true })
@@ -130,7 +130,7 @@ test.describe('Round 6 必测验收清单', () => {
         return route.fulfill({
           status: 403,
           contentType: 'application/json',
-          body: JSON.stringify({ code: 403, msg: '当前为游客只读体验模式，仅可查看数据' }),
+          body: JSON.stringify({ code: 403, msg: '当前账号未开通该功能菜单权限' }),
         })
       }
       return route.fulfill({
@@ -158,23 +158,15 @@ test.describe('Round 6 必测验收清单', () => {
 
     const sdkErrorAlert = page
       .locator('.ant-alert')
-      .filter({ hasText: '埋点健康数据加载失败：当前为游客只读体验模式，仅可查看数据' })
+      .filter({ hasText: '埋点健康数据加载失败：当前账号未开通该功能菜单权限' })
     await expect(sdkErrorAlert).toBeVisible()
     await expect(sdkErrorAlert.getByRole('button', { name: /重\s*试/ })).toBeVisible()
-
-    const readonlyAlert = page
-      .locator('.ant-alert')
-      .filter({ hasText: '当前为游客只读体验模式，登录正式管理员账号后可触发补算' })
-    await expect(readonlyAlert).toBeVisible()
-
-    const syncButton = page.getByRole('button', { name: '重新同步' })
-    await expect(syncButton).toBeDisabled()
+    await expect(page.locator('.ant-alert').filter({ hasText: '游客只读' })).toHaveCount(0)
 
     await sdkErrorAlert.getByRole('button', { name: /重\s*试/ }).click()
     await expect(sdkErrorAlert).toBeHidden()
     await expect.poll(() => sdkCalls).toBe(2)
     await expect(page.locator('tbody tr.ant-table-row').filter({ hasText: '10001' })).toBeVisible()
-    await expect(syncButton).toBeDisabled()
     // 模拟的 403 会触发浏览器资源错误日志，属预期内的告警场景
     expect(errors.filter((item) => !item.includes('status of 403'))).toEqual([])
   })

@@ -67,7 +67,7 @@ export function useMatrixData(params: {
   const handleExport = useCallback(
     (kind: 'summary' | 'matrix' | 'csv') => {
       if (!isLoggedIn) {
-        message.warning('游客体验模式暂不支持导出，请登录正式账号')
+        message.warning('请先登录正式账号后再导出')
         return
       }
       setExporting(kind)

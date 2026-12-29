@@ -7,14 +7,13 @@ import { resolveInitialLoginTargetPortal, resolveInitialPortalMode } from '../..
 export type PortalMode = 'platform' | 'principal' | 'login'
 export type TargetPortal = 'admin' | 'principal'
 
-/** 管理登录态、门户切换、游客只读态与令牌自动续签 */
+/** 管理登录态、门户切换与令牌自动续签 */
 export function useAuthSession() {
   const [hasToken, setHasToken] = useState(() => Boolean(getAuthToken()))
   const [portalMode, setPortalMode] = useState<PortalMode>(() =>
     resolveInitialPortalMode(Boolean(getAuthToken())),
   )
   const [loginTargetPortal, setLoginTargetPortal] = useState<TargetPortal>(resolveInitialLoginTargetPortal)
-  const [guestReadOnly, setGuestReadOnly] = useState(false)
 
   useEffect(() => {
     const onUnauthorized = () => {
@@ -30,14 +29,11 @@ export function useAuthSession() {
       setLoginTargetPortal(detail?.portal ?? (portalMode === 'principal' ? 'principal' : 'admin'))
       setPortalMode('login')
     }
-    const onGuestReadOnly = () => setGuestReadOnly(true)
     window.addEventListener('dashboard:unauthorized', onUnauthorized)
     window.addEventListener('dashboard:request-login', onRequestLogin)
-    window.addEventListener('dashboard:guest-readonly', onGuestReadOnly)
     return () => {
       window.removeEventListener('dashboard:unauthorized', onUnauthorized)
       window.removeEventListener('dashboard:request-login', onRequestLogin)
-      window.removeEventListener('dashboard:guest-readonly', onGuestReadOnly)
     }
   }, [portalMode])
 
@@ -60,7 +56,6 @@ export function useAuthSession() {
 
   const handleLoginSuccess = useCallback((target: TargetPortal) => {
     setHasToken(true)
-    setGuestReadOnly(false)
     setPortalMode(target === 'principal' ? 'principal' : 'platform')
   }, [])
 
@@ -68,7 +63,6 @@ export function useAuthSession() {
     void logoutAccount()
     clearAuthToken()
     setHasToken(false)
-    setGuestReadOnly(false)
     setLoginTargetPortal(target)
     setPortalMode('login')
     if (!silent) message.success('已退出登录')
@@ -79,7 +73,6 @@ export function useAuthSession() {
     portalMode,
     setPortalMode,
     loginTargetPortal,
-    guestReadOnly,
     updateLoginPortal,
     handleLoginSuccess,
     handleLogout,

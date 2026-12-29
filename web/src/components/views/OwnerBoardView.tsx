@@ -228,7 +228,7 @@ export default function OwnerBoardView({
 
   const handleExport = () => {
     if (!hasToken) {
-      message.warning('游客体验模式暂不支持导出，请登录正式账号')
+      message.warning('请先登录正式账号后再导出')
       return
     }
     setExporting(true)

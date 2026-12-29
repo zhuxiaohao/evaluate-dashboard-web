@@ -129,7 +129,7 @@ describe('Round 7 P0-1/P0-2 viewRegistry 接线', () => {
     expect(captured[key].onLoaded).toBe(loadedHandler)
   })
 
-  it('P0-2 游客只读态下 compare/ownerBoard/detail 统一接收 canManage 而非 hasToken', async () => {
+  it('P0-2 无管理权限态下 compare/ownerBoard/detail 统一接收 canManage 而非 hasToken', async () => {
     render(<>{renderActiveView(makeCtx('compare'))}</>)
     await waitFor(() => expect(captured.compare).toBeTruthy())
     expect(captured.compare.canManage).toBe(false)

@@ -31,7 +31,7 @@
    - 仅 `/open` 路由或显式 `with open_scope():` 预热上下文允许 `user=None` 放行；其余任何缺少用户、缺少角色或无绑定机构/园所的非管理角色，一律收口为 `organId=-1` / `gardenId=-1`，**严禁**放行全盘数据。
 4. **写接口与导出接口必须挂齐三层守卫**：
    - 任何写接口（POST/PUT/PATCH/DELETE）与敏感导出接口（`api/app/routers/export.py`、`organ.py` 等）必须显式执行：
-     1. `require_login(request.headers, allow_guest=False)`（拦截未登录与体验模式游客）
+     1. `require_login(request.headers, allow_guest=False)`（拦截未登录请求）
      2. `require_write_auth(user)`（写操作校验角色白名单 `WRITE_ALLOWED_ROLES`）或 `require_user_manage_auth(user)`（账号管理专属）
      3. `require_menu_permission(user, "<menuKey>", ...)`（与前端菜单键严格一致；`SUPER_ADMIN` 自动放行）
    - **禁止**仅靠前端隐藏按钮来做权限控制，后端路由必须独立校验。
@@ -121,7 +121,7 @@
    - 仅允许对 `transform`、`opacity`、CSS `@property` 做动画；**严禁**对 `width`/`height`/`gap`/`max-width`/`margin`/`padding`/`background-position` 做逐帧过渡（尤其是侧边栏与顶部 Tab 指示器 `.view-switch__thumb`）。
    - **毛玻璃（`backdrop-filter`）严格限域**：仅顶栏、吸顶副栏、侧栏与弹窗浮层允许使用 `backdrop-filter`；数据卡片（`.lux-card`、`.cockpit-panel`、`.panel-card`、`.filter-panel`、`.dash-card`、`.principal-health-hero`）一律使用实色 `var(--surface-solid)`。
    - 顶部加载条（`topLoadingSweep`）移动终点必须覆盖完整视口宽度（`width: 32%` 时终点 `>= translateX(350%)` 并首尾淡入淡出）。
-   - 按用户明确约定强制保留核心动效（不因系统 `prefers-reduced-motion: reduce` 自动屏蔽，见提交 `24f043b`）；如需恢复系统无障碍降级须由用户显式确认。
+   - **强制保留核心动效**：不跟随系统无障碍开关（`prefers-reduced-motion: reduce`）屏蔽动画（见提交 `24f043b`，已由用户明确确认）。
 3. **数字递增（`useCountUp` / `AnimatedNumber`）红线**：
    - 统一使用 `web/src/hooks/useCountUp.ts` 与 `AnimatedNumber.tsx`，严禁业务组件另写 `setInterval` 滚动。
    - 首次挂载默认直出终值（`animateOnMount = false`），仅在数据值变化时使用 `Cubic-Out` 平滑过渡；可见步数 `< 5` 直接落终值；空值（`null`/`undefined`/`NaN`）严禁喂 `0` 给 `useCountUp`；`AnimatedNumber` 必须内聚 `tabular-nums`。
@@ -164,7 +164,7 @@
 
 | 风险类别 | 严禁做法（反模式） | 强制正确做法 | 对应回归守卫 |
 | :--- | :--- | :--- | :--- |
-| 导出/写接口越权 | 只加 `require_login`，漏掉 `require_menu_permission` 或 `require_write_auth` | 写/导出接口必须挂齐登录（禁游客）+ 写权限 + 菜单权限 | `api/tests/test_round17_permissions_and_refresh.py`、`test_round18_export_and_webhook_auth.py` |
+| 导出/写接口越权 | 只加 `require_login`，漏掉 `require_menu_permission` 或 `require_write_auth` | 写/导出接口必须挂齐登录 + 写权限 + 菜单权限 | `api/tests/test_round17_permissions_and_refresh.py`、`test_round18_export_and_webhook_auth.py` |
 | 续签并发 401 | 刷新 Token 时立即删除旧 Token | `revoke_token(old_token, grace_seconds=30)` 宽限 30s | `api/tests/test_round17_permissions_and_refresh.py` |
 | 数据越权泄漏 | `apply_data_scope` 在无用户/无角色时直接返回原 `query` | 非 `/open` 且非 `open_scope()` 一律强制 `organId=-1` | `api/tests/test_round11_auth_security.py` |
 | 对比度不达标 | JSX 文字色直接用 `TIER_HEX`、`--danger` 配 `--danger-soft`、手写 `rgba` | 文字用 `--tier-*-text` / `--danger-strong`，半透明用 `--*-rgb` | `web/scripts/check-hardcoded-colors.mjs` |

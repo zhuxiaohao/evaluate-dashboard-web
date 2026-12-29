@@ -26,7 +26,7 @@ import type { SortBy } from './useUrlFilterSync'
 interface UseDashboardCoreDataParams {
   portalMode: PortalMode
   hasToken: boolean
-  /** 登录态且非游客只读体验态，具备管理写权限 */
+  /** 是否具备登录管理权限 */
   canManage: boolean
   viewMode: ViewMode
   queryParams: OrganModuleStatsQuery
@@ -372,7 +372,7 @@ export function useDashboardCoreData({
 
   const handleExportPack = useCallback(() => {
     if (!canManage) {
-      message.warning('游客体验模式暂不支持导出，请登录正式账号')
+      message.warning('请先登录正式账号后再导出')
       return
     }
     setExportingPack(true)

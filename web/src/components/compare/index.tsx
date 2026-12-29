@@ -44,7 +44,7 @@ interface CompareDashboardViewProps {
   queryParams: OrganModuleStatsQuery
   refreshKey?: number
   onRefresh?: () => void
-  /** 登录态且非游客只读体验态，具备导出权限 */
+  /** 是否具备登录导出权限 */
   canManage?: boolean
   onLoadingChange?: (loading: boolean) => void
   onLoaded?: () => void
@@ -113,7 +113,7 @@ export default function CompareDashboardView({
 
   const handleExportCompare = () => {
     if (!canManage) {
-      message.warning('游客体验模式暂不支持导出，请登录正式账号')
+      message.warning('请先登录正式账号后再导出')
       return
     }
     setExportingCompare(true)

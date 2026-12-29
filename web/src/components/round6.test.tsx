@@ -230,7 +230,7 @@ describe('Round 6 深度细节打磨', () => {
     await waitFor(() => expect(document.querySelector('.ant-pagination-item-active')?.textContent).toBe('1'))
   })
 
-  it('P1-3 OpsView 埋点接口失败展示告警与重试，游客只读禁用重新同步', async () => {
+  it('P1-3 OpsView 埋点接口失败展示告警与重试，无权限时禁用重新同步', async () => {
     const sdkSpy = vi
       .spyOn(statsApi, 'fetchSdkHealthStats')
       .mockRejectedValueOnce(new Error('sdk timeout'))
@@ -256,7 +256,7 @@ describe('Round 6 深度细节打磨', () => {
     const triggerSpy = vi.spyOn(statsApi, 'triggerSyncDailyStat')
     render(<OpsView active isLoggedIn canManage={false} />)
     await waitFor(() => {
-      expect(screen.getByText('当前为游客只读体验模式，登录正式管理员账号后可触发补算')).toBeTruthy()
+      expect(screen.getByText('当前账号暂无数据同步权限，请切换具备运维权限的管理员账号')).toBeTruthy()
     })
     const guestSyncBtn = screen.getByRole('button', { name: '重新同步' }) as HTMLButtonElement
     expect(guestSyncBtn.disabled).toBe(true)

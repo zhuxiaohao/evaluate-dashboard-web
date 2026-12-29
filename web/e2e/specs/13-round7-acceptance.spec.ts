@@ -134,47 +134,6 @@ test.describe('Round 7 必测验收清单', () => {
     expect(errors).toEqual([])
   })
 
-  test('必测2 游客只读态三处导出均弹只读提示且不发后端导出请求', async ({ page }) => {
-    const errors = attachErrorCollector(page)
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await setupMockApi(page, { authenticated: true })
-    const exportRequests: string[] = []
-    page.on('request', (request) => {
-      if (/\/export/i.test(request.url())) exportRequests.push(request.url())
-    })
-    await page.route(/\/salespersonSummary(\?|$)/, (route) =>
-      fail(route, '当前为游客体验模式（只读），暂不支持写操作', 403),
-    )
-
-    await page.goto('/')
-    await page.waitForLoadState('networkidle')
-    const guestAlert = page.locator('.ant-alert').filter({ hasText: '绑定正式账号后可导出' })
-    await expect(guestAlert.first()).toBeVisible()
-
-    const exportPack = page.locator('button[aria-label="导出汇报包 (.xlsx)"]')
-    await expect(exportPack).toBeVisible()
-    await exportPack.click()
-    await expectToast(page, '游客体验模式暂不支持导出，请登录正式账号')
-
-    await page.locator('.app-sidebar [data-view-key="detail"]').click()
-    await expect(page).toHaveURL(/view=detail/)
-    await expect(page.getByText('未来星第一幼儿园').first()).toBeVisible()
-    await page.locator('button.matrix-toolbar__export-btn').click()
-    await page
-      .locator('.ant-dropdown:visible .ant-dropdown-menu-item')
-      .filter({ hasText: '导出矩阵 Excel' })
-      .click()
-    await expectToast(page, '游客体验模式暂不支持导出，请登录正式账号')
-
-    await page.locator('.app-sidebar [data-view-key="compare"]').click()
-    await expect(page).toHaveURL(/view=compare/)
-    await page.getByRole('button', { name: /导出对比 Excel/ }).click()
-    await expectToast(page, '游客体验模式暂不支持导出，请登录正式账号')
-
-    expect(exportRequests).toEqual([])
-    expect(errors.filter((item) => !item.includes('status of 403'))).toEqual([])
-  })
-
   test('必测3 明细矩阵导出当前页 CSV 表头含四大业务模块与 AI 字段', async ({ page }) => {
     const errors = attachErrorCollector(page)
     await page.setViewportSize({ width: 1440, height: 900 })

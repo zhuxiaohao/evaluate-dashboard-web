@@ -97,13 +97,13 @@ const samplePeriodPair: PeriodPair = {
 const summarySpy = () => vi.spyOn(statsApi, 'fetchGardenLoginSummary')
 const usersSpy = () => vi.spyOn(statsApi, 'fetchGardenLoginUsersPage')
 
-const GUEST_WARNING = '游客体验模式暂不支持导出，请登录正式账号'
+const UNAUTH_WARNING = '请先登录正式账号后再导出'
 
 async function expectNewWarning(baseline: number) {
   await waitFor(() => {
     const notices = Array.from(document.querySelectorAll('.ant-message-notice'))
     expect(notices.length).toBeGreaterThan(baseline)
-    expect(notices[notices.length - 1]?.textContent ?? '').toContain(GUEST_WARNING)
+    expect(notices[notices.length - 1]?.textContent ?? '').toContain(UNAUTH_WARNING)
   })
 }
 
@@ -115,7 +115,7 @@ afterEach(() => {
 })
 
 describe('Round 7 深度细节打磨', () => {
-  it('P0-2 游客只读态综合汇报包拦截：提示只读且不发起导出请求', async () => {
+  it('P0-2 无管理权限态综合汇报包拦截：提示登录且不发起导出请求', async () => {
     const exportSpy = vi.spyOn(statsApi, 'exportExecutivePack').mockResolvedValue(new Blob(['x']))
     const { result } = renderHook(() =>
       useDashboardCoreData({
@@ -140,7 +140,7 @@ describe('Round 7 深度细节打磨', () => {
     expect(exportSpy).not.toHaveBeenCalled()
   })
 
-  it('P0-2 游客只读态周期对比导出拦截：提示只读且不调用导出接口', async () => {
+  it('P0-2 无管理权限态周期对比导出拦截：提示登录且不调用导出接口', async () => {
     const periodSpy = vi.spyOn(statsApi, 'fetchPeriodCompare').mockResolvedValue({
       currTrend: [],
       prevTrend: [],
@@ -230,7 +230,7 @@ describe('Round 7 深度细节打磨', () => {
     expect(values).toEqual([15, 30, 5, 18, 25, 40, 6])
   })
 
-  it('P0-2 游客只读态明细矩阵导出拦截：提示只读且不导出 CSV', async () => {
+  it('P0-2 无管理权限态明细矩阵导出拦截：提示登录且不导出 CSV', async () => {
     render(
       <DetailMatrixView
         spList={[]}
