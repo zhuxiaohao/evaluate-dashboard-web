@@ -241,7 +241,7 @@ export default function ContentView({
   const compareColumns = useMemo<ColumnsType<OrganMatrixRowVO>>(
     () => [
       {
-        title: '机构 / 园所',
+        title: '园所 / 所属机构',
         key: 'name',
         width: 220,
         ellipsis: true,

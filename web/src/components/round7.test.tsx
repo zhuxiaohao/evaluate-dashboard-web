@@ -210,7 +210,7 @@ describe('Round 7 深度细节打磨', () => {
     ]
     const titles = columns.map((column) => column.title)
     expect(titles).toEqual([
-      '机构',
+      '所属机构',
       '园所',
       '负责人',
       '城市',

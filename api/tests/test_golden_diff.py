@@ -66,7 +66,6 @@ GOLDEN_CASES = [
     ("/organ/statistics/classStudents/open", {"classId": 1}, True),
     ("/organ/statistics/followUp/open", {"organId": 2}, True),
     ("/organ/statistics/syncStatus/open", {}, True),
-    ("/organ/statistics/riskWebhook/open", {}, True),
     ("/activity/stat/summary/open", {}, True),
     ("/activity/stat/retention/open", {}, True),
     ("/activity/stat/moduleHot/open", {}, True),

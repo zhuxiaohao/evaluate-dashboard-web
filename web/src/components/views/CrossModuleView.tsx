@@ -243,7 +243,7 @@ export default function CrossModuleView({
   const columns = useMemo<ColumnsType<CrossPromoRow>>(
     () => [
       {
-        title: '机构 / 园所',
+        title: '园所 / 所属机构',
         key: 'name',
         width: 230,
         ellipsis: true,
