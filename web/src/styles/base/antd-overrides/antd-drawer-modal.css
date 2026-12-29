@@ -96,16 +96,6 @@
   background: linear-gradient(90deg, var(--line) 25%, var(--line-soft) 50%, var(--line) 75%);
   background-size: 200% 100%;
 }
-@media (prefers-reduced-motion: reduce) {
-  .skeleton-line,
-  .skeleton-line--tint {
-    animation: none;
-    background: var(--line-soft);
-  }
-  .skeleton-line--tint {
-    background: var(--line);
-  }
-}
 .skeleton-line--lg {
   flex: 1.8;
 }

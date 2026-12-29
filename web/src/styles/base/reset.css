@@ -356,12 +356,3 @@ html.zoom-scroll-locked body {
     'lnum' 1;
   letter-spacing: -0.01em;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  /* 按下/悬停位移在减弱动效下直接落到终态，不依赖 cockpit.css 的全局 reset */
-  .kpi-card--clickable:hover,
-  .kpi-card--clickable:active,
-  .alert-strip:active {
-    transform: none;
-  }
-}

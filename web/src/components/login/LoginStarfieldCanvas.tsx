@@ -55,8 +55,7 @@ export function LoginStarfieldCanvas({ accentHex }: LoginStarfieldCanvasProps) {
     if (!ctx) return
     const context = ctx
 
-    const reducedMotion =
-      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reducedMotion = false
 
     let width = window.innerWidth || 1440
     let height = window.innerHeight || 900

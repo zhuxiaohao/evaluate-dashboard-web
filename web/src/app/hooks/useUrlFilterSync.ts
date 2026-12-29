@@ -87,11 +87,6 @@ export function useUrlFilterSync() {
         setPendingMode(null)
         return
       }
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      if (reduced) {
-        apply()
-        return
-      }
       setPendingMode(mode)
       setLeaving(true)
       leaveTimerRef.current = window.setTimeout(() => {

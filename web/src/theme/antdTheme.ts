@@ -3,11 +3,10 @@ import { ANTD_BORDER_RADIUS, DARK_PALETTE, PALETTE } from '../constants/theme'
 
 interface BuildAntdThemeParams {
   isDark: boolean
-  prefersReducedMotion: boolean
 }
 
-/** 根据浅色/深色主题与减弱动态偏好构造 Ant Design 5 主题配置 */
-export function buildAntdTheme({ isDark, prefersReducedMotion }: BuildAntdThemeParams): ThemeConfig {
+/** 根据浅色/深色主题构造 Ant Design 5 主题配置 */
+export function buildAntdTheme({ isDark }: BuildAntdThemeParams): ThemeConfig {
   const active = isDark ? DARK_PALETTE : PALETTE
   const elevatedBg = isDark ? DARK_PALETTE.surface : PALETTE.surface
   return {
@@ -27,7 +26,7 @@ export function buildAntdTheme({ isDark, prefersReducedMotion }: BuildAntdThemeP
       colorBgElevated: elevatedBg,
       colorBorderSecondary: active.line,
       ...ANTD_BORDER_RADIUS,
-      motion: !prefersReducedMotion,
+      motion: true,
       fontSize: 13,
       fontFamily:
         "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif",

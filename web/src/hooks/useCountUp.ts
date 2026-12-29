@@ -16,12 +16,7 @@ export function useCountUp(target: number, duration = 600, animateOnMount = true
       setValue(0)
       return
     }
-    const reduced =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (
-      reduced ||
       duration <= 0 ||
       typeof window === 'undefined' ||
       typeof requestAnimationFrame !== 'function'

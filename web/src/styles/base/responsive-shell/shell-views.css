@@ -117,14 +117,6 @@
     grid-template-columns: 1fr;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .view-skeleton__bar,
-  .view-skeleton__card,
-  .view-skeleton__panel {
-    animation: none;
-    opacity: 1;
-  }
-}
 
 /* 手机端 RangePicker 双月历改为单列堆叠，避免溢出右侧屏幕 */
 @media (max-width: 767px) {

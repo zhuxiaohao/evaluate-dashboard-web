@@ -26,9 +26,7 @@ export function LoginPage({ portal, onSuccess, onPortalChange }: LoginPageProps)
   const activeModule = modules[activeModuleIdx] ?? modules[0]
 
   useEffect(() => {
-    const reduced =
-      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduced || showcaseHovered) return
+    if (showcaseHovered) return
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'hidden') return
       setActiveModuleIdx((prev) => (prev + 1) % modules.length)

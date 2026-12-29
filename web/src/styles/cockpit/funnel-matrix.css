@@ -362,32 +362,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-  .live-dot--busy,
-  .screen-live-dot,
-  .skeleton-line,
-  .chart-fallback,
-  .view-fallback {
-    animation: none !important;
-    opacity: 1 !important;
-  }
-  .app-main > *,
-  .cockpit-signal-card:hover,
-  .cockpit-workbench-item:hover {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-}
-
 /* NF-04 班级保教处方 */
 .class-prescription {
   margin-top: 14px;

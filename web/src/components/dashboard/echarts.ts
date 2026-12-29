@@ -180,7 +180,7 @@ function adaptOptionForDarkMode(node: unknown, key?: string): unknown {
 export function withMotionPreference(option: EChartOption): EChartOption {
   const raw = option as Record<string, unknown>
   const base =
-    prefersReducedMotion() || raw.animation === false
+    raw.animation === false
       ? ({ ...raw, animation: false } as Record<string, unknown>)
       : ({ ...raw, animation: true, animationDuration: raw.animationDuration ?? 360 } as Record<
           string,

@@ -408,26 +408,6 @@
   color: var(--info);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .app-sidebar,
-  .app-sidebar__brand,
-  .app-sidebar__brand-text,
-  .app-sidebar__item-label,
-  .app-sidebar__collapse-label,
-  .app-sidebar__collapse-btn,
-  .app-sidebar__item,
-  .app-sidebar__group-title,
-  .app-sidebar__group-title::after,
-  .app-sidebar__group-title-text,
-  .app-sidebar__group-title-meta,
-  .app-sidebar__group-collapse,
-  .app-sidebar__group-collapse > .app-sidebar__group-list,
-  .app-sidebar__group-chevron {
-    transition-duration: 0.01ms !important;
-    transition-delay: 0ms !important;
-  }
-}
-
 .app-topbar__left {
   display: flex;
   align-items: center;

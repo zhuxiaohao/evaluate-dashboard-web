@@ -131,22 +131,3 @@
     gap: 8px;
   }
 }
-
-/* 尊重系统减弱动效偏好 */
-@media (prefers-reduced-motion: reduce) {
-  .login-stage,
-  .login-live-pulse,
-  .login-svg-spin-cw,
-  .login-svg-spin-ccw,
-  .login-svg-pulse-ring,
-  .login-wx-reticle__scan {
-    animation: none;
-  }
-
-  .login-svg-beam,
-  .login-orbit-node,
-  .login-submit-btn.ant-btn-primary,
-  .login-submit-btn.ant-btn-primary::after {
-    transition: none;
-  }
-}

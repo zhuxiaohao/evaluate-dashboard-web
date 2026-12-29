@@ -117,28 +117,3 @@
   min-width: 0;
   animation: viewEnter 220ms var(--ease-out-expo) backwards;
 }
-
-/* 全局无障碍减弱动效降级 */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-
-  .stagger-in,
-  .funnel-fill,
-  .app-main > .view-stage {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-
-  .lux-card:hover,
-  .lux-card--interactive:hover {
-    transform: none !important;
-  }
-}
