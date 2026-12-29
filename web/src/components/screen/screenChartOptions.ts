@@ -63,7 +63,9 @@ export function buildScreenTrendOption(
       : contentSeries
 
   return {
-    animation: false,
+    animation: true,
+    animationDuration: 800,
+    animationEasing: 'cubicOut',
     tooltip: {
       ...SCREEN.tooltip,
       trigger: 'axis',

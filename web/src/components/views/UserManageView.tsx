@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   Alert,
   Button,
@@ -647,6 +647,9 @@ export default function UserManageView({
         <KpiCard
           label="总账号数"
           value={String(summary.totalCount)}
+          numericValue={summary.totalCount}
+          staggerIndex={0}
+          loading={loading && rows.length === 0}
           unit="个"
           caption="独立账号库全部记录"
           icon={<TeamOutlined />}
@@ -655,6 +658,9 @@ export default function UserManageView({
         <KpiCard
           label="已启用账号"
           value={String(summary.enabledCount)}
+          numericValue={summary.enabledCount}
+          staggerIndex={1}
+          loading={loading && rows.length === 0}
           unit="个"
           caption="可正常登录访问看板"
           icon={<UserOutlined />}
@@ -663,6 +669,9 @@ export default function UserManageView({
         <KpiCard
           label="已禁用账号"
           value={String(summary.disabledCount)}
+          numericValue={summary.disabledCount}
+          staggerIndex={2}
+          loading={loading && rows.length === 0}
           unit="个"
           caption="在线会话已即时踢出"
           icon={<StopOutlined />}
@@ -671,6 +680,9 @@ export default function UserManageView({
         <KpiCard
           label="管理员账号"
           value={String(summary.adminCount)}
+          numericValue={summary.adminCount}
+          staggerIndex={3}
+          loading={loading && rows.length === 0}
           unit="个"
           caption="含超级管理员与管理员"
           icon={<SafetyOutlined />}
@@ -678,7 +690,7 @@ export default function UserManageView({
         />
       </div>
 
-      <div className="cockpit-panel lux-card">
+      <div className="cockpit-panel lux-card panel-stagger-in" style={{ '--stagger-i': 1 } as CSSProperties}>
         <div
           className="cockpit-panel__header"
           style={{ flexWrap: 'wrap', gap: 12, justifyContent: 'space-between' }}

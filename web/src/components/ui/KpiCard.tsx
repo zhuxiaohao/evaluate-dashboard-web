@@ -1,12 +1,18 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { Skeleton } from 'antd'
 import type { DeltaMetric } from '../../components/dashboard/metrics'
+import AnimatedNumber from './AnimatedNumber'
 import Sparkline from './Sparkline'
 import { KpiSkeleton } from './StateBlocks'
 
 interface KpiCardProps {
   label: string
   value: string
+  /** 传入数值时启用数字滚动填充动画（优先于 value 文本渲染） */
+  numericValue?: number
+  decimals?: number
+  /** 传入错峰序号时挂载 stagger-in 与 --stagger-i */
+  staggerIndex?: number
   unit?: string
   caption: string
   icon: ReactNode
@@ -27,6 +33,9 @@ function deltaClass(delta?: DeltaMetric): string {
 export default function KpiCard({
   label,
   value,
+  numericValue,
+  decimals,
+  staggerIndex,
   unit,
   caption,
   icon,
@@ -39,12 +48,15 @@ export default function KpiCard({
   onClick,
 }: KpiCardProps) {
   // 软底走 CSS 的 --kpi-tint 中性令牌：强调色只上文字/图形，避免同色叠加压低对比度
-  const style = { '--kpi-accent': accent } as CSSProperties
+  const style: CSSProperties =
+    staggerIndex !== undefined
+      ? ({ '--kpi-accent': accent, '--stagger-i': staggerIndex } as CSSProperties)
+      : ({ '--kpi-accent': accent } as CSSProperties)
   const arrow = delta?.dir === 'up' ? '▲' : delta?.dir === 'down' ? '▼' : '—'
 
   return (
     <div
-      className={`kpi-card${onClick ? ' kpi-card--clickable' : ''}`}
+      className={`kpi-card${onClick ? ' kpi-card--clickable' : ''}${staggerIndex !== undefined ? ' stagger-in' : ''}`}
       style={style}
       onClick={onClick}
       role={onClick ? 'button' : undefined}
@@ -74,7 +86,7 @@ export default function KpiCard({
           <KpiSkeleton />
         ) : (
           <>
-            {value}
+            {numericValue !== undefined ? <AnimatedNumber value={numericValue} decimals={decimals} /> : value}
             {unit && <span className="kpi-unit">{unit}</span>}
           </>
         )}

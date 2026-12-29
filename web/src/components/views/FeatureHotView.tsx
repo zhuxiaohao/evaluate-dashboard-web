@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Alert, Button, Input, Segmented, Select, Table, Tabs, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { ArrowRightOutlined } from '@ant-design/icons'
@@ -17,6 +17,7 @@ import {
   messageOf,
 } from '../../utils/format'
 import { useEChart, type EChartOption } from '../dashboard/echarts'
+import AnimatedNumber from '../ui/AnimatedNumber'
 import { EmptyBlock, KpiSkeleton, SkeletonRows } from '../ui/StateBlocks'
 import '../../styles/cockpit.css'
 
@@ -423,12 +424,12 @@ export default function FeatureHotView({
       )}
 
       <div className="kpi-grid">
-        <div className="clean-kpi-card lux-card">
+        <div className="clean-kpi-card lux-card stagger-in" style={{ '--stagger-i': 0 } as CSSProperties}>
           <div className="clean-kpi-card__head">
             <span>监测{subjectLabel}点总数</span>
           </div>
           <div className="clean-kpi-card__value tabular-nums">
-            {isInitialLoading ? <KpiSkeleton /> : formatNumber(stats.totalCount)}
+            {isInitialLoading ? <KpiSkeleton /> : <AnimatedNumber value={stats.totalCount} />}
           </div>
           <div className="clean-kpi-card__sub">
             {isInitialLoading
@@ -438,18 +439,18 @@ export default function FeatureHotView({
                 : `页面监测 ${formatNumber(filteredPages.length)} 项`}
           </div>
         </div>
-        <div className="clean-kpi-card lux-card">
+        <div className="clean-kpi-card lux-card stagger-in" style={{ '--stagger-i': 1 } as CSSProperties}>
           <div className="clean-kpi-card__head">
             <span>高频核心{subjectLabel}数</span>
           </div>
           <div className="clean-kpi-card__value tabular-nums">
-            {isInitialLoading ? <KpiSkeleton /> : formatNumber(stats.highCount)}
+            {isInitialLoading ? <KpiSkeleton /> : <AnimatedNumber value={stats.highCount} />}
           </div>
           <div className="clean-kpi-card__sub">
             {isInitialLoading ? '—' : `按 PV 排名前 30% 核心${subjectLabel}`}
           </div>
         </div>
-        <div className="clean-kpi-card lux-card">
+        <div className="clean-kpi-card lux-card stagger-in" style={{ '--stagger-i': 2 } as CSSProperties}>
           <div className="clean-kpi-card__head">
             <Tooltip title={`判定规则：UV 低于全量中位数 15%（约 ${stats.lowThreshold} 人）或 PV < 5`}>
               <span>低频 / 僵尸{subjectLabel} ⓘ</span>
@@ -459,16 +460,16 @@ export default function FeatureHotView({
             className="clean-kpi-card__value tabular-nums"
             style={{ color: stats.zombieCount > 0 ? CSS_PALETTE.danger : CSS_PALETTE.success }}
           >
-            {isInitialLoading ? <KpiSkeleton /> : formatNumber(stats.zombieCount)}
+            {isInitialLoading ? <KpiSkeleton /> : <AnimatedNumber value={stats.zombieCount} />}
           </div>
           <div className="clean-kpi-card__sub">{isInitialLoading ? '—' : '建议评估入口深度或下线收敛'}</div>
         </div>
-        <div className="clean-kpi-card lux-card">
+        <div className="clean-kpi-card lux-card stagger-in" style={{ '--stagger-i': 3 } as CSSProperties}>
           <div className="clean-kpi-card__head">
             <span>总访问量 PV / UV</span>
           </div>
           <div className="clean-kpi-card__value tabular-nums">
-            {isInitialLoading ? <KpiSkeleton /> : formatNumber(stats.totalPv)}
+            {isInitialLoading ? <KpiSkeleton /> : <AnimatedNumber value={stats.totalPv} />}
           </div>
           <div className="clean-kpi-card__sub">
             {isInitialLoading ? '—' : `${subjectLabel} UV 累计 ${formatNumber(stats.totalUv)} 人次`}
@@ -477,7 +478,7 @@ export default function FeatureHotView({
       </div>
 
       <div className="analytics-split-grid analytics-split-grid--75">
-        <div className="cockpit-panel">
+        <div className="cockpit-panel panel-stagger-in" style={{ '--stagger-i': 1 } as CSSProperties}>
           <div className="cockpit-panel__header">
             <div>
               <div className="cockpit-panel__title">Top 10 高频{subjectLabel}</div>
@@ -503,7 +504,7 @@ export default function FeatureHotView({
           )}
         </div>
 
-        <div className="cockpit-panel">
+        <div className="cockpit-panel panel-stagger-in" style={{ '--stagger-i': 2 } as CSSProperties}>
           <div className="cockpit-panel__header">
             <div>
               <div className="cockpit-panel__title">低频 / 僵尸{subjectLabel}诊断</div>
@@ -540,7 +541,7 @@ export default function FeatureHotView({
         </div>
       </div>
 
-      <div className="cockpit-panel">
+      <div className="cockpit-panel panel-stagger-in" style={{ '--stagger-i': 3 } as CSSProperties}>
         <div className="cockpit-panel__header">
           <Tabs
             size="small"

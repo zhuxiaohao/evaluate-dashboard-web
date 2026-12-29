@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Alert, Button, Input, Segmented, Select, Table, Tag } from 'antd'
 import { ArrowLeftOutlined } from '@ant-design/icons'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
@@ -9,6 +9,7 @@ import type { CockpitCityItemVO, CockpitInsightsVO, OrganModuleStatsQuery } from
 import { escapeHtml, formatCompactAxis, formatNumber, messageOf } from '../../utils/format'
 import { getMap, registerMap, useEChart, type EChartOption } from '../dashboard/echarts'
 import { aggregateProvinces, normalizeProvinceName, type ProvinceAgg } from '../dashboard/regionAggregation'
+import AnimatedNumber from '../ui/AnimatedNumber'
 import { EmptyBlock, KpiSkeleton, SkeletonRows } from '../ui/StateBlocks'
 import '../../styles/cockpit.css'
 
@@ -429,33 +430,42 @@ export default function RegionView({
 
       <div className="view-summary-strip">
         <div className="view-summary-strip__metrics">
-          <span className="view-summary-strip__item">
+          <span className="view-summary-strip__item stagger-in" style={{ '--stagger-i': 0 } as CSSProperties}>
             覆盖省份：
             {isInitialLoading ? (
               <KpiSkeleton />
             ) : (
               <>
-                <strong>{validProvinces.length}</strong> 个
+                <strong>
+                  <AnimatedNumber value={validProvinces.length} />
+                </strong>{' '}
+                个
               </>
             )}
           </span>
-          <span className="view-summary-strip__item">
+          <span className="view-summary-strip__item stagger-in" style={{ '--stagger-i': 1 } as CSSProperties}>
             覆盖园所：
             {isInitialLoading ? (
               <KpiSkeleton />
             ) : (
               <>
-                <strong>{formatNumber(summaryTotals.total)}</strong> 家
+                <strong>
+                  <AnimatedNumber value={summaryTotals.total} />
+                </strong>{' '}
+                家
               </>
             )}
           </span>
-          <span className="view-summary-strip__item">
+          <span className="view-summary-strip__item stagger-in" style={{ '--stagger-i': 2 } as CSSProperties}>
             活跃园所：
             {isInitialLoading ? (
               <KpiSkeleton />
             ) : (
               <>
-                <strong>{formatNumber(summaryTotals.activeCount)}</strong> 家
+                <strong>
+                  <AnimatedNumber value={summaryTotals.activeCount} />
+                </strong>{' '}
+                家
               </>
             )}
           </span>
@@ -486,7 +496,7 @@ export default function RegionView({
       </div>
 
       <div className="region-map-grid">
-        <div className="cockpit-panel">
+        <div className="cockpit-panel panel-stagger-in" style={{ '--stagger-i': 1 } as CSSProperties}>
           <div className="cockpit-panel__header">
             <div>
               <div className="cockpit-panel__title">全国{metricOption.label}地图热力（省级）</div>
@@ -520,7 +530,7 @@ export default function RegionView({
             <div ref={provinceMapRef} className="region-map-chart" />
           )}
         </div>
-        <div className="cockpit-panel">
+        <div className="cockpit-panel panel-stagger-in" style={{ '--stagger-i': 1 } as CSSProperties}>
           <div className="cockpit-panel__header">
             <div>
               <div className="cockpit-panel__title">省份{metricOption.label}排行 TOP15</div>
@@ -537,7 +547,7 @@ export default function RegionView({
         </div>
       </div>
 
-      <div className="cockpit-panel">
+      <div className="cockpit-panel panel-stagger-in" style={{ '--stagger-i': 2 } as CSSProperties}>
         <div className="cockpit-panel__header">
           <div>
             <div className="cockpit-panel__title">
@@ -566,7 +576,7 @@ export default function RegionView({
         )}
       </div>
 
-      <div className="cockpit-panel">
+      <div className="cockpit-panel panel-stagger-in" style={{ '--stagger-i': 3 } as CSSProperties}>
         <div className="cockpit-panel__header">
           <div>
             <div className="cockpit-panel__title">

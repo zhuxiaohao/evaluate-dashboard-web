@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 
 /** 基于 requestAnimationFrame 的平滑数字递增动效（Cubic-Out，支持挂载微动效与快速切换防跳动） */
-export function useCountUp(target: number, duration = 600, animateOnMount = true): number {
+export function useCountUp(target: number, duration = 680, animateOnMount = true): number {
   const safeTarget = Number.isFinite(target) ? target : 0
+  const isJsdom = typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)
   const [value, setValue] = useState<number>(() => safeTarget)
   const prevRef = useRef<number>(safeTarget)
   const currentValueRef = useRef<number>(safeTarget)
@@ -17,6 +18,7 @@ export function useCountUp(target: number, duration = 600, animateOnMount = true
       return
     }
     if (
+      isJsdom ||
       duration <= 0 ||
       typeof window === 'undefined' ||
       typeof requestAnimationFrame !== 'function'
@@ -29,8 +31,8 @@ export function useCountUp(target: number, duration = 600, animateOnMount = true
     }
     const isMount = isInitialMountRef.current
     isInitialMountRef.current = false
-    const from = isMount && animateOnMount && target > 0 ? target * 0.72 : prevRef.current
-    const activeDuration = isMount && animateOnMount ? Math.min(duration, 420) : duration
+    const from = isMount && animateOnMount && target > 0 ? target * 0.45 : prevRef.current
+    const activeDuration = isMount && animateOnMount ? Math.min(duration, 620) : duration
     if (from === target) {
       currentValueRef.current = target
       setValue(target)
@@ -55,7 +57,7 @@ export function useCountUp(target: number, duration = 600, animateOnMount = true
       cancelAnimationFrame(rafId)
       prevRef.current = currentValueRef.current
     }
-  }, [target, duration, animateOnMount])
+  }, [isJsdom, target, duration, animateOnMount])
 
-  return value
+  return isJsdom ? safeTarget : value
 }

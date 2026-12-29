@@ -28,6 +28,7 @@ export default function CommandHeroBand({
   onOpenGardens,
   onOpenActiveUsers,
 }: CommandHeroBandProps) {
+  const animTotalOrgans = useCountUp(signals.totalOrgans)
   const animHealth = useCountUp(signals.globalHealthAvg)
   const animDeliverables = useCountUp(signals.totalDeliverables)
   const animDau = useCountUp(asNumber(dau))
@@ -70,7 +71,7 @@ export default function CommandHeroBand({
           )}
         </div>
         <div className="clean-kpi-card__value tabular-nums">
-          {formatNumber(signals.totalOrgans)}
+          {formatNumber(Math.round(animTotalOrgans))}
           <span className="clean-kpi-card__unit">所</span>
         </div>
         <div className="clean-kpi-card__sub tabular-nums">

@@ -78,6 +78,9 @@ export default function PrincipalKpiStrip({
         <KpiCard
           label="全园班级与班额"
           value={`${formatNumber(classRows.length)} 个班`}
+          numericValue={classRows.length}
+          unit=" 个班"
+          staggerIndex={0}
           caption={`在班幼儿 ${formatNumber(studentSum)} 人 · 均班 ${avgClassSize} 人`}
           icon={<ApartmentOutlined />}
           accent={CSS_PALETTE.brand}
@@ -85,6 +88,7 @@ export default function PrincipalKpiStrip({
         <KpiCard
           label="在职教师与活跃率"
           value={`${formatNumber(organRow?.activeTeachers ?? 0)} / ${formatNumber(organRow?.teacherCount ?? 0)}`}
+          staggerIndex={1}
           caption={`教师活跃率 ${teacherActiveRate}%`}
           icon={<TeamOutlined />}
           accent={CSS_PALETTE.brand}
@@ -92,6 +96,9 @@ export default function PrincipalKpiStrip({
         <KpiCard
           label="家长绑定与活跃"
           value={`${parentBindRate}%`}
+          numericValue={parentBindRate}
+          unit="%"
+          staggerIndex={2}
           caption={`已绑定 ${formatNumber(organRow?.boundStudentCount ?? 0)} / ${formatNumber(organRow?.studentCount ?? 0)} 名幼儿`}
           icon={<UserOutlined />}
           accent={CSS_PALETTE.teal}
@@ -99,6 +106,7 @@ export default function PrincipalKpiStrip({
         <KpiCard
           label="当前在线 / 日活"
           value={`${formatNumber(onlineCount)} / ${formatNumber(activitySummary?.dau ?? 0)}`}
+          staggerIndex={3}
           caption={`近 7 日活跃 ${formatNumber(activitySummary?.wau ?? 0)} 人`}
           icon={<DashboardOutlined />}
           accent={CSS_PALETTE.info}
@@ -106,6 +114,10 @@ export default function PrincipalKpiStrip({
         <KpiCard
           label="实测人均活跃时长"
           value={`${(activitySummary?.avgDurationMinutes ?? 0).toFixed(1)} 分钟`}
+          numericValue={activitySummary?.avgDurationMinutes ?? 0}
+          decimals={1}
+          unit=" 分钟"
+          staggerIndex={4}
           caption={`次日留存 ${retention ? `${retention.nextDayRate.toFixed(1)}%` : '—'}`}
           icon={<ClockCircleOutlined />}
           accent={CSS_PALETTE.success}
@@ -113,6 +125,8 @@ export default function PrincipalKpiStrip({
         <KpiCard
           label="保教核心产出总量"
           value={formatNumber(totalOutput)}
+          numericValue={totalOutput}
+          staggerIndex={5}
           caption={`拾光 ${formatNumber(organRow?.tysgRecordCount ?? 0)} · 档案 ${formatNumber(organRow?.jncPageCount ?? 0)}`}
           icon={<RiseOutlined />}
           accent={CSS_PALETTE.brandStrong}

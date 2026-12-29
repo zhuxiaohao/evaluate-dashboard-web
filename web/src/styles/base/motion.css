@@ -117,3 +117,52 @@
   min-width: 0;
   animation: viewEnter 220ms var(--ease-out-expo) backwards;
 }
+
+.panel-stagger-in {
+  animation: staggerFadeUp 520ms var(--ease-out-expo) backwards;
+  animation-delay: calc(var(--stagger-i, 1) * 70ms);
+}
+
+@keyframes topLoadingSweep {
+  0% {
+    transform: translateX(-100%) scaleX(0.35);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateX(45%) scaleX(0.65);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(220%) scaleX(0.35);
+    opacity: 0.7;
+  }
+}
+
+.app-main {
+  position: relative;
+}
+
+.app-main[aria-busy='true']::before,
+.screen-root[data-refreshing='true']::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 2.5px;
+  z-index: 1200;
+  pointer-events: none;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, transparent 0%, var(--brand) 50%, transparent 100%);
+  animation: topLoadingSweep 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.app-main[aria-busy='true'] .view-stage {
+  transition: opacity 180ms var(--ease-ui);
+  opacity: 0.78;
+}
+
+.app-main[aria-busy='false'] .view-stage {
+  transition: opacity 220ms var(--ease-out-expo);
+  opacity: 1;
+}

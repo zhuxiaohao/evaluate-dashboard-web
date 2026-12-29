@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Alert, Button, Table, Tag, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { DownloadOutlined } from '@ant-design/icons'
@@ -10,6 +10,7 @@ import type { OrganModuleStatsQuery, SalespersonSummaryVO } from '../../types/st
 import { downloadBlob, exportFilename } from '../../utils/download'
 import { asNumber, escapeHtml, formatCompactAxis, formatNumber, messageOf } from '../../utils/format'
 import { useEChart, type EChartOption } from '../dashboard/echarts'
+import AnimatedNumber from '../ui/AnimatedNumber'
 import { EmptyBlock, KpiSkeleton, SkeletonRows } from '../ui/StateBlocks'
 import '../../styles/cockpit.css'
 
@@ -390,17 +391,17 @@ export default function OwnerBoardView({
       )}
 
       <div className="kpi-grid">
-        <div className="clean-kpi-card lux-card">
+        <div className="clean-kpi-card lux-card stagger-in" style={{ '--stagger-i': 0 } as CSSProperties}>
           <div className="clean-kpi-card__head">在岗运营负责人</div>
           <div className="clean-kpi-card__value tabular-nums">
-            {isInitialLoading ? <KpiSkeleton /> : `${formatNumber(summary.ownerCount)} 人`}
+            {isInitialLoading ? <KpiSkeleton /> : <AnimatedNumber value={summary.ownerCount} suffix=" 人" />}
           </div>
           <div className="clean-kpi-card__sub">{isInitialLoading ? '—' : '覆盖当前筛选全部负责人'}</div>
         </div>
-        <div className="clean-kpi-card lux-card">
+        <div className="clean-kpi-card lux-card stagger-in" style={{ '--stagger-i': 1 } as CSSProperties}>
           <div className="clean-kpi-card__head">负责在营园所 / 活跃占比</div>
           <div className="clean-kpi-card__value tabular-nums">
-            {isInitialLoading ? <KpiSkeleton /> : `${formatNumber(summary.totalOrgans)} 所`}
+            {isInitialLoading ? <KpiSkeleton /> : <AnimatedNumber value={summary.totalOrgans} suffix=" 所" />}
           </div>
           <div className="clean-kpi-card__sub">
             {isInitialLoading
@@ -408,16 +409,20 @@ export default function OwnerBoardView({
               : `活跃 ${formatNumber(summary.activeOrgans)} 所（${summary.activeRate.toFixed(1)}%）`}
           </div>
         </div>
-        <div className="clean-kpi-card lux-card">
+        <div className="clean-kpi-card lux-card stagger-in" style={{ '--stagger-i': 2 } as CSSProperties}>
           <div className="clean-kpi-card__head">团队 A/B 级健康占比</div>
           <div className="clean-kpi-card__value tabular-nums" style={{ color: CSS_PALETTE.success }}>
-            {isInitialLoading ? <KpiSkeleton /> : `${summary.abRate.toFixed(1)}%`}
+            {isInitialLoading ? (
+              <KpiSkeleton />
+            ) : (
+              <AnimatedNumber value={summary.abRate} decimals={1} suffix="%" />
+            )}
           </div>
           <div className="clean-kpi-card__sub">
             {isInitialLoading ? '—' : `D 级高危待关注 ${formatNumber(summary.tierD)} 所`}
           </div>
         </div>
-        <div className="clean-kpi-card lux-card">
+        <div className="clean-kpi-card lux-card stagger-in" style={{ '--stagger-i': 3 } as CSSProperties}>
           <div className="clean-kpi-card__head">D 级高危跟进覆盖率</div>
           <div className="clean-kpi-card__value tabular-nums">
             {isInitialLoading ? (
@@ -425,7 +430,7 @@ export default function OwnerBoardView({
             ) : summary.dFollowRate === null ? (
               '—'
             ) : (
-              `${summary.dFollowRate.toFixed(1)}%`
+              <AnimatedNumber value={summary.dFollowRate} decimals={1} suffix="%" />
             )}
           </div>
           <div className="clean-kpi-card__sub">
@@ -437,7 +442,7 @@ export default function OwnerBoardView({
       </div>
 
       <div className="analytics-split-grid analytics-split-grid--75">
-        <div className="cockpit-panel">
+        <div className="cockpit-panel panel-stagger-in" style={{ '--stagger-i': 1 } as CSSProperties}>
           <div className="cockpit-panel__header">
             <div>
               <div className="cockpit-panel__title">负责人园所健康分层分布</div>
@@ -453,7 +458,7 @@ export default function OwnerBoardView({
           )}
         </div>
 
-        <div className="cockpit-panel">
+        <div className="cockpit-panel panel-stagger-in" style={{ '--stagger-i': 2 } as CSSProperties}>
           <div className="cockpit-panel__header">
             <div>
               <div className="cockpit-panel__title">四模块产出贡献排行</div>
@@ -488,7 +493,7 @@ export default function OwnerBoardView({
         </div>
       </div>
 
-      <div className="cockpit-panel">
+      <div className="cockpit-panel panel-stagger-in" style={{ '--stagger-i': 3 } as CSSProperties}>
         <div className="cockpit-panel__header">
           <div>
             <div className="cockpit-panel__title">负责人绩效明细表</div>

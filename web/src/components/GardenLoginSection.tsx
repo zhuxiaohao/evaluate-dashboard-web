@@ -366,8 +366,8 @@ export default function GardenLoginSection({
       {isInitialLoading ? (
         <>
           <div className="kpi-grid">
-            {kpiCards.map((card) => (
-              <KpiCard key={card.label} {...card} loading />
+            {kpiCards.map((card, idx) => (
+              <KpiCard key={card.label} {...card} staggerIndex={idx} loading />
             ))}
           </div>
           <SkeletonRows rows={2} />
@@ -377,8 +377,8 @@ export default function GardenLoginSection({
       ) : (
         <>
           <div className="kpi-grid">
-            {kpiCards.map((card) => (
-              <KpiCard key={card.label} {...card} />
+            {kpiCards.map((card, idx) => (
+              <KpiCard key={card.label} {...card} staggerIndex={idx} />
             ))}
           </div>
           <Card className="panel-card" styles={{ body: { padding: '6px 10px 8px' } }}>

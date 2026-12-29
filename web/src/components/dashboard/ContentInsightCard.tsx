@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, type CSSProperties, type ReactNode } from 'react'
 import { Tooltip } from 'antd'
 import { CSS_PALETTE } from '../../constants/theme'
 import { formatNumber } from '../../utils/format'
@@ -297,11 +297,14 @@ export default function ContentInsightCard({
                         >
                           {row.ratio == null ? null : (
                             <span
-                              className="insight-r__fill"
-                              style={{
-                                width: `${clamp(row.ratio)}%`,
-                                background: row.tone ?? CSS_PALETTE.brand,
-                              }}
+                              className="insight-r__fill funnel-fill"
+                              style={
+                                {
+                                  width: `${clamp(row.ratio)}%`,
+                                  background: row.tone ?? CSS_PALETTE.brand,
+                                  '--stagger-i': index,
+                                } as CSSProperties
+                              }
                             />
                           )}
                         </span>

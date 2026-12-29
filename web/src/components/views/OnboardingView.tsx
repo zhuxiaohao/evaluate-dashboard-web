@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Alert, Button, Progress, Segmented, Table, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { CheckCircleOutlined, ClockCircleOutlined } from '@ant-design/icons'
@@ -13,6 +13,7 @@ import type {
 } from '../../types/statistics'
 import { escapeHtml, formatNumber, messageOf } from '../../utils/format'
 import { useEChart, type EChartOption } from '../dashboard/echarts'
+import AnimatedNumber from '../ui/AnimatedNumber'
 import { EmptyBlock, KpiSkeleton, SkeletonRows } from '../ui/StateBlocks'
 import '../../styles/cockpit.css'
 
@@ -339,9 +340,10 @@ export default function OnboardingView({
       <div className="kpi-grid">
         <button
           type="button"
-          className={`clean-kpi-card clean-kpi-card--interactive lux-card${
+          className={`clean-kpi-card clean-kpi-card--interactive lux-card stagger-in${
             stageFilter === 'ALL' ? ' clean-kpi-card--selected' : ''
           }`}
+          style={{ '--stagger-i': 0 } as CSSProperties}
           aria-pressed={stageFilter === 'ALL'}
           onClick={() => handleStageCardClick('ALL')}
         >
@@ -350,7 +352,11 @@ export default function OnboardingView({
             <span className="clean-kpi-card__hint">查看全部 ›</span>
           </div>
           <div className="clean-kpi-card__value tabular-nums">
-            {isInitialLoading ? <KpiSkeleton /> : `${formatNumber(data?.totalNewOrgans)} 所`}
+            {isInitialLoading ? (
+              <KpiSkeleton />
+            ) : (
+              <AnimatedNumber value={data?.totalNewOrgans ?? 0} suffix=" 所" />
+            )}
           </div>
           <div className="clean-kpi-card__sub">
             {isInitialLoading
@@ -358,18 +364,23 @@ export default function OnboardingView({
               : `观察窗口：近 ${windowDays} 天${stageFilter === 'ALL' ? ' · 当前筛选：全部' : ''}`}
           </div>
         </button>
-        <div className="clean-kpi-card lux-card">
+        <div className="clean-kpi-card lux-card stagger-in" style={{ '--stagger-i': 1 } as CSSProperties}>
           <div className="clean-kpi-card__head">D7 激活达标率</div>
           <div className="clean-kpi-card__value tabular-nums">
-            {isInitialLoading ? <KpiSkeleton /> : `${(data?.day7ActivatedRate ?? 0).toFixed(1)}%`}
+            {isInitialLoading ? (
+              <KpiSkeleton />
+            ) : (
+              <AnimatedNumber value={data?.day7ActivatedRate ?? 0} decimals={1} suffix="%" />
+            )}
           </div>
           <div className="clean-kpi-card__sub">{isInitialLoading ? '—' : '开通满 7 天且完成建班与活跃'}</div>
         </div>
         <button
           type="button"
-          className={`clean-kpi-card clean-kpi-card--interactive lux-card${
+          className={`clean-kpi-card clean-kpi-card--interactive lux-card stagger-in${
             stageFilter === 'ACTIVATED' ? ' clean-kpi-card--selected' : ''
           }`}
+          style={{ '--stagger-i': 2 } as CSSProperties}
           aria-pressed={stageFilter === 'ACTIVATED'}
           onClick={() => handleStageCardClick('ACTIVATED')}
         >
@@ -378,7 +389,11 @@ export default function OnboardingView({
             <span className="clean-kpi-card__hint">筛出名单 ›</span>
           </div>
           <div className="clean-kpi-card__value tabular-nums" style={{ color: CSS_PALETTE.success }}>
-            {isInitialLoading ? <KpiSkeleton /> : `${(data?.day30FullModuleRate ?? 0).toFixed(1)}%`}
+            {isInitialLoading ? (
+              <KpiSkeleton />
+            ) : (
+              <AnimatedNumber value={data?.day30FullModuleRate ?? 0} decimals={1} suffix="%" />
+            )}
           </div>
           <div className="clean-kpi-card__sub">
             {isInitialLoading
@@ -388,9 +403,10 @@ export default function OnboardingView({
         </button>
         <button
           type="button"
-          className={`clean-kpi-card clean-kpi-card--interactive lux-card${
+          className={`clean-kpi-card clean-kpi-card--interactive lux-card stagger-in${
             stageFilter === 'STALLED' ? ' clean-kpi-card--selected' : ''
           }`}
+          style={{ '--stagger-i': 3 } as CSSProperties}
           aria-pressed={stageFilter === 'STALLED'}
           onClick={() => handleStageCardClick('STALLED')}
         >
@@ -404,7 +420,11 @@ export default function OnboardingView({
               color: (data?.stalledOrganCount ?? 0) > 0 ? CSS_PALETTE.danger : CSS_PALETTE.success,
             }}
           >
-            {isInitialLoading ? <KpiSkeleton /> : `${formatNumber(data?.stalledOrganCount)} 所`}
+            {isInitialLoading ? (
+              <KpiSkeleton />
+            ) : (
+              <AnimatedNumber value={data?.stalledOrganCount ?? 0} suffix=" 所" />
+            )}
           </div>
           <div className="clean-kpi-card__sub">
             {isInitialLoading
@@ -415,7 +435,7 @@ export default function OnboardingView({
       </div>
 
       <div className="analytics-split-grid analytics-split-grid--75">
-        <div className="cockpit-panel">
+        <div className="cockpit-panel panel-stagger-in" style={{ '--stagger-i': 1 } as CSSProperties}>
           <div className="cockpit-panel__header">
             <div>
               <div className="cockpit-panel__title">新园 vs 成熟园活跃留存对比</div>
@@ -431,7 +451,7 @@ export default function OnboardingView({
           )}
         </div>
 
-        <div className="cockpit-panel">
+        <div className="cockpit-panel panel-stagger-in" style={{ '--stagger-i': 2 } as CSSProperties}>
           <div className="cockpit-panel__header">
             <div>
               <div className="cockpit-panel__title">5 步冷启动激活里程碑</div>
@@ -470,7 +490,11 @@ export default function OnboardingView({
         </div>
       </div>
 
-      <div className="cockpit-panel" ref={tablePanelRef}>
+      <div
+        className="cockpit-panel panel-stagger-in"
+        style={{ '--stagger-i': 3 } as CSSProperties}
+        ref={tablePanelRef}
+      >
         <div className="cockpit-panel__header">
           <div>
             <div className="cockpit-panel__title">

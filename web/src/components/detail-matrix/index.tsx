@@ -107,6 +107,7 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
     {
       label: '管辖机构总数',
       value: formatNumber(kpi.total),
+      numericValue: kpi.total,
       unit: '家',
       caption: salesperson ? `当前负责人：${salesperson}` : '全平台机构总数（已去重）',
       icon: <DatabaseOutlined />,
@@ -135,6 +136,7 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
     {
       label: '有核心产出机构',
       value: formatNumber(kpi.active),
+      numericValue: kpi.active,
       unit: '家',
       caption: '与漏斗中「核心业务活跃产出」口径一致',
       icon: <RiseOutlined />,
@@ -147,7 +149,7 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
           </div>
           <div className="health-score__track ui-track-full">
             <span
-              className="health-score__fill"
+              className="health-score__fill funnel-fill"
               style={{ width: `${Math.min(100, kpi.activeRate)}%`, background: CSS_PALETTE.brand }}
             />
           </div>
@@ -157,6 +159,7 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
     {
       label: '教师累计登录',
       value: formatNumber(kpi.logins),
+      numericValue: kpi.logins,
       unit: '次',
       caption: '统计周期内在职教师的登录次数',
       icon: <SafetyCertificateOutlined />,
@@ -167,6 +170,7 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
     {
       label: 'D 级重点回访',
       value: formatNumber(kpi.riskD),
+      numericValue: kpi.riskD,
       unit: '所',
       caption: '当前管辖机构中的 D 级待跟进园所，需重点回访',
       icon: <AlertOutlined />,
@@ -179,7 +183,7 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
           </div>
           <div className="health-score__track ui-track-full">
             <span
-              className="health-score__fill"
+              className="health-score__fill funnel-fill"
               style={{ width: `${Math.min(100, kpi.riskRate)}%`, background: CSS_PALETTE.danger }}
             />
           </div>
@@ -199,8 +203,8 @@ export default function DetailMatrixView(props: DetailMatrixViewProps) {
           <SkeletonRows rows={2} />
         ) : (
           <div className={`kpi-grid${summaryLoading ? ' ui-refetching' : ''}`} aria-busy={summaryLoading}>
-            {kpiCards.map((card) => (
-              <KpiCard key={card.label} {...card} />
+            {kpiCards.map((card, idx) => (
+              <KpiCard key={card.label} {...card} staggerIndex={idx} />
             ))}
           </div>
         )}

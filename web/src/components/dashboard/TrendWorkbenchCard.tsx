@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Alert, Button, Segmented, Tooltip } from 'antd'
 import dayjs from 'dayjs'
 import { fetchModuleTrend, fetchOrganLoginTrend, fetchUserActivityTrend } from '../../api/statistics'
@@ -304,7 +304,7 @@ export default function TrendWorkbenchCard({
   const chartRefZoom = useEChart(option, undefined, { zoomKey })
 
   return zoom.wrap((expanded) => (
-    <div className="cockpit-panel lux-card">
+    <div className="cockpit-panel lux-card panel-stagger-in" style={{ '--stagger-i': 1 } as CSSProperties}>
       <div className="cockpit-panel__header">
         <div>
           <div className="cockpit-panel__title">使用趋势与活跃分析</div>

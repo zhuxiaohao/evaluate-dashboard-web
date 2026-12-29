@@ -133,7 +133,7 @@ const MATRIX_BASE_COLUMNS: TableColumns<OrganMatrixRowVO> = [
           <div className="health-score">
             <span className="health-score__track">
               <span
-                className="health-score__fill"
+                className="health-score__fill funnel-fill"
                 style={{ width: `${Math.min(100, asNumber(row.healthScore))}%`, background: barColor }}
               />
             </span>

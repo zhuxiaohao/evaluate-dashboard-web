@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Alert, Button, Table } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { ArrowRightOutlined } from '@ant-design/icons'
@@ -19,6 +19,7 @@ import type {
 import { asNumber, displayText, formatNumber, isAbortLikeError, messageOf } from '../../utils/format'
 import ContentInsightSection from '../dashboard/ContentInsightSection'
 import HealthTierTag from '../ui/HealthTierTag'
+import AnimatedNumber from '../ui/AnimatedNumber'
 import { EmptyBlock, KpiSkeleton, SkeletonRows } from '../ui/StateBlocks'
 import '../../styles/cockpit.css'
 
@@ -377,7 +378,7 @@ export default function ContentView({
         studentPageCountGt={JNC_DEEP_PAGE_GT}
       />
 
-      <div className="cockpit-panel lux-card">
+      <div className="cockpit-panel lux-card panel-stagger-in" style={{ '--stagger-i': 1 } as CSSProperties}>
         <div className="cockpit-panel__header">
           <div>
             <div className="cockpit-panel__title">智慧教学周期概况（独立下钻入口）</div>
@@ -392,44 +393,58 @@ export default function ContentView({
           )}
         </div>
         <div className="module-summary-strip tabular-nums">
-          <div className="module-summary-strip__item">
+          <div
+            className="module-summary-strip__item stagger-in"
+            style={{ '--stagger-i': 0 } as CSSProperties}
+          >
             <span className="module-summary-strip__label">总点击 / 操作</span>
             <strong>
               {zhjxOverviewLoading && !zhjxOverview ? (
                 <KpiSkeleton />
               ) : (
-                formatNumber(zhjxOverview?.totalClicks)
+                <AnimatedNumber value={zhjxOverview?.totalClicks ?? 0} />
               )}
             </strong>
           </div>
-          <div className="module-summary-strip__item">
+          <div
+            className="module-summary-strip__item stagger-in"
+            style={{ '--stagger-i': 1 } as CSSProperties}
+          >
             <span className="module-summary-strip__label">覆盖园所</span>
             <strong>
               {zhjxOverviewLoading && !zhjxOverview ? (
                 <KpiSkeleton />
               ) : (
-                `${formatNumber(zhjxOverview?.coveredGardens)} 园`
+                <AnimatedNumber value={zhjxOverview?.coveredGardens ?? 0} suffix=" 园" />
               )}
             </strong>
           </div>
-          <div className="module-summary-strip__item">
+          <div
+            className="module-summary-strip__item stagger-in"
+            style={{ '--stagger-i': 2 } as CSSProperties}
+          >
             <span className="module-summary-strip__label">活跃教师</span>
             <strong>
               {zhjxOverviewLoading && !zhjxOverview ? (
                 <KpiSkeleton />
               ) : (
-                `${formatNumber(zhjxOverview?.activeTeachers)} 人`
+                <AnimatedNumber value={zhjxOverview?.activeTeachers ?? 0} suffix=" 人" />
               )}
             </strong>
           </div>
-          <div className="module-summary-strip__item">
+          <div
+            className="module-summary-strip__item stagger-in"
+            style={{ '--stagger-i': 3 } as CSSProperties}
+          >
             <span className="module-summary-strip__label">全盘样本园</span>
-            <strong>{formatNumber(insights?.sampleCount ?? matrixTotal)} 园</strong>
+            <strong>
+              <AnimatedNumber value={insights?.sampleCount ?? matrixTotal} suffix=" 园" />
+            </strong>
           </div>
         </div>
       </div>
 
-      <div className="cockpit-panel">
+      <div className="cockpit-panel panel-stagger-in" style={{ '--stagger-i': 2 } as CSSProperties}>
         <div className="cockpit-panel__header">
           <div>
             <div className="cockpit-panel__title">分园四模块产出对比矩阵</div>

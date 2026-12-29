@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type UIEvent } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type UIEvent } from 'react'
 import { Button, Segmented } from 'antd'
 import { BIZ_TYPE_LABELS } from '../../../constants/modules'
 import type { ZhjxActivityVO, ZhjxCourseVO } from '../../../types/statistics'
@@ -145,7 +145,10 @@ export default function ZhjxHotRankCard({
                         </span>
                       </div>
                       <div className="cockpit-activity-bar-bg">
-                        <div className="cockpit-activity-bar-fill" style={{ width: `${widthPct}%` }} />
+                        <div
+                          className="cockpit-activity-bar-fill funnel-fill"
+                          style={{ width: `${widthPct}%`, '--stagger-i': idx } as CSSProperties}
+                        />
                       </div>
                       <div className="cockpit-activity-item__meta">{bizText}</div>
                     </button>
@@ -193,7 +196,10 @@ export default function ZhjxHotRankCard({
                       </span>
                     </div>
                     <div className="cockpit-activity-bar-bg">
-                      <div className="cockpit-activity-bar-fill" style={{ width: `${widthPct}%` }} />
+                      <div
+                        className="cockpit-activity-bar-fill funnel-fill"
+                        style={{ width: `${widthPct}%`, '--stagger-i': idx } as CSSProperties}
+                      />
                     </div>
                     <div className="cockpit-activity-item__meta">
                       课程/主题 {formatNumber(item.courseViews)} 次 · 活动/课件{' '}

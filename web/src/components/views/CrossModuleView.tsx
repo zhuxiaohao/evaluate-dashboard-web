@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Alert, Button, Segmented, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { fetchOrganMatrix } from '../../api/statistics'
@@ -13,6 +13,7 @@ import {
   type CrossPromoRow,
 } from '../dashboard/crossModuleMetrics'
 import { useEChart, type EChartOption } from '../dashboard/echarts'
+import AnimatedNumber from '../ui/AnimatedNumber'
 import { EmptyBlock, KpiSkeleton, SkeletonRows } from '../ui/StateBlocks'
 import '../../styles/cockpit.css'
 
@@ -329,19 +330,27 @@ export default function CrossModuleView({
       )}
 
       <div className="kpi-grid">
-        <div className="clean-kpi-card lux-card">
+        <div className="clean-kpi-card lux-card stagger-in" style={{ '--stagger-i': 0 } as CSSProperties}>
           <div className="clean-kpi-card__head">四模块全用标杆园</div>
           <div className="clean-kpi-card__value tabular-nums">
-            {isInitialLoading ? <KpiSkeleton /> : `${formatNumber(metrics.fullModuleCount)} 所`}
+            {isInitialLoading ? (
+              <KpiSkeleton />
+            ) : (
+              <AnimatedNumber value={metrics.fullModuleCount} suffix=" 所" />
+            )}
           </div>
           <div className="clean-kpi-card__sub">
             {isInitialLoading ? '—' : `占当前样本 ${metrics.fullModuleRate.toFixed(1)}%`}
           </div>
         </div>
-        <div className="clean-kpi-card lux-card">
+        <div className="clean-kpi-card lux-card stagger-in" style={{ '--stagger-i': 1 } as CSSProperties}>
           <div className="clean-kpi-card__head">仅用单模块园所</div>
           <div className="clean-kpi-card__value tabular-nums">
-            {isInitialLoading ? <KpiSkeleton /> : `${formatNumber(metrics.singleModuleCount)} 所`}
+            {isInitialLoading ? (
+              <KpiSkeleton />
+            ) : (
+              <AnimatedNumber value={metrics.singleModuleCount} suffix=" 所" />
+            )}
           </div>
           <div className="clean-kpi-card__sub">
             {isInitialLoading ? '—' : `零产出园所 ${formatNumber(metrics.zeroModuleCount)} 所`}
@@ -349,11 +358,12 @@ export default function CrossModuleView({
         </div>
         <button
           type="button"
-          className={`clean-kpi-card clean-kpi-card--interactive lux-card${
+          className={`clean-kpi-card clean-kpi-card--interactive lux-card stagger-in${
             selectedPair?.has === 'photo' && selectedPair?.missing === 'zhjx'
               ? ' clean-kpi-card--selected'
               : ''
           }`}
+          style={{ '--stagger-i': 2 } as CSSProperties}
           onClick={handlePhotoNoZhjxClick}
         >
           <div className="clean-kpi-card__head">
@@ -361,19 +371,27 @@ export default function CrossModuleView({
             <span className="clean-kpi-card__hint">筛出名单 ›</span>
           </div>
           <div className="clean-kpi-card__value tabular-nums" style={{ color: CSS_PALETTE.brand }}>
-            {isInitialLoading ? <KpiSkeleton /> : `${formatNumber(metrics.photoNoZhjxCount)} 所`}
+            {isInitialLoading ? (
+              <KpiSkeleton />
+            ) : (
+              <AnimatedNumber value={metrics.photoNoZhjxCount} suffix=" 所" />
+            )}
           </div>
           <div className="clean-kpi-card__sub">
             {isInitialLoading ? '—' : '已用童影拾光但未用智慧教学，点击筛出名单'}
           </div>
         </button>
-        <div className="clean-kpi-card lux-card">
+        <div className="clean-kpi-card lux-card stagger-in" style={{ '--stagger-i': 3 } as CSSProperties}>
           <div className="clean-kpi-card__head">全用 vs 单模块健康分差</div>
           <div className="clean-kpi-card__value tabular-nums" style={{ color: CSS_PALETTE.success }}>
             {isInitialLoading ? (
               <KpiSkeleton />
             ) : (
-              `${metrics.healthGap >= 0 ? '+' : ''}${metrics.healthGap.toFixed(1)}`
+              <AnimatedNumber
+                value={metrics.healthGap}
+                decimals={1}
+                prefix={metrics.healthGap >= 0 ? '+' : ''}
+              />
             )}
           </div>
           <div className="clean-kpi-card__sub">
@@ -385,7 +403,7 @@ export default function CrossModuleView({
       </div>
 
       <div className="analytics-split-grid analytics-split-grid--75">
-        <div className="cockpit-panel">
+        <div className="cockpit-panel panel-stagger-in" style={{ '--stagger-i': 1 } as CSSProperties}>
           <div className="cockpit-panel__header">
             <div>
               <div className="cockpit-panel__title">4×4 模块共现渗透矩阵</div>
@@ -464,7 +482,7 @@ export default function CrossModuleView({
           )}
         </div>
 
-        <div className="cockpit-panel">
+        <div className="cockpit-panel panel-stagger-in" style={{ '--stagger-i': 2 } as CSSProperties}>
           <div className="cockpit-panel__header">
             <div>
               <div className="cockpit-panel__title">模块数量与健康分分布</div>
@@ -481,7 +499,11 @@ export default function CrossModuleView({
         </div>
       </div>
 
-      <div className="cockpit-panel" ref={promoPanelRef}>
+      <div
+        className="cockpit-panel panel-stagger-in"
+        style={{ '--stagger-i': 3 } as CSSProperties}
+        ref={promoPanelRef}
+      >
         <div className="cockpit-panel__header">
           <div>
             <div className="cockpit-panel__title">

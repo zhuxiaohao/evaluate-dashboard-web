@@ -21,6 +21,7 @@ import {
   computeCockpitSignals,
   computeHalfPeriodDelta,
 } from '../dashboard/metrics'
+import { ViewSkeleton } from '../ui/StateBlocks'
 import ScreenFilterDrawer from './ScreenFilterDrawer'
 import { exportScreenSnapshot } from './screenExport'
 import {
@@ -420,75 +421,80 @@ export default function ScreenView({
         ref={rootRef}
         className={`screen-root${isMobileScreen ? ' screen-root--mobile' : ''}`}
         style={isMobileScreen ? undefined : rootStyle}
+        data-refreshing={loading || screenLoading ? 'true' : undefined}
       >
-        <div
-          className="screen-stage"
-          style={
-            isMobileScreen
-              ? { width: '100%', height: 'auto' }
-              : { width: 'var(--screen-stage-width)', height: 'var(--screen-stage-height)' }
-          }
-        >
+        {screenLoading && !insights && trend.length === 0 ? (
+          <ViewSkeleton variant="screen" />
+        ) : (
           <div
-            className="screen-canvas"
+            className="screen-stage"
             style={
               isMobileScreen
-                ? { width: '100%', transform: 'none' }
-                : { width: 'var(--screen-canvas-width)', transform: 'scale(var(--screen-scale))' }
+                ? { width: '100%', height: 'auto' }
+                : { width: 'var(--screen-stage-width)', height: 'var(--screen-stage-height)' }
             }
           >
-            <div className="screen-glow" aria-hidden="true" />
-            <ScreenTopBar
-              rootRef={rootRef}
-              filterSummary={filterSummary}
-              screenLoading={screenLoading}
-              screenErrorMsg={screenErrorMsg}
-              capturing={capturing}
-              cityName={queryParams.cityName}
-              isSmallScreen={isSmallScreen}
-              carouselSec={auto.carouselSec}
-              onCarouselSecChange={auto.setCarouselSec}
-              carouselPaused={auto.carouselPaused}
-              onToggleCarouselPause={() => auto.setCarouselPaused((p) => !p)}
-              autoRefreshSec={auto.autoRefreshSec}
-              onAutoRefreshSecChange={auto.setAutoRefreshSec}
-              onRetry={handleRetryScreen}
-              onExitCityDrill={() => onCityChange?.('', true)}
-              onExportScreenshot={() => void handleExportScreenshot()}
-              onOpenFilter={() => setFilterDrawerOpen(true)}
-            />
-            <ScreenKpiBanner items={kpis} />
-            <ScreenMainGrid
-              trendView={trendView}
-              onTrendViewChange={setTrendView}
-              trendCount={sortedTrend.length}
-              peakPeriod={trendView === 'dual' ? signals.peakPeriod : contentPeakPeriod}
-              trendOption={trendOption}
-              totalZhjx={signals.totalZhjx}
-              modulePieOption={modulePieOption}
-              totalCityCount={allCities.length}
-              cityMetric={cityMetric}
-              onCityMetricChange={setCityMetric}
-              cityOption={cityOption}
-              onCityClick={(name) => onCityChange?.(name, true)}
-              rightTitle={rightTitle}
-              rightMeta={rightMeta}
-              rightMode={rightMode}
-              onRightModeChange={setRightMode}
-              rightRows={rightRows}
-              cityName={queryParams.cityName}
-              showFunnelHealth={isMobileScreen}
-              funnelSteps={funnelSteps}
-              healthSummary={healthSummary}
-              carouselPanel={auto.carouselPanel}
-              onStopCarousel={() => {
-                auto.setCarouselSec(0)
-                auto.setCarouselPanel(null)
-              }}
-              onSelectOrgan={onSelectOrgan}
-            />
+            <div
+              className="screen-canvas"
+              style={
+                isMobileScreen
+                  ? { width: '100%', transform: 'none' }
+                  : { width: 'var(--screen-canvas-width)', transform: 'scale(var(--screen-scale))' }
+              }
+            >
+              <div className="screen-glow" aria-hidden="true" />
+              <ScreenTopBar
+                rootRef={rootRef}
+                filterSummary={filterSummary}
+                screenLoading={screenLoading}
+                screenErrorMsg={screenErrorMsg}
+                capturing={capturing}
+                cityName={queryParams.cityName}
+                isSmallScreen={isSmallScreen}
+                carouselSec={auto.carouselSec}
+                onCarouselSecChange={auto.setCarouselSec}
+                carouselPaused={auto.carouselPaused}
+                onToggleCarouselPause={() => auto.setCarouselPaused((p) => !p)}
+                autoRefreshSec={auto.autoRefreshSec}
+                onAutoRefreshSecChange={auto.setAutoRefreshSec}
+                onRetry={handleRetryScreen}
+                onExitCityDrill={() => onCityChange?.('', true)}
+                onExportScreenshot={() => void handleExportScreenshot()}
+                onOpenFilter={() => setFilterDrawerOpen(true)}
+              />
+              <ScreenKpiBanner items={kpis} />
+              <ScreenMainGrid
+                trendView={trendView}
+                onTrendViewChange={setTrendView}
+                trendCount={sortedTrend.length}
+                peakPeriod={trendView === 'dual' ? signals.peakPeriod : contentPeakPeriod}
+                trendOption={trendOption}
+                totalZhjx={signals.totalZhjx}
+                modulePieOption={modulePieOption}
+                totalCityCount={allCities.length}
+                cityMetric={cityMetric}
+                onCityMetricChange={setCityMetric}
+                cityOption={cityOption}
+                onCityClick={(name) => onCityChange?.(name, true)}
+                rightTitle={rightTitle}
+                rightMeta={rightMeta}
+                rightMode={rightMode}
+                onRightModeChange={setRightMode}
+                rightRows={rightRows}
+                cityName={queryParams.cityName}
+                showFunnelHealth={isMobileScreen}
+                funnelSteps={funnelSteps}
+                healthSummary={healthSummary}
+                carouselPanel={auto.carouselPanel}
+                onStopCarousel={() => {
+                  auto.setCarouselSec(0)
+                  auto.setCarouselPanel(null)
+                }}
+                onSelectOrgan={onSelectOrgan}
+              />
+            </div>
           </div>
-        </div>
+        )}
         <ScreenFilterDrawer
           open={filterDrawerOpen}
           onClose={() => setFilterDrawerOpen(false)}

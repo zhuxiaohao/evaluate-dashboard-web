@@ -182,10 +182,15 @@ export function withMotionPreference(option: EChartOption): EChartOption {
   const base =
     raw.animation === false
       ? ({ ...raw, animation: false } as Record<string, unknown>)
-      : ({ ...raw, animation: true, animationDuration: raw.animationDuration ?? 360 } as Record<
-          string,
-          unknown
-        >)
+      : ({
+          ...raw,
+          animation: true,
+          animationDuration: raw.animationDuration ?? 720,
+          animationEasing: raw.animationEasing ?? 'cubicOut',
+          animationDurationUpdate: raw.animationDurationUpdate ?? 480,
+          animationEasingUpdate: raw.animationEasingUpdate ?? 'cubicInOut',
+          animationDelay: raw.animationDelay ?? ((idx: number) => Math.min(idx * 22, 240)),
+        } as Record<string, unknown>)
   const themed = isDocumentDarkMode() ? (adaptOptionForDarkMode(base) as Record<string, unknown>) : base
   if (
     isCoarsePointer() &&
@@ -227,6 +232,16 @@ interface ChartRuntime {
 export interface UseEChartConfig {
   preserveZoom?: boolean
   zoomKey?: string | number
+}
+
+function canMorphUpdate(instance: EChartsType, nextOption: EChartOption): boolean {
+  const prevOpt = instance.getOption() as Record<string, unknown> | undefined
+  const nextRaw = nextOption as Record<string, unknown>
+  const prevSeries = Array.isArray(prevOpt?.series) ? (prevOpt.series as Array<Record<string, unknown>>) : []
+  const nextSeries = Array.isArray(nextRaw.series) ? (nextRaw.series as Array<Record<string, unknown>>) : []
+  if (prevSeries.length === 0 || prevSeries.length !== nextSeries.length) return false
+  if (Boolean(prevOpt?.dataset) !== Boolean(nextRaw.dataset)) return false
+  return prevSeries.every((series, idx) => series?.type === nextSeries[idx]?.type)
 }
 
 function mergePreservedDataZoom(instance: EChartsType, nextOption: EChartOption): EChartOption {
@@ -271,7 +286,13 @@ export function useEChart(
     renderGenerationRef.current += 1
     if (instance.isDisposed()) return
     const resolved = preserveZoom ? mergePreservedDataZoom(instance, target) : target
-    instance.setOption(withMotionPreference(resolved), { notMerge: true, lazyUpdate: false })
+    const morph = canMorphUpdate(instance, resolved)
+    instance.setOption(
+      withMotionPreference(resolved),
+      morph
+        ? { notMerge: false, replaceMerge: ['series', 'xAxis', 'yAxis', 'legend'], lazyUpdate: false }
+        : { notMerge: true, lazyUpdate: false },
+    )
   }, [])
 
   const disposeChart = useCallback(() => {

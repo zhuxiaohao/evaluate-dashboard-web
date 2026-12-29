@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import { Tooltip } from 'antd'
 import type { OrganFunnelVO } from '../../types/statistics'
 import { FUNNEL_STEP_COLORS_LIGHT, FUNNEL_STEP_TEXT_LIGHT } from '../../constants/theme'
@@ -33,7 +33,7 @@ export default function FunnelDiagnosisCard({ funnel, loading, onDrillStep }: Fu
   }, [steps])
 
   return zoom.wrap(() => (
-    <div className="cockpit-panel lux-card">
+    <div className="cockpit-panel lux-card panel-stagger-in" style={{ '--stagger-i': 2 } as CSSProperties}>
       <div className="cockpit-panel__header">
         <div>
           <div className="cockpit-panel__title">使用转化漏斗</div>

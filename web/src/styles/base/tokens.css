@@ -35,6 +35,8 @@
   --faint: #55637a;
   --line: #e2e8f0;
   --line-soft: #eef2f7;
+  --skeleton-base: #e6ecf5;
+  --skeleton-highlight: #f8fafd;
   --line-strong: #cbd5e1;
   --canvas: #f4f7fb;
   --surface: #ffffff;
@@ -193,6 +195,8 @@
   --border-strong: rgba(148, 163, 184, 0.24);
   --line: #1e293b;
   --line-soft: #162033;
+  --skeleton-base: #1e293b;
+  --skeleton-highlight: #334155;
   --line-strong: #334155;
   --kpi-tint: #162033;
 
