@@ -11,6 +11,7 @@ import type {
 } from '../../types/statistics'
 import { asNumber, formatNumber, isAbortLikeError, messageOf } from '../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
+import AnimatedNumber from '../ui/AnimatedNumber'
 import { usePanelZoom } from '../ui/usePanelZoom'
 import { useChartPalette } from '../../hooks/useChartPalette'
 import { useEChart, type EChartOption } from './echarts'
@@ -342,26 +343,30 @@ export default function TrendWorkbenchCard({
         <Tooltip title={`最近一期登录次数：${formatNumber(userActivities.summary.latestPv)} 次`}>
           <div className="cockpit-telemetry-pill">
             <span>最近一期登录教师</span>
-            <strong className="tabular-nums">{formatNumber(userActivities.summary.latestUv)} 人</strong>
+            <strong className="tabular-nums">
+              <AnimatedNumber value={userActivities.summary.latestUv} suffix=" 人" />
+            </strong>
           </div>
         </Tooltip>
         <div className="cockpit-telemetry-pill">
           <span>人均登录频次</span>
           <strong className="tabular-nums cockpit-telemetry-pill__val--warning">
-            {userActivities.summary.latestVisitsPerUser.toFixed(1)} 次/人
+            <AnimatedNumber value={userActivities.summary.latestVisitsPerUser} decimals={1} suffix=" 次/人" />
           </strong>
         </div>
         <Tooltip title="基于前端与小程序真实交互心跳及页面停留采集的实测人均在线时长，未接入采集前的历史周期计为 0">
           <div className="cockpit-telemetry-pill">
             <span>周期实测人均时长 ⓘ</span>
             <strong className="tabular-nums cockpit-telemetry-pill__val--success">
-              {realDurationSummary.avgMinutes.toFixed(1)} 分钟/人
+              <AnimatedNumber value={realDurationSummary.avgMinutes} decimals={1} suffix=" 分钟/人" />
             </strong>
           </div>
         </Tooltip>
         <div className="cockpit-telemetry-pill">
           <span>核心模块{PERIOD_AVG_LABEL[timeUnit]}操作</span>
-          <strong className="tabular-nums">{formatNumber(userActivities.summary.avgDailyOps)} 次</strong>
+          <strong className="tabular-nums">
+            <AnimatedNumber value={userActivities.summary.avgDailyOps} suffix=" 次" />
+          </strong>
         </div>
       </div>
 

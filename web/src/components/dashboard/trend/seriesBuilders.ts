@@ -49,7 +49,6 @@ export function buildLiveLoginOption(
     containLabel: true,
   })
   return {
-    animationDuration: 360,
     tooltip: {
       ...buildBaseTooltip('axis', 'shadow'),
       formatter: (p: unknown) => formatLiveLoginTooltip(p, hasParent),
@@ -140,7 +139,6 @@ export function buildDauVsLoginOption(
     timeUnit === 'MONTH' ? '月活人数(MAU)' : timeUnit === 'YEAR' ? '年活人数' : '日活人数(DAU)'
   const layout = resolveResponsiveGrid({ containerWidth, left: 48, right: 24, top: 52, bottom: 54 })
   return {
-    animationDuration: 360,
     tooltip: {
       ...buildBaseTooltip('axis', 'shadow'),
       formatter: (p: unknown) =>
@@ -222,7 +220,6 @@ export function buildWowOption(
   ]
   const layout = resolveResponsiveGrid({ containerWidth, left: 48, right: 24, top: 48, bottom: 32 })
   return {
-    animationDuration: 360,
     tooltip: {
       ...buildBaseTooltip('axis', 'shadow'),
       formatter: (p: unknown) =>
@@ -276,7 +273,6 @@ export function buildBehaviorOption(params: BuildTrendOptionParams, tokens: Tren
     containLabel: true,
   })
   return {
-    animationDuration: 360,
     tooltip: {
       ...buildBaseTooltip('axis', 'shadow'),
       formatter: (p: unknown) => formatBehaviorTooltip(p, userActivities.list),
@@ -364,7 +360,6 @@ export function buildOutputOption(params: BuildTrendOptionParams, tokens: TrendT
     containLabel: true,
   })
   return {
-    animationDuration: 360,
     tooltip: buildBaseTooltip('axis', 'shadow'),
     legend: buildTrendLegend(
       tokens,
@@ -467,7 +462,6 @@ export function buildActivityOption(params: BuildTrendOptionParams, tokens: Tren
     containLabel: true,
   })
   return {
-    animationDuration: 360,
     tooltip: {
       ...buildBaseTooltip('axis', 'cross'),
       formatter: (p: unknown) =>
@@ -573,7 +567,6 @@ export function buildCompareOption(params: BuildTrendOptionParams, tokens: Trend
   const totalUsers = allMergedPeriods.map((p) => asNumber(actMap.get(p)?.activeUsers))
   const layout = resolveResponsiveGrid({ containerWidth, left: 48, right: 48, top: 58, bottom: 54 })
   return {
-    animationDuration: 360,
     tooltip: {
       ...buildBaseTooltip('axis', 'shadow'),
       formatter: (p: unknown) => formatCompareTooltip(p, totalUsers),
@@ -653,7 +646,6 @@ export function buildMediaOption(params: BuildTrendOptionParams, tokens: TrendTh
     bottom: sorted.length > 31 ? 54 : 28,
   })
   return {
-    animationDuration: 360,
     tooltip: buildBaseTooltip('axis', 'shadow'),
     legend: buildTrendLegend(tokens),
     grid: layout.grid,

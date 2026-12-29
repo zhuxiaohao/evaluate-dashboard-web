@@ -7,6 +7,7 @@ import type { ClassStudentStatVO, ClassSummaryVO } from '../../types/statistics'
 import { CSS_PALETTE } from '../../constants/theme'
 import { copyText, formatNumber, messageOf } from '../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
+import AnimatedNumber from '../ui/AnimatedNumber'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 
 const { Text } = Typography
@@ -270,18 +271,20 @@ export function ClassStudentDrawer({
         <div className="cockpit-telemetry-strip">
           <div className="cockpit-telemetry-pill">
             <span>在班幼儿</span>
-            <strong className="tabular-nums">{formatNumber(stats.total)} 人</strong>
+            <strong className="tabular-nums">
+              <AnimatedNumber value={stats.total} suffix=" 人" />
+            </strong>
           </div>
           <div className="cockpit-telemetry-pill">
             <span>已绑定家长</span>
             <strong className="tabular-nums" style={{ color: CSS_PALETTE.teal }}>
-              {formatNumber(stats.bound)} 人
+              <AnimatedNumber value={stats.bound} suffix=" 人" />
             </strong>
           </div>
           <div className="cockpit-telemetry-pill">
             <span>观察记录覆盖率</span>
             <strong className="tabular-nums" style={{ color: CSS_PALETTE.success }}>
-              {stats.observedRate}%
+              <AnimatedNumber value={stats.observedRate} suffix="%" />
             </strong>
           </div>
           <div className="cockpit-telemetry-pill">
@@ -290,7 +293,7 @@ export function ClassStudentDrawer({
               className="tabular-nums"
               style={{ color: stats.unattended > 0 ? CSS_PALETTE.warning : CSS_PALETTE.success }}
             >
-              {formatNumber(stats.unattended)} 人
+              <AnimatedNumber value={stats.unattended} suffix=" 人" />
             </strong>
           </div>
         </div>

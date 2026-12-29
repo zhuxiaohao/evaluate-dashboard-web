@@ -6,6 +6,7 @@ import { CHART_BAR_RADIUS, CSS_PALETTE, hexToRgba } from '../../constants/theme'
 import { useChartPalette } from '../../hooks/useChartPalette'
 import { asNumber, formatNumber } from '../../utils/format'
 import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
+import AnimatedNumber from '../ui/AnimatedNumber'
 import ClassPrescriptionCard from './ClassPrescriptionCard'
 import { useEChart, type EChartOption } from './echarts'
 
@@ -104,7 +105,6 @@ export function PrincipalModuleBoards({
       if (!rows.length) return null
       const periods = rows.map((r) => String(r.statPeriod ?? ''))
       return {
-        animationDuration: 320,
         tooltip: { ...tooltip, trigger: 'axis', axisPointer: { type: 'shadow' } },
         legend: {
           top: 0,
@@ -170,7 +170,6 @@ export function PrincipalModuleBoards({
       if (!rows.length) return null
       const periods = rows.map((r) => String(r.statPeriod ?? ''))
       return {
-        animationDuration: 320,
         tooltip: { ...tooltip, trigger: 'axis', axisPointer: { type: 'shadow' } },
         legend: {
           top: 0,
@@ -223,7 +222,6 @@ export function PrincipalModuleBoards({
     if (!rows.length) return null
     const periods = rows.map((r) => String(r.statPeriod ?? ''))
     return {
-      animationDuration: 320,
       tooltip: { ...tooltip, trigger: 'axis', axisPointer: { type: 'shadow' } },
       legend: {
         top: 0,
@@ -523,24 +521,28 @@ export function PrincipalModuleBoards({
             <>
               <div className="cockpit-telemetry-pill">
                 <span>动态发布总数</span>
-                <strong className="tabular-nums">{formatNumber(tysgAgg.records)} 条</strong>
+                <strong className="tabular-nums">
+                  <AnimatedNumber value={tysgAgg.records} suffix=" 条" />
+                </strong>
               </div>
               <div className="cockpit-telemetry-pill">
                 <span>照片 / 视频素材</span>
                 <strong className="tabular-nums">
-                  {formatNumber(tysgAgg.photos)} / {formatNumber(tysgAgg.videos)}
+                  <AnimatedNumber value={tysgAgg.photos} /> / <AnimatedNumber value={tysgAgg.videos} />
                 </strong>
               </div>
               <div className="cockpit-telemetry-pill">
                 <span>在园分享 vs 在家上传</span>
                 <strong className="tabular-nums ui-text-teal">
-                  {formatNumber(tysgAgg.gardenShare)} / {formatNumber(tysgAgg.homeShare)}
+                  <AnimatedNumber value={tysgAgg.gardenShare} /> /{' '}
+                  <AnimatedNumber value={tysgAgg.homeShare} />
                 </strong>
               </div>
               <div className="cockpit-telemetry-pill">
                 <span>班级活跃覆盖率</span>
                 <strong className="tabular-nums ui-text-brand">
-                  {tysgAgg.coverage}%（{tysgAgg.activeClasses}/{classRows.length} 班）
+                  <AnimatedNumber value={tysgAgg.coverage} suffix="%" />（{tysgAgg.activeClasses}/
+                  {classRows.length} 班）
                 </strong>
               </div>
             </>
@@ -548,22 +550,28 @@ export function PrincipalModuleBoards({
             <>
               <div className="cockpit-telemetry-pill">
                 <span>观察记录总篇数</span>
-                <strong className="tabular-nums">{formatNumber(gcjlAgg.details)} 篇</strong>
+                <strong className="tabular-nums">
+                  <AnimatedNumber value={gcjlAgg.details} suffix=" 篇" />
+                </strong>
               </div>
               <div className="cockpit-telemetry-pill">
                 <span>幼儿观察覆盖率</span>
                 <strong className="tabular-nums ui-text-success">
-                  {gcjlAgg.studentCoverage.toFixed(1)}%（{formatNumber(gcjlAgg.coveredStudents)}/
-                  {formatNumber(gcjlAgg.totalStudents)} 人）
+                  <AnimatedNumber value={gcjlAgg.studentCoverage} decimals={1} suffix="%" />（
+                  {formatNumber(gcjlAgg.coveredStudents)}/{formatNumber(gcjlAgg.totalStudents)} 人）
                 </strong>
               </div>
               <div className="cockpit-telemetry-pill">
                 <span>家长可见率</span>
-                <strong className="tabular-nums ui-text-info">{gcjlAgg.visibleRate.toFixed(1)}%</strong>
+                <strong className="tabular-nums ui-text-info">
+                  <AnimatedNumber value={gcjlAgg.visibleRate} decimals={1} suffix="%" />
+                </strong>
               </div>
               <div className="cockpit-telemetry-pill">
                 <span>AI专业辅教使用</span>
-                <strong className="tabular-nums ui-text-warning">{formatNumber(gcjlAgg.aiUse)} 次</strong>
+                <strong className="tabular-nums ui-text-warning">
+                  <AnimatedNumber value={gcjlAgg.aiUse} suffix=" 次" />
+                </strong>
                 <span className="ui-text-muted">
                   润色 {formatNumber(gcjlAgg.aiPolish)} · 师策 {formatNumber(gcjlAgg.aiTeacher)} · 家策{' '}
                   {formatNumber(gcjlAgg.aiParent)}
@@ -574,21 +582,28 @@ export function PrincipalModuleBoards({
             <>
               <div className="cockpit-telemetry-pill">
                 <span>成长档案总页数</span>
-                <strong className="tabular-nums">{formatNumber(jncAgg.totalPages)} 页</strong>
+                <strong className="tabular-nums">
+                  <AnimatedNumber value={jncAgg.totalPages} suffix=" 页" />
+                </strong>
               </div>
               <div className="cockpit-telemetry-pill">
                 <span>已编辑完成率</span>
                 <strong className="tabular-nums ui-text-brand">
-                  {jncAgg.editRate.toFixed(1)}%（{formatNumber(jncAgg.editedPages)} 页）
+                  <AnimatedNumber value={jncAgg.editRate} decimals={1} suffix="%" />（
+                  {formatNumber(jncAgg.editedPages)} 页）
                 </strong>
               </div>
               <div className="cockpit-telemetry-pill">
                 <span>已发布批次</span>
-                <strong className="tabular-nums ui-text-success">{formatNumber(jncAgg.batches)} 批</strong>
+                <strong className="tabular-nums ui-text-success">
+                  <AnimatedNumber value={jncAgg.batches} suffix=" 批" />
+                </strong>
               </div>
               <div className="cockpit-telemetry-pill">
                 <span>AI 评语与分析使用</span>
-                <strong className="tabular-nums ui-text-teal">{formatNumber(jncAgg.aiUse)} 次</strong>
+                <strong className="tabular-nums ui-text-teal">
+                  <AnimatedNumber value={jncAgg.aiUse} suffix=" 次" />
+                </strong>
               </div>
             </>
           )}

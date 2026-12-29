@@ -53,12 +53,14 @@ export function LoginPage({ portal, onSuccess, onPortalChange }: LoginPageProps)
           portal={portal}
           modules={modules}
           activeIndex={activeModuleIdx}
+          paused={showcaseHovered}
           onSelectIndex={setActiveModuleIdx}
           onHoverChange={setShowcaseHovered}
         >
           <div className="login-dock-wrap">
             <div ref={dockRef} className="login-dock" onMouseMove={handleDockMouseMove}>
               <div className="login-dock__spotlight" aria-hidden="true" />
+              <div className="login-dock__border-glow" aria-hidden="true" />
 
               <div className="login-dock__header">
                 <div className="login-dock__heading">

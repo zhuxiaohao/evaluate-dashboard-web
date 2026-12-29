@@ -43,26 +43,84 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
+  overflow: hidden;
   background:
     radial-gradient(62% 54% at 22% 38%, rgba(var(--accent-rgb), 0.14) 0%, rgba(5, 11, 24, 0) 70%),
     radial-gradient(48% 52% at 84% 18%, rgba(var(--brand-rgb), 0.18) 0%, rgba(5, 11, 24, 0) 68%),
     radial-gradient(46% 42% at 78% 88%, rgba(var(--screen-brand-rgb), 0.09) 0%, rgba(5, 11, 24, 0) 72%);
-  transition: background 500ms var(--ease);
+  transition: background 600ms var(--ease);
 }
 
-/* 极细星图坐标底纹，仅在中央渐显、四周自然消隐 */
+.login-aurora-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(96px);
+  will-change: transform;
+  pointer-events: none;
+}
+
+.login-aurora-orb--primary {
+  width: min(52vw, 680px);
+  height: min(52vw, 680px);
+  top: -18%;
+  left: -6%;
+  background: radial-gradient(circle, rgba(var(--brand-rgb), 0.24) 0%, rgba(5, 11, 24, 0) 72%);
+  animation: loginAuroraDriftPrimary 18s ease-in-out infinite alternate;
+}
+
+.login-aurora-orb--accent {
+  width: min(46vw, 580px);
+  height: min(46vw, 580px);
+  bottom: -16%;
+  left: 8%;
+  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.22) 0%, rgba(5, 11, 24, 0) 72%);
+  transition: background 600ms var(--ease);
+  animation: loginAuroraDriftAccent 14s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes loginAuroraDriftPrimary {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(28px, -18px, 0) scale(1.06);
+  }
+}
+
+@keyframes loginAuroraDriftAccent {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-24px, 16px, 0) scale(1.05);
+  }
+}
+
+/* 双层星图坐标底纹：微网格 + 交叉星点，四周自然消隐 */
 .login-gateway__grid {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  opacity: 0.45;
+  opacity: 0.62;
   background-image:
-    linear-gradient(to right, rgba(var(--screen-line-rgb), 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(var(--screen-line-rgb), 0.06) 1px, transparent 1px);
-  background-size: 64px 64px;
-  -webkit-mask-image: radial-gradient(78% 72% at 46% 48%, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%);
-  mask-image: radial-gradient(78% 72% at 46% 48%, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%);
+    radial-gradient(circle at 0 0, rgba(var(--accent-rgb), 0.22) 1.2px, transparent 1.4px),
+    linear-gradient(to right, rgba(var(--screen-line-rgb), 0.095) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(var(--screen-line-rgb), 0.095) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(80% 74% at 46% 48%, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%);
+  mask-image: radial-gradient(80% 74% at 46% 48%, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%);
+}
+
+/* 极细微静态胶片噪点层，消除暗色渐变色带 */
+.login-gateway__noise {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
 }
 
 .login-starfield {
@@ -87,16 +145,58 @@
   grid-template-columns: minmax(0, 1.22fr) minmax(380px, 444px);
   align-items: center;
   gap: clamp(28px, 4.4vw, 68px);
-  animation: loginStageEnter 520ms var(--ease) both;
 }
 
-@keyframes loginStageEnter {
+/* 四段式电影感入场编排（总时长 < 760ms，仅 GPU 合成属性） */
+@keyframes loginFadeUp {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translate3d(0, 10px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
+}
+
+@keyframes loginOrbitalEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes loginDockEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.login-showcase__top {
+  animation: loginFadeUp 360ms var(--ease-out-expo) 40ms both;
+}
+
+.login-hero-copy {
+  animation: loginFadeUp 420ms var(--ease-out-expo) 90ms both;
+}
+
+.login-orbital-stage {
+  animation: loginOrbitalEnter 500ms var(--ease-out-expo) 140ms both;
+}
+
+.login-telemetry-deck {
+  animation: loginFadeUp 420ms var(--ease-out-expo) 220ms both;
+}
+
+.login-dock {
+  animation: loginDockEnter 520ms var(--ease-out-expo) 160ms both;
 }

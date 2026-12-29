@@ -182,7 +182,6 @@ export default function CompareTrendChart({
   const option = useMemo<EChartOption | null>(() => {
     if (!aligned.length) return null
     return {
-      animationDuration: 320,
       tooltip: {
         ...tooltip,
         trigger: 'axis',

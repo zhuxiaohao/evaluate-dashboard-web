@@ -5,7 +5,7 @@ export interface AnimatedNumberProps {
   value: number | null | undefined
   /** 小数位数：0 表示整数千分位；>0 表示 toFixed(decimals) */
   decimals?: number
-  /** 动画时长（ms），默认 680ms，确保人眼清晰感知数字填充 */
+  /** 动画时长（ms），默认 560ms，快速丝滑收敛不拖尾 */
   duration?: number
   prefix?: string
   suffix?: string
@@ -17,7 +17,7 @@ export interface AnimatedNumberProps {
 export default function AnimatedNumber({
   value,
   decimals = 0,
-  duration = 680,
+  duration = 560,
   prefix = '',
   suffix = '',
   fallback = '—',

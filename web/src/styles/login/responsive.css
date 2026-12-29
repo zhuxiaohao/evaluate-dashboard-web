@@ -47,10 +47,31 @@
   }
 }
 
+@media (hover: none) {
+  .login-dock__spotlight,
+  .login-dock__border-glow {
+    display: none;
+  }
+}
+
 @media (max-width: 767px) {
   .login-gateway {
     align-items: flex-start;
     padding: 18px 14px calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .login-aurora-orb {
+    filter: blur(64px);
+  }
+
+  .login-aurora-orb--primary {
+    width: 320px;
+    height: 320px;
+  }
+
+  .login-aurora-orb--accent {
+    width: 280px;
+    height: 280px;
   }
 
   .login-telemetry-clock,
@@ -69,8 +90,9 @@
   }
 
   .login-dock {
-    padding: 20px 16px 18px;
+    padding: 22px 18px 18px;
     border-radius: var(--radius-card);
+    backdrop-filter: blur(12px);
   }
 
   .login-dock__header {

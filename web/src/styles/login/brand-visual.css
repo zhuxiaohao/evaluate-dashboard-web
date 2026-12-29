@@ -107,8 +107,11 @@
   font-size: clamp(26px, 2.8vw, 38px);
   font-weight: 700;
   line-height: 1.2;
-  letter-spacing: -0.025em;
-  color: var(--screen-text);
+  letter-spacing: -0.02em;
+  background: linear-gradient(180deg, var(--screen-text) 18%, rgba(var(--accent-rgb), 0.88) 140%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
   text-wrap: balance;
 }
 
@@ -211,6 +214,28 @@
   transform-origin: 210px 210px;
   transform: rotate(var(--beam-angle, -45deg));
   transition: transform 520ms var(--ease);
+}
+
+.login-svg-energy-track {
+  fill: none;
+  stroke-width: 1;
+  stroke-dasharray: 4 6;
+  transition: stroke-opacity 280ms var(--ease);
+}
+
+.login-svg-energy-beam {
+  fill: none;
+  stroke-linecap: round;
+  animation: loginBeamFlow 1.8s linear infinite;
+}
+
+@keyframes loginBeamFlow {
+  from {
+    stroke-dashoffset: 168;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 .login-svg-pulse-ring {

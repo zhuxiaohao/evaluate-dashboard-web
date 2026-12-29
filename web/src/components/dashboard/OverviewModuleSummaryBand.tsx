@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import { Progress, Tooltip } from 'antd'
 import { BookOutlined, CameraOutlined, FolderOpenOutlined, FundOutlined } from '@ant-design/icons'
 import type { ViewMode } from '../../constants/nav'
@@ -8,8 +8,9 @@ import type {
   ModuleSemesterCoverageVO,
   OrganModuleTrendVO,
 } from '../../types/statistics'
-import { asNumber, formatNumber } from '../../utils/format'
+import { asNumber } from '../../utils/format'
 import { semesterKeyOf } from '../../utils/semester'
+import AnimatedNumber from '../ui/AnimatedNumber'
 import { calcHalfDelta } from './metrics'
 
 interface OverviewModuleSummaryBandProps {
@@ -138,7 +139,7 @@ export default function OverviewModuleSummaryBand({
         )}
       </div>
       <div className="overview-module-grid">
-        {cards.map((card) => {
+        {cards.map((card, idx) => {
           const covText =
             card.covPct != null && Number.isFinite(card.covPct)
               ? `${card.covPct.toFixed(1)}%`
@@ -146,7 +147,11 @@ export default function OverviewModuleSummaryBand({
                 ? '加载中…'
                 : '—'
           return (
-            <div key={card.key} className="overview-module-card">
+            <div
+              key={card.key}
+              className="overview-module-card stagger-in"
+              style={{ '--stagger-i': idx } as CSSProperties}
+            >
               <div className="overview-module-card__top">
                 <button
                   type="button"
@@ -167,7 +172,9 @@ export default function OverviewModuleSummaryBand({
                   </span>
                 )}
               </div>
-              <div className="overview-module-card__value tabular-nums">{formatNumber(card.value)}</div>
+              <div className="overview-module-card__value tabular-nums">
+                <AnimatedNumber value={card.value} />
+              </div>
               <div className="overview-module-card__desc">{card.desc}</div>
               <div className="overview-module-card__cov">
                 {card.coveredModule && onInspectModule ? (

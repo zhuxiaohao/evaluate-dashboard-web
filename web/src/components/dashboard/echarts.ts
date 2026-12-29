@@ -57,9 +57,9 @@ export function prefersReducedMotion(): boolean {
 }
 
 /**
- * 入场动画默认关闭；仅当调用方显式写了 animation === true 才保留。
- * 只改 animation 开关，tooltip / axis / legend / grid / markLine / markArea / dataZoom
- * 等其它 option 字段原样透传，函数签名与调用点保持不变。
+ * 中心化注入 ECharts 入场与筛选更新动效（按 series.type 精准编排，避免折线点线分离与柱图后半砸墙）；
+ * 仅当调用方显式写了 animation === false 时保持关闭。
+ * tooltip / axis / legend / grid / markLine / markArea / dataZoom 等配置原样透传。
  */
 function isCoarsePointer(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -177,6 +177,61 @@ function adaptOptionForDarkMode(node: unknown, key?: string): unknown {
   return out
 }
 
+function enhanceSeriesMotion(seriesList: unknown[]): unknown[] {
+  const hasBar = seriesList.some(
+    (item) => item && typeof item === 'object' && (item as Record<string, unknown>).type === 'bar',
+  )
+  return seriesList.map((item) => {
+    if (!item || typeof item !== 'object') return item
+    const s = item as Record<string, unknown>
+    if (s.animation === false) return s
+    if (s.type === 'bar') {
+      const count = Array.isArray(s.data) ? s.data.length : 0
+      const barStep = count > 1 ? Math.min(16, Math.floor(220 / (count - 1))) : 0
+      return {
+        ...s,
+        animationDuration: 720,
+        animationEasing: 'quarticOut',
+        animationDelay: barStep > 0 ? (idx: number) => idx * barStep : 0,
+        animationDurationUpdate: 460,
+        animationEasingUpdate: 'cubicInOut',
+        animationDelayUpdate: 0,
+      }
+    }
+    if (s.type === 'line') {
+      return {
+        ...s,
+        animationDuration: 820,
+        animationEasing: 'cubicOut',
+        animationDelay: hasBar ? 160 : 0,
+        animationDurationUpdate: 460,
+        animationEasingUpdate: 'cubicInOut',
+        animationDelayUpdate: 0,
+      }
+    }
+    if (s.type === 'pie') {
+      return {
+        ...s,
+        animationType: s.animationType ?? 'scale',
+        animationDuration: 700,
+        animationEasing: 'cubicOut',
+        animationDelay: 0,
+        animationDelayUpdate: 0,
+      }
+    }
+    if (s.type === 'scatter' || s.type === 'heatmap' || s.type === 'map') {
+      return {
+        ...s,
+        animationDuration: 640,
+        animationEasing: 'quarticOut',
+        animationDelay: s.type === 'scatter' ? (idx: number) => Math.min(idx * 6, 160) : 0,
+        animationDelayUpdate: 0,
+      }
+    }
+    return s
+  })
+}
+
 export function withMotionPreference(option: EChartOption): EChartOption {
   const raw = option as Record<string, unknown>
   const base =
@@ -185,11 +240,13 @@ export function withMotionPreference(option: EChartOption): EChartOption {
       : ({
           ...raw,
           animation: true,
-          animationDuration: raw.animationDuration ?? 720,
-          animationEasing: raw.animationEasing ?? 'cubicOut',
-          animationDurationUpdate: raw.animationDurationUpdate ?? 480,
-          animationEasingUpdate: raw.animationEasingUpdate ?? 'cubicInOut',
-          animationDelay: raw.animationDelay ?? ((idx: number) => Math.min(idx * 22, 240)),
+          animationDuration: 720,
+          animationEasing: 'quarticOut',
+          animationDurationUpdate: 460,
+          animationEasingUpdate: 'cubicInOut',
+          animationDelay: 0,
+          animationDelayUpdate: 0,
+          ...(Array.isArray(raw.series) ? { series: enhanceSeriesMotion(raw.series) } : {}),
         } as Record<string, unknown>)
   const themed = isDocumentDarkMode() ? (adaptOptionForDarkMode(base) as Record<string, unknown>) : base
   if (
@@ -234,6 +291,11 @@ export interface UseEChartConfig {
   zoomKey?: string | number
 }
 
+function getAxisCount(axis: unknown): number {
+  if (Array.isArray(axis)) return axis.length
+  return axis ? 1 : 0
+}
+
 function canMorphUpdate(instance: EChartsType, nextOption: EChartOption): boolean {
   const prevOpt = instance.getOption() as Record<string, unknown> | undefined
   const nextRaw = nextOption as Record<string, unknown>
@@ -241,7 +303,10 @@ function canMorphUpdate(instance: EChartsType, nextOption: EChartOption): boolea
   const nextSeries = Array.isArray(nextRaw.series) ? (nextRaw.series as Array<Record<string, unknown>>) : []
   if (prevSeries.length === 0 || prevSeries.length !== nextSeries.length) return false
   if (Boolean(prevOpt?.dataset) !== Boolean(nextRaw.dataset)) return false
-  return prevSeries.every((series, idx) => series?.type === nextSeries[idx]?.type)
+  if (getAxisCount(prevOpt?.yAxis) !== getAxisCount(nextRaw.yAxis)) return false
+  return prevSeries.every(
+    (series, idx) => series?.type === nextSeries[idx]?.type && series?.name === nextSeries[idx]?.name,
+  )
 }
 
 function mergePreservedDataZoom(instance: EChartsType, nextOption: EChartOption): EChartOption {
@@ -285,14 +350,22 @@ export function useEChart(
   const applyOption = useCallback((instance: EChartsType, target: EChartOption, preserveZoom: boolean) => {
     renderGenerationRef.current += 1
     if (instance.isDisposed()) return
+    const prevOpt = instance.getOption() as Record<string, unknown> | undefined
+    const prevSeries = Array.isArray(prevOpt?.series) ? prevOpt.series : []
     const resolved = preserveZoom ? mergePreservedDataZoom(instance, target) : target
     const morph = canMorphUpdate(instance, resolved)
-    instance.setOption(
-      withMotionPreference(resolved),
-      morph
-        ? { notMerge: false, replaceMerge: ['series', 'xAxis', 'yAxis', 'legend'], lazyUpdate: false }
-        : { notMerge: true, lazyUpdate: false },
-    )
+    if (morph) {
+      instance.setOption(withMotionPreference(resolved), {
+        notMerge: false,
+        replaceMerge: ['series', 'xAxis', 'yAxis', 'legend'],
+        lazyUpdate: false,
+      })
+      return
+    }
+    if (prevSeries.length > 0) {
+      instance.clear()
+    }
+    instance.setOption(withMotionPreference(resolved), { notMerge: true, lazyUpdate: false })
   }, [])
 
   const disposeChart = useCallback(() => {

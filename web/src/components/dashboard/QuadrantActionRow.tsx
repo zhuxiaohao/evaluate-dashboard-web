@@ -125,9 +125,6 @@ export default function QuadrantActionRow({
     }
 
     return {
-      animation: true,
-      animationDuration: 360,
-      animationEasing: 'cubicOut',
       tooltip: {
         ...tooltip,
         trigger: 'item',

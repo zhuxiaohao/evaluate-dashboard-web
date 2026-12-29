@@ -133,6 +133,7 @@ interface LoginOrbitalShowcaseProps {
   portal: 'admin' | 'principal'
   modules: readonly OrbitalModuleItem[]
   activeIndex: number
+  paused?: boolean
   onSelectIndex: (index: number) => void
   onHoverChange: (hovered: boolean) => void
 }
@@ -173,6 +174,7 @@ export function LoginOrbitalShowcase({
   portal,
   modules,
   activeIndex,
+  paused = false,
   onSelectIndex,
   onHoverChange,
 }: LoginOrbitalShowcaseProps) {
@@ -309,14 +311,32 @@ export function LoginOrbitalShowcase({
               <circle cx="352" cy="210" r="4" fill={active.accentHex} />
             </g>
 
-            {/* 四象限轨道锚点信标，与外翼交互卡片形成光学呼应 */}
+            {/* 四象限贝塞尔能量光束与轨道锚点信标，与外翼交互卡片形成光学呼应 */}
             {modules.map((item, idx) => {
               const rad = (item.angleDeg * Math.PI) / 180
               const cx = 210 + Math.cos(rad) * 142
               const cy = 210 + Math.sin(rad) * 142
+              const qx = (cx + 210) / 2 + (cy - 210) * 0.22
+              const qy = (cy + 210) / 2 - (cx - 210) * 0.22
+              const beamPath = `M ${cx} ${cy} Q ${qx} ${qy} 210 210`
               const isSelected = idx === activeIndex
               return (
                 <g key={item.key}>
+                  <path
+                    d={beamPath}
+                    className="login-svg-energy-track"
+                    stroke={item.accentHex}
+                    strokeOpacity={isSelected ? 0.42 : 0.22}
+                  />
+                  {isSelected && (
+                    <path
+                      d={beamPath}
+                      className="login-svg-energy-beam"
+                      stroke={item.accentHex}
+                      strokeWidth="2.2"
+                      strokeDasharray="28 140"
+                    />
+                  )}
                   {isSelected && (
                     <circle
                       cx={cx}
@@ -378,7 +398,12 @@ export function LoginOrbitalShowcase({
 
       {/* 底部模块遥测条：与星环联动，展示真实业务模块能力 */}
       <div className="login-telemetry-deck">
-        <div className="login-module-pills" role="tablist" aria-label="核心业务模块预览">
+        <div
+          className="login-module-pills"
+          role="tablist"
+          aria-label="核心业务模块预览"
+          data-paused={paused ? 'true' : undefined}
+        >
           {modules.map((item, idx) => {
             const isActive = idx === activeIndex
             return (
@@ -393,12 +418,19 @@ export function LoginOrbitalShowcase({
               >
                 <span className="login-module-pill__dot" aria-hidden="true" />
                 <span>{item.label}</span>
+                {isActive && (
+                  <span
+                    key={`progress-${activeIndex}`}
+                    className="login-module-pill__progress"
+                    aria-hidden="true"
+                  />
+                )}
               </button>
             )
           })}
         </div>
 
-        <div className="login-telemetry-readout">
+        <div key={active.key} className="login-telemetry-readout">
           <div className="login-telemetry-readout__head">
             <span className="login-telemetry-readout__name">{active.label}</span>
             <span className="login-telemetry-readout__cap">{active.capability}</span>

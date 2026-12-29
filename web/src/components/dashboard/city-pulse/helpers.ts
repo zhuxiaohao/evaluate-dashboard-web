@@ -49,9 +49,6 @@ export function buildRadarOption(
       c.total > 0 ? Math.min(100, (c.totalDeliverables / c.total / 50) * 100) : 0,
     ]
     return {
-      animation: true,
-      animationDuration: 360,
-      animationEasing: 'cubicOut',
       tooltip: { ...tooltip, trigger: 'axis', axisPointer: { type: 'shadow' } },
       legend: {
         type: 'scroll',
@@ -111,9 +108,6 @@ export function buildRadarOption(
   const healthyName = `A/B 健康标杆 (${radar.healthySampleSize} 所)`
   const riskName = `C/D 待跟进园所 (${radar.riskSampleSize} 所)`
   return {
-    animation: true,
-    animationDuration: 360,
-    animationEasing: 'cubicOut',
     tooltip: {
       ...tooltip,
       trigger: 'axis',
@@ -189,9 +183,6 @@ export function buildCityOption(cities: CityRow[], theme: CityPulseChartTheme): 
   const { palette, tooltip } = theme
   const reversed = [...cities].reverse()
   return {
-    animation: true,
-    animationDuration: 360,
-    animationEasing: 'cubicOut',
     tooltip: {
       ...tooltip,
       trigger: 'axis',

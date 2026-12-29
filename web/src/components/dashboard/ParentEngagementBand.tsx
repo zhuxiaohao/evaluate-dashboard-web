@@ -88,7 +88,6 @@ export default function ParentEngagementBand({
         : []),
     ]
     return {
-      animationDuration: 300,
       tooltip: {
         ...tooltip,
         trigger: 'axis',

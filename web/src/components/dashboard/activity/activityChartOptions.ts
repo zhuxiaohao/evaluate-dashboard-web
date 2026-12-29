@@ -81,9 +81,6 @@ export function buildHourlyActivityOption(
       : []),
   ]
   return {
-    animation: true,
-    animationDuration: 360,
-    animationEasing: 'cubicOut',
     tooltip: {
       ...tooltip,
       trigger: 'axis',
@@ -154,9 +151,6 @@ export function buildMinuteOnlineOption(
     Math.max(0, asNumber(m.onlineUsers) - asNumber(m.teacherOnline) - asNumber(m.parentOnline)),
   )
   return {
-    animation: true,
-    animationDuration: 320,
-    animationEasing: 'cubicOut',
     tooltip: {
       ...tooltip,
       trigger: 'axis',

@@ -4,7 +4,18 @@
 @keyframes staggerFadeUp {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes panelFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -13,8 +24,8 @@
 }
 
 .stagger-in {
-  animation: staggerFadeUp 480ms var(--ease-out-expo) backwards;
-  animation-delay: calc(var(--stagger-i, 0) * 45ms);
+  animation: staggerFadeUp 360ms var(--ease-out-expo) backwards;
+  animation-delay: min(calc(var(--stagger-i, 0) * 35ms), 140ms);
 }
 
 @keyframes funnelScaleX {
@@ -28,8 +39,13 @@
 
 .funnel-fill {
   transform-origin: left center;
-  animation: funnelScaleX 620ms var(--ease-out-expo) backwards;
-  animation-delay: calc(var(--stagger-i, 0) * 55ms);
+  animation: funnelScaleX 500ms var(--ease-out-expo) backwards;
+  animation-delay: min(calc(var(--stagger-i, 0) * 40ms), 160ms);
+}
+
+.funnel-fill--sync {
+  animation-delay: 0ms;
+  animation-duration: 420ms;
 }
 
 @keyframes liveRadarPulse {
@@ -102,11 +118,9 @@
 @keyframes viewEnter {
   from {
     opacity: 0;
-    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -115,12 +129,12 @@
   flex-direction: column;
   gap: var(--gap-section);
   min-width: 0;
-  animation: viewEnter 220ms var(--ease-out-expo) backwards;
+  animation: viewEnter 160ms var(--ease-ui) backwards;
 }
 
 .panel-stagger-in {
-  animation: staggerFadeUp 520ms var(--ease-out-expo) backwards;
-  animation-delay: calc(var(--stagger-i, 1) * 70ms);
+  animation: panelFadeUp 400ms var(--ease-out-expo) backwards;
+  animation-delay: min(calc(var(--stagger-i, 1) * 50ms), 150ms);
 }
 
 @keyframes topLoadingSweep {
@@ -148,21 +162,11 @@
   position: fixed;
   top: 0;
   left: 0;
-  width: 45%;
-  height: 2.5px;
+  width: 32%;
+  height: 2px;
   z-index: 1200;
   pointer-events: none;
   border-radius: var(--radius-pill);
   background: linear-gradient(90deg, transparent 0%, var(--brand) 50%, transparent 100%);
   animation: topLoadingSweep 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-.app-main[aria-busy='true'] .view-stage {
-  transition: opacity 180ms var(--ease-ui);
-  opacity: 0.78;
-}
-
-.app-main[aria-busy='false'] .view-stage {
-  transition: opacity 220ms var(--ease-out-expo);
-  opacity: 1;
 }

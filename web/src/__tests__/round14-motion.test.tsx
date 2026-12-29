@@ -18,10 +18,11 @@ describe('Round 14 全站加载与数据填充动效', () => {
     const enhanced = withMotionPreference({} as EChartOption) as Record<string, unknown>
     expect(enhanced.animation).toBe(true)
     expect(enhanced.animationDuration).toBe(720)
-    expect(enhanced.animationEasing).toBe('cubicOut')
-    expect(enhanced.animationDurationUpdate).toBe(480)
+    expect(enhanced.animationEasing).toBe('quarticOut')
+    expect(enhanced.animationDurationUpdate).toBe(460)
     expect(enhanced.animationEasingUpdate).toBe('cubicInOut')
-    expect(typeof enhanced.animationDelay).toBe('function')
+    expect(enhanced.animationDelay).toBe(0)
+    expect(enhanced.animationDelayUpdate).toBe(0)
 
     const disabled = withMotionPreference({ animation: false } as EChartOption) as Record<string, unknown>
     expect(disabled.animation).toBe(false)
