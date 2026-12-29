@@ -32,7 +32,7 @@ export default function TeacherTimelineDrawer({
       title={`${displayText(teacher?.teacherName)} · 教研行为时间轴`}
       width="min(420px, 100vw)"
       open={!!teacher}
-      zIndex={1300}
+      zIndex={1020}
       onClose={onClose}
     >
       <div style={{ marginBottom: 12, fontSize: 12, color: CSS_PALETTE.muted }}>

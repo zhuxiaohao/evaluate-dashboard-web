@@ -64,7 +64,7 @@
 }
 
 .principal-print-kpi__hint {
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--muted);
   margin-top: 2px;
 }
@@ -130,7 +130,7 @@
   border-top: 1px solid var(--line);
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--muted);
 }
 

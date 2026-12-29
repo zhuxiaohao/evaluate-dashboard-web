@@ -62,7 +62,9 @@ export default function CityPulseChart({
     onSelectCity?.(name)
   }
   const cityRef = useEChart(cityOption, handleChartClick)
-  const cityRefZoom = useEChart(cityOption, handleChartClick)
+  const cityRefZoom = useEChart(cityZoom.zoomed ? cityOption : null, handleChartClick, {
+    disableAnimation: true,
+  })
 
   return cityZoom.wrap((expanded) => (
     <div className="cockpit-panel">

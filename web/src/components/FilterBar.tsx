@@ -16,6 +16,7 @@ import { CalendarOutlined, FilterOutlined, ReloadOutlined } from '@ant-design/ic
 import dayjs from 'dayjs'
 import { TIER_LABELS } from '../constants/copy'
 import type { ViewFilterCapabilities } from '../constants/nav'
+import { useIsSmallScreen } from '../hooks/useMediaQuery'
 import type { TimeUnit } from '../types/statistics'
 import { getPresetDateRange, type PresetDateRangeKind } from '../utils/format'
 
@@ -138,6 +139,7 @@ export default function FilterBar({
   const dateRangeEnabled = capabilities.dateRange !== false
   const timeUnitEnabled = capabilities.timeUnit !== false
   const healthTierEnabled = capabilities.healthTier !== false
+  const isSmallScreen = useIsSmallScreen()
   const [innerAdvancedOpen, setInnerAdvancedOpen] = useState(false)
   const [dateOpen, setDateOpen] = useState(false)
   const advancedOpen = controlledAdvancedOpen ?? innerAdvancedOpen
@@ -209,21 +211,61 @@ export default function FilterBar({
                 onOpenChange={setDateOpen}
                 content={
                   <div className="filter-date-popover">
-                    <DatePicker.RangePicker
-                      key={resetKey}
-                      aria-label="自定义统计周期"
-                      id={{ start: 'filter-quick-start-date', end: 'filter-quick-end-date' }}
-                      presets={DESKTOP_RANGE_PRESETS}
-                      value={
-                        dateRange?.[0] && dateRange?.[1] ? [dayjs(dateRange[0]), dayjs(dateRange[1])] : null
-                      }
-                      onChange={(_, dateStrings) => {
-                        const hasFullRange = Boolean(dateStrings[0] && dateStrings[1])
-                        onDateRangeChange(hasFullRange ? [dateStrings[0], dateStrings[1]] : null)
-                        if (hasFullRange) setDateOpen(false)
-                      }}
-                      placeholder={['开始日期', '结束日期']}
-                    />
+                    {isSmallScreen ? (
+                      <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                        <DatePicker
+                          key={`s-${resetKey}`}
+                          id="filter-quick-start-date"
+                          aria-label="开始日期"
+                          placeholder="开始日期"
+                          style={{ width: '100%' }}
+                          value={dateRange?.[0] ? dayjs(dateRange[0]) : null}
+                          onChange={(_, str) => {
+                            const start = typeof str === 'string' ? str : ''
+                            if (!start) {
+                              onDateRangeChange(null)
+                              return
+                            }
+                            const end = dateRange?.[1] && dateRange[1] >= start ? dateRange[1] : start
+                            onDateRangeChange([start, end])
+                          }}
+                        />
+                        <DatePicker
+                          key={`e-${resetKey}`}
+                          id="filter-quick-end-date"
+                          aria-label="结束日期"
+                          placeholder="结束日期"
+                          style={{ width: '100%' }}
+                          value={dateRange?.[1] ? dayjs(dateRange[1]) : null}
+                          onChange={(_, str) => {
+                            const end = typeof str === 'string' ? str : ''
+                            if (!end) {
+                              onDateRangeChange(null)
+                              return
+                            }
+                            const start = dateRange?.[0] && dateRange[0] <= end ? dateRange[0] : end
+                            onDateRangeChange([start, end])
+                            setDateOpen(false)
+                          }}
+                        />
+                      </Space>
+                    ) : (
+                      <DatePicker.RangePicker
+                        key={resetKey}
+                        aria-label="自定义统计周期"
+                        id={{ start: 'filter-quick-start-date', end: 'filter-quick-end-date' }}
+                        presets={DESKTOP_RANGE_PRESETS}
+                        value={
+                          dateRange?.[0] && dateRange?.[1] ? [dayjs(dateRange[0]), dayjs(dateRange[1])] : null
+                        }
+                        onChange={(_, dateStrings) => {
+                          const hasFullRange = Boolean(dateStrings[0] && dateStrings[1])
+                          onDateRangeChange(hasFullRange ? [dateStrings[0], dateStrings[1]] : null)
+                          if (hasFullRange) setDateOpen(false)
+                        }}
+                        placeholder={['开始日期', '结束日期']}
+                      />
+                    )}
                   </div>
                 }
               >
@@ -268,7 +310,12 @@ export default function FilterBar({
             <span className="filter-active-strip__label">已筛选：</span>
             <div className="filter-active-strip__tags">
               {visibleActiveFilters.map((filter) => (
-                <Tag key={filter.key} className="filter-active-strip__tag" closable onClose={filter.onClear}>
+                <Tag
+                  key={filter.key}
+                  className="filter-active-strip__tag"
+                  closable={{ 'aria-label': `移除筛选 ${filter.label}` }}
+                  onClose={filter.onClear}
+                >
                   {filter.label}
                 </Tag>
               ))}
@@ -336,17 +383,58 @@ export default function FilterBar({
             {dateRangeEnabled && (
               <div className="filter-field">
                 <span className="filter-field__label">统计周期</span>
-                <DatePicker.RangePicker
-                  key={resetKey}
-                  id={{ start: 'filter-start-date', end: 'filter-end-date' }}
-                  value={dateRange?.[0] && dateRange?.[1] ? [dayjs(dateRange[0]), dayjs(dateRange[1])] : null}
-                  onChange={(_, dateStrings) => {
-                    onDateRangeChange(
-                      dateStrings[0] && dateStrings[1] ? [dateStrings[0], dateStrings[1]] : null,
-                    )
-                  }}
-                  placeholder={['开始日期', '结束日期']}
-                />
+                {isSmallScreen ? (
+                  <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                    <DatePicker
+                      key={`ds-${resetKey}`}
+                      id="filter-start-date"
+                      aria-label="开始日期"
+                      placeholder="开始日期"
+                      style={{ width: '100%' }}
+                      value={dateRange?.[0] ? dayjs(dateRange[0]) : null}
+                      onChange={(_, str) => {
+                        const start = typeof str === 'string' ? str : ''
+                        if (!start) {
+                          onDateRangeChange(null)
+                          return
+                        }
+                        const end = dateRange?.[1] && dateRange[1] >= start ? dateRange[1] : start
+                        onDateRangeChange([start, end])
+                      }}
+                    />
+                    <DatePicker
+                      key={`de-${resetKey}`}
+                      id="filter-end-date"
+                      aria-label="结束日期"
+                      placeholder="结束日期"
+                      style={{ width: '100%' }}
+                      value={dateRange?.[1] ? dayjs(dateRange[1]) : null}
+                      onChange={(_, str) => {
+                        const end = typeof str === 'string' ? str : ''
+                        if (!end) {
+                          onDateRangeChange(null)
+                          return
+                        }
+                        const start = dateRange?.[0] && dateRange[0] <= end ? dateRange[0] : end
+                        onDateRangeChange([start, end])
+                      }}
+                    />
+                  </Space>
+                ) : (
+                  <DatePicker.RangePicker
+                    key={resetKey}
+                    id={{ start: 'filter-start-date', end: 'filter-end-date' }}
+                    value={
+                      dateRange?.[0] && dateRange?.[1] ? [dayjs(dateRange[0]), dayjs(dateRange[1])] : null
+                    }
+                    onChange={(_, dateStrings) => {
+                      onDateRangeChange(
+                        dateStrings[0] && dateStrings[1] ? [dateStrings[0], dateStrings[1]] : null,
+                      )
+                    }}
+                    placeholder={['开始日期', '结束日期']}
+                  />
+                )}
                 <Space size={6} wrap style={{ marginTop: 6 }}>
                   {QUICK_RANGE_OPTIONS.map((preset) => {
                     const range = getPresetDateRange(preset.key)
@@ -406,7 +494,11 @@ export default function FilterBar({
                 <span className="filter-field__label">已生效条件</span>
                 <div className="filter-drawer__tags">
                   {visibleActiveFilters.map((filter) => (
-                    <Tag key={filter.key} closable onClose={filter.onClear}>
+                    <Tag
+                      key={filter.key}
+                      closable={{ 'aria-label': `移除筛选 ${filter.label}` }}
+                      onClose={filter.onClear}
+                    >
                       {filter.label}
                     </Tag>
                   ))}

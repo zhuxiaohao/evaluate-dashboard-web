@@ -281,3 +281,45 @@ def test_create_user_permissions_hot_refresh_and_kickout(env):
     assert self_disable.status_code == 400
     self_delete = client.delete(f"/users/{admin_data['user']['id']}", headers=admin_headers)
     assert self_delete.status_code == 400
+
+
+def test_seed_requires_pass_in_prod_and_generates_random_in_dev(monkeypatch, caplog):
+    fake_redis = FakeRedis()
+    fake_db = FakeUserDB()
+    monkeypatch.setattr(dashboard_auth, "_get_redis", lambda: fake_redis)
+    monkeypatch.setattr(dashboard_auth, "db", fake_db)
+    monkeypatch.setenv("DASHBOARD_INIT_ADMIN_USER", "admin")
+    monkeypatch.delenv("DASHBOARD_INIT_ADMIN_PASS", raising=False)
+    monkeypatch.delenv("DASHBOARD_INIT_ADMIN_MUST_CHANGE", raising=False)
+
+    # 生产环境缺少 DASHBOARD_INIT_ADMIN_PASS 直接抛 RuntimeError
+    for prod_env in ("prod", "production", "PROD"):
+        monkeypatch.setenv("APP_ENV", prod_env)
+        with pytest.raises(RuntimeError, match="DASHBOARD_INIT_ADMIN_PASS"):
+            dashboard_auth.init_user_table_and_seed()
+    assert len(fake_db.rows) == 0
+
+    # 非生产环境生成随机强口令且 must_change_password=1，记录一次告警日志
+    monkeypatch.setenv("APP_ENV", "dev")
+    with caplog.at_level("WARNING", logger="eval_dashboard.dashboard_auth"):
+        dashboard_auth.init_user_table_and_seed()
+    assert len(fake_db.rows) == 1
+    seeded = fake_db.rows[0]
+    assert seeded["must_change_password"] == 1
+    assert not dashboard_auth.verify_password("admin123", seeded["password_hash"])
+    assert any("must_change_password=1" in rec.message for rec in caplog.records)
+
+
+def test_seed_respects_explicit_pass_and_must_change_env(monkeypatch):
+    fake_redis = FakeRedis()
+    fake_db = FakeUserDB()
+    monkeypatch.setattr(dashboard_auth, "_get_redis", lambda: fake_redis)
+    monkeypatch.setattr(dashboard_auth, "db", fake_db)
+    monkeypatch.setenv("APP_ENV", "prod")
+    monkeypatch.setenv("DASHBOARD_INIT_ADMIN_USER", "admin")
+    monkeypatch.setenv("DASHBOARD_INIT_ADMIN_PASS", "StrongProdPass2026")
+    monkeypatch.setenv("DASHBOARD_INIT_ADMIN_MUST_CHANGE", "1")
+    dashboard_auth.init_user_table_and_seed()
+    assert len(fake_db.rows) == 1
+    assert fake_db.rows[0]["must_change_password"] == 1
+    assert dashboard_auth.verify_password("StrongProdPass2026", fake_db.rows[0]["password_hash"])

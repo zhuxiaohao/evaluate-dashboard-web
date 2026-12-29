@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { Segmented } from 'antd'
 import { MODULES, MODULE_KEYS } from '../../../constants/modules'
 import { FUNNEL_STEP_COLORS_DARK, SCREEN, hexToRgba } from '../../../constants/theme'
@@ -256,10 +257,14 @@ export default function ScreenMainGrid({
                           </div>
                           <div className="screen-funnel-row__track">
                             <i
-                              style={{
-                                width: `${Math.max(step.count > 0 ? 3 : 0, Math.min(100, step.overallRate))}%`,
-                                background: FUNNEL_STEP_COLORS_DARK[idx] ?? FUNNEL_STEP_COLORS_DARK[0],
-                              }}
+                              className="funnel-fill"
+                              style={
+                                {
+                                  '--stagger-i': idx,
+                                  width: `${Math.max(step.count > 0 ? 3 : 0, Math.min(100, step.overallRate))}%`,
+                                  background: FUNNEL_STEP_COLORS_DARK[idx] ?? FUNNEL_STEP_COLORS_DARK[0],
+                                } as CSSProperties
+                              }
                             />
                           </div>
                         </div>

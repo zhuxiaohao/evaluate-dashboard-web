@@ -1,5 +1,5 @@
 import type { AuthUserVO, DashboardUserRole } from './auth'
-import { http, type RequestConfig } from './http'
+import { ApiError, http, type RequestConfig } from './http'
 
 interface ApiEnvelope<T> {
   code: number
@@ -70,7 +70,7 @@ export interface UpdateUserPayload {
 function unwrap<T>(payload: ApiEnvelope<T>): T {
   if (payload && typeof payload === 'object' && 'code' in payload) {
     if (payload.code !== 200) {
-      throw new Error(payload.msg || '操作失败')
+      throw new ApiError(payload.msg || '操作失败', payload.code)
     }
     return payload.data
   }

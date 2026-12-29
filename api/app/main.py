@@ -160,6 +160,11 @@ async def lifespan(_app: FastAPI):
     yield
     _warmup_stop_event.set()
     try:
+        from .cache import cache
+        cache.shutdown()
+    except Exception as exc:
+        logger.debug("cache shutdown failed: %s", exc)
+    try:
         from .services.common import shutdown_query_executor
         shutdown_query_executor()
     except Exception as exc:

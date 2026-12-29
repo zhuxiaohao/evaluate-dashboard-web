@@ -226,7 +226,7 @@ export default function CompareDimensionTabs({
       ),
     },
     {
-      title: '登录（今/昔）',
+      title: '登录（本期/对比期）',
       align: 'right',
       width: 120,
       render: (_, r) => (
@@ -237,7 +237,7 @@ export default function CompareDimensionTabs({
       ),
     },
     {
-      title: 'AI 辅教（今/昔）',
+      title: 'AI 辅教（本期/对比期）',
       align: 'right',
       width: 120,
       render: (_, r) => (
@@ -355,7 +355,7 @@ export default function CompareDimensionTabs({
                   downloadCsv(
                     organRows,
                     [
-                      { title: '所属机构', render: (r) => r.organName || `园所#${r.organId}` },
+                      { title: '所属机构', render: (r) => r.organName || `机构#${r.organId}` },
                       { title: '园所', render: (r) => r.gardenName || '' },
                       { title: '负责人', render: (r) => r.salesperson || '未分配' },
                       { title: '城市', render: (r) => r.cityName || '' },
@@ -428,7 +428,7 @@ export default function CompareDimensionTabs({
           columns={[
             { title: '负责人', dataIndex: 'salesperson', width: 130 },
             {
-              title: '活跃园所（今/昔）',
+              title: '活跃园所（本期/对比期）',
               align: 'right',
               render: (_, r) => (
                 <span className="tabular-nums">
@@ -438,7 +438,7 @@ export default function CompareDimensionTabs({
               ),
             },
             {
-              title: '登录次数（今/昔）',
+              title: '登录次数（本期/对比期）',
               align: 'right',
               render: (_, r) => (
                 <span className="tabular-nums">
@@ -448,7 +448,7 @@ export default function CompareDimensionTabs({
               ),
             },
             {
-              title: '四模块总产出（今/昔）',
+              title: '四模块总产出（本期/对比期）',
               align: 'right',
               render: (_, r) => (
                 <span className="tabular-nums">
@@ -486,7 +486,7 @@ export default function CompareDimensionTabs({
             { title: '省份', dataIndex: 'province', width: 100 },
             { title: '城市', dataIndex: 'city', width: 120 },
             {
-              title: '活跃率（今/昔）',
+              title: '活跃率（本期/对比期）',
               align: 'right',
               render: (_, r) => (
                 <span className="tabular-nums">
@@ -496,7 +496,7 @@ export default function CompareDimensionTabs({
               ),
             },
             {
-              title: '平均健康分（今/昔）',
+              title: '平均健康分（本期/对比期）',
               align: 'right',
               render: (_, r) => (
                 <span className="tabular-nums">
@@ -506,7 +506,7 @@ export default function CompareDimensionTabs({
               ),
             },
             {
-              title: '累计产出（今/昔）',
+              title: '累计产出（本期/对比期）',
               align: 'right',
               render: (_, r) => (
                 <span className="tabular-nums">

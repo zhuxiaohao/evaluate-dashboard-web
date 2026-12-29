@@ -36,7 +36,7 @@ export default function OrganBriefModal({
       title={BRIEF_TITLE[timeUnit]}
       open={open}
       onCancel={onClose}
-      zIndex={1240}
+      zIndex={1020}
       width="min(640px, calc(100vw - 24px))"
       footer={
         <Space wrap>

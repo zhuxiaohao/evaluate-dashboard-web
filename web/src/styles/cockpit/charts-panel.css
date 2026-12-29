@@ -17,14 +17,16 @@
   border-radius: var(--radius-sm);
   font-size: 13px;
   transition:
-    color 0.18s var(--ease),
-    background 0.18s var(--ease),
-    border-color 0.18s var(--ease);
+    color var(--dur-fast) var(--ease-ui),
+    background-color var(--dur-fast) var(--ease-ui),
+    border-color var(--dur-fast) var(--ease-ui);
 }
-.panel-zoom-btn.ant-btn:hover {
-  color: var(--brand);
-  border-color: var(--brand-line);
-  background: var(--brand-soft);
+@media (hover: hover) {
+  .panel-zoom-btn.ant-btn:hover {
+    color: var(--brand);
+    border-color: var(--brand-line);
+    background: var(--brand-soft);
+  }
 }
 .panel-zoom-btn.ant-btn:active {
   color: var(--brand-strong);
@@ -490,8 +492,8 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
-    background-color 140ms ease-out,
-    border-color 140ms ease-out;
+    background-color var(--dur-fast) var(--ease-ui),
+    border-color var(--dur-fast) var(--ease-ui);
 }
 @media (hover: hover) {
   .cockpit-activity-item:hover {
@@ -557,6 +559,7 @@
   height: 100%;
   border-radius: var(--radius-pill);
   background: var(--brand);
+  transition: width 280ms var(--ease);
 }
 .cockpit-activity-item__meta {
   font-size: 12px;
@@ -597,14 +600,16 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
-    border-color 160ms var(--ease-ui),
-    background-color 160ms var(--ease-ui),
-    transform 160ms var(--ease-ui);
+    border-color var(--dur-fast) var(--ease-ui),
+    background-color var(--dur-fast) var(--ease-ui),
+    transform var(--dur-fast) var(--ease-ui);
 }
 @media (hover: hover) {
   .cockpit-workbench-item:hover {
     background: rgba(var(--brand-rgb), 0.03);
     border-color: var(--brand-line);
+  }
+  .cockpit-workbench-item:not(.cockpit-workbench-item--split):hover {
     transform: translateX(2px);
   }
 }

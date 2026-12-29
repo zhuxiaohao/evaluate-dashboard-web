@@ -2037,8 +2037,8 @@ STATEMENTS = {
                            '                10003 AS appCode,\n'
                            "                '成长档案' AS moduleName,\n"
                            "                'EDIT' AS actionType,\n"
-                           "                '排版成长纪念册页面' AS title,\n"
-                           "                '完成了成长纪念册页面排版与设计' AS detail,\n"
+                           "                '排版成长档案页面' AS title,\n"
+                           "                '完成了成长档案页面排版与设计' AS detail,\n"
                            '                jrdp.create_time AS sortTime\n'
                            '            FROM jnc_record_detail_page jrdp\n'
                            '            INNER JOIN sys_teacher_user stu_j ON stu_j.user_id = jrdp.create_by\n'

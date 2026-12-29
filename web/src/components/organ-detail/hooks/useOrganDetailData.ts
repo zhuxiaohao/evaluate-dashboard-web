@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { message } from 'antd'
 import {
   fetchHourlyActivity,
   fetchModuleDetail,
@@ -65,7 +64,10 @@ export function useOrganDetailData({
   const [parentTrend, setParentTrend] = useState<ParentEngagementTrendVO[]>([])
   const [parentLoading, setParentLoading] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [headerError, setHeaderError] = useState<string | null>(null)
+  const [tabError, setTabError] = useState<string | null>(null)
+  const [headerRetryKey, setHeaderRetryKey] = useState(0)
+  const [tabRetryKey, setTabRetryKey] = useState(0)
   const [followUpList, setFollowUpList] = useState<OrganFollowUpVO[]>([])
   const [followUpLoading, setFollowUpLoading] = useState(false)
   const [followUpError, setFollowUpError] = useState<string | null>(null)
@@ -128,7 +130,8 @@ export function useOrganDetailData({
     setFollowUpLoading(false)
     setFollowUpError(null)
     setBenchmark(null)
-    setError(null)
+    setHeaderError(null)
+    setTabError(null)
   }
 
   if (teacherResetKey !== prevTeacherResetKey) {
@@ -151,6 +154,7 @@ export function useOrganDetailData({
     }
     const controller = new AbortController()
     let cancelled = false
+    setHeaderError(null)
     void fetchOrganBenchmark(
       { organId: organ.organId, gardenId: organ.gardenId, startDate, endDate },
       { signal: controller.signal },
@@ -161,7 +165,7 @@ export function useOrganDetailData({
       .catch((err: unknown) => {
         if (cancelled || controller.signal.aborted || isAbortLikeError(err)) return
         setBenchmark(null)
-        setError(`对标基准加载失败：${messageOf(err)}`)
+        setHeaderError(`对标基准加载失败：${messageOf(err)}`)
       })
 
     if (organ.gardenId) {
@@ -188,7 +192,7 @@ export function useOrganDetailData({
         .catch((err: unknown) => {
           if (cancelled || controller.signal.aborted || isAbortLikeError(err)) return
           setSiblingGardens([])
-          setError((prev) => prev || `分园列表加载失败：${messageOf(err)}`)
+          setHeaderError((prev) => prev || `分园列表加载失败：${messageOf(err)}`)
         })
     } else {
       setSiblingGardens([])
@@ -198,7 +202,15 @@ export function useOrganDetailData({
       cancelled = true
       controller.abort()
     }
-  }, [organ?.organId, organ?.gardenId, organ?.branchGardenQuantity, startDate, endDate, refreshKey])
+  }, [
+    organ?.organId,
+    organ?.gardenId,
+    organ?.branchGardenQuantity,
+    startDate,
+    endDate,
+    refreshKey,
+    headerRetryKey,
+  ])
 
   useEffect(() => {
     return () => {
@@ -210,7 +222,7 @@ export function useOrganDetailData({
     if (!organId) return
     const controller = new AbortController()
     let cancelled = false
-    setError(null)
+    setTabError(null)
 
     if (detailTab === 'followUp') {
       setLoading(false)
@@ -227,7 +239,7 @@ export function useOrganDetailData({
             const msg = `加载跟进记录失败：${messageOf(err)}`
             setFollowUpList([])
             setFollowUpError(msg)
-            message.error(msg)
+            setTabError(msg)
           }
         })
         .finally(() => {
@@ -258,7 +270,7 @@ export function useOrganDetailData({
           const failures: string[] = []
           if (sumRes.status === 'rejected') failures.push(`活跃汇总：${messageOf(sumRes.reason)}`)
           if (hourRes.status === 'rejected') failures.push(`分时分布：${messageOf(hourRes.reason)}`)
-          if (failures.length) setError(failures.join('；'))
+          if (failures.length) setTabError(failures.join('；'))
         })
         .finally(() => {
           if (!cancelled) setOrganActLoading(false)
@@ -276,7 +288,6 @@ export function useOrganDetailData({
       setFollowUpLoading(false)
       setOrganActLoading(false)
       setTeacherLoading(true)
-      setTeacherRows([])
       void fetchTeacherDailyStats(
         {
           organId,
@@ -299,7 +310,7 @@ export function useOrganDetailData({
           if (!cancelled && !controller.signal.aborted) {
             setTeacherRows([])
             setTeacherTotal(0)
-            setError(messageOf(err))
+            setTabError(messageOf(err))
           }
         })
         .finally(() => {
@@ -341,7 +352,7 @@ export function useOrganDetailData({
           const failures: string[] = []
           if (engRes.status === 'rejected') failures.push(`家长参与汇总：${messageOf(engRes.reason)}`)
           if (trendRes.status === 'rejected') failures.push(`家长供给趋势：${messageOf(trendRes.reason)}`)
-          if (failures.length) setError(failures.join('；'))
+          if (failures.length) setTabError(failures.join('；'))
           else setBoundedCache(parentCacheRef.current, parentKey, { engagement: eng, trend: tr })
         })
         .finally(() => {
@@ -400,7 +411,7 @@ export function useOrganDetailData({
             const failures: string[] = []
             if (rows.status === 'rejected') failures.push(`模块明细：${messageOf(rows.reason)}`)
             if (acts.status === 'rejected') failures.push(`课程活动排行：${messageOf(acts.reason)}`)
-            if (failures.length) setError(failures.join('；'))
+            if (failures.length) setTabError(failures.join('；'))
             else setBoundedCache(cacheRef.current, cacheKey, { rows: r, acts: a })
           })
         : fetchModuleDetail(detailTab, query, { signal: controller.signal }).then((rows) => {
@@ -416,7 +427,7 @@ export function useOrganDetailData({
         if (cancelled || controller.signal.aborted) return
         setDetailRows([])
         setActivityRows([])
-        setError(messageOf(err))
+        setTabError(messageOf(err))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -436,6 +447,7 @@ export function useOrganDetailData({
     teacherSearchName,
     refreshKey,
     jncArchiveVersion,
+    tabRetryKey,
     cacheRef,
     parentCacheRef,
   ])
@@ -502,8 +514,12 @@ export function useOrganDetailData({
     setParentTrend([])
     setFollowUpList([])
     setFollowUpLoading(false)
-    setError(null)
+    setHeaderError(null)
+    setTabError(null)
   }
+
+  const retryHeader = () => setHeaderRetryKey((k) => k + 1)
+  const retryTab = () => setTabRetryKey((k) => k + 1)
 
   const closeTimeline = () => {
     timelineAbortRef.current?.abort()
@@ -536,7 +552,10 @@ export function useOrganDetailData({
     parentTrend,
     parentLoading,
     loading,
-    error,
+    headerError,
+    tabError,
+    retryHeader,
+    retryTab,
     followUpList,
     setFollowUpList,
     followUpLoading,

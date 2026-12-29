@@ -74,7 +74,8 @@ function beginRevalidate(): void {
   emitSwrStatus()
 }
 
-function endRevalidate(): void {
+function endRevalidate(genAtStart?: number): void {
+  if (genAtStart !== undefined && genAtStart !== generation) return
   revalidatingCount = Math.max(0, revalidatingCount - 1)
   emitSwrStatus()
 }
@@ -217,29 +218,32 @@ export async function fetchWithSwr<T>(options: SwrOptions<T>): Promise<SwrResult
     beginRevalidate()
     void runNetwork()
       .then((fresh) => {
-        if (genAtStart === generation) onRevalidate?.(fresh)
+        if (genAtStart === generation && !signal?.aborted) onRevalidate?.(fresh)
       })
       .catch((err: unknown) => {
-        if (genAtStart === generation) recordRevalidateError(err)
+        if (genAtStart === generation && !signal?.aborted) recordRevalidateError(err)
       })
-      .finally(endRevalidate)
+      .finally(() => endRevalidate(genAtStart))
     return { data: mem.data, source: 'memory', isStale: true, updatedAt: mem.updatedAt }
   }
 
   if (persist) {
     const disk = await readIdbSnapshot<T>(scopedKey, ownerHash)
-    if (disk && now - disk.updatedAt < staleMaxMs) {
+    if (signal?.aborted) {
+      throw new DOMException('The operation was aborted.', 'AbortError')
+    }
+    if (genAtStart === generation && disk && now - disk.updatedAt < staleMaxMs) {
       setMemorySnapshot(disk)
       markSnapshotAt(disk.updatedAt)
       beginRevalidate()
       void runNetwork()
         .then((fresh) => {
-          if (genAtStart === generation) onRevalidate?.(fresh)
+          if (genAtStart === generation && !signal?.aborted) onRevalidate?.(fresh)
         })
         .catch((err: unknown) => {
-          if (genAtStart === generation) recordRevalidateError(err)
+          if (genAtStart === generation && !signal?.aborted) recordRevalidateError(err)
         })
-        .finally(endRevalidate)
+        .finally(() => endRevalidate(genAtStart))
       return { data: disk.data, source: 'idb', isStale: true, updatedAt: disk.updatedAt }
     }
   }

@@ -7,7 +7,17 @@ from typing import Any
 
 from ...auth import apply_data_scope
 from ...repositories import q, scalar
-from ..common import cached, mask_person_name, mask_phone, page_params, scope_cache_dict, skip_scope_cache, today_str
+from ..common import (
+    cached,
+    mask_person_name,
+    mask_phone,
+    page_params,
+    parse_date_param,
+    parse_int_param,
+    scope_cache_dict,
+    skip_scope_cache,
+    today_str,
+)
 from ._shared import (
     LOGIN_STATS_BATCH_SIZE,
     MAX_ACTIVE_LIST_LIMIT,
@@ -47,7 +57,7 @@ def garden_login_users(garden_id: Any, start_date: str | None, end_date: str | N
     eff = resolve_scoped_garden_id(scoped, garden_id, user)
     if eff is None or int(eff) < 0:
         return []
-    safe_limit = min(max(int(limit or 200), 1), 500)
+    safe_limit = min(max(parse_int_param(limit, "limit", default=200) or 200, 1), 500)
     rows = q("selectGardenLoginUsers", {"gardenId": eff, "startDate": start, "endDate": end,
                                         "roleType": normalize_role_filter(role_type), "limit": safe_limit})
     staff = is_staff(user)
@@ -120,7 +130,8 @@ def active_users(stat_date: str | None, range_type: str | None, role_type: str |
     scoped = apply_data_scope(query, user)
     end = stat_date or today_str()
     days = 6 if str(range_type or "").upper() == "WEEK" else (29 if str(range_type or "").upper() == "MONTH" else 0)
-    start = (date.fromisoformat(end[:10]) - timedelta(days=days)).isoformat()
+    end_dt = parse_date_param(end, "statDate") or date.today()
+    start = (end_dt - timedelta(days=days)).isoformat()
     role = normalize_role_filter(role_type)
     search = keyword.strip() if keyword and keyword.strip() else None
     num, size = page_params(query.get("pageQuery") or query)

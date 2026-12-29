@@ -7,6 +7,7 @@ import {
   Form,
   Input,
   Modal,
+  Pagination,
   Popconfirm,
   Space,
   Switch,
@@ -43,6 +44,7 @@ import { CSS_PALETTE } from '../../constants/theme'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 import { copyText as copyToClipboard, isAbortLikeError, messageOf } from '../../utils/format'
 import KpiCard from '../ui/KpiCard'
+import { EmptyBlock, SkeletonRows } from '../ui/StateBlocks'
 import '../../styles/cockpit.css'
 import '../../styles/views/user-manage.css'
 
@@ -123,60 +125,66 @@ export default function UserManageView({
 
   const totalMenuCount = catalog?.allMenuKeys.length ?? 17
 
-  const loadData = useCallback(
-    async (signal?: AbortSignal) => {
-      setLoading(true)
-      onLoadingChange?.(true)
-      try {
-        const cachedCatalog = catalogRef.current
-        const [cat, list] = await Promise.all([
-          cachedCatalog ? Promise.resolve(cachedCatalog) : fetchMenuCatalog({ signal }),
-          fetchUsers(
-            {
-              keyword: keyword.trim() || undefined,
-              pageNum,
-              pageSize,
-            },
-            { signal },
-          ),
-        ])
-        if (signal?.aborted) return
-        if (!cachedCatalog) {
-          catalogRef.current = cat
-          setCatalog(cat)
-        }
-        setRows(list.rows ?? [])
-        setTotal(list.total ?? 0)
-        if (list.stats) {
-          setSummary({
-            totalCount: list.stats.total,
-            enabledCount: list.stats.activeCount,
-            disabledCount: list.stats.disabledCount,
-            adminCount: list.stats.adminCount,
-          })
-        } else if (list.summary) {
-          setSummary(list.summary)
-        }
-        setError(null)
-        onLoaded?.()
-      } catch (err) {
-        if (signal?.aborted || isAbortLikeError(err)) return
-        setError(messageOf(err) || '加载用户列表失败')
-      } finally {
-        if (!signal?.aborted) {
-          setLoading(false)
-          onLoadingChange?.(false)
-        }
+  const loadAbortRef = useRef<AbortController | null>(null)
+  const requestSeqRef = useRef(0)
+
+  const loadData = useCallback(async () => {
+    loadAbortRef.current?.abort()
+    const controller = new AbortController()
+    loadAbortRef.current = controller
+    const seq = ++requestSeqRef.current
+    const { signal } = controller
+    setLoading(true)
+    onLoadingChange?.(true)
+    try {
+      const cachedCatalog = catalogRef.current
+      const [cat, list] = await Promise.all([
+        cachedCatalog ? Promise.resolve(cachedCatalog) : fetchMenuCatalog({ signal }),
+        fetchUsers(
+          {
+            keyword: keyword.trim() || undefined,
+            pageNum,
+            pageSize,
+          },
+          { signal },
+        ),
+      ])
+      if (signal.aborted || seq !== requestSeqRef.current) return
+      if (!cachedCatalog) {
+        catalogRef.current = cat
+        setCatalog(cat)
       }
-    },
-    [keyword, pageNum, pageSize, onLoadingChange, onLoaded],
-  )
+      setRows(list.rows ?? [])
+      setTotal(list.total ?? 0)
+      if (list.stats) {
+        setSummary({
+          totalCount: list.stats.total,
+          enabledCount: list.stats.activeCount,
+          disabledCount: list.stats.disabledCount,
+          adminCount: list.stats.adminCount,
+        })
+      } else if (list.summary) {
+        setSummary(list.summary)
+      }
+      setError(null)
+      onLoaded?.()
+    } catch (err) {
+      if (signal.aborted || seq !== requestSeqRef.current || isAbortLikeError(err)) return
+      setError(messageOf(err) || '加载用户列表失败')
+    } finally {
+      if (!signal.aborted && seq === requestSeqRef.current) {
+        setLoading(false)
+        onLoadingChange?.(false)
+      }
+    }
+  }, [keyword, pageNum, pageSize, onLoadingChange, onLoaded])
 
   useEffect(() => {
     if (!active) return
-    const controller = new AbortController()
-    void loadData(controller.signal)
-    return () => controller.abort()
+    void loadData()
+    return () => {
+      loadAbortRef.current?.abort()
+    }
   }, [active, loadData])
 
   const openCreateModal = () => {
@@ -193,19 +201,22 @@ export default function UserManageView({
     setCreateModalOpen(true)
   }
 
-  const openEditModal = (user: AuthUserVO) => {
-    setEditingUser(user)
-    userForm.resetFields()
-    userForm.setFieldsValue({
-      username: user.username,
-      displayName: user.displayName,
-      role: user.role,
-      organId: user.organId ?? undefined,
-      gardenId: user.gardenId ?? undefined,
-      remark: user.remark ?? '',
-    })
-    setCreateModalOpen(true)
-  }
+  const openEditModal = useCallback(
+    (user: AuthUserVO) => {
+      setEditingUser(user)
+      userForm.resetFields()
+      userForm.setFieldsValue({
+        username: user.username,
+        displayName: user.displayName,
+        role: user.role,
+        organId: user.organId ?? undefined,
+        gardenId: user.gardenId ?? undefined,
+        remark: user.remark ?? '',
+      })
+      setCreateModalOpen(true)
+    },
+    [userForm],
+  )
 
   const handleUserSubmit = async (values: Record<string, unknown>) => {
     setSubmitting(true)
@@ -246,16 +257,19 @@ export default function UserManageView({
     }
   }
 
-  const openPermDrawer = (user: AuthUserVO) => {
-    setPermTarget(user)
-    setPermDraft(
-      user.role === 'SUPER_ADMIN'
-        ? (catalog?.allMenuKeys ?? [])
-        : Array.isArray(user.menuPermissions)
-          ? [...user.menuPermissions]
-          : [],
-    )
-  }
+  const openPermDrawer = useCallback(
+    (user: AuthUserVO) => {
+      setPermTarget(user)
+      setPermDraft(
+        user.role === 'SUPER_ADMIN'
+          ? (catalog?.allMenuKeys ?? [])
+          : Array.isArray(user.menuPermissions)
+            ? [...user.menuPermissions]
+            : [],
+      )
+    },
+    [catalog],
+  )
 
   const handleSavePermissions = async () => {
     if (!permTarget) return
@@ -273,25 +287,35 @@ export default function UserManageView({
     }
   }
 
-  const handleToggleStatus = async (user: AuthUserVO, checked: boolean) => {
-    try {
-      await updateUserStatus(user.id, checked ? 1 : 0)
-      message.success(checked ? '已启用该账号' : '已禁用并踢下线')
-      void loadData()
-    } catch (err) {
-      message.error(messageOf(err) || '状态更新失败')
-    }
-  }
+  const handleToggleStatus = useCallback(
+    async (user: AuthUserVO, checked: boolean) => {
+      try {
+        await updateUserStatus(user.id, checked ? 1 : 0)
+        message.success(checked ? '已启用该账号' : '已禁用并踢下线')
+        void loadData()
+      } catch (err) {
+        message.error(messageOf(err) || '状态更新失败')
+      }
+    },
+    [loadData],
+  )
 
-  const handleDeleteUser = async (user: AuthUserVO) => {
-    try {
-      await deleteUser(user.id)
-      message.success('账号已删除')
-      void loadData()
-    } catch (err) {
-      message.error(messageOf(err) || '删除失败')
-    }
-  }
+  const handleDeleteUser = useCallback(
+    async (user: AuthUserVO) => {
+      try {
+        await deleteUser(user.id)
+        message.success('账号已删除')
+        if (rows.length <= 1 && pageNum > 1) {
+          setPageNum((p) => Math.max(1, p - 1))
+        } else {
+          void loadData()
+        }
+      } catch (err) {
+        message.error(messageOf(err) || '删除失败')
+      }
+    },
+    [loadData, pageNum, rows.length],
+  )
 
   const handleResetPassword = async (values: { newPassword: string; mustChangePassword: boolean }) => {
     if (!resetTarget) return
@@ -487,11 +511,14 @@ export default function UserManageView({
         dataIndex: 'remark',
         key: 'remark',
         ellipsis: true,
-        render: (val?: string) => (
-          <span className={`user-manage-nowrap ${val ? 'user-manage-text-slate' : 'user-manage-text-muted'}`}>
-            {val || '—'}
-          </span>
-        ),
+        render: (val?: string) =>
+          val ? (
+            <Tooltip title={val}>
+              <span className="user-manage-nowrap user-manage-text-slate">{val}</span>
+            </Tooltip>
+          ) : (
+            <span className="user-manage-nowrap user-manage-text-muted">—</span>
+          ),
       },
       {
         title: '操作',
@@ -556,8 +583,17 @@ export default function UserManageView({
         },
       },
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [currentUserId, isSuperAdmin, totalMenuCount, menuLabelMap, catalog],
+    [
+      currentUserId,
+      isSuperAdmin,
+      totalMenuCount,
+      menuLabelMap,
+      openPermDrawer,
+      openEditModal,
+      handleToggleStatus,
+      handleDeleteUser,
+      resetForm,
+    ],
   )
 
   return (
@@ -645,7 +681,7 @@ export default function UserManageView({
         />
       </div>
 
-      <div className="cockpit-panel lux-card panel-stagger-in" style={{ '--stagger-i': 1 } as CSSProperties}>
+      <div className="cockpit-panel lux-card panel-stagger-in stagger-1">
         <div className="cockpit-panel__header user-manage-toolbar">
           <Space wrap className="user-manage-toolbar__search-wrap">
             <Input
@@ -672,114 +708,138 @@ export default function UserManageView({
 
         <div className={loading && rows.length > 0 ? 'ui-refetching' : undefined}>
           {isSmallScreen ? (
-            <div className="user-manage-mobile-list">
-              {rows.map((record, idx) => {
-                const isSelf = record.id === currentUserId
-                const cannotManage = !isSuperAdmin && record.role === 'SUPER_ADMIN'
-                const perms = record.menuPermissions ?? []
-                return (
-                  <div
-                    key={record.id}
-                    className="user-manage-mobile-card stagger-in"
-                    style={{ '--stagger-i': idx } as CSSProperties}
-                  >
-                    <div className="user-manage-mobile-card__head">
-                      <div className="user-manage-mobile-card__identity">
-                        <strong className="user-manage-mono">{record.username}</strong>
-                        <span className="user-manage-text-slate">{record.displayName || '—'}</span>
-                        {isSelf && (
-                          <Tag bordered={false} color="processing" className="user-manage-tag">
-                            当前
-                          </Tag>
-                        )}
-                      </div>
-                      <Tag
-                        color={record.status === 1 ? 'success' : 'error'}
-                        bordered={false}
-                        className="user-manage-tag user-manage-tag--shrink0"
+            loading && rows.length === 0 ? (
+              <SkeletonRows rows={4} />
+            ) : rows.length === 0 ? (
+              <EmptyBlock title={keyword.trim() ? '未找到匹配的账号' : '暂无账号数据'} compact />
+            ) : (
+              <>
+                <div className="user-manage-mobile-list">
+                  {rows.map((record, idx) => {
+                    const isSelf = record.id === currentUserId
+                    const cannotManage = !isSuperAdmin && record.role === 'SUPER_ADMIN'
+                    const perms = record.menuPermissions ?? []
+                    return (
+                      <div
+                        key={record.id}
+                        className="user-manage-mobile-card stagger-in"
+                        style={{ '--stagger-i': idx } as CSSProperties}
                       >
-                        {record.status === 1 ? '启用' : '禁用'}
-                      </Tag>
-                    </div>
-                    <div className="user-manage-mobile-card__meta">
-                      {record.role === 'SUPER_ADMIN' ? (
-                        <Tag
-                          color="purple"
-                          bordered={false}
-                          className="user-manage-tag user-manage-tag--strong"
-                        >
-                          全部权限 · 超管
-                        </Tag>
-                      ) : (
-                        <Tag
-                          bordered={false}
-                          className={`user-manage-tag${cannotManage ? '' : ' user-manage-tag--clickable'}`}
-                          onClick={cannotManage ? undefined : () => openPermDrawer(record)}
-                        >
-                          已授权 {perms.length}/{totalMenuCount} 项
-                        </Tag>
-                      )}
-                      <span className="tabular-nums">{record.lastLoginAt || '从未登录'}</span>
-                    </div>
-                    {record.remark && <div className="user-manage-text-remark">{record.remark}</div>}
-                    <div className="user-manage-mobile-card__actions">
-                      {record.role === 'SUPER_ADMIN' && isSelf ? (
-                        <span className="user-manage-text-meta">系统内置</span>
-                      ) : cannotManage ? (
-                        <span className="user-manage-text-meta">仅超管可操作</span>
-                      ) : (
-                        <>
-                          <Button size="small" onClick={() => openPermDrawer(record)}>
-                            配置权限
-                          </Button>
-                          <Button size="small" onClick={() => openEditModal(record)}>
-                            编辑
-                          </Button>
-                          <Button
-                            size="small"
-                            onClick={() => {
-                              setResetTarget(record)
-                              resetForm.setFieldsValue({
-                                newPassword: generateStrongPassword(),
-                                mustChangePassword: false,
-                              })
-                            }}
+                        <div className="user-manage-mobile-card__head">
+                          <div className="user-manage-mobile-card__identity">
+                            <strong className="user-manage-mono">{record.username}</strong>
+                            <span className="user-manage-text-slate">{record.displayName || '—'}</span>
+                            {isSelf && (
+                              <Tag bordered={false} color="processing" className="user-manage-tag">
+                                当前
+                              </Tag>
+                            )}
+                          </div>
+                          <Tag
+                            color={record.status === 1 ? 'success' : 'error'}
+                            bordered={false}
+                            className="user-manage-tag user-manage-tag--shrink0"
                           >
-                            重置密码
-                          </Button>
-                          {record.status === 1 ? (
-                            <Popconfirm
-                              title={`禁用账号「${record.username}」？`}
-                              description="禁用后该账号将被立即强制下线，确认禁用？"
-                              disabled={isSelf}
-                              onConfirm={() => void handleToggleStatus(record, false)}
+                            {record.status === 1 ? '启用' : '禁用'}
+                          </Tag>
+                        </div>
+                        <div className="user-manage-mobile-card__meta">
+                          {record.role === 'SUPER_ADMIN' ? (
+                            <Tag
+                              color="purple"
+                              bordered={false}
+                              className="user-manage-tag user-manage-tag--strong"
                             >
-                              <Button size="small" disabled={isSelf}>
-                                禁用
-                              </Button>
-                            </Popconfirm>
+                              全部权限 · 超管
+                            </Tag>
                           ) : (
-                            <Button size="small" onClick={() => void handleToggleStatus(record, true)}>
-                              启用
-                            </Button>
+                            <Tag
+                              bordered={false}
+                              className={`user-manage-tag${cannotManage ? '' : ' user-manage-tag--clickable'}`}
+                              onClick={cannotManage ? undefined : () => openPermDrawer(record)}
+                            >
+                              已授权 {perms.length}/{totalMenuCount} 项
+                            </Tag>
                           )}
-                          <Popconfirm
-                            title={`确定删除账号「${record.username}」？`}
-                            description="删除后该账号所有在线终端将立即失效。"
-                            disabled={isSelf}
-                            onConfirm={() => void handleDeleteUser(record)}
-                          >
-                            <Button size="small" disabled={isSelf}>
-                              删除
-                            </Button>
-                          </Popconfirm>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
+                          <span className="tabular-nums">{record.lastLoginAt || '从未登录'}</span>
+                        </div>
+                        {record.remark && <div className="user-manage-text-remark">{record.remark}</div>}
+                        <div className="user-manage-mobile-card__actions">
+                          {record.role === 'SUPER_ADMIN' && isSelf ? (
+                            <span className="user-manage-text-meta">系统内置</span>
+                          ) : cannotManage ? (
+                            <span className="user-manage-text-meta">仅超管可操作</span>
+                          ) : (
+                            <>
+                              <Button size="small" onClick={() => openPermDrawer(record)}>
+                                配置权限
+                              </Button>
+                              <Button size="small" onClick={() => openEditModal(record)}>
+                                编辑
+                              </Button>
+                              <Button
+                                size="small"
+                                onClick={() => {
+                                  setResetTarget(record)
+                                  resetForm.setFieldsValue({
+                                    newPassword: generateStrongPassword(),
+                                    mustChangePassword: false,
+                                  })
+                                }}
+                              >
+                                重置密码
+                              </Button>
+                              {record.status === 1 ? (
+                                <Popconfirm
+                                  title={`禁用账号「${record.username}」？`}
+                                  description="禁用后该账号将被立即强制下线，确认禁用？"
+                                  disabled={isSelf}
+                                  onConfirm={() => void handleToggleStatus(record, false)}
+                                >
+                                  <Button size="small" disabled={isSelf}>
+                                    禁用
+                                  </Button>
+                                </Popconfirm>
+                              ) : (
+                                <Button size="small" onClick={() => void handleToggleStatus(record, true)}>
+                                  启用
+                                </Button>
+                              )}
+                              <Popconfirm
+                                title={`确定删除账号「${record.username}」？`}
+                                description="删除后该账号所有在线终端将立即失效。"
+                                disabled={isSelf}
+                                onConfirm={() => void handleDeleteUser(record)}
+                              >
+                                <Button size="small" disabled={isSelf}>
+                                  删除
+                                </Button>
+                              </Popconfirm>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+                {total > 0 && (
+                  <Pagination
+                    className="ui-mt-3"
+                    align="end"
+                    size="small"
+                    current={pageNum}
+                    pageSize={pageSize}
+                    total={total}
+                    showSizeChanger={false}
+                    showTotal={(t) => `共 ${t} 个账号`}
+                    onChange={(p, s) => {
+                      setPageNum(p)
+                      setPageSize(s)
+                    }}
+                  />
+                )}
+              </>
+            )
           ) : (
             <Table<AuthUserVO>
               rowKey="id"
@@ -903,18 +963,30 @@ export default function UserManageView({
         open={Boolean(permTarget)}
         width={isSmallScreen ? '100%' : 620}
         title={
-          <Space size={8}>
-            <span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+            <span
+              style={{
+                minWidth: 0,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+              title={
+                permTarget
+                  ? `配置菜单权限：${permTarget.displayName}（${permTarget.username}）`
+                  : '配置菜单权限'
+              }
+            >
               {permTarget
                 ? `配置菜单权限：${permTarget.displayName}（${permTarget.username}）`
                 : '配置菜单权限'}
             </span>
             {isPermDirty && (
-              <Tag color="warning" bordered={false} className="user-manage-tag">
+              <Tag color="warning" bordered={false} className="user-manage-tag user-manage-tag--shrink0">
                 未保存
               </Tag>
             )}
-          </Space>
+          </div>
         }
         onClose={handleClosePermDrawer}
         extra={

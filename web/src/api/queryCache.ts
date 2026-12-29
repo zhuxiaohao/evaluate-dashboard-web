@@ -101,7 +101,7 @@ export function fetchWithCache<T>(
     const controller = new AbortController()
     const onAbort = () => controller.abort()
     if (signal) signal.addEventListener('abort', onAbort, { once: true })
-    return loader(signal ?? controller.signal).finally(() => {
+    return loader(controller.signal).finally(() => {
       if (signal) signal.removeEventListener('abort', onAbort)
     })
   }

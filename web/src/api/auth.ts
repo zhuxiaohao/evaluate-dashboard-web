@@ -1,9 +1,10 @@
-import axios from 'axios'
+import axios, { type AxiosError } from 'axios'
 import {
   AUTH_BASE_URL,
   ApiError,
   clearAuthToken,
   getAuthToken,
+  resolveAxiosApiError,
   setAuthToken,
   startAuthTokenAutoRenew,
   type RequestConfig,
@@ -47,6 +48,16 @@ const authHttp = axios.create({
   timeout: 15000,
 })
 
+authHttp.interceptors.response.use(
+  (response) => response,
+  async (error: AxiosError) => {
+    if (axios.isCancel(error) || error.code === 'ERR_CANCELED') {
+      return Promise.reject(error)
+    }
+    return Promise.reject(await resolveAxiosApiError(error))
+  },
+)
+
 function unwrapAuth<T>(payload: AuthApiResult<T> | T): T {
   if (payload && typeof payload === 'object' && 'code' in payload) {
     const res = payload as AuthApiResult<T>
@@ -81,10 +92,8 @@ export async function pwdLogin(params: { username: string; password: string }): 
     persistLoginToken(res.token)
     return res.user
   } catch (err) {
-    if (axios.isAxiosError(err)) {
-      const payload = err.response?.data as { msg?: string; detail?: string } | undefined
-      const msg = payload?.msg || payload?.detail
-      if (msg) throw new ApiError(msg, err.response?.status ?? 0)
+    if (!(err instanceof ApiError) && axios.isAxiosError(err)) {
+      throw await resolveAxiosApiError(err)
     }
     throw err
   }
@@ -124,10 +133,8 @@ export async function changeMyPassword(params: {
     })
     return unwrapAuth(data)
   } catch (err) {
-    if (axios.isAxiosError(err)) {
-      const payload = err.response?.data as { msg?: string; detail?: string } | undefined
-      const msg = payload?.msg || payload?.detail
-      if (msg) throw new ApiError(msg, err.response?.status ?? 0)
+    if (!(err instanceof ApiError) && axios.isAxiosError(err)) {
+      throw await resolveAxiosApiError(err)
     }
     throw err
   }

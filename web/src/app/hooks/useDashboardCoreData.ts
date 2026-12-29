@@ -239,6 +239,7 @@ export function useDashboardCoreData({
     if (viewMode === 'detail' && onlyStarred && starredOrgans.length === 0) {
       setMatrix([])
       setMatrixTotal(0)
+      setMatrixError(null)
       setMatrixLoading(false)
       return
     }
@@ -301,6 +302,7 @@ export function useDashboardCoreData({
   ])
 
   const selectOrganAbortRef = useRef<AbortController | null>(null)
+  useEffect(() => () => selectOrganAbortRef.current?.abort(), [])
   const handleSelectOrgan = useCallback(
     (row: OrganMatrixRowVO) => {
       selectOrganAbortRef.current?.abort()

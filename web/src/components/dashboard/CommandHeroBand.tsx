@@ -2,7 +2,7 @@ import { Tooltip } from 'antd'
 import type { CSSProperties } from 'react'
 import { ArrowUpRightOutlined } from './iconShim'
 import type { CockpitSignals } from './metrics'
-import { TIER_LABELS } from '../../constants/copy'
+import { HEALTH_SCORE_FORMULA_TEXT, TIER_LABELS } from '../../constants/copy'
 import { CSS_PALETTE, TIER_HEX } from '../../constants/theme'
 import { useCountUp } from '../../hooks/useCountUp'
 import { asNumber, formatNumber } from '../../utils/format'
@@ -134,7 +134,7 @@ export default function CommandHeroBand({
 
       <div className="clean-kpi-card lux-card stagger-in" style={{ '--stagger-i': 3 } as CSSProperties}>
         <div className="clean-kpi-card__head">
-          <Tooltip title="规则指数（满分 100）：登录 25 + 模块产出 35 + 活跃 20 + 家长 10 + AI 10">
+          <Tooltip title={HEALTH_SCORE_FORMULA_TEXT}>
             <span>全盘综合健康分 ⓘ</span>
           </Tooltip>
           {onSelectTier && <ArrowUpRightOutlined />}

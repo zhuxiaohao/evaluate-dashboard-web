@@ -16,7 +16,7 @@ export interface SalespersonSummaryVO {
   aiUseCount?: number
   followedDCount?: number
   unfollowedDCount?: number
-  /** Phase 2 可选字段：跟进后 7 日健康分回暖率 */
+  /** Phase 2 可选字段：跟进后 7 日健康分回升率 */
   reboundRate7d?: number | null
 }
 

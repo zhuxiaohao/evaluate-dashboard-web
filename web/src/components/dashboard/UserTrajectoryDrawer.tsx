@@ -171,7 +171,7 @@ export default function UserTrajectoryDrawer({
   return (
     <Drawer
       width="min(680px, 100vw)"
-      zIndex={1300}
+      zIndex={1020}
       open={open}
       title={`${displayName} · 访问会话轨迹`}
       onClose={onClose}

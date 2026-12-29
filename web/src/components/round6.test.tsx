@@ -258,8 +258,8 @@ describe('Round 6 深度细节打磨', () => {
     await waitFor(() => {
       expect(screen.getByText('当前账号暂无数据同步权限，请切换具备运维权限的管理员账号')).toBeTruthy()
     })
-    const guestSyncBtn = screen.getByRole('button', { name: '重新同步' }) as HTMLButtonElement
-    expect(guestSyncBtn.disabled).toBe(true)
+    const readonlySyncBtn = screen.getByRole('button', { name: '重新同步' }) as HTMLButtonElement
+    expect(readonlySyncBtn.disabled).toBe(true)
     expect(triggerSpy).not.toHaveBeenCalled()
   })
 

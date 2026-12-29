@@ -26,10 +26,10 @@ export class ApiError extends Error {
   }
 }
 
-function extractMessage(payload: unknown): string | undefined {
+export function extractErrorMessage(payload: unknown): string | undefined {
   if (payload && typeof payload === 'object') {
     const data = payload as Record<string, unknown>
-    for (const key of ['msg', 'message', 'error']) {
+    for (const key of ['msg', 'message', 'detail', 'error']) {
       const value = data[key]
       if (typeof value === 'string' && value.trim()) return value
     }
@@ -42,6 +42,39 @@ function extractMessage(payload: unknown): string | undefined {
   return undefined
 }
 
+/** 统一映射 HTTP 状态码/网络错误为可读 ApiError（供 http 与 authHttp 共用） */
+export function formatHttpErrorMessage(status: number, backendMessage?: string): string {
+  if (backendMessage) return backendMessage
+  if (status === 429) return '请求过于频繁，请稍后重试（429）'
+  if (status >= 500) return `服务器异常，请稍后重试（HTTP ${status}）`
+  return `请求失败（HTTP ${status}）`
+}
+
+export async function resolveAxiosApiError(error: AxiosError): Promise<ApiError> {
+  const status = error.response?.status
+  let rawPayload: unknown = error.response?.data
+  if (typeof Blob !== 'undefined' && rawPayload instanceof Blob) {
+    try {
+      const text = await rawPayload.text()
+      try {
+        rawPayload = JSON.parse(text)
+      } catch {
+        rawPayload = text
+      }
+    } catch {
+      rawPayload = undefined
+    }
+  }
+  const backendMessage = extractErrorMessage(rawPayload)
+  if (status !== undefined) {
+    return new ApiError(formatHttpErrorMessage(status, backendMessage), status)
+  }
+  if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+    return new ApiError('请求超时，请稍后重试', 0)
+  }
+  return new ApiError('无法连接后端服务，请检查网关地址与网络', 0)
+}
+
 const rawGatewayBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '')
 const GATEWAY_BASE_URL = rawGatewayBase.replace(/\/(system|auth)$/, '')
 export const API_BASE_URL = `${GATEWAY_BASE_URL}/system`
@@ -50,7 +83,7 @@ export const AUTH_BASE_URL = `${GATEWAY_BASE_URL}/auth`
 const TOKEN_STORAGE_KEY = 'dashboard.auth.token'
 const TOKEN_ISSUED_AT_KEY = 'dashboard.auth.token.issuedAt'
 
-/** 从任意只读/未登录视图请求跳转到登录页 */
+/** 从任意未登录视图请求跳转到登录页 */
 export function requestLogin(portal: 'admin' | 'principal' = 'admin'): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('dashboard:request-login', { detail: { portal } }))
@@ -327,7 +360,7 @@ http.interceptors.response.use(
     if (extractBusinessCode(response.data) === 401) {
       return handleUnauthorized<typeof response>(
         response.config as RetryableConfig | undefined,
-        extractMessage(response.data),
+        extractErrorMessage(response.data),
       )
     }
     return response
@@ -338,20 +371,7 @@ http.interceptors.response.use(
     }
     syncTokenFromResponseHeaders(error.response?.headers)
     const status = error.response?.status
-    let rawPayload: unknown = error.response?.data
-    if (typeof Blob !== 'undefined' && rawPayload instanceof Blob) {
-      try {
-        const text = await rawPayload.text()
-        try {
-          rawPayload = JSON.parse(text)
-        } catch {
-          rawPayload = text
-        }
-      } catch {
-        rawPayload = undefined
-      }
-    }
-    const backendMessage = extractMessage(rawPayload)
+    const resolved = await resolveAxiosApiError(error)
 
     const reqConfig = error.config as RetryableConfig | undefined
     const method = (reqConfig?.method || 'get').toLowerCase()
@@ -379,15 +399,12 @@ http.interceptors.response.use(
     }
 
     if (status === 401) {
-      return handleUnauthorized(reqConfig, backendMessage)
+      return handleUnauthorized(
+        reqConfig,
+        resolved.message.startsWith('请求失败（HTTP ') ? undefined : resolved.message,
+      )
     }
-    if (status !== undefined) {
-      return Promise.reject(new ApiError(backendMessage ?? `请求失败（HTTP ${status}）`, status))
-    }
-    if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
-      return Promise.reject(new ApiError('请求超时，请稍后重试', 0))
-    }
-    return Promise.reject(new ApiError('无法连接后端服务，请检查网关地址与网络', 0))
+    return Promise.reject(resolved)
   },
 )
 
@@ -423,7 +440,7 @@ function unwrapApiResult<T>(data: ApiResult<T> | T): T {
     (data as Record<string, unknown>).error !== '' &&
     (data as Record<string, unknown>).error !== false
   ) {
-    throw new ApiError(extractMessage(data) || '服务返回异常响应，请稍后重试', 0)
+    throw new ApiError(extractErrorMessage(data) || '服务返回异常响应，请稍后重试', 0)
   }
   return data as T
 }
@@ -458,7 +475,7 @@ async function getPage<T>(
     (payload as unknown as Record<string, unknown>).error !== '' &&
     (payload as unknown as Record<string, unknown>).error !== false
   ) {
-    throw new ApiError(extractMessage(payload) || '服务返回异常响应，请稍后重试', 0)
+    throw new ApiError(extractErrorMessage(payload) || '服务返回异常响应，请稍后重试', 0)
   }
   if (payload.code !== undefined) {
     if (typeof payload.code !== 'number') {
@@ -510,7 +527,7 @@ async function postBlob(url: string, body?: object, config?: RequestConfig): Pro
     let parsedCode = 500
     try {
       const parsed = JSON.parse(message) as { code?: unknown }
-      extracted = extractMessage(parsed)
+      extracted = extractErrorMessage(parsed)
       if (typeof parsed?.code === 'number' && parsed.code !== SUCCESS_CODE) parsedCode = parsed.code
     } catch {
       extracted = message.trim().slice(0, 200)

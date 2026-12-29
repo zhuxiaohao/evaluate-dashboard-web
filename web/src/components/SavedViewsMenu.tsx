@@ -86,6 +86,7 @@ interface SavedViewsMenuProps {
 /** 筛选视图快照（NF-02）：保存当前多维筛选为命名视图，一键还原，避免运营每日重复配置 */
 export default function SavedViewsMenu({ currentSearch, onApply }: SavedViewsMenuProps) {
   const [views, setViews] = useState<SavedView[]>(() => readViews())
+  const [dropdownOpen, setDropdownOpen] = useState(false)
   const [saveOpen, setSaveOpen] = useState(false)
   const [name, setName] = useState('')
 
@@ -96,9 +97,11 @@ export default function SavedViewsMenu({ currentSearch, onApply }: SavedViewsMen
       search: currentSearch,
       createdAt: new Date().toLocaleString('zh-CN'),
     }
-    const deduped = [next, ...views.filter((v) => v.name !== trimmed)].slice(0, 20)
-    setViews(deduped)
-    writeViews(deduped)
+    setViews((prev) => {
+      const deduped = [next, ...prev.filter((v) => v.name !== trimmed)].slice(0, 20)
+      writeViews(deduped)
+      return deduped
+    })
     setSaveOpen(false)
     setName('')
     message.success(`已保存视图「${trimmed}」`)
@@ -128,9 +131,11 @@ export default function SavedViewsMenu({ currentSearch, onApply }: SavedViewsMen
   }
 
   const remove = (target: SavedView) => {
-    const next = views.filter((v) => v.id !== target.id)
-    setViews(next)
-    writeViews(next)
+    setViews((prev) => {
+      const next = prev.filter((v) => v.id !== target.id)
+      writeViews(next)
+      return next
+    })
     const msgKey = `saved-view-del-${target.id}`
     message.open({
       key: msgKey,
@@ -143,9 +148,11 @@ export default function SavedViewsMenu({ currentSearch, onApply }: SavedViewsMen
             type="link"
             size="small"
             onClick={() => {
-              const restored = [target, ...next.filter((v) => v.id !== target.id)].slice(0, 20)
-              setViews(restored)
-              writeViews(restored)
+              setViews((prev) => {
+                const restored = [target, ...prev.filter((v) => v.id !== target.id)].slice(0, 20)
+                writeViews(restored)
+                return restored
+              })
               message.destroy(msgKey)
             }}
           >
@@ -161,30 +168,69 @@ export default function SavedViewsMenu({ currentSearch, onApply }: SavedViewsMen
       <Tooltip title="保存当前筛选视图 / 一键还原常用口径">
         <Dropdown
           trigger={['click']}
+          open={dropdownOpen}
+          onOpenChange={setDropdownOpen}
           menu={{
             items: [
               {
                 key: 'save',
                 icon: <SaveOutlined />,
                 label: '保存当前筛选为视图…',
-                onClick: () => setSaveOpen(true),
+                onClick: () => {
+                  setDropdownOpen(false)
+                  setSaveOpen(true)
+                },
               },
-              { type: 'divider' },
-              ...(views.length === 0
-                ? [{ key: 'empty', disabled: true, label: '暂无已保存视图' }]
-                : views.map((v) => ({
-                    key: v.id,
-                    // 点击目标放在菜单项本身：antd 菜单项原生支持键盘 Enter/Space，
-                    // 替代原先无法聚焦的 <span onClick>；删除按钮已 stopPropagation
-                    onClick: () => onApply(v.search),
-                    label: (
-                      <div
+            ],
+          }}
+          popupRender={(originNode) => (
+            <div
+              style={{
+                background: 'var(--surface-solid)',
+                borderRadius: 'var(--radius-lg)',
+                boxShadow: 'var(--shadow-lg)',
+                border: '1px solid var(--border)',
+                overflow: 'hidden',
+                minWidth: 'min(260px, calc(100vw - 32px))',
+                maxWidth: 'calc(100vw - 24px)',
+              }}
+            >
+              {originNode}
+              <div style={{ borderTop: `1px solid ${CSS_PALETTE.line}`, padding: 4 }}>
+                {views.length === 0 ? (
+                  <div style={{ padding: '6px 12px', fontSize: 12, color: CSS_PALETTE.muted }}>
+                    暂无已保存视图
+                  </div>
+                ) : (
+                  views.map((v) => (
+                    <div
+                      key={v.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        padding: '4px 6px',
+                        borderRadius: 'var(--radius-sm)',
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDropdownOpen(false)
+                          onApply(v.search)
+                        }}
                         style={{
+                          flex: 1,
+                          minWidth: 0,
+                          textAlign: 'left',
+                          background: 'transparent',
+                          border: 0,
+                          padding: '2px 4px',
+                          cursor: 'pointer',
                           display: 'flex',
                           flexDirection: 'column',
                           gap: 2,
-                          minWidth: 'min(220px, calc(100vw - 48px))',
-                          maxWidth: 'calc(100vw - 32px)',
+                          color: CSS_PALETTE.ink,
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -211,22 +257,21 @@ export default function SavedViewsMenu({ currentSearch, onApply }: SavedViewsMen
                         >
                           {summarizeSearch(v.search)}
                         </div>
-                        <Button
-                          type="text"
-                          size="small"
-                          danger
-                          icon={<DeleteOutlined />}
-                          aria-label={`删除视图 ${v.name}`}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            remove(v)
-                          }}
-                        />
-                      </div>
-                    ),
-                  }))),
-            ],
-          }}
+                      </button>
+                      <Button
+                        type="text"
+                        size="small"
+                        danger
+                        icon={<DeleteOutlined />}
+                        aria-label={`删除视图 ${v.name}`}
+                        onClick={() => remove(v)}
+                      />
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
         >
           <Button size="small" icon={<BookOutlined />} aria-label="常用筛选预设">
             常用筛选{views.length > 0 ? ` (${views.length})` : ''}
@@ -236,7 +281,10 @@ export default function SavedViewsMenu({ currentSearch, onApply }: SavedViewsMen
       <Modal
         title="保存筛选视图"
         open={saveOpen}
-        onCancel={() => setSaveOpen(false)}
+        onCancel={() => {
+          setSaveOpen(false)
+          setName('')
+        }}
         onOk={save}
         okText="保存"
         cancelText="取消"

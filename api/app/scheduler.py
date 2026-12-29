@@ -5,6 +5,7 @@ Web 进程 RUN_SCHEDULER=0 时不加载调度；仅 dashboard-worker 容器执�
 from __future__ import annotations
 
 import json
+import logging
 import threading
 import time
 import traceback
@@ -13,8 +14,10 @@ from collections.abc import Callable
 
 from . import db
 from .auth import get_redis, map_redis_key
+from .cache import CACHE_VERSION_KEY, cache
 from .repositories import mappers
 
+logger = logging.getLogger("eval_dashboard.scheduler")
 _refresh_lock = threading.Lock()
 
 SYNC_STATEMENTS = (
@@ -26,30 +29,19 @@ SYNC_STATEMENTS = (
     "syncGcjlDailyStat",
 )
 
-CACHE_PREFIXES = (
-    "stats:cockpit:insights:*", "stats:organ:healthDelta:*", "stats:organ:periodCompare:*",
-    "stats:organ:organCompareList:*", "stats:parent:engagement:*", "stats:organ:funnel:*",
-    "stats:organ:salesperson:*", "stats:organ:moduleTrend:*", "stats:organ:riskDigest:*",
-    "stats:jnc:styleUsage:*", "stats:module:coverage:*", "stats:organ:matrix:*",
-    "stats:organ:zhjx*", "stats:zhjx:*", "stats:activity:loginTrend:*",
-    "stats:parent:trend:*", "stats:covered:gardens:*",
-)
-
 
 def _wide_table(name: str) -> str:
     return db.rewrite_wide_tables(name)
 
 
 def _evict_cache() -> None:
+    """回刷完成后递增 Redis 缓存版本号并清理本进程内缓存。"""
+    cache.clear()
     try:
         r = get_redis()
-        for pat in CACHE_PREFIXES:
-            keys = list(r.scan_iter(match=map_redis_key(pat), count=200))
-            if keys:
-                r.delete(*keys)
+        r.incr(map_redis_key(CACHE_VERSION_KEY))
     except Exception:
-        import logging
-        logging.getLogger("eval_dashboard.scheduler").debug("evict cache skipped", exc_info=True)
+        logger.warning("bump stats cache version failed", exc_info=True)
 
 
 def _send_alert_webhook(title: str, content: str) -> None:
@@ -132,13 +124,11 @@ def refresh_daily_stats(stat_date: str | date) -> None:
     try:
         mappers.execute("syncZhjxUsageHourlyStat", {"statDate": d}, pool="rw")
     except Exception:
-        import logging
-        logging.getLogger("eval_dashboard.scheduler").debug("evict cache skipped", exc_info=True)
+        logger.warning("syncZhjxUsageHourlyStat failed for date=%s", d, exc_info=True)
     try:
         mappers.execute("syncParentEngagementDailyStat", {"statDate": d}, pool="rw")
     except Exception:
-        import logging
-        logging.getLogger("eval_dashboard.scheduler").debug("evict cache skipped", exc_info=True)
+        logger.warning("syncParentEngagementDailyStat failed for date=%s", d, exc_info=True)
     _evict_cache()
 
 
@@ -154,8 +144,7 @@ def record_job_state(job_name: str, status: str, duration_ms: int, message: str 
             pool="rw",
         )
     except Exception:
-        import logging
-        logging.getLogger("eval_dashboard.scheduler").debug("evict cache skipped", exc_info=True)
+        logger.warning("record_job_state failed for job=%s", job_name, exc_info=True)
 
 
 def run_job(job_name: str, fn: Callable[[], None]) -> None:
@@ -262,8 +251,7 @@ def _recover_stale_manual_sync_lock() -> None:
             pool="rw",
         )
     except Exception:
-        import logging
-        logging.getLogger("eval_dashboard.scheduler").debug("evict cache skipped", exc_info=True)
+        logger.warning("recover stale manual sync lock failed", exc_info=True)
 
 
 def job_poll_manual_sync() -> None:

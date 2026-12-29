@@ -44,7 +44,7 @@ function formatBizLabel(row: ModuleBehaviorHotVO): string {
   return row.bizName || biz || APP_LABEL_MAP[row.appCode] || `应用 ${row.appCode}`
 }
 
-/** 功能与页面热度榜视图：高频核心识别与低频僵尸功能诊断 */
+/** 功能与页面热度榜视图：高频核心识别与低频功能诊断 */
 export default function FeatureHotView({
   active = true,
   queryParams,
@@ -212,7 +212,7 @@ export default function FeatureHotView({
           return [
             `<div style="font-weight:600;color:${TOOLTIP_INK.title};margin-bottom:4px">${escapeHtml(formatBizLabel(item))}</div>`,
             `<div style="color:${TOOLTIP_INK.muted}">${escapeHtml(APP_LABEL_MAP[item.appCode] || `应用 ${item.appCode}`)}</div>`,
-            `<div style="color:${TOOLTIP_INK.body};margin-top:4px">PV：<b>${formatNumber(item.pv)}</b> 次 · UV：<b>${formatNumber(item.uv)}</b> 人</div>`,
+            `<div style="color:${TOOLTIP_INK.body};margin-top:4px">访问量 (PV)：<b>${formatNumber(item.pv)}</b> 次 · 独立用户 (UV)：<b>${formatNumber(item.uv)}</b> 人</div>`,
           ].join('')
         },
       },
@@ -242,7 +242,7 @@ export default function FeatureHotView({
       },
       series: [
         {
-          name: metric === 'pv' ? 'PV 访问量' : 'UV 独立用户',
+          name: metric === 'pv' ? '访问量 (PV)' : '独立用户 (UV)',
           type: 'bar',
           barMaxWidth: 18,
           data: reversed.map((r) => ({
@@ -302,7 +302,7 @@ export default function FeatureHotView({
         render: (code: number) => <Tag>{APP_LABEL_MAP[code] || `应用 ${code}`}</Tag>,
       },
       {
-        title: '访问量 PV',
+        title: '访问量 (PV)',
         dataIndex: 'pv',
         width: 115,
         align: 'right',
@@ -310,7 +310,7 @@ export default function FeatureHotView({
         render: (v: number) => <strong className="tabular-nums">{formatNumber(v)}</strong>,
       },
       {
-        title: '独立用户 UV',
+        title: '独立用户 (UV)',
         dataIndex: 'uv',
         width: 120,
         align: 'right',
@@ -375,7 +375,7 @@ export default function FeatureHotView({
       <div className="view-intro-bar">
         <div className="view-intro-bar__text">
           <span className="view-intro-bar__desc">
-            监测各端核心功能与页面 PV/UV 热度排行，快速识别高频核心能力与低频僵尸入口
+            监测各端核心功能与页面访问量 (PV) 与独立用户 (UV) 热度排行，快速识别高频核心能力与低频入口
           </span>
         </div>
         <div className="view-intro-bar__actions">
@@ -452,8 +452,10 @@ export default function FeatureHotView({
         </div>
         <div className="clean-kpi-card lux-card stagger-in" style={{ '--stagger-i': 2 } as CSSProperties}>
           <div className="clean-kpi-card__head">
-            <Tooltip title={`判定规则：UV 低于全量中位数 15%（约 ${stats.lowThreshold} 人）或 PV < 5`}>
-              <span>低频 / 僵尸{subjectLabel} ⓘ</span>
+            <Tooltip
+              title={`判定规则：独立用户 (UV) 低于全量中位数 15%（约 ${stats.lowThreshold} 人）或访问量 (PV) < 5`}
+            >
+              <span>低频{subjectLabel} ⓘ</span>
             </Tooltip>
           </div>
           <div
@@ -466,13 +468,13 @@ export default function FeatureHotView({
         </div>
         <div className="clean-kpi-card lux-card stagger-in" style={{ '--stagger-i': 3 } as CSSProperties}>
           <div className="clean-kpi-card__head">
-            <span>总访问量 PV / UV</span>
+            <span>总访问量 (PV) / 独立用户 (UV)</span>
           </div>
           <div className="clean-kpi-card__value tabular-nums">
             {isInitialLoading ? <KpiSkeleton /> : <AnimatedNumber value={stats.totalPv} />}
           </div>
           <div className="clean-kpi-card__sub">
-            {isInitialLoading ? '—' : `${subjectLabel} UV 累计 ${formatNumber(stats.totalUv)} 人次`}
+            {isInitialLoading ? '—' : `${subjectLabel}独立用户 (UV) 累计 ${formatNumber(stats.totalUv)} 人次`}
           </div>
         </div>
       </div>
@@ -490,8 +492,8 @@ export default function FeatureHotView({
               value={metric}
               onChange={(val) => setMetric(val as 'pv' | 'uv')}
               options={[
-                { label: '按 PV', value: 'pv' },
-                { label: '按 UV', value: 'uv' },
+                { label: '按访问量 (PV)', value: 'pv' },
+                { label: '按独立用户 (UV)', value: 'uv' },
               ]}
             />
           </div>
@@ -507,16 +509,16 @@ export default function FeatureHotView({
         <div className="cockpit-panel panel-stagger-in" style={{ '--stagger-i': 2 } as CSSProperties}>
           <div className="cockpit-panel__header">
             <div>
-              <div className="cockpit-panel__title">低频 / 僵尸{subjectLabel}诊断</div>
+              <div className="cockpit-panel__title">低频{subjectLabel}诊断</div>
               <div className="cockpit-panel__subtitle">
-                末端 5 项低访问{subjectLabel}（UV 低于中位数 15% 或 PV&lt;5）
+                末端 5 项低访问{subjectLabel}（独立用户 UV 低于中位数 15% 或访问量 PV&lt;5）
               </div>
             </div>
           </div>
           {loading && activeItems.length === 0 ? (
             <SkeletonRows rows={5} />
           ) : stats.zombies.length === 0 ? (
-            <EmptyBlock title={`当前无低频僵尸${subjectLabel}告警`} compact />
+            <EmptyBlock title={`当前无低频${subjectLabel}告警`} compact />
           ) : (
             <div className="diag-list">
               {stats.zombies.map((item) => (

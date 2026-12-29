@@ -592,7 +592,7 @@ export function buildCompareOption(params: BuildTrendOptionParams, tokens: Trend
         axisLabel: { color: tokens.info, fontSize: layout.labelFontSize },
       },
     ],
-    dataZoom: buildDataZoom(sorted.length, tokens),
+    dataZoom: buildDataZoom(allMergedPeriods.length, tokens),
     series: [
       {
         name: '活跃教师用户',

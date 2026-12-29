@@ -233,7 +233,7 @@ describe('Round 5 深度细节打磨', () => {
     expect(group?.entries).toHaveLength(6)
     const terms = group?.entries.map((entry) => entry.term) ?? []
     expect(terms).toContain('4×4 模块共现渗透率')
-    expect(terms).toContain('低频 / 僵尸功能判定阈值')
+    expect(terms).toContain('低频功能判定阈值')
     expect(terms).toContain('冷启动停滞预警口径')
   })
 })

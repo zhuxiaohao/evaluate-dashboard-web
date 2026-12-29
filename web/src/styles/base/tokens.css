@@ -38,6 +38,7 @@
   --skeleton-base: #e6ecf5;
   --skeleton-highlight: #f8fafd;
   --line-strong: #cbd5e1;
+  /* 内嵌衬底/卡片对比底色（对应 theme.ts PALETTE.canvas）；页面全局背景画布使用下方 --bg-canvas */
   --canvas: #f4f7fb;
   --surface: #ffffff;
   --brand-soft: #eef2ff;
@@ -120,6 +121,7 @@
   --fs-label: 12px;
   --fs-micro: 11px;
 
+  /* 圆角阶梯（与 theme.ts ANTD_BORDER_RADIUS 对应：sm=6px, xs=4px） */
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
@@ -130,7 +132,7 @@
   --shadow-lift: 0 4px 12px -4px rgba(15, 23, 42, 0.12);
   --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 
-  /* Design System 2.0 双主题与微动效语义令牌 */
+  /* Design System 2.0 双主题与微动效语义令牌（--bg-canvas 为全局画布单一权威源，对应 theme.ts THEME_META_COLOR.light） */
   --bg-canvas: #f6f8fc;
   --bg-mesh-1: rgba(var(--brand-rgb), 0.06);
   --bg-mesh-2: rgba(var(--info-rgb), 0.05);
@@ -138,8 +140,9 @@
   --surface-solid: #ffffff;
   --surface-subtle: #f1f5f9;
   --glass: rgba(255, 255, 255, 0.82);
-  /* 彩色实底前景白字与断网横幅底色：不随深浅主题反转 */
+  /* 彩色实底前景白字、品牌主色按钮前景字色与断网横幅底色 */
   --on-accent: #ffffff;
+  --on-brand: #ffffff;
   --banner-danger-bg: #b91c1c;
   /* A4 打印报告专用固定浅色令牌：防止深色模式下打出黑纸 */
   --print-surface: #ffffff;
@@ -160,6 +163,7 @@
   --shadow-hover: 0 12px 32px -12px rgba(var(--brand-rgb), 0.18), 0 2px 6px rgba(15, 23, 42, 0.05);
   --spotlight: rgba(var(--brand-rgb), 0.1);
   --spotlight-border: rgba(var(--brand-rgb), 0.28);
+  /* 顶层面板卡片与控件圆角（对应 theme.ts ANTD_BORDER_RADIUS.borderRadiusLG / borderRadius） */
   --radius-card: 16px;
   --radius-control: 10px;
   --header-height: 56px;
@@ -206,17 +210,18 @@
   --muted: #94a3b8;
   --faint: #94a3b8;
 
+  --on-brand: #0f172a;
   --brand: #818cf8;
   --brand-rgb: 129, 140, 248;
   --brand-2: #6366f1;
   --brand-strong: #c7d2fe;
-  --brand-soft: rgba(var(--screen-brand-rgb), 0.16);
-  --brand-soft-2: rgba(var(--screen-brand-rgb), 0.16);
+  --brand-soft: rgba(var(--brand-rgb), 0.16);
+  --brand-soft-2: rgba(var(--brand-rgb), 0.16);
   --brand-tint-soft: rgba(var(--brand-rgb), 0.14);
-  --brand-line: rgba(var(--screen-brand-rgb), 0.34);
+  --brand-line: rgba(var(--brand-rgb), 0.34);
   --info: #60a5fa;
   --info-rgb: 96, 165, 250;
-  --info-soft: rgba(var(--screen-cyan-rgb), 0.16);
+  --info-soft: rgba(var(--info-rgb), 0.16);
   --teal: #2dd4bf;
   --teal-soft: rgba(45, 212, 191, 0.14);
   --teal-line: rgba(45, 212, 191, 0.32);
@@ -235,6 +240,7 @@
   --danger-soft-2: rgba(var(--screen-red-rgb), 0.16);
   --violet: #a78bfa;
   --violet-soft: rgba(var(--screen-purple-rgb), 0.16);
+  /* 与深色 --info 同值，大屏同阶色见 theme.ts SCREEN_MODULE_COLORS.zhjx */
   --module-zhjx: #60a5fa;
   --module-tysg: #34d399;
   --module-jnc: #a78bfa;

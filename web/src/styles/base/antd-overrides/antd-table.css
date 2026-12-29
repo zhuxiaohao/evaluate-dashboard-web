@@ -13,7 +13,7 @@
 }
 .dash-card .ant-card-head {
   border-bottom: 1px solid var(--line-soft);
-  padding: 0 18px;
+  padding: 0 var(--space-4);
   flex-shrink: 0;
 }
 .dash-card .ant-card-head-title {
@@ -22,7 +22,7 @@
   color: var(--ink);
 }
 .dash-card .ant-card-body {
-  padding: 14px 18px 16px;
+  padding: var(--space-4);
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -97,6 +97,7 @@
   display: block;
   height: 100%;
   border-radius: var(--radius-pill);
+  transition: width 280ms var(--ease);
 }
 
 .mini-stack {
@@ -109,6 +110,7 @@
 }
 .mini-stack__seg {
   height: 100%;
+  transition: width 280ms var(--ease);
 }
 .mini-stack-legend {
   display: inline-flex;

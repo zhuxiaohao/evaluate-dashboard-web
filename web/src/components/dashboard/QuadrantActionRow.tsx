@@ -291,19 +291,21 @@ export default function QuadrantActionRow({
     return map
   }, [insights, matrix])
 
-  const scatterRef = useEChart(scatterOption, (params) => {
+  const handleScatterClick = (params: Record<string, unknown>) => {
     const item = (params as { data?: { diagnosed?: DiagnosedOrgan } }).data?.diagnosed
     if (!item) return
     const key = `${item.row.organId}-${item.row.gardenId ?? 0}`
     onSelectOrgan(fullRowByKey.get(key) ?? item.row)
+  }
+
+  const scatterRef = useEChart(scatterOption, handleScatterClick, {
+    preserveZoom: true,
+    zoomKey: hideDormant ? 'active' : 'all',
   })
 
   // 弹窗里是第二份实例：独立 echarts 容器
-  const scatterRefZoom = useEChart(scatterOption, (params) => {
-    const item = (params as { data?: { diagnosed?: DiagnosedOrgan } }).data?.diagnosed
-    if (!item) return
-    const key = `${item.row.organId}-${item.row.gardenId ?? 0}`
-    onSelectOrgan(fullRowByKey.get(key) ?? item.row)
+  const scatterRefZoom = useEChart(scatterZoom.zoomed ? scatterOption : null, handleScatterClick, {
+    disableAnimation: true,
   })
 
   const riskRows = useMemo(() => {

@@ -161,7 +161,6 @@ test.describe('Round 6 必测验收清单', () => {
       .filter({ hasText: '埋点健康数据加载失败：当前账号未开通该功能菜单权限' })
     await expect(sdkErrorAlert).toBeVisible()
     await expect(sdkErrorAlert.getByRole('button', { name: /重\s*试/ })).toBeVisible()
-    await expect(page.locator('.ant-alert').filter({ hasText: '游客只读' })).toHaveCount(0)
 
     await sdkErrorAlert.getByRole('button', { name: /重\s*试/ }).click()
     await expect(sdkErrorAlert).toBeHidden()

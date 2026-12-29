@@ -85,7 +85,7 @@ export const NAV_GROUPS: NavGroupConfig[] = [
       {
         key: 'content',
         label: '四模块全景分析',
-        tooltip: '童影拾光/观察记录/成长档案学期覆盖与分园四模块产出对比',
+        tooltip: '童影拾光/观察记录/成长档案学期覆盖与分园四模块产出对比（智慧教学已独立下钻）',
         icon: <BlockOutlined />,
       },
       {
@@ -104,7 +104,7 @@ export const NAV_GROUPS: NavGroupConfig[] = [
       {
         key: 'featureHot',
         label: '功能热度榜',
-        tooltip: '模块与页面访问热度排行及低频僵尸功能诊断',
+        tooltip: '模块与页面访问热度排行及低频功能诊断',
         icon: <FireOutlined />,
       },
     ],
@@ -116,7 +116,7 @@ export const NAV_GROUPS: NavGroupConfig[] = [
       {
         key: 'activity',
         label: '用户活跃与留存',
-        tooltip: 'DAU/MAU、留存率、分时活跃与实时在线',
+        tooltip: '日活/月活 (DAU/MAU)、留存率、分时活跃与实时在线',
         icon: <UserOutlined />,
       },
       {

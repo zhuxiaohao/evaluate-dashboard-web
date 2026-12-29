@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Alert, Drawer, Space, Tabs } from 'antd'
+import { Alert, Button, Drawer, Space, Tabs } from 'antd'
 import { MODULES, MODULE_KEYS } from '../../constants/modules'
 import { displayText } from '../../utils/format'
 import OrganActivityTab from '../organ-drawer/OrganActivityTab'
@@ -60,7 +60,6 @@ export function OrganDetailDrawer({
       width="min(860px, 100vw)"
       open={Boolean(organ)}
       title={drawerTitle}
-      zIndex={1220}
       rootClassName="organ-detail-drawer-root"
       onClose={() => {
         state.resetOnClose()
@@ -86,7 +85,32 @@ export function OrganDetailDrawer({
           onChange={(key) => state.setDetailTab(key as DrawerTabKey)}
           items={tabItems}
         />
-        {state.error && <Alert type="error" showIcon message={state.error} style={{ marginBottom: 12 }} />}
+        {state.headerError && (
+          <Alert
+            type="warning"
+            showIcon
+            message={state.headerError}
+            action={
+              <Button size="small" onClick={state.retryHeader}>
+                重试
+              </Button>
+            }
+            style={{ marginBottom: 12 }}
+          />
+        )}
+        {state.tabError && (
+          <Alert
+            type="error"
+            showIcon
+            message={state.tabError}
+            action={
+              <Button size="small" onClick={state.retryTab}>
+                重试
+              </Button>
+            }
+            style={{ marginBottom: 12 }}
+          />
+        )}
 
         <Space direction="vertical" size={16} style={{ width: '100%' }}>
           {state.detailTab === 'followUp' ? (
@@ -105,7 +129,7 @@ export function OrganDetailDrawer({
               parentLoading={state.parentLoading}
               parentEngagement={state.parentEngagement}
               parentTrend={state.parentTrend}
-              error={state.error}
+              error={state.tabError}
             />
           ) : state.detailTab === 'activity' ? (
             <OrganActivityTab
@@ -126,7 +150,7 @@ export function OrganDetailDrawer({
               teacherLoading={state.teacherLoading}
               teacherSearchInput={state.teacherSearchInput}
               teacherSearchName={state.teacherSearchName}
-              error={state.error}
+              error={state.tabError}
               onSearchInputChange={state.setTeacherSearchInput}
               onSearchCommit={(val) => {
                 state.setTeacherSearchName(val)
@@ -144,7 +168,7 @@ export function OrganDetailDrawer({
               detailRows={state.detailRows}
               activityRows={state.activityRows}
               loading={state.loading}
-              error={state.error}
+              error={state.tabError}
               jncArchiveVersion={state.jncArchiveVersion}
               onJncArchiveVersionChange={state.setJncArchiveVersion}
               zhjxSubMode={state.zhjxSubMode}

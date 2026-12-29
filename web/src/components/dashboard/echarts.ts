@@ -259,7 +259,7 @@ function enhanceSeriesMotion(seriesList: unknown[], mode: { lightweight: boolean
 export function withMotionPreference(option: EChartOption, motionOpts: MotionOptions = {}): EChartOption {
   const raw = option as Record<string, unknown>
   const lightweight = Boolean(motionOpts.lightweight)
-  const disable = raw.animation === false || Boolean(motionOpts.disableAnimation) || isCoarsePointer()
+  const disable = raw.animation === false || Boolean(motionOpts.disableAnimation)
   const rootDuration = lightweight ? 420 : 560
   const base = disable
     ? ({ ...raw, animation: false } as Record<string, unknown>)
@@ -302,11 +302,18 @@ function ensureAccessibleLabel(element: HTMLDivElement, option: EChartOption | n
   if (!element.hasAttribute('role')) element.setAttribute('role', 'img')
 }
 
+interface GeoRoamSeriesState {
+  zoom?: number
+  center?: unknown[]
+}
+
 interface ChartRuntime {
   observer: ResizeObserver | null
   rafId: number
   handleClick: (params: unknown) => void
+  handleGeoRoam: () => void
   handleResize: () => void
+  geoRoamState: Record<number, GeoRoamSeriesState> | null
 }
 
 export interface UseEChartConfig {
@@ -333,23 +340,52 @@ function canMorphUpdate(instance: EChartsType, nextOption: EChartOption): boolea
   )
 }
 
-function mergePreservedDataZoom(instance: EChartsType, nextOption: EChartOption): EChartOption {
+function mergePreservedZoom(
+  instance: EChartsType,
+  nextOption: EChartOption,
+  geoRoamState: Record<number, GeoRoamSeriesState> | null,
+): EChartOption {
   const raw = nextOption as Record<string, unknown>
-  if (!Array.isArray(raw.dataZoom) || raw.dataZoom.length === 0) return nextOption
+  let result = raw
   const prevOpt = instance.getOption() as Record<string, unknown> | undefined
-  const prevZooms = Array.isArray(prevOpt?.dataZoom)
-    ? (prevOpt.dataZoom as Array<Record<string, unknown>>)
-    : []
-  if (prevZooms.length === 0) return nextOption
-  const mergedZooms = raw.dataZoom.map((dz, idx) => {
-    const prev = prevZooms[idx]
-    if (!dz || typeof dz !== 'object' || !prev) return dz
-    const nextItem = { ...(dz as Record<string, unknown>) }
-    if (typeof prev.start === 'number') nextItem.start = prev.start
-    if (typeof prev.end === 'number') nextItem.end = prev.end
-    return nextItem
-  })
-  return { ...raw, dataZoom: mergedZooms } as EChartOption
+
+  if (Array.isArray(raw.dataZoom) && raw.dataZoom.length > 0) {
+    const prevZooms = Array.isArray(prevOpt?.dataZoom)
+      ? (prevOpt.dataZoom as Array<Record<string, unknown>>)
+      : []
+    if (prevZooms.length > 0) {
+      const mergedZooms = raw.dataZoom.map((dz, idx) => {
+        const prev = prevZooms[idx]
+        if (!dz || typeof dz !== 'object' || !prev) return dz
+        const nextItem = { ...(dz as Record<string, unknown>) }
+        if (typeof prev.start === 'number') nextItem.start = prev.start
+        if (typeof prev.end === 'number') nextItem.end = prev.end
+        return nextItem
+      })
+      result = { ...result, dataZoom: mergedZooms }
+    }
+  }
+
+  if (geoRoamState && Array.isArray(raw.series)) {
+    let changed = false
+    const mergedSeries = raw.series.map((series, idx) => {
+      if (!series || typeof series !== 'object') return series
+      const s = series as Record<string, unknown>
+      const saved = geoRoamState[idx]
+      if (s.type !== 'map' || !saved) return series
+      changed = true
+      return {
+        ...s,
+        ...(typeof saved.zoom === 'number' ? { zoom: saved.zoom } : {}),
+        ...(Array.isArray(saved.center) ? { center: saved.center } : {}),
+      }
+    })
+    if (changed) {
+      result = { ...result, series: mergedSeries }
+    }
+  }
+
+  return result as EChartOption
 }
 
 /**
@@ -380,7 +416,9 @@ export function useEChart(
       lastThemeRef.current = isDocumentDarkMode()
       const prevOpt = instance.getOption() as Record<string, unknown> | undefined
       const prevSeries = Array.isArray(prevOpt?.series) ? prevOpt.series : []
-      const resolved = preserveZoom ? mergePreservedDataZoom(instance, target) : target
+      const resolved = preserveZoom
+        ? mergePreservedZoom(instance, target, runtimeRef.current?.geoRoamState ?? null)
+        : target
       const morph = canMorphUpdate(instance, resolved)
       const effectiveDisable = silent || disableAnimation
       if (morph) {
@@ -411,6 +449,7 @@ export function useEChart(
       const instance = chartRef.current
       if (instance && !instance.isDisposed()) {
         instance.off('click', runtime.handleClick)
+        instance.off('georoam', runtime.handleGeoRoam)
         instance.dispose()
       }
       runtimeRef.current = null
@@ -438,8 +477,27 @@ export function useEChart(
         observer: null,
         rafId: 0,
         handleClick,
+        handleGeoRoam: () => undefined,
         handleResize: () => undefined,
+        geoRoamState: null,
       }
+      const handleGeoRoam = () => {
+        if (instance.isDisposed()) return
+        const opt = instance.getOption() as Record<string, unknown> | undefined
+        const series = Array.isArray(opt?.series) ? (opt.series as Array<Record<string, unknown>>) : []
+        const snapshot: Record<number, GeoRoamSeriesState> = {}
+        series.forEach((s, idx) => {
+          if (s?.type === 'map') {
+            snapshot[idx] = {
+              zoom: typeof s.zoom === 'number' ? s.zoom : undefined,
+              center: Array.isArray(s.center) ? [...s.center] : undefined,
+            }
+          }
+        })
+        runtime.geoRoamState = snapshot
+      }
+      runtime.handleGeoRoam = handleGeoRoam
+      instance.on('georoam', handleGeoRoam)
       const handleResize = () => {
         if (element.clientWidth <= 0 || element.clientHeight <= 0) return
         if (runtime.rafId) cancelAnimationFrame(runtime.rafId)
@@ -472,6 +530,9 @@ export function useEChart(
     if (!instance || instance.isDisposed()) return
     const keyChanged = zoomKey !== lastZoomKeyRef.current
     lastZoomKeyRef.current = zoomKey
+    if (keyChanged && runtimeRef.current) {
+      runtimeRef.current.geoRoamState = null
+    }
     if (!option) {
       instance.clear()
       return

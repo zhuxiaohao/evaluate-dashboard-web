@@ -11,14 +11,16 @@ from ..auth import apply_data_scope, mask_webhook_url, validate_webhook_url
 from ..repositories import q, q1
 from .common import (
     cached, compare_cache_ttl, mask_person_name,
-    page_params, paged_query, resolve_date_format,
-    round1, run_parallel, scope_cache_dict, skip_scope_cache, today_str,
+    page_params, paged_query, parse_date_param, parse_int_param,
+    resolve_date_format, round1, run_parallel, scope_cache_dict,
+    skip_scope_cache, today_str,
 )
 
 WEBHOOK_KEY = "stats:risk:webhook:config"
 FOLLOWUP_LATEST_HASH = "stats:followUp:latest"
 SYNC_HISTORY_KEY = "stats:sync:history"
 FOLLOWUP_MAX_ROWS = 50
+FOLLOWUP_STATUS_WHITELIST = frozenset({"PENDING_TRAIN", "HOLIDAY", "NO_ACCOUNT", "ACTIVATED", "OTHER"})
 
 
 def _redis():
@@ -74,7 +76,7 @@ _SALESPERSON_NULL_FIELDS = ("followedDCount", "unfollowedDCount", "reboundRate7d
 
 
 def _compute_rebound_and_follow_stats(rows: list[dict], scoped: dict) -> list[dict]:
-    """基于 Redis 跟进记录与 stats_organ_period_snapshot 计算负责人 D 级已跟进与 7 日回暖率。"""
+    """基于 Redis 跟进记录与 stats_organ_period_snapshot 计算负责人 D 级已跟进与 7 日回升率。"""
     for r in rows:
         for k in _SALESPERSON_NULL_FIELDS:
             r.setdefault(k, None)
@@ -228,6 +230,33 @@ def salesperson_summary(query: dict, user: dict | None) -> list[dict]:
     return _compute_rebound_and_follow_stats(q("selectSalespersonSummary", {"q": scoped}), scoped)
 
 
+def _read_followup_rows(key: str) -> list[dict]:
+    """优先按 Redis List 读取跟进记录，兼容历史 JSON String 格式。"""
+    r = _redis()
+    rkey = _rk(key)
+    try:
+        if hasattr(r, "type") and r.type(rkey) == "string":
+            legacy = _redis_json_get(key)
+            return legacy if isinstance(legacy, list) else []
+        if hasattr(r, "lrange"):
+            raw_items = r.lrange(rkey, 0, FOLLOWUP_MAX_ROWS - 1) or []
+            rows: list[dict] = []
+            for item in raw_items:
+                try:
+                    parsed = json.loads(item)
+                    if isinstance(parsed, dict):
+                        rows.append(parsed)
+                except Exception:
+                    import logging
+                    logging.getLogger("eval_dashboard.organ_core").debug("parse followup item skipped", exc_info=True)
+            return rows
+    except Exception:
+        import logging
+        logging.getLogger("eval_dashboard.organ_core").debug("read followup list fallback to legacy", exc_info=True)
+    legacy = _redis_json_get(key)
+    return legacy if isinstance(legacy, list) else []
+
+
 def _attach_latest_follow_up(rows: list[dict]) -> None:
     if not rows:
         return
@@ -256,23 +285,16 @@ def _attach_latest_follow_up(rows: list[dict]) -> None:
                and _followup_field(r.get("organId"), r.get("gardenId")) not in latest_map]
     if missing:
         try:
-            pipe = _redis().pipeline(transaction=False)
-            for r in missing:
-                pipe.get(_rk(_followup_key(r.get("organId"), r.get("gardenId"))))
-            pipe_vals = pipe.execute()
+            r_cli = _redis()
             to_cache = {}
-            for r, raw in zip(missing, pipe_vals, strict=False):
-                if not raw:
-                    continue
-                lst = json.loads(raw)
-                if isinstance(lst, str) and lst.strip()[:1] in ("[", "{"):
-                    lst = json.loads(lst)
-                if isinstance(lst, list) and lst:
-                    field = _followup_field(r.get("organId"), r.get("gardenId"))
-                    latest_map[field] = lst[0]
-                    to_cache[field] = json.dumps(lst[0], ensure_ascii=False)
-            if to_cache:
-                _redis().hset(_rk(FOLLOWUP_LATEST_HASH), mapping=to_cache)
+            for row in missing:
+                f_rows = _read_followup_rows(_followup_key(row.get("organId"), row.get("gardenId")))
+                if f_rows:
+                    field = _followup_field(row.get("organId"), row.get("gardenId"))
+                    latest_map[field] = f_rows[0]
+                    to_cache[field] = json.dumps(f_rows[0], ensure_ascii=False)
+            if to_cache and hasattr(r_cli, "hset"):
+                r_cli.hset(_rk(FOLLOWUP_LATEST_HASH), mapping=to_cache)
         except Exception:
             import logging
             logging.getLogger("eval_dashboard.organ_core").debug("backfill followup cache skipped", exc_info=True)
@@ -387,7 +409,14 @@ def module_trend(query: dict, user: dict | None) -> list[dict]:
 def login_trend(query: dict, user: dict | None) -> list[dict]:
     scoped = apply_data_scope(query, user)
     date_format = resolve_date_format(scoped.get("timeUnit"))
-    key = "stats:organ:loginTrend:" + json.dumps([date_format, scoped], sort_keys=True, ensure_ascii=False, default=str)
+    if skip_scope_cache(scoped):
+        return q("selectLoginTrend", {"q": scoped, "dateFormat": date_format})
+    ck_q = scope_cache_dict(
+        scoped,
+        keep_dates=True,
+        strip_keys=("timeUnit", "keyword", "pageNum", "pageSize", "sortBy"),
+    )
+    key = "stats:organ:loginTrend:" + json.dumps([date_format, ck_q], sort_keys=True, ensure_ascii=False, default=str)
     historical = scoped.get("endDate") and str(scoped["endDate"]) < today_str()
     return cached(key, lambda: q("selectLoginTrend", {"q": scoped, "dateFormat": date_format}),
                   ttl=1800 if historical else 180)
@@ -540,9 +569,10 @@ def get_follow_ups(organ_id: Any, garden_id: Any = None, masked: bool = False,
     scoped = apply_data_scope({"organId": organ_id, "gardenId": garden_id}, user)
     eff_organ = scoped.get("organId") if scoped.get("organId") is not None else organ_id
     eff_garden = scoped.get("gardenId") if scoped.get("gardenId") is not None else garden_id
-    if eff_organ is not None and int(eff_organ) <= 0:
+    eff_organ_int = parse_int_param(eff_organ, "organId")
+    if eff_organ_int is not None and eff_organ_int <= 0:
         return []
-    rows = _redis_json_get(_followup_key(eff_organ, eff_garden)) or []
+    rows = _read_followup_rows(_followup_key(eff_organ, eff_garden))
     if masked:
         for r in rows:
             r["remark"] = ""
@@ -553,38 +583,75 @@ def get_follow_ups(organ_id: Any, garden_id: Any = None, masked: bool = False,
 def add_follow_up(dto: dict, user: dict | None) -> dict:
     from fastapi import HTTPException
 
-    if not dto.get("organId"):
+    organ_id = parse_int_param(dto.get("organId"), "organId")
+    if not organ_id or organ_id <= 0:
         raise HTTPException(status_code=400, detail="机构ID不能为空")
     scoped = apply_data_scope({}, user)
-    if scoped.get("organId") is not None and str(scoped["organId"]) != str(dto["organId"]):
+    if scoped.get("organId") is not None and str(scoped["organId"]) != str(organ_id):
         raise HTTPException(status_code=403, detail="无权登记该机构的跟进记录")
-    if scoped.get("gardenId") is not None and dto.get("gardenId") is not None \
-            and str(scoped["gardenId"]) != str(dto["gardenId"]):
+    raw_garden_id = dto.get("gardenId")
+    garden_id = parse_int_param(raw_garden_id, "gardenId", default=0) if raw_garden_id is not None else 0
+    if scoped.get("gardenId") is not None and raw_garden_id is not None \
+            and str(scoped["gardenId"]) != str(garden_id):
         raise HTTPException(status_code=403, detail="无权登记该园所的跟进记录")
+    raw_status = dto.get("status")
+    status_str = "OTHER" if raw_status in (None, "") else str(raw_status).strip()
+    if status_str not in FOLLOWUP_STATUS_WHITELIST:
+        raise HTTPException(status_code=400, detail="不支持的跟进状态")
+    raw_remark = dto.get("remark")
+    if raw_remark is not None and not isinstance(raw_remark, str):
+        raise HTTPException(status_code=400, detail="跟进备注必须是字符串")
+    remark = (raw_remark or "").strip()
+    if len(remark) > 1000:
+        raise HTTPException(status_code=400, detail="跟进备注不能超过 1000 个字符")
+    raw_tags = dto.get("reasonTags")
+    reason_tags: list[str] | None = None
+    if raw_tags is not None:
+        if not isinstance(raw_tags, list) or len(raw_tags) > 10 or not all(isinstance(t, str) and t.strip() for t in raw_tags):
+            raise HTTPException(status_code=400, detail="原因标签须为不超过 10 项的非空字符串数组")
+        reason_tags = [t.strip()[:64] for t in raw_tags]
+    raw_next_date = dto.get("nextVisitDate")
+    next_visit_dt = parse_date_param(raw_next_date, "nextVisitDate") if raw_next_date not in (None, "") else None
     info = (user or {}).get("userInfo") or {}
     operator = (info.get("nickName") or str(info.get("userId") or "")).strip()
     if not operator:
         raise HTTPException(status_code=400, detail="当前账号缺少姓名信息，无法登记跟进人")
-    garden_id = dto.get("gardenId") if dto.get("gardenId") is not None else 0
     vo = {
         "id": uuid.uuid4().hex,
-        "organId": dto["organId"],
+        "organId": organ_id,
         "gardenId": garden_id,
-        "status": (dto.get("status") or "OTHER").strip() or "OTHER",
+        "status": status_str,
         "operator": operator,
-        "remark": (dto.get("remark") or "").strip(),
-        "reasonTags": dto.get("reasonTags"),
-        "nextVisitDate": (dto.get("nextVisitDate") or "").strip() or None,
+        "remark": remark,
+        "reasonTags": reason_tags,
+        "nextVisitDate": next_visit_dt.isoformat() if next_visit_dt else None,
         "createTime": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
     }
-    key = _followup_key(dto["organId"], garden_id)
-    rows = _redis_json_get(key) or []
-    rows.insert(0, vo)
-    rows = rows[:FOLLOWUP_MAX_ROWS]
-    _redis_json_set(key, rows, ttl=365 * 86400)
+    key = _followup_key(organ_id, garden_id)
+    r = _redis()
+    rkey = _rk(key)
+    payload = json.dumps(vo, ensure_ascii=False)
     try:
-        _redis().hset(_rk(FOLLOWUP_LATEST_HASH), _followup_field(dto["organId"], garden_id),
-                      json.dumps(vo, ensure_ascii=False))
+        if hasattr(r, "type") and r.type(rkey) == "string":
+            legacy = _redis_json_get(key) or []
+            r.delete(rkey)
+            if isinstance(legacy, list) and legacy:
+                r.rpush(rkey, *[json.dumps(item, ensure_ascii=False) for item in legacy[: FOLLOWUP_MAX_ROWS - 1]])
+        if hasattr(r, "pipeline"):
+            pipe = r.pipeline(transaction=False)
+            pipe.lpush(rkey, payload)
+            pipe.ltrim(rkey, 0, FOLLOWUP_MAX_ROWS - 1)
+            pipe.expire(rkey, 365 * 86400)
+            pipe.execute()
+        else:
+            r.lpush(rkey, payload)
+            r.ltrim(rkey, 0, FOLLOWUP_MAX_ROWS - 1)
+            r.expire(rkey, 365 * 86400)
+    except Exception:
+        import logging
+        logging.getLogger("eval_dashboard.organ_core").debug("redis followup lpush failed", exc_info=True)
+    try:
+        r.hset(_rk(FOLLOWUP_LATEST_HASH), _followup_field(organ_id, garden_id), payload)
     except Exception:
         import logging
         logging.getLogger("eval_dashboard.organ_core").debug("redis json set failed", exc_info=True)

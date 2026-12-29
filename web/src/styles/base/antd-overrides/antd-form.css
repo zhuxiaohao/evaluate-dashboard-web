@@ -6,7 +6,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
-  padding: 14px 18px 15px;
+  padding: var(--space-4);
 }
 
 .filter-panel__head {

@@ -226,7 +226,7 @@ export default function RiskAlertPanel({
     downloadCsv(
       rows,
       [
-        { title: '所属机构', render: (r) => r.organName || `园所#${r.organId}` },
+        { title: '所属机构', render: (r) => r.organName || `机构#${r.organId}` },
         { title: '园所', render: (r) => r.gardenName || '' },
         { title: '负责人', render: (r) => r.salesperson || '未分配' },
         { title: '城市', render: (r) => r.cityName || '' },

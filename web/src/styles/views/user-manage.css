@@ -115,8 +115,8 @@
   flex-direction: column;
   gap: var(--space-3);
   transition:
-    border-color 180ms var(--ease-ui),
-    box-shadow 180ms var(--ease-ui);
+    border-color var(--dur-mid) var(--ease-ui),
+    box-shadow var(--dur-mid) var(--ease-ui);
 }
 
 .user-manage-mobile-card__head {
@@ -164,8 +164,8 @@
   border: 1px solid var(--border);
   background: var(--surface-solid);
   transition:
-    border-color 180ms var(--ease-ui),
-    background-color 180ms var(--ease-ui);
+    border-color var(--dur-mid) var(--ease-ui),
+    background-color var(--dur-mid) var(--ease-ui);
 }
 
 .user-manage-perm-group__head {
@@ -194,13 +194,27 @@
   border-left: 3px solid transparent;
   background: var(--surface-solid);
   transition:
-    border-color 180ms var(--ease-ui),
-    background-color 180ms var(--ease-ui);
+    border-color var(--dur-fast) var(--ease-ui),
+    background-color var(--dur-fast) var(--ease-ui),
+    transform var(--dur-fast) var(--ease-ui);
 }
 
-.user-manage-perm-item:hover {
-  border-color: var(--spotlight-border);
-  background: var(--surface-subtle);
+@media (hover: hover) {
+  .user-manage-perm-item:hover {
+    border-color: var(--spotlight-border);
+    background: var(--surface-subtle);
+  }
+}
+
+.user-manage-perm-item:active {
+  transform: scale(var(--press-scale-card));
+}
+
+.user-manage-perm-item:focus-visible,
+.user-manage-perm-item:has(:focus-visible) {
+  border-color: var(--brand);
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 
 .user-manage-perm-item--checked {

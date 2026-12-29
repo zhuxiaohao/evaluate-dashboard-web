@@ -35,7 +35,7 @@ export const PRINCIPAL_GLOSSARY_ITEMS: PrincipalGlossaryItem[] = [
   {
     term: '园所数字化健康分',
     plainMeaning:
-      '综合教师登录、模块覆盖广度、人均产出与活跃时长计算的 0~100 分参考指数，用于评估本园数字化保教常态化水平。',
+      '综合教师登录与活跃占比、保教模块产出、模块覆盖广度、AI 辅教与成长档案使用计算的 0~100 分参考指数，用于评估本园数字化保教常态化水平。',
     source: '园所日均健康评估模型',
   },
   {

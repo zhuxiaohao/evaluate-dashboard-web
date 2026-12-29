@@ -3,12 +3,8 @@ from __future__ import annotations
 
 import contextlib
 import contextvars
-import hashlib
 import logging
-import json
 import threading
-import time
-from collections import OrderedDict
 from typing import Any
 from collections.abc import Iterator
 from urllib.parse import urlparse
@@ -33,13 +29,6 @@ WEBHOOK_ALLOWED_HOSTS = {
 
 _redis_client: redis.Redis | None = None
 _redis_lock = threading.Lock()
-_session_cache: OrderedDict[str, tuple[float, dict | None]] = OrderedDict()
-_session_lock = threading.Lock()
-_neg_callback_cache: OrderedDict[str, float] = OrderedDict()
-_neg_callback_lock = threading.Lock()
-SESSION_CACHE_TTL = 60
-SESSION_CACHE_MAXSIZE = 2048
-NEG_CALLBACK_TTL = 15
 _request_is_open: contextvars.ContextVar[bool] = contextvars.ContextVar("auth_request_is_open", default=False)
 
 
@@ -125,34 +114,6 @@ def extract_token(headers: Any) -> str | None:
     return auth
 
 
-def _read_cached_session(token: str) -> dict | None:
-    now = time.monotonic()
-    with _session_lock:
-        item = _session_cache.get(token)
-        if item and item[0] > now:
-            _session_cache.move_to_end(token)
-            return item[1]
-    key = map_redis_key(f"Authorization:login:token-session:{token}")
-    raw = get_redis().get(key)
-    user: dict | None = None
-    if raw:
-        try:
-            unwrapped = unwrap_jackson_typing(json.loads(raw))
-            data_map = unwrapped.get("dataMap") if isinstance(unwrapped, dict) else None
-            candidate = data_map.get("loginUser") if isinstance(data_map, dict) else None
-            if isinstance(candidate, dict) and isinstance(candidate.get("userInfo"), dict):
-                user = candidate
-        except (ValueError, TypeError, AttributeError) as exc:
-            logger.warning("Failed to parse SaSession payload: %s", exc)
-            user = None
-    with _session_lock:
-        _session_cache[token] = (now + SESSION_CACHE_TTL, user)
-        _session_cache.move_to_end(token)
-        while len(_session_cache) > SESSION_CACHE_MAXSIZE:
-            _session_cache.popitem(last=False)
-    return user
-
-
 def resolve_login_user(token: str | None, *, allow_fallback: bool = True) -> dict | None:
     """校验独立账号 Redis 会话令牌有效性（已彻底移除旧 Sa-Token 回退）。"""
     del allow_fallback
@@ -161,39 +122,6 @@ def resolve_login_user(token: str | None, *, allow_fallback: bool = True) -> dic
     from .services import dashboard_auth
 
     return dashboard_auth.read_session(token)
-
-
-def fallback_auth_callback(token: str) -> dict | None:
-    """Redis 不可用时兜底回调 evaluate-auth，并带短期负缓存防 DoS 放大。"""
-    if not settings.auth_callback_url or not token:
-        return None
-    th = hashlib.sha256(token.encode("utf-8", errors="ignore")).hexdigest()[:24]
-    now = time.monotonic()
-    with _neg_callback_lock:
-        exp = _neg_callback_cache.get(th)
-        if exp and exp > now:
-            return None
-    try:
-        import requests
-
-        resp = requests.get(
-            settings.auth_callback_url.rstrip("/") + "/auth/resolveToken",
-            headers={"satoken": token},
-            timeout=3,
-        )
-        if resp.status_code == 200:
-            data = resp.json()
-            user = data.get("data") if isinstance(data, dict) else None
-            if user is not None:
-                return user
-    except Exception as exc:
-        logger.debug("auth fallback callback failed: %s", exc)
-    with _neg_callback_lock:
-        _neg_callback_cache[th] = now + NEG_CALLBACK_TTL
-        _neg_callback_cache.move_to_end(th)
-        while len(_neg_callback_cache) > SESSION_CACHE_MAXSIZE:
-            _neg_callback_cache.popitem(last=False)
-    return None
 
 
 def current_user(headers: Any, *, allow_fallback: bool = True) -> dict | None:
@@ -224,7 +152,15 @@ def apply_data_scope(query: dict, user: dict | None, *, is_open: bool | None = N
     仅显式 is_open=True 或处于 /open/open_scope() 上下文时允许 user=None 放行；
     其余任何缺失用户或角色的情况一律强制 organId=-1 拒绝越权。
     """
+    from .services.common import enforce_max_date_span, parse_int_param
+
     q = dict(query or {})
+    for id_key in ("organId", "gardenId", "classId", "teacherId", "courseId", "activityId"):
+        if q.get(id_key) not in (None, ""):
+            q[id_key] = parse_int_param(q[id_key], id_key)
+    enforce_max_date_span(q.get("startDate"), q.get("endDate"))
+    enforce_max_date_span(q.get("currStartDate"), q.get("currEndDate"))
+    enforce_max_date_span(q.get("prevStartDate"), q.get("prevEndDate"))
     effective_open = _request_is_open.get() if is_open is None else is_open
     if user is None:
         if not effective_open:
@@ -325,14 +261,16 @@ def require_user_manage_auth(user: dict | None) -> None:
     raise HTTPException(status_code=403, detail="无权限访问用户管理")
 
 
-def require_menu_permission(user: dict | None, *allowed_menus: str) -> None:
-    """校验独立账号是否具备指定菜单权限（SUPER_ADMIN 自动放行）。"""
+def require_menu_permission(user: dict | None, *allowed_menus: str, allow_principal: bool = False) -> None:
+    """校验独立账号是否具备指定菜单权限（SUPER_ADMIN 自动放行；allow_principal=True 时放行 PRINCIPAL）。"""
     from fastapi import HTTPException
 
     if user is None:
         raise HTTPException(status_code=401, detail="请先登录")
     role = str(user.get("role") or "")
     if role == "SUPER_ADMIN":
+        return
+    if allow_principal and role == "PRINCIPAL":
         return
     perms = set(user.get("menuPermissions") or [])
     if any(menu in perms for menu in allowed_menus):

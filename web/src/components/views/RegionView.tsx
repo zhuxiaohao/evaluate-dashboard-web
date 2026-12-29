@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button, Input, Segmented, Select, Table, Tag } from 'antd'
 import { ArrowLeftOutlined } from '@ant-design/icons'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
@@ -377,12 +377,16 @@ export default function RegionView({
     }
   }, [cityRows, metric, metricOption, palette, tooltip, isSmallScreen])
 
-  const provinceMapRef = useEChart(provinceMapOption, (params) => {
-    const name = typeof params.name === 'string' ? params.name : ''
-    if (name && validProvinces.some((p) => p.name === name)) {
-      setSelectedProvince((prev) => (prev === name ? null : name))
-    }
-  })
+  const provinceMapRef = useEChart(
+    provinceMapOption,
+    (params) => {
+      const name = typeof params.name === 'string' ? params.name : ''
+      if (name && validProvinces.some((p) => p.name === name)) {
+        setSelectedProvince((prev) => (prev === name ? null : name))
+      }
+    },
+    { preserveZoom: true, zoomKey: isSmallScreen ? 'sm' : 'lg' },
+  )
 
   const provinceBarRef = useEChart(provinceBarOption, (params) => {
     const idx = typeof params.dataIndex === 'number' ? params.dataIndex : -1
@@ -399,7 +403,7 @@ export default function RegionView({
     }
   })
 
-  const cityChartSizeClass =
+  const targetCityChartSizeClass =
     cityRows.length <= 5
       ? 'region-city-chart--sm'
       : cityRows.length <= 9
@@ -407,6 +411,25 @@ export default function RegionView({
         : cityRows.length <= 13
           ? 'region-city-chart--lg'
           : 'region-city-chart--xl'
+  const [cityChartSizeClass, setCityChartSizeClass] = useState(targetCityChartSizeClass)
+  const hadCityRowsRef = useRef(cityRows.length > 0)
+
+  useEffect(() => {
+    if (cityRows.length === 0) {
+      hadCityRowsRef.current = false
+      return
+    }
+    if (!hadCityRowsRef.current) {
+      hadCityRowsRef.current = true
+      setCityChartSizeClass(targetCityChartSizeClass)
+      return
+    }
+    if (targetCityChartSizeClass === cityChartSizeClass) return
+    const timer = window.setTimeout(() => {
+      setCityChartSizeClass(targetCityChartSizeClass)
+    }, 400)
+    return () => window.clearTimeout(timer)
+  }, [cityRows.length, targetCityChartSizeClass, cityChartSizeClass])
 
   return (
     <div className="cockpit-shell">
@@ -430,7 +453,7 @@ export default function RegionView({
 
       <div className="view-summary-strip">
         <div className="view-summary-strip__metrics">
-          <span className="view-summary-strip__item stagger-in" style={{ '--stagger-i': 0 } as CSSProperties}>
+          <span className="view-summary-strip__item stagger-in stagger-0">
             覆盖省份：
             {isInitialLoading ? (
               <KpiSkeleton />
@@ -443,7 +466,7 @@ export default function RegionView({
               </>
             )}
           </span>
-          <span className="view-summary-strip__item stagger-in" style={{ '--stagger-i': 1 } as CSSProperties}>
+          <span className="view-summary-strip__item stagger-in stagger-1">
             覆盖园所：
             {isInitialLoading ? (
               <KpiSkeleton />
@@ -456,7 +479,7 @@ export default function RegionView({
               </>
             )}
           </span>
-          <span className="view-summary-strip__item stagger-in" style={{ '--stagger-i': 2 } as CSSProperties}>
+          <span className="view-summary-strip__item stagger-in stagger-2">
             活跃园所：
             {isInitialLoading ? (
               <KpiSkeleton />
@@ -496,7 +519,7 @@ export default function RegionView({
       </div>
 
       <div className="region-map-grid">
-        <div className="cockpit-panel panel-stagger-in" style={{ '--stagger-i': 1 } as CSSProperties}>
+        <div className="cockpit-panel panel-stagger-in stagger-1">
           <div className="cockpit-panel__header">
             <div>
               <div className="cockpit-panel__title">全国{metricOption.label}地图热力（省级）</div>
@@ -530,7 +553,7 @@ export default function RegionView({
             <div ref={provinceMapRef} className="region-map-chart" />
           )}
         </div>
-        <div className="cockpit-panel panel-stagger-in" style={{ '--stagger-i': 1 } as CSSProperties}>
+        <div className="cockpit-panel panel-stagger-in stagger-1">
           <div className="cockpit-panel__header">
             <div>
               <div className="cockpit-panel__title">省份{metricOption.label}排行 TOP15</div>
@@ -547,7 +570,7 @@ export default function RegionView({
         </div>
       </div>
 
-      <div className="cockpit-panel panel-stagger-in" style={{ '--stagger-i': 2 } as CSSProperties}>
+      <div className="cockpit-panel panel-stagger-in stagger-2">
         <div className="cockpit-panel__header">
           <div>
             <div className="cockpit-panel__title">
@@ -576,7 +599,7 @@ export default function RegionView({
         )}
       </div>
 
-      <div className="cockpit-panel panel-stagger-in" style={{ '--stagger-i': 3 } as CSSProperties}>
+      <div className="cockpit-panel panel-stagger-in stagger-3">
         <div className="cockpit-panel__header">
           <div>
             <div className="cockpit-panel__title">

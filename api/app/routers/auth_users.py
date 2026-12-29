@@ -35,7 +35,7 @@ def _parse_status_param(raw_status: Any) -> int:
     raise HTTPException(status_code=400, detail="状态参数仅支持 0（禁用）或 1（启用）")
 
 
-@router.post(["/auth/login", "/system/auth/login"])
+@router.post("/auth/login")
 def auth_login(request: Request, body: dict[str, Any] = Body(...)):
     """独立账号密码登录。"""
     result = dashboard_auth.login_with_password(
@@ -46,7 +46,7 @@ def auth_login(request: Request, body: dict[str, Any] = Body(...)):
     return ok(result, msg="登录成功")
 
 
-@router.post(["/auth/logout", "/system/auth/logout"])
+@router.post("/auth/logout")
 def auth_logout(request: Request):
     """注销当前会话。"""
     token = extract_token(request.headers)
@@ -55,7 +55,7 @@ def auth_logout(request: Request):
     return ok(True, msg="已退出登录")
 
 
-@router.post(["/auth/refreshToken", "/system/auth/refreshToken"])
+@router.post("/auth/refreshToken")
 def auth_refresh_token(request: Request):
     """校验当前令牌有效后签发新令牌。"""
     user = require_login(request.headers, allow_guest=False)
@@ -70,7 +70,7 @@ def auth_refresh_token(request: Request):
     return ok({"token": new_token, "expiresIn": dashboard_auth.TOKEN_TTL_SECONDS, "user": user_vo})
 
 
-@router.get(["/auth/me", "/system/auth/me"])
+@router.get("/auth/me")
 def auth_me(request: Request):
     """返回当前登录用户的最新资料与实时菜单权限。"""
     user = require_login(request.headers, allow_guest=False)
@@ -83,7 +83,7 @@ def auth_me(request: Request):
     return ok(user_vo)
 
 
-@router.post(["/auth/changePassword", "/system/auth/changePassword"])
+@router.post("/auth/changePassword")
 def auth_change_password(request: Request, body: dict[str, Any] = Body(...)):
     """当前登录用户修改密码。"""
     user = require_login(request.headers, allow_guest=False)
@@ -97,7 +97,7 @@ def auth_change_password(request: Request, body: dict[str, Any] = Body(...)):
     return ok(user_vo, msg="密码修改成功")
 
 
-@router.get(["/users/menuCatalog", "/system/users/menuCatalog"])
+@router.get("/users/menuCatalog")
 def users_menu_catalog(request: Request):
     """返回权威菜单目录与角色默认菜单模板。"""
     user = require_login(request.headers, allow_guest=False)
@@ -111,7 +111,7 @@ def users_menu_catalog(request: Request):
     )
 
 
-@router.get(["/users", "/system/users"])
+@router.get("/users")
 def users_list(
     request: Request,
     keyword: str = Query(default=""),
@@ -134,7 +134,7 @@ def users_list(
     )
 
 
-@router.post(["/users", "/system/users"])
+@router.post("/users")
 def users_create(request: Request, body: dict[str, Any] = Body(...)):
     """开通新账号。"""
     user = require_login(request.headers, allow_guest=False)
@@ -147,7 +147,7 @@ def users_create(request: Request, body: dict[str, Any] = Body(...)):
     return ok(created, msg="账号开通成功")
 
 
-@router.put(["/users/{user_id}", "/system/users/{user_id}"])
+@router.put("/users/{user_id}")
 def users_update(request: Request, user_id: int, body: dict[str, Any] = Body(...)):
     """编辑账号基础资料与角色。"""
     user = require_login(request.headers, allow_guest=False)
@@ -161,7 +161,7 @@ def users_update(request: Request, user_id: int, body: dict[str, Any] = Body(...
     return ok(updated, msg="账号信息已更新")
 
 
-@router.put(["/users/{user_id}/permissions", "/system/users/{user_id}/permissions"])
+@router.put("/users/{user_id}/permissions")
 def users_update_permissions(request: Request, user_id: int, body: dict[str, Any] = Body(...)):
     """更新账号菜单权限并热刷新在线会话。"""
     user = require_login(request.headers, allow_guest=False)
@@ -174,7 +174,7 @@ def users_update_permissions(request: Request, user_id: int, body: dict[str, Any
     return ok(updated, msg="菜单权限已更新")
 
 
-@router.put(["/users/{user_id}/status", "/system/users/{user_id}/status"])
+@router.put("/users/{user_id}/status")
 def users_update_status(request: Request, user_id: int, body: dict[str, Any] = Body(...)):
     """启用/禁用账号，禁用后立即踢下线。"""
     user = require_login(request.headers, allow_guest=False)
@@ -189,7 +189,7 @@ def users_update_status(request: Request, user_id: int, body: dict[str, Any] = B
     return ok(updated, msg="账号状态已更新")
 
 
-@router.post(["/users/{user_id}/resetPassword", "/system/users/{user_id}/resetPassword"])
+@router.post("/users/{user_id}/resetPassword")
 def users_reset_password(request: Request, user_id: int, body: dict[str, Any] = Body(...)):
     """管理员重置指定账号密码并踢出所有在线终端。"""
     user = require_login(request.headers, allow_guest=False)
@@ -203,7 +203,7 @@ def users_reset_password(request: Request, user_id: int, body: dict[str, Any] = 
     return ok(updated, msg="密码已重置")
 
 
-@router.delete(["/users/{user_id}", "/system/users/{user_id}"])
+@router.delete("/users/{user_id}")
 def users_delete(request: Request, user_id: int):
     """删除账号并清理在线会话。"""
     user = require_login(request.headers, allow_guest=False)

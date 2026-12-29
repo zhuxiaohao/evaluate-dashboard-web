@@ -1,6 +1,17 @@
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { useEChart, type EChartOption } from '../dashboard/echarts'
+
+const ScreenPanelFocusedContext = createContext(false)
 
 function formatClock(date: Date): string {
   return date.toLocaleTimeString('zh-CN', {
@@ -40,11 +51,15 @@ export function Clock() {
 export function ScreenChart({
   option,
   onClick,
+  disableAnimation,
 }: {
   option: EChartOption | null
   onClick?: (params: Record<string, unknown>) => void
+  disableAnimation?: boolean
 }) {
-  const chartRef = useEChart(option, onClick)
+  const panelFocused = useContext(ScreenPanelFocusedContext)
+  const shouldDisableAnimation = disableAnimation ?? panelFocused
+  const chartRef = useEChart(option, onClick, shouldDisableAnimation ? { disableAnimation: true } : undefined)
   if (!option) return <div className="screen-empty">暂无数据</div>
   return <div className="screen-chart" ref={chartRef} />
 }
@@ -128,44 +143,46 @@ export function ScreenPanel({
   }, [focused, setFocused])
 
   const panelNode = (
-    <div
-      ref={panelRef}
-      role={focused ? 'dialog' : undefined}
-      aria-modal={focused || undefined}
-      aria-label={focused ? title : undefined}
-      className={`screen-panel${className ? ` ${className}` : ''}${focused ? ' screen-panel--focused' : ''}`}
-    >
-      <div className="screen-panel__head">
-        <h2>{title}</h2>
-        {meta && <span>{meta}</span>}
-        {extra && (
-          <div
-            style={{
-              marginLeft: 'auto',
-              display: 'inline-flex',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: 6,
-              maxWidth: '100%',
-            }}
+    <ScreenPanelFocusedContext.Provider value={focused}>
+      <div
+        ref={panelRef}
+        role={focused ? 'dialog' : undefined}
+        aria-modal={focused || undefined}
+        aria-label={focused ? title : undefined}
+        className={`screen-panel${className ? ` ${className}` : ''}${focused ? ' screen-panel--focused' : ''}`}
+      >
+        <div className="screen-panel__head">
+          <h2>{title}</h2>
+          {meta && <span>{meta}</span>}
+          {extra && (
+            <div
+              style={{
+                marginLeft: 'auto',
+                display: 'inline-flex',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 6,
+                maxWidth: '100%',
+              }}
+            >
+              {extra}
+            </div>
+          )}
+          <button
+            ref={focusBtnRef}
+            type="button"
+            className="screen-panel__focus"
+            style={extra ? { marginLeft: 4 } : undefined}
+            onClick={() => setFocused((value) => !value)}
+            aria-label={focused ? `退出聚焦${title}` : `聚焦查看${title}`}
+            title={focused ? '退出聚焦（Esc）' : '聚焦查看图表'}
           >
-            {extra}
-          </div>
-        )}
-        <button
-          ref={focusBtnRef}
-          type="button"
-          className="screen-panel__focus"
-          style={extra ? { marginLeft: 4 } : undefined}
-          onClick={() => setFocused((value) => !value)}
-          aria-label={focused ? `退出聚焦${title}` : `聚焦查看${title}`}
-          title={focused ? '退出聚焦（Esc）' : '聚焦查看图表'}
-        >
-          {focused ? '⤡' : '⤢'}
-        </button>
+            {focused ? '⤡' : '⤢'}
+          </button>
+        </div>
+        {children}
       </div>
-      {children}
-    </div>
+    </ScreenPanelFocusedContext.Provider>
   )
 
   if (focused && typeof document !== 'undefined') {

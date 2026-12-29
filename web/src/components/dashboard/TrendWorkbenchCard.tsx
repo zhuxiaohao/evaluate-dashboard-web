@@ -44,10 +44,10 @@ const PERIOD_AVG_LABEL: Record<TimeUnit, string> = {
 /** 趋势工作台：平铺展示全部 8 个分析视角 */
 const TREND_OPTIONS: { label: string; value: TrendMode }[] = [
   { label: '模块操作', value: 'behavior' },
-  { label: '日活登录', value: 'dauVsLogin' },
+  { label: '日活对比', value: 'dauVsLogin' },
   { label: '周期环比', value: 'wow' },
   { label: '活跃时长', value: 'activity' },
-  { label: '登录趋势', value: 'liveLogin' },
+  { label: '实时登录', value: 'liveLogin' },
   { label: '用户对比', value: 'compare' },
   { label: '产出峰值', value: 'output' },
   { label: '照片视频', value: 'media' },
@@ -68,9 +68,11 @@ export default function TrendWorkbenchCard({
   const { isDark } = useChartPalette()
   const [wowLoading, setWowLoading] = useState(false)
   const [wowError, setWowError] = useState<string | null>(null)
+  const [wowRetryKey, setWowRetryKey] = useState(0)
   const [liveLoginData, setLiveLoginData] = useState<OrganLoginTrendVO[]>([])
   const [liveLoginLoading, setLiveLoginLoading] = useState(false)
   const [liveLoginError, setLiveLoginError] = useState<string | null>(null)
+  const [liveLoginRetryKey, setLiveLoginRetryKey] = useState(0)
   const [wowData, setWowData] = useState<{
     currTrend: OrganModuleTrendVO[]
     prevTrend: OrganModuleTrendVO[]
@@ -108,7 +110,7 @@ export default function TrendWorkbenchCard({
       .catch((err: unknown) => {
         if (cancelled || controller.signal.aborted || isAbortLikeError(err)) return
         setLiveLoginData([])
-        setLiveLoginError(`登录趋势加载失败：${messageOf(err)}`)
+        setLiveLoginError(`实时登录加载失败：${messageOf(err)}`)
       })
       .finally(() => {
         if (!cancelled) setLiveLoginLoading(false)
@@ -118,7 +120,7 @@ export default function TrendWorkbenchCard({
       controller.abort()
       setLiveLoginLoading(false)
     }
-  }, [mode, queryParams, timeUnit, refreshKey, authOnly])
+  }, [mode, queryParams, timeUnit, refreshKey, authOnly, liveLoginRetryKey])
 
   useEffect(() => {
     if (mode !== 'wow') {
@@ -196,7 +198,13 @@ export default function TrendWorkbenchCard({
           setWowError(null)
           setWowData(payload)
         } else {
-          setWowError('周期环比对比数据加载失败，请稍后重试')
+          const reasons = [ct, pt, ca, pa]
+            .filter((res): res is PromiseRejectedResult => res.status === 'rejected')
+            .map((res) => messageOf(res.reason))
+            .filter(Boolean)
+          setWowError(
+            `周期环比对比数据加载失败${reasons.length ? `：${Array.from(new Set(reasons)).join('；')}` : '，请稍后重试'}`,
+          )
           setWowData(null)
         }
       })
@@ -208,7 +216,7 @@ export default function TrendWorkbenchCard({
       controller.abort()
       setWowLoading(false)
     }
-  }, [mode, queryParams, timeUnit, refreshKey, authOnly])
+  }, [mode, queryParams, timeUnit, refreshKey, authOnly, wowRetryKey])
 
   const sorted = useMemo(() => [...trend].sort((a, b) => a.statPeriod.localeCompare(b.statPeriod)), [trend])
 
@@ -252,7 +260,7 @@ export default function TrendWorkbenchCard({
     }
   }, [sorted])
 
-  /** 家长活跃（网关日活口径）：按统计周期索引，供「实时登录走势」「活跃与时长」叠加家长曲线 */
+  /** 家长活跃（网关日活口径）：按统计周期索引，供「实时登录」「活跃时长」叠加家长曲线 */
   const parentActiveByPeriod = useMemo(
     () => new Map(activityTrend.map((item) => [String(item.statPeriod), asNumber(item.activeParents)])),
     [activityTrend],
@@ -303,10 +311,13 @@ export default function TrendWorkbenchCard({
   // 弹窗里是第二份实例：静默渲染避免与 Modal 缩放叠出双重晃动
   const chartRefZoom = useEChart(option, undefined, { preserveZoom: true, zoomKey, disableAnimation: true })
 
+  const isFetching = loading || (mode === 'wow' && wowLoading) || (mode === 'liveLogin' && liveLoginLoading)
+
   return zoom.wrap((expanded) => (
     <div
       className={`cockpit-panel lux-card${expanded ? '' : ' panel-stagger-in'}`}
       style={{ '--stagger-i': 1 } as CSSProperties}
+      aria-busy={isFetching}
     >
       <div className="cockpit-panel__header">
         <div>
@@ -382,8 +393,7 @@ export default function TrendWorkbenchCard({
         </div>
       </div>
 
-      {(loading || (mode === 'wow' && wowLoading) || (mode === 'liveLogin' && liveLoginLoading)) &&
-      !option ? (
+      {isFetching && !option ? (
         <SkeletonRows rows={5} />
       ) : (mode === 'wow' && wowError) || (mode === 'liveLogin' && liveLoginError) ? (
         <Alert
@@ -394,7 +404,14 @@ export default function TrendWorkbenchCard({
             <Button
               size="small"
               type="primary"
-              onClick={() => (onRefresh ? onRefresh() : window.location.reload())}
+              onClick={() => {
+                if (mode === 'wow') {
+                  wowCacheRef.current = null
+                  setWowRetryKey((k) => k + 1)
+                } else {
+                  setLiveLoginRetryKey((k) => k + 1)
+                }
+              }}
             >
               重试
             </Button>
@@ -416,7 +433,10 @@ export default function TrendWorkbenchCard({
           }
         />
       ) : (
-        <div ref={expanded ? chartRefZoom : chartRef} className="cockpit-zoom-fill trend-workbench-chart" />
+        <div
+          ref={expanded ? chartRefZoom : chartRef}
+          className={`cockpit-zoom-fill trend-workbench-chart${isFetching ? ' ui-refetching' : ''}`}
+        />
       )}
     </div>
   ))

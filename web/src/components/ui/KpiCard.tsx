@@ -95,10 +95,10 @@ export default function KpiCard({
         {showSkeleton ? (
           <KpiSkeleton />
         ) : (
-          <>
+          <span className="kpi-card__content">
             {numericValue !== undefined ? <AnimatedNumber value={numericValue} decimals={decimals} /> : value}
             {unit && <span className="kpi-unit">{unit}</span>}
-          </>
+          </span>
         )}
       </div>
 

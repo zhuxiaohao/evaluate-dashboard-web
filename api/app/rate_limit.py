@@ -43,10 +43,28 @@ def _client_ip(headers, client_host: str | None) -> str:
     return peer
 
 
+_HEAVY_QUERY_PATHS = frozenset({
+    "/organ/statistics/cockpitInsights",
+    "/organ/statistics/periodCompare",
+    "/organ/statistics/organComparePage",
+    "/organ/statistics/organMatrix",
+    "/organ/statistics/healthDelta",
+    "/organ/statistics/principalGardenCompare",
+    "/organ/statistics/zhjx/contentTree",
+    "/organ/statistics/zhjx/records",
+    "/activity/stat/activeUsers",
+})
+
+
 def resolve_rate_limit_rule(path: str, method: str | None = None) -> tuple[str, int]:
     """按归一化路由路径匹配限流桶名与每分钟上限。"""
     if path in ("/auth/login", "/system/auth/login"):
         return "auth_login", 30
+    if (
+        path in ("/auth/changePassword", "/system/auth/changePassword", "/auth/refreshToken", "/system/auth/refreshToken")
+        or ((path.startswith("/users/") or path.startswith("/system/users/")) and path.endswith("/resetPassword"))
+    ):
+        return "auth_sensitive", 10
     if (
         (path == "/users" or path.startswith("/users/") or path == "/system/users" or path.startswith("/system/users/"))
         and (method is None or method.upper() in ("POST", "PUT", "PATCH", "DELETE"))
@@ -54,10 +72,15 @@ def resolve_rate_limit_rule(path: str, method: str | None = None) -> tuple[str, 
         return "users_admin", 30
     if path.startswith("/organ/statistics/export"):
         return "export", settings.rate_limit_export_per_min
-    if path in ("/organ/statistics/syncDailyStat", "/organ/statistics/triggerDigestPreview"):
+    if (
+        path in ("/organ/statistics/syncDailyStat", "/organ/statistics/triggerDigestPreview", "/organ/statistics/riskWebhook/test")
+        or (path == "/organ/statistics/riskWebhook" and (method is None or method.upper() == "POST"))
+    ):
         return "admin", settings.rate_limit_admin_per_min
     if path.endswith("/open"):
         return "open", settings.rate_limit_open_per_min
+    if path in _HEAVY_QUERY_PATHS:
+        return "heavy_query", 30
     return "default", settings.rate_limit_default_per_min
 
 

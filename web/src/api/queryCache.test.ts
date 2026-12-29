@@ -65,4 +65,28 @@ describe('fetchWithCache 查询缓存', () => {
     const pAfter = await fetchWithCache('k-stale-write', () => Promise.resolve('should-not-call'))
     expect(pAfter).toBe('fresh')
   })
+
+  it('ttlMs <= 0 分支绕过缓存并透传 controller.signal 响应外部 abort', async () => {
+    const outer = new AbortController()
+    let receivedSignal: AbortSignal | undefined
+    const loader = vi.fn(
+      (sig: AbortSignal) =>
+        new Promise<string>((_resolve, reject) => {
+          receivedSignal = sig
+          sig.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), {
+            once: true,
+          })
+        }),
+    )
+
+    const p = fetchWithCache('k-nocache', loader, 0, outer.signal)
+    expect(loader).toHaveBeenCalledTimes(1)
+    expect(receivedSignal).toBeDefined()
+    expect(receivedSignal).not.toBe(outer.signal)
+    expect(receivedSignal?.aborted).toBe(false)
+
+    outer.abort()
+    expect(receivedSignal?.aborted).toBe(true)
+    await expect(p).rejects.toMatchObject({ name: 'AbortError' })
+  })
 })

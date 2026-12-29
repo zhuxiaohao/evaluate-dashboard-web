@@ -21,9 +21,14 @@ _EXPORT_SEM = threading.Semaphore(2)
 
 
 def _safe_excel_text(value: object) -> str:
-    """防公式注入：以 = + - @ \\t \\r 开头的文本前加单引号，按纯文本写入。"""
+    """防公式注入：以 = + - @ \\t \\r \\n 或空白后接公式字符开头的文本前加单引号，按纯文本写入。"""
     text = str(value)
-    if text and text[0] in ("=", "+", "-", "@", "\t", "\r"):
+    if not text:
+        return text
+    stripped = text.lstrip()
+    if text[0] in ("=", "+", "-", "@", "\t", "\r", "\n") or (
+        stripped and stripped[0] in ("=", "+", "-", "@")
+    ):
         return f"'{text}"
     return text
 
@@ -118,7 +123,10 @@ def _multi_sheet_excel_response(sheets: list[dict], filename_prefix: str) -> Res
                 if val is None or val == "":
                     ws.write_blank(r, c, None, fmt)
                 elif col_type in ("num", "float", "pct") and isinstance(val, (int, float)) and not isinstance(val, bool):
-                    ws.write_number(r, c, float(val), fmt)
+                    if math.isfinite(float(val)):
+                        ws.write_number(r, c, float(val), fmt)
+                    else:
+                        ws.write_blank(r, c, None, fmt)
                 else:
                     ws.write_string(r, c, _safe_excel_text(val), fmt)
         ws.freeze_panes(1, 0)

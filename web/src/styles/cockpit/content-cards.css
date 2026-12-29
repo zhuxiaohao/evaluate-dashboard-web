@@ -136,12 +136,20 @@
 
 .insight-metric--clickable {
   cursor: pointer;
-  transition: background-color 140ms ease-out;
+  transition: background-color var(--dur-fast) var(--ease-ui);
 }
 @media (hover: hover) {
   .insight-metric--clickable:hover {
     background: rgba(var(--brand-rgb), 0.06);
   }
+}
+.insight-metric--clickable:active {
+  background: rgba(var(--brand-rgb), 0.1);
+}
+.insight-metric--clickable:focus-visible {
+  background: rgba(var(--brand-rgb), 0.06);
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
 }
 
 .insight-metrics__hero .insight-metric:nth-child(2),
@@ -363,7 +371,7 @@
   margin-inline: -6px;
   padding-inline: 6px;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 140ms ease-out;
+  transition: background-color var(--dur-fast) var(--ease-ui);
 }
 @media (hover: hover) {
   .insight-r--clickable:hover {
@@ -411,10 +419,10 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
-    transform 160ms var(--ease-ui),
-    box-shadow 160ms var(--ease-ui),
-    border-color 160ms var(--ease-ui),
-    background-color 160ms var(--ease-ui);
+    transform var(--dur-fast) var(--ease-ui),
+    box-shadow var(--dur-fast) var(--ease-ui),
+    border-color var(--dur-fast) var(--ease-ui),
+    background-color var(--dur-fast) var(--ease-ui);
 }
 @media (hover: hover) {
   .activity-kpi-card--interactive:hover {
@@ -641,14 +649,22 @@
 .insight-pill--clickable {
   cursor: pointer;
   transition:
-    border-color 140ms ease-out,
-    background-color 140ms ease-out;
+    border-color var(--dur-fast) var(--ease-ui),
+    background-color var(--dur-fast) var(--ease-ui);
 }
 @media (hover: hover) {
   .insight-pill--clickable:hover {
     border-color: rgba(var(--brand-rgb), 0.35);
     background: rgba(var(--brand-rgb), 0.05);
   }
+}
+.insight-pill--clickable:active {
+  background: rgba(var(--brand-rgb), 0.1);
+}
+.insight-pill--clickable:focus-visible {
+  border-color: var(--brand);
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 
 .insight-pill__k {

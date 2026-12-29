@@ -3,10 +3,10 @@
    ========================================================================== */
 /* 明细视图分区：标题与内容共用一张卡框，避免标题悬空贴在画布上 */
 .detail-section {
-  padding: 16px 18px 18px;
+  padding: var(--space-4);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
 }
 .detail-section > .section-heading {
@@ -16,7 +16,7 @@
 .detail-section > .panel-card.ant-card {
   border: none;
   box-shadow: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
 }
 
 .section-heading {
@@ -97,7 +97,7 @@
 }
 .panel-card .ant-card-head {
   border-bottom: 1px solid var(--line-soft);
-  padding: 0 18px;
+  padding: 0 var(--space-4);
   min-height: 48px;
 }
 .panel-card .ant-card-head-title {
@@ -107,7 +107,7 @@
   padding: 12px 0;
 }
 .panel-card .ant-card-body {
-  padding: 16px 18px;
+  padding: var(--space-4);
 }
 
 /* ==========================================================================
@@ -116,21 +116,21 @@
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--gap-panel);
 }
 
 .kpi-card {
   position: relative;
   overflow: hidden;
-  padding: 16px 18px 12px;
+  padding: var(--space-4) var(--space-4) var(--space-3);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card), var(--shadow-inset);
   transition:
-    transform 180ms var(--ease-ui),
-    box-shadow 180ms var(--ease-ui),
-    border-color 180ms var(--ease-ui);
+    transform var(--dur-mid) var(--ease-ui),
+    box-shadow var(--dur-mid) var(--ease-ui),
+    border-color var(--dur-mid) var(--ease-ui);
 }
 
 .kpi-card--clickable {
@@ -195,6 +195,7 @@
   position: relative;
   z-index: 1;
   margin-top: 12px;
+  min-height: 32px;
   font-size: 30px;
   font-weight: 700;
   line-height: 1.05;
@@ -203,7 +204,7 @@
 
 @media (max-width: 767px) {
   .kpi-card {
-    padding: 12px 14px;
+    padding: var(--space-3);
   }
   .kpi-card__top {
     flex-wrap: wrap;

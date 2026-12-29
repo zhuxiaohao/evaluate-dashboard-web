@@ -29,13 +29,13 @@ export function buildAntdTheme({ isDark }: BuildAntdThemeParams): ThemeConfig {
       motion: true,
       fontSize: 13,
       fontFamily:
-        "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif",
+        "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif",
       controlHeight: 32,
     },
     components: {
       Card: {
         headerFontSize: 13,
-        paddingLG: 18,
+        paddingLG: 16,
       },
       Table: {
         cellPaddingBlockSM: 9,

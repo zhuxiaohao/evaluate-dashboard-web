@@ -112,10 +112,10 @@
   background: rgba(var(--screen-line-rgb), 0.08);
   -webkit-tap-highlight-color: transparent;
   transition:
-    transform var(--dur-fast) ease-out,
-    color var(--dur-fast) ease-out,
-    border-color var(--dur-fast) ease-out,
-    background-color var(--dur-fast) ease-out;
+    transform var(--dur-fast) var(--ease-ui),
+    color var(--dur-fast) var(--ease-ui),
+    border-color var(--dur-fast) var(--ease-ui),
+    background-color var(--dur-fast) var(--ease-ui);
 }
 .screen-meta__btn.ant-btn:not(:disabled):active {
   transform: scale(var(--press-scale-btn));
@@ -212,7 +212,7 @@
   display: flex;
   flex-direction: column;
   padding: var(--space-4);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   border: 1px solid rgba(var(--screen-line-rgb), 0.16);
   background: var(--screen-panel);
 }
@@ -297,8 +297,8 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
-    border-color 160ms ease-out,
-    background-color 160ms ease-out;
+    border-color var(--dur-fast) var(--ease-ui),
+    background-color var(--dur-fast) var(--ease-ui);
 }
 @media (hover: hover) {
   .screen-rank-item:hover {
@@ -415,6 +415,7 @@
   display: block;
   height: 100%;
   border-radius: var(--radius-pill);
+  transition: width 280ms var(--ease);
 }
 .screen-fh__summary {
   display: flex;
@@ -439,6 +440,7 @@
 .screen-tier-bar i {
   display: block;
   height: 100%;
+  transition: width 280ms var(--ease);
 }
 .screen-tier-grid {
   display: grid;
@@ -570,7 +572,7 @@
   gap: 12px;
 }
 .screen-root--mobile .screen-panel {
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   padding: 12px;
 }
 .screen-root--mobile .screen-panel__head {
@@ -722,7 +724,7 @@
   color: var(--ink);
   font-size: 12px;
   line-height: 1.6;
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
 .glossary-empty {
   padding: 24px;
@@ -842,8 +844,8 @@
   opacity: 0;
   -webkit-tap-highlight-color: transparent;
   transition:
-    opacity 0.16s var(--ease-ui),
-    transform 150ms ease-out;
+    opacity var(--dur-fast) var(--ease-ui),
+    transform var(--dur-fast) var(--ease-ui);
 }
 .screen-panel__focus:not(:disabled):active {
   transform: scale(var(--press-scale-btn));
@@ -864,6 +866,24 @@
 :root .app-topbar:not(.app-topbar--light) .topbar-icon-btn:focus-visible {
   outline-color: var(--screen-brand);
 }
+@keyframes screenFocusIn {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes screenBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 .screen-panel--focused {
   position: fixed;
   inset: 32px;
@@ -873,9 +893,10 @@
   color: var(--screen-text);
   background: var(--screen-panel);
   border: 1px solid var(--screen-line);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   padding: 16px 20px;
   box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8);
+  animation: screenFocusIn var(--dur-mid) var(--ease-ui) both;
 }
 .screen-panel--focused .screen-panel__focus {
   opacity: 1;
@@ -890,6 +911,7 @@
   z-index: 119;
   background: rgba(3, 8, 18, 0.82);
   cursor: zoom-out;
+  animation: screenBackdropIn var(--dur-fast) var(--ease-ui) both;
 }
 
 /* 运营简报打印：仅在打开简报弹窗时输出当前 Modal，其余页面保持整页可打印 */

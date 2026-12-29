@@ -35,7 +35,7 @@ interface AppHeaderProps {
   pendingMode?: ViewMode | null
   /** 当前视图一句话说明（挂载于 h1 title 属性） */
   viewHint?: string
-  /** 样本总数（仅 needMatrix 视图传入，显示于标题右侧胶囊） */
+  /** 样本总数（仅 detail 等矩阵视图传入，显示于标题右侧胶囊） */
   sampleCount?: number | null
   onViewModeChange: (mode: ViewMode) => void
   onRefresh: () => void
@@ -201,7 +201,7 @@ function AppHeaderComponent({
           {
             key: 'ops',
             icon: <CloudSyncOutlined />,
-            label: '同步与运维',
+            label: VIEW_LABELS.ops,
             onClick: () => onViewModeChange('ops'),
           },
         ]

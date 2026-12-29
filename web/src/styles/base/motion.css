@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Design System 2.0 微动效、玻璃卡片与无障碍降级体系
+   Design System 2.0 微动效与实色卡片反馈体系（不屏蔽核心动效）
    ========================================================================== */
 @keyframes staggerFadeUp {
   from {
@@ -26,6 +26,36 @@
 .stagger-in {
   animation: staggerFadeUp 240ms var(--ease) backwards;
   animation-delay: min(calc(var(--stagger-i, 0) * 25ms), 75ms);
+}
+
+.stagger-0 {
+  --stagger-i: 0;
+}
+.stagger-1 {
+  --stagger-i: 1;
+}
+.stagger-2 {
+  --stagger-i: 2;
+}
+.stagger-3 {
+  --stagger-i: 3;
+}
+
+@keyframes kpiSparkFade {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.kpi-spark--fade {
+  animation: kpiSparkFade var(--dur-mid) var(--ease-ui) backwards;
+}
+
+.kpi-card__content {
+  animation: viewEnter var(--dur-fast) var(--ease-ui) backwards;
 }
 
 @keyframes funnelScaleX {

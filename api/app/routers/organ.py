@@ -52,59 +52,100 @@ async def _json_dict(request: Request, *, allow_empty: bool = False) -> dict:
 # ---------- 园所核心统计 ----------
 @router.get(["/organ/statistics/salespersonSummary", "/organ/statistics/salespersonSummary/open"])
 def salesperson_summary(request: Request):
-    return ok(organ_core.salesperson_summary(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "overview", "detail", "risk", "screen", "ownerBoard")
+    return ok(organ_core.salesperson_summary(_q(request), user))
 
 
 @router.get(["/organ/statistics/organMatrix", "/organ/statistics/organMatrix/open"])
 def organ_matrix(request: Request):
-    return table(**organ_core.organ_matrix(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(
+            user, "overview", "content", "detail", "risk", "screen",
+            "zhjx", "onboarding", "crossModule", "compare",
+        )
+    return table(**organ_core.organ_matrix(_q(request), user))
 
 
 @router.get(["/organ/statistics/organMatrixRow", "/organ/statistics/organMatrixRow/open"])
 def organ_matrix_row(request: Request):
-    return ok(organ_core.organ_matrix_row(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(
+            user, "overview", "content", "detail", "risk", "screen",
+            "zhjx", "onboarding", "crossModule", "compare", allow_principal=True,
+        )
+    return ok(organ_core.organ_matrix_row(_q(request), user))
 
 
 @router.get(["/organ/statistics/funnel", "/organ/statistics/funnel/open"])
 def funnel(request: Request):
-    return ok(organ_core.funnel(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "overview", "screen")
+    return ok(organ_core.funnel(_q(request), user))
 
 
 @router.get(["/organ/statistics/trend", "/organ/statistics/trend/open"])
 def trend(request: Request):
-    return ok(organ_core.module_trend(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "overview", "detail", "risk", "screen", allow_principal=True)
+    return ok(organ_core.module_trend(_q(request), user))
 
 
 @router.get(["/organ/statistics/loginTrend", "/organ/statistics/loginTrend/open"])
 def login_trend(request: Request):
-    return ok(organ_core.login_trend(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "overview", allow_principal=True)
+    return ok(organ_core.login_trend(_q(request), user))
 
 
 @router.get(["/organ/statistics/healthDelta", "/organ/statistics/healthDelta/open"])
 def health_delta(request: Request):
-    return ok(organ_core.health_delta(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "risk")
+    return ok(organ_core.health_delta(_q(request), user))
 
 
 @router.get(["/organ/statistics/organBenchmark", "/organ/statistics/organBenchmark/open"])
 def organ_benchmark(request: Request):
-    return ok(organ_core.organ_benchmark(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(
+            user, "detail", "risk", "content", "zhjx",
+            "crossModule", "onboarding", "compare", "screen",
+        )
+    return ok(organ_core.organ_benchmark(_q(request), user))
 
 
 @router.get(["/organ/statistics/riskDigest", "/organ/statistics/riskDigest/open"])
 def risk_digest(request: Request):
-    return ok(organ_core.risk_digest(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "risk")
+    return ok(organ_core.risk_digest(_q(request), user))
 
 
 @router.get(["/organ/statistics/onboarding", "/organ/statistics/onboarding/open",
              "/stats/organ/onboarding", "/stats/organ/onboarding/open"])
 def organ_onboarding(request: Request):
-    return ok(onboarding.organ_onboarding(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "onboarding")
+    return ok(onboarding.organ_onboarding(_q(request), user))
 
 
 @router.get(["/organ/statistics/cockpitInsights", "/organ/statistics/cockpitInsights/open"])
 def cockpit_insights(request: Request):
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "overview", "content", "zhjx", "region", "risk", "screen")
     q = _q(request)
-    user = _u(request)
     include_scatter = None
     if "includeScatter" in q:
         include_scatter = str(q["includeScatter"]).lower() not in ("false", "0")
@@ -121,8 +162,10 @@ def cockpit_insights(request: Request):
 
 @router.get(["/organ/statistics/periodCompare", "/organ/statistics/periodCompare/open"])
 def period_compare(request: Request):
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "compare")
     q = _q(request)
-    user = _u(request)
     resp_key, ttl = organ_compare.period_compare_response_key(q, user)
     if not resp_key:
         return ok(organ_compare.period_compare(q, user))
@@ -131,132 +174,227 @@ def period_compare(request: Request):
 
 @router.get(["/organ/statistics/organComparePage", "/organ/statistics/organComparePage/open"])
 def organ_compare_page(request: Request):
-    # 特例：R<TableDataInfo<...>> 多包一层 data，内层同样带 code/msg
-    inner = organ_compare.organ_compare_page(_q(request), _u(request), _q(request))
-    return ok({"code": 200, "msg": "查询成功", **inner})
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "compare")
+    inner = organ_compare.organ_compare_page(_q(request), user, _q(request))
+    return table(**inner)
 
 
 # ---------- 四大模块统计 ----------
 @router.get(["/organ/statistics/zhjx", "/organ/statistics/zhjx/open"])
 def zhjx(request: Request):
-    return ok(organ_content.zhjx_stats(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(
+            user, "zhjx", "content", "detail", "risk",
+            "crossModule", "onboarding", "compare", "screen",
+        )
+    return ok(organ_content.zhjx_stats(_q(request), user))
 
 
 @router.get(["/organ/statistics/zhjxActivities", "/organ/statistics/zhjxActivities/open"])
 def zhjx_activities(request: Request):
-    return ok(organ_content.zhjx_activity_stats(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(
+            user, "zhjx", "content", "detail", "risk",
+            "crossModule", "onboarding", "compare", "screen",
+        )
+    return ok(organ_content.zhjx_activity_stats(_q(request), user))
 
 
 @router.get(["/organ/statistics/zhjxCourses", "/organ/statistics/zhjxCourses/open"])
 def zhjx_courses(request: Request):
-    return ok(organ_content.zhjx_course_stats(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "zhjx", "content")
+    return ok(organ_content.zhjx_course_stats(_q(request), user))
 
 
 @router.get(["/organ/statistics/zhjx/courseGardens", "/organ/statistics/zhjx/courseGardens/open"])
 def zhjx_course_gardens(request: Request):
-    return table(**organ_content.zhjx_course_gardens(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "zhjx", "content")
+    return table(**organ_content.zhjx_course_gardens(_q(request), user))
 
 
 @router.get(["/organ/statistics/zhjx/courseTeachers", "/organ/statistics/zhjx/courseTeachers/open"])
 def zhjx_course_teachers(request: Request):
-    return table(**organ_content.zhjx_course_teachers(_q(request), _u(request), masked=request.url.path.endswith("/open")))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "zhjx", "content")
+    return table(**organ_content.zhjx_course_teachers(_q(request), user, masked=is_open))
 
 
 @router.get(["/organ/statistics/zhjx/hourly", "/organ/statistics/zhjx/hourly/open"])
 def zhjx_hourly(request: Request):
-    return ok(organ_content.zhjx_hourly(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "zhjx", "content")
+    return ok(organ_content.zhjx_hourly(_q(request), user))
 
 
 @router.get(["/organ/statistics/zhjx/tabCounts", "/organ/statistics/zhjx/tabCounts/open"])
 def zhjx_tab_counts(request: Request):
-    return ok(organ_content.zhjx_tab_counts(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "zhjx", "content")
+    return ok(organ_content.zhjx_tab_counts(_q(request), user))
 
 
 @router.get(["/organ/statistics/zhjx/overview", "/organ/statistics/zhjx/overview/open"])
 def zhjx_overview(request: Request):
-    return ok(organ_content.zhjx_overview(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "zhjx", "content")
+    return ok(organ_content.zhjx_overview(_q(request), user))
 
 
 @router.get(["/organ/statistics/zhjx/contentTree", "/organ/statistics/zhjx/contentTree/open"])
 def zhjx_content_tree(request: Request):
-    return ok(organ_content.zhjx_content_tree(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "zhjx", "content")
+    return ok(organ_content.zhjx_content_tree(_q(request), user))
 
 
 @router.get(["/organ/statistics/zhjx/hourlyHeatmap", "/organ/statistics/zhjx/hourlyHeatmap/open"])
 def zhjx_hourly_heatmap(request: Request):
-    return ok(organ_content.zhjx_hourly_heatmap(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "zhjx", "content")
+    return ok(organ_content.zhjx_hourly_heatmap(_q(request), user))
 
 
 @router.get(["/organ/statistics/zhjx/records", "/organ/statistics/zhjx/records/open"])
 def zhjx_records(request: Request):
-    return table(**organ_content.zhjx_usage_records(_q(request), _u(request), masked=request.url.path.endswith("/open")))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "zhjx", "content")
+    return table(**organ_content.zhjx_usage_records(_q(request), user, masked=is_open))
 
 
 @router.get(["/organ/statistics/tysg", "/organ/statistics/tysg/open"])
 def tysg(request: Request):
-    return ok(organ_content.tysg_stats(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(
+            user, "zhjx", "content", "detail", "risk",
+            "crossModule", "onboarding", "compare", "screen",
+        )
+    return ok(organ_content.tysg_stats(_q(request), user))
 
 
 @router.get(["/organ/statistics/jnc", "/organ/statistics/jnc/open"])
 def jnc(request: Request):
-    return ok(organ_content.jnc_stats(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(
+            user, "zhjx", "content", "detail", "risk",
+            "crossModule", "onboarding", "compare", "screen",
+        )
+    return ok(organ_content.jnc_stats(_q(request), user))
 
 
 @router.get(["/organ/statistics/gcjl", "/organ/statistics/gcjl/open"])
 def gcjl(request: Request):
-    return ok(organ_content.gcjl_stats(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(
+            user, "zhjx", "content", "detail", "risk",
+            "crossModule", "onboarding", "compare", "screen",
+        )
+    return ok(organ_content.gcjl_stats(_q(request), user))
 
 
 # ---------- 内容生产与覆盖 ----------
 @router.get(["/organ/statistics/jncStyleUsage", "/organ/statistics/jncStyleUsage/open"])
 def jnc_style_usage(request: Request):
-    return ok(organ_content.jnc_style_usage(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "overview", "content", "compare")
+    return ok(organ_content.jnc_style_usage(_q(request), user))
 
 
 @router.get(["/organ/statistics/moduleSemesterCoverage", "/organ/statistics/moduleSemesterCoverage/open"])
 def module_semester_coverage(request: Request):
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "overview", "content", "compare")
     q = _q(request)
-    return ok(organ_content.module_semester_coverage(q, _u(request), q.get("module") or "GCJL"))
+    return ok(organ_content.module_semester_coverage(q, user, q.get("module") or "GCJL"))
 
 
 @router.get(["/organ/statistics/coveredGardens", "/organ/statistics/coveredGardens/open"])
 def covered_gardens(request: Request):
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "overview", "content", "compare")
     q = _q(request)
     return table(**organ_content.covered_gardens(
-        q, _u(request), q.get("module") or "TYSG", q.get("schoolYearId"), q.get("semesterType"),
+        q, user, q.get("module") or "TYSG", q.get("schoolYearId"), q.get("semesterType"),
         q.get("keyword"), q))
 
 
 @router.get(["/organ/statistics/coveredGardenClasses", "/organ/statistics/coveredGardenClasses/open"])
 def covered_garden_classes(request: Request):
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "overview", "content", "compare")
     q = _q(request)
     return ok(organ_content.covered_garden_classes(
-        q, _u(request), q.get("module") or "TYSG", q.get("gardenId"),
+        q, user, q.get("module") or "TYSG", q.get("gardenId"),
         q.get("schoolYearId"), q.get("semesterType")))
 
 
 # ---------- 教师与家长 ----------
 @router.get(["/organ/statistics/teachers", "/organ/statistics/teachers/open"])
 def teachers(request: Request):
-    return table(**organ_core.teacher_daily_stats(_q(request), _u(request), request.url.path.endswith("/open")))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(
+            user, "detail", "ownerBoard", "risk", "content", "zhjx",
+            "crossModule", "onboarding", "compare", "screen", allow_principal=True,
+        )
+    return table(**organ_core.teacher_daily_stats(_q(request), user, is_open))
 
 
 @router.get(["/organ/statistics/teacherTimeline", "/organ/statistics/teacherTimeline/open"])
 def teacher_timeline(request: Request):
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(
+            user, "detail", "ownerBoard", "risk", "content", "zhjx",
+            "crossModule", "onboarding", "compare", "screen", allow_principal=True,
+        )
     q = _q(request)
     return ok(organ_core.teacher_timeline(
         q.get("teacherId"), q.get("statDate"), q.get("startDate"), q.get("endDate"),
-        q, _u(request), request.url.path.endswith("/open")))
+        q, user, is_open))
 
 
 @router.get(["/organ/statistics/parentEngagement", "/organ/statistics/parentEngagement/open"])
 def parent_engagement(request: Request):
-    return ok(organ_content.parent_engagement(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(
+            user, "parent", "detail", "risk", "content", "zhjx",
+            "crossModule", "onboarding", "compare", "screen", allow_principal=True,
+        )
+    return ok(organ_content.parent_engagement(_q(request), user))
 
 
 @router.get(["/organ/statistics/parentEngagementTrend", "/organ/statistics/parentEngagementTrend/open"])
 def parent_engagement_trend(request: Request):
-    return ok(organ_content.parent_engagement_trend(_q(request), _u(request)))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(
+            user, "parent", "detail", "risk", "content", "zhjx",
+            "crossModule", "onboarding", "compare", "screen", allow_principal=True,
+        )
+    return ok(organ_content.parent_engagement_trend(_q(request), user))
 
 
 # ---------- 园长端 ----------
@@ -267,7 +405,10 @@ def principal_scope(request: Request):
 
 @router.get(["/organ/statistics/classSummary", "/organ/statistics/classSummary/open"])
 def class_summary(request: Request):
-    return ok(principal.class_summary(_q(request), _u(request), request.url.path.endswith("/open")))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "detail", "risk", allow_principal=True)
+    return ok(principal.class_summary(_q(request), user, is_open))
 
 
 @router.get("/organ/statistics/principalModuleBoard")
@@ -277,7 +418,10 @@ def principal_module_board(request: Request):
 
 @router.get(["/organ/statistics/classStudents", "/organ/statistics/classStudents/open"])
 def class_students(request: Request):
-    return ok(principal.class_students(_q(request), _u(request), request.url.path.endswith("/open")))
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "detail", "risk", allow_principal=True)
+    return ok(principal.class_students(_q(request), user, is_open))
 
 
 @router.get("/organ/statistics/principalGardenCompare")
@@ -288,9 +432,11 @@ def principal_garden_compare(request: Request):
 # ---------- 运营跟进与运维（写操作拦截游客态） ----------
 @router.get(["/organ/statistics/followUp", "/organ/statistics/followUp/open"])
 def follow_up(request: Request):
+    user, is_open = _um(request)
+    if not is_open:
+        require_menu_permission(user, "detail", "risk", "ownerBoard")
     q = _q(request)
-    return ok(organ_core.get_follow_ups(q.get("organId"), q.get("gardenId"),
-                                        request.url.path.endswith("/open"), q, _u(request)))
+    return ok(organ_core.get_follow_ups(q.get("organId"), q.get("gardenId"), is_open, q, user))
 
 
 @router.post("/organ/statistics/followUp")
@@ -304,7 +450,9 @@ async def add_follow_up(request: Request):
 
 @router.get(["/organ/statistics/syncStatus", "/organ/statistics/syncStatus/open"])
 def sync_status(request: Request):
-    _, masked = _um(request)
+    user, masked = _um(request)
+    if not masked:
+        require_menu_permission(user, "ops")
     return ok(organ_core.sync_history(masked))
 
 

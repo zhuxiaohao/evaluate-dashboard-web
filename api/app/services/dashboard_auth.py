@@ -42,7 +42,7 @@ MENU_CATALOG: list[dict[str, Any]] = [
         "key": "modulesGroup",
         "title": "核心模块使用分析",
         "items": [
-            {"key": "content", "label": "四模块全景分析", "description": "童影拾光/观察记录/成长档案学期覆盖与分园产出对比"},
+            {"key": "content", "label": "四模块全景分析", "description": "童影拾光/观察记录/成长档案学期覆盖与分园四模块产出对比（智慧教学已独立下钻）"},
             {"key": "zhjx", "label": "智慧教学分析", "description": "智慧教学课程/主题/活动下钻、热榜与六维能力雷达"},
             {"key": "crossModule", "label": "四模块交叉渗透", "description": "4×4 共现渗透矩阵、模块数量分布与精准推广名单"},
             {"key": "featureHot", "label": "功能热度榜", "description": "模块与页面访问热度排行及低频功能诊断"},
@@ -52,7 +52,7 @@ MENU_CATALOG: list[dict[str, Any]] = [
         "key": "usersGroup",
         "title": "用户与家校参与",
         "items": [
-            {"key": "activity", "label": "用户活跃与留存", "description": "DAU/MAU、留存率、分时活跃与实时在线"},
+            {"key": "activity", "label": "用户活跃与留存", "description": "日活/月活 (DAU/MAU)、留存率、分时活跃与实时在线"},
             {"key": "gardenLogin", "label": "园所登录与活跃", "description": "各园所教师与家长活跃覆盖、人天与脱敏名单"},
             {"key": "parent", "label": "家长参与分析", "description": "家长绑定率、可见记录、成长档案与分享"},
         ],
@@ -469,8 +469,16 @@ def init_user_table_and_seed() -> None:
         return
     init_user = os.environ.get("DASHBOARD_INIT_ADMIN_USER", "admin").strip() or "admin"
     env_pass = os.environ.get("DASHBOARD_INIT_ADMIN_PASS", "").strip()
-    must_change = 0
-    init_pass = env_pass or "admin123"
+    app_env = os.environ.get("APP_ENV", "").strip().lower()
+    if not env_pass:
+        if app_env in ("prod", "production"):
+            raise RuntimeError("生产环境必须配置 DASHBOARD_INIT_ADMIN_PASS")
+        init_pass = secrets.token_urlsafe(18)
+        must_change = 1
+    else:
+        init_pass = env_pass
+        raw_must = os.environ.get("DASHBOARD_INIT_ADMIN_MUST_CHANGE", "").strip().lower()
+        must_change = 1 if raw_must in ("1", "true", "yes", "on") else 0
     pw_hash = hash_password(init_pass)
     perms_json = json.dumps(ALL_MENU_KEYS, ensure_ascii=False)
     db.execute(
@@ -484,7 +492,7 @@ def init_user_table_and_seed() -> None:
     )
     if not env_pass:
         logger.warning(
-            "Initialized default SUPER_ADMIN '%s' with temporary password; please change it immediately in production.",
+            "Initialized default SUPER_ADMIN '%s' with random temporary password (must_change_password=1); please set DASHBOARD_INIT_ADMIN_PASS or reset password immediately.",
             init_user,
         )
     else:

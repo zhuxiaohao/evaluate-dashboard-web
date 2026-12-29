@@ -6,6 +6,7 @@ from contextlib import contextmanager
 import contextvars
 import copy
 import json
+import logging
 import threading
 import time
 from collections import OrderedDict
@@ -13,6 +14,9 @@ from typing import Any
 from collections.abc import Callable
 
 from .config import settings
+
+logger = logging.getLogger("eval_dashboard.cache")
+CACHE_VERSION_KEY = "stats:cache:version"
 
 
 _MISSING = object()
@@ -62,6 +66,10 @@ class SingleFlightCache:
         self._refreshing: set[str] = set()
         self._bg_executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="cache-swr")
         self._local = threading.local()
+        self._version_interval = 12.0
+        self._last_version_check = time.monotonic()
+        self._known_version: str | None = None
+        self._version_lock = threading.Lock()
         self._hits = 0
         self._misses = 0
         self._coalesced = 0
@@ -84,7 +92,37 @@ class SingleFlightCache:
         finally:
             self._local.force_refresh = prev
 
+    def sync_remote_version(self, *, force: bool = False) -> None:
+        """定期校验 Redis stats:cache:version，版本号变更时清空进程内缓存防脏读。"""
+        now = time.monotonic()
+        if not force and (now - self._last_version_check) < self._version_interval:
+            return
+        if not self._version_lock.acquire(blocking=False):
+            return
+        try:
+            now = time.monotonic()
+            if not force and (now - self._last_version_check) < self._version_interval:
+                return
+            self._last_version_check = now
+            from .auth import get_redis, map_redis_key
+
+            ver = get_redis().get(map_redis_key(CACHE_VERSION_KEY))
+            ver_str = str(ver) if ver is not None else None
+            if ver_str is not None and ver_str != self._known_version:
+                if self._known_version is not None or len(self._data) > 0:
+                    self.clear()
+                self._known_version = ver_str
+        except Exception as exc:
+            logger.warning("cache version check failed: %s", exc)
+        finally:
+            self._version_lock.release()
+
+    def shutdown(self) -> None:
+        """关闭后台 SWR 刷新线程池。"""
+        self._bg_executor.shutdown(wait=False)
+
     def get(self, key: str) -> Any:
+        self.sync_remote_version()
         with self._lock:
             val = self._get_unlocked(key)
             return None if val is _MISSING else val
@@ -119,6 +157,7 @@ class SingleFlightCache:
                 value = loader()
                 self.set(key, value, ttl=effective_ttl)
             except Exception:
+                logger.warning("cache background refresh failed for key=%s", key, exc_info=True)
                 with self._lock:
                     cur = self._data.get(key)
                     if cur is not None:
@@ -136,6 +175,7 @@ class SingleFlightCache:
         effective_ttl = self.ttl if ttl is None else ttl
         if effective_ttl <= 0:
             return loader()
+        self.sync_remote_version()
         if getattr(self._local, "force_refresh", False):
             return self.refresh_key(key, loader, ttl=effective_ttl)
         stale_val = _MISSING

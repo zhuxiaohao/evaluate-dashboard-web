@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Alert, Button, Table, Tag, message } from 'antd'
+import { Alert, Button, Table, Tag, Tooltip, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { DownloadOutlined } from '@ant-design/icons'
 import { exportSalespersonSummary, fetchSalespersonSummary } from '../../api/statistics'
+import { TIER_LABELS } from '../../constants/copy'
 import { CSS_PALETTE, TIER_HEX, TOOLTIP_INK } from '../../constants/theme'
 import { useChartPalette } from '../../hooks/useChartPalette'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
@@ -178,7 +179,7 @@ export default function OwnerBoardView({
           },
       series: [
         {
-          name: 'A 级标杆',
+          name: TIER_LABELS.A,
           type: 'bar',
           stack: 'tier',
           barMaxWidth: isNarrowChart ? 16 : 28,
@@ -186,7 +187,7 @@ export default function OwnerBoardView({
           data: chartRows.map((r) => asNumber(r.tierA)),
         },
         {
-          name: 'B 级稳健',
+          name: TIER_LABELS.B,
           type: 'bar',
           stack: 'tier',
           barMaxWidth: isNarrowChart ? 16 : 28,
@@ -194,7 +195,7 @@ export default function OwnerBoardView({
           data: chartRows.map((r) => asNumber(r.tierB)),
         },
         {
-          name: 'C 级预警',
+          name: TIER_LABELS.C,
           type: 'bar',
           stack: 'tier',
           barMaxWidth: isNarrowChart ? 16 : 28,
@@ -202,7 +203,7 @@ export default function OwnerBoardView({
           data: chartRows.map((r) => asNumber(r.tierC)),
         },
         {
-          name: 'D 级高危',
+          name: TIER_LABELS.D,
           type: 'bar',
           stack: 'tier',
           barMaxWidth: isNarrowChart ? 16 : 28,
@@ -326,7 +327,7 @@ export default function OwnerBoardView({
       ...(summary.hasRebound
         ? [
             {
-              title: '7日回暖率',
+              title: '7 日回升率',
               dataIndex: 'reboundRate7d',
               width: 105,
               align: 'right' as const,
@@ -362,7 +363,7 @@ export default function OwnerBoardView({
       <div className="view-intro-bar">
         <div className="view-intro-bar__text">
           <span className="view-intro-bar__desc">
-            对比各运营负责人名下园所健康分层、四模块产出贡献与 D 级高危跟进覆盖率
+            对比各运营负责人名下园所健康分层、四模块产出贡献与 D 级待跟进覆盖率
           </span>
         </div>
         <div className="view-intro-bar__actions">
@@ -419,11 +420,11 @@ export default function OwnerBoardView({
             )}
           </div>
           <div className="clean-kpi-card__sub">
-            {isInitialLoading ? '—' : `D 级高危待关注 ${formatNumber(summary.tierD)} 所`}
+            {isInitialLoading ? '—' : `D 级待跟进 ${formatNumber(summary.tierD)} 所`}
           </div>
         </div>
         <div className="clean-kpi-card lux-card stagger-in" style={{ '--stagger-i': 3 } as CSSProperties}>
-          <div className="clean-kpi-card__head">D 级高危跟进覆盖率</div>
+          <div className="clean-kpi-card__head">D 级待跟进覆盖率</div>
           <div className="clean-kpi-card__value tabular-nums">
             {isInitialLoading ? (
               <KpiSkeleton />
@@ -476,8 +477,22 @@ export default function OwnerBoardView({
                   <div className="diag-list__main">
                     <div className="diag-list__title">{row.salesperson || '未分配'}</div>
                     <div className="diag-list__meta tabular-nums">
-                      拾 {formatNumber(row.tysgCount)} · 观 {formatNumber(row.gcjlCount)} · 档{' '}
-                      {formatNumber(row.jncCount)} · 教 {formatNumber(row.zhjxCount)}
+                      <Tooltip title="童影拾光">
+                        <span>拾</span>
+                      </Tooltip>{' '}
+                      {formatNumber(row.tysgCount)} ·{' '}
+                      <Tooltip title="观察记录">
+                        <span>观</span>
+                      </Tooltip>{' '}
+                      {formatNumber(row.gcjlCount)} ·{' '}
+                      <Tooltip title="成长档案">
+                        <span>档</span>
+                      </Tooltip>{' '}
+                      {formatNumber(row.jncCount)} ·{' '}
+                      <Tooltip title="智慧教学">
+                        <span>教</span>
+                      </Tooltip>{' '}
+                      {formatNumber(row.zhjxCount)}
                     </div>
                   </div>
                   <div className="diag-list__stat tabular-nums">

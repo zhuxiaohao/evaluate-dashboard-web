@@ -28,7 +28,7 @@ describe('Round 14 全站加载与数据填充动效', () => {
     expect(disabled.animation).toBe(false)
   })
 
-  it('buildScreenTrendOption 开启数据大屏趋势图入场动画', () => {
+  it('buildScreenTrendOption 不再硬编码 800ms，交由 withMotionPreference 统一编排动画', () => {
     const trend: OrganModuleTrendVO[] = [
       {
         statPeriod: '2026-12-01',
@@ -40,9 +40,12 @@ describe('Round 14 全站加载与数据填充动效', () => {
     ]
     const option = buildScreenTrendOption(trend, 'content') as Record<string, unknown> | null
     expect(option).not.toBeNull()
-    expect(option?.animation).toBe(true)
-    expect(option?.animationDuration).toBe(800)
-    expect(option?.animationEasing).toBe('cubicOut')
+    expect(option?.animationDuration).toBeUndefined()
+
+    const enhanced = withMotionPreference(option as EChartOption) as Record<string, unknown>
+    expect(enhanced.animation).toBe(true)
+    expect(enhanced.animationDuration).toBe(560)
+    expect(enhanced.animationEasing).toBe('cubicOut')
   })
 
   it('AnimatedNumber 正确格式化有效数字并对空值回退为 —', () => {

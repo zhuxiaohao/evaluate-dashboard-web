@@ -457,15 +457,12 @@ export function fetchOrganComparePage(
   },
   config?: RequestConfig,
 ): Promise<{ rows: OrganPeriodCompareRowVO[]; total: number }> {
-  const key = `organComparePage:${stableStringify(params)}`
+  const endpoint = withOpenAccess(`${STATS_BASE}/organComparePage`)
+  const key = `organComparePage:${accessTag(endpoint)}:${stableStringify(params)}`
   return fetchWithCache(
     key,
     (innerSignal) =>
-      apiClient.getPage<OrganPeriodCompareRowVO>(
-        withOpenAccess(`${STATS_BASE}/organComparePage`),
-        params,
-        withInnerSignal(config, innerSignal),
-      ),
+      apiClient.getPage<OrganPeriodCompareRowVO>(endpoint, params, withInnerSignal(config, innerSignal)),
     300_000,
     config?.signal,
   )

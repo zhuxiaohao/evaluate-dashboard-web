@@ -86,16 +86,19 @@ export default function CommandPaletteModal({
     const viewItems: CommandItem[] = NAV_GROUPS.flatMap((group) =>
       group.items
         .filter((item) => !allowedViews || allowedViews.has(item.key))
-        .map((item) => ({
-          id: `view-${item.key}`,
-          group: '主视图',
-          label: item.label,
-          desc: item.tooltip,
-          tag: group.title,
-          keywords: `${item.key} ${item.label} ${item.tooltip} ${item.keywords ?? ''}`,
-          icon: item.icon,
-          action: () => onSelectView(item.key),
-        })),
+        .map((item) => {
+          const searchableDesc = item.tooltip.replace(/（[^）]*已独立[^）]*）/g, '')
+          return {
+            id: `view-${item.key}`,
+            group: '主视图',
+            label: item.label,
+            desc: item.tooltip,
+            tag: group.title,
+            keywords: `${item.key} ${item.label} ${searchableDesc} ${item.keywords ?? ''}`,
+            icon: item.icon,
+            action: () => onSelectView(item.key),
+          }
+        }),
     )
     if (onOpenPrincipal) {
       viewItems.push({
@@ -151,9 +154,7 @@ export default function CommandPaletteModal({
   const filtered = useMemo(() => {
     const kw = keyword.trim().toLowerCase()
     if (!kw) return allItems
-    return allItems.filter((item) =>
-      `${item.label} ${item.desc} ${item.tag} ${item.keywords}`.toLowerCase().includes(kw),
-    )
+    return allItems.filter((item) => `${item.label} ${item.tag} ${item.keywords}`.toLowerCase().includes(kw))
   }, [allItems, keyword])
 
   useEffect(() => {
@@ -168,10 +169,11 @@ export default function CommandPaletteModal({
 
   const runItem = (item: CommandItem) => {
     onOpenChange(false)
-    item.action()
+    requestAnimationFrame(() => item.action())
   }
 
   const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return
     if (!filtered.length) return
     if (event.key === 'ArrowDown') {
       event.preventDefault()
@@ -199,6 +201,10 @@ export default function CommandPaletteModal({
     return order.map((group) => ({ group, items: map.get(group) ?? [] }))
   }, [filtered])
 
+  const activeItem = filtered[activeIndex] ?? filtered[0]
+  const activeOptionId = open && activeItem ? `cmd-opt-${activeItem.id}` : undefined
+  const listboxId = 'cmd-palette-listbox'
+
   let cursor = -1
   return (
     <Modal
@@ -217,6 +223,11 @@ export default function CommandPaletteModal({
           ref={inputRef}
           variant="borderless"
           className="cmd-palette__input"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={open}
+          aria-controls={listboxId}
+          aria-activedescendant={activeOptionId}
           aria-label="全局命令搜索"
           placeholder="搜索视图、智慧教学分区、筛选或主题…"
           value={keyword}
@@ -225,7 +236,13 @@ export default function CommandPaletteModal({
         />
         <span className="topbar-cmd-btn__kbd">ESC</span>
       </div>
-      <div ref={listRef} className="cmd-palette__list" role="listbox" aria-label="可执行命令列表">
+      <div
+        ref={listRef}
+        id={listboxId}
+        className="cmd-palette__list"
+        role="listbox"
+        aria-label="可执行命令列表"
+      >
         {grouped.length === 0 ? (
           <div className="cmd-palette__empty">未找到匹配项，请尝试输入「智慧教学」「明细」或「深色」</div>
         ) : (
@@ -239,6 +256,7 @@ export default function CommandPaletteModal({
                 return (
                   <button
                     key={item.id}
+                    id={`cmd-opt-${item.id}`}
                     type="button"
                     data-cmd-index={idx}
                     role="option"

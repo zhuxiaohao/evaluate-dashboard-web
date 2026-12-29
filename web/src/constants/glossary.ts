@@ -196,7 +196,8 @@ export const METRIC_GLOSSARY: GlossaryGroup[] = [
         definition: '机构/园所的产出、健康分、漏斗等核心指标。',
         unit: 'T-1',
         scope: '每日',
-        source: 'sys_organ_module_daily_stat',
+        // 历史表名 sys_organ_module_daily_stat 已映射至现用宽表 stats_organ_module_daily
+        source: 'stats_organ_module_daily',
         note: '由定时任务每日同步 T-7 至 T-1，不含当天。',
       },
       {
@@ -240,7 +241,7 @@ export const METRIC_GLOSSARY: GlossaryGroup[] = [
         note: '正值表示四模块全用园所健康度更高；单模块仅统计恰好使用 1 个模块的园所。',
       },
       {
-        term: '低频 / 僵尸功能判定阈值',
+        term: '低频功能判定阈值',
         definition: '独立用户 UV 低于当前集合 UV 中位数的 15%（下限 1），或访问量 PV 小于 5 的功能/页面。',
         formula: 'UV < max(1, 当前集合 UV 中位数 × 15%) 或 PV < 5',
         unit: '项',

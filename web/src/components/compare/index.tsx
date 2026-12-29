@@ -57,7 +57,7 @@ export default function CompareDashboardView({
   timeUnit,
   queryParams,
   refreshKey = 0,
-  onRefresh,
+  onRefresh: _onRefresh,
   canManage = false,
   onLoadingChange,
   onLoaded,
@@ -69,6 +69,7 @@ export default function CompareDashboardView({
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [compareRetryKey, setCompareRetryKey] = useState(0)
   const [summaryData, setSummaryData] = useState<PeriodCompareSummaryVO | null>(null)
   const [currTrend, setCurrTrend] = useState<OrganModuleTrendVO[]>([])
   const [prevTrend, setPrevTrend] = useState<OrganModuleTrendVO[]>([])
@@ -182,7 +183,7 @@ export default function CompareDashboardView({
       setLoading(false)
       onLoadingChange?.(false)
     }
-  }, [active, baseScope, periodPair, timeUnit, refreshKey, onLoadingChange, onLoaded])
+  }, [active, baseScope, periodPair, timeUnit, refreshKey, compareRetryKey, onLoadingChange, onLoaded])
 
   // 学期口径接口独立加载，切换对比周期或时间粒度时不重复拉取
   useEffect(() => {
@@ -200,12 +201,16 @@ export default function CompareDashboardView({
       setJncStyle(jncRes.status === 'fulfilled' ? jncRes.value : null)
       setTysgSem(tysgRes.status === 'fulfilled' ? tysgRes.value : null)
       setGcjlSem(gcjlRes.status === 'fulfilled' ? gcjlRes.value : null)
-      const failed = [
-        jncRes.status === 'rejected' ? '成长档案' : '',
-        tysgRes.status === 'rejected' ? '童影拾光' : '',
-        gcjlRes.status === 'rejected' ? '观察记录' : '',
-      ].filter(Boolean)
-      setSemesterError(failed.length ? `${failed.join('、')}学期口径数据加载失败` : null)
+      const failedItems = [
+        jncRes.status === 'rejected' ? { label: '成长档案', reason: messageOf(jncRes.reason) } : null,
+        tysgRes.status === 'rejected' ? { label: '童影拾光', reason: messageOf(tysgRes.reason) } : null,
+        gcjlRes.status === 'rejected' ? { label: '观察记录', reason: messageOf(gcjlRes.reason) } : null,
+      ].filter((item): item is { label: string; reason: string } => item !== null)
+      setSemesterError(
+        failedItems.length
+          ? `${failedItems.map((i) => i.label).join('、')}学期口径数据加载失败：${failedItems.map((i) => i.reason).join('；')}`
+          : null,
+      )
     })
     return () => {
       cancelled = true
@@ -251,7 +256,7 @@ export default function CompareDashboardView({
   )
 
   return (
-    <div>
+    <div aria-busy={loading} className={loading && summaryData ? 'ui-refetching' : undefined}>
       <CompareControlBar
         baselineMode={baselineMode}
         onBaselineModeChange={setBaselineMode}
@@ -281,7 +286,7 @@ export default function CompareDashboardView({
           style={{ marginBottom: 14 }}
           message={`部分对比汇总数据加载异常：${error}`}
           action={
-            <Button size="small" onClick={() => onRefresh?.()}>
+            <Button size="small" onClick={() => setCompareRetryKey((k) => k + 1)}>
               重试
             </Button>
           }

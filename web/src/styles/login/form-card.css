@@ -155,7 +155,7 @@
   flex-shrink: 0;
   padding: 4px 10px;
   border-radius: var(--radius-pill);
-  font-size: 11px;
+  font-size: var(--fs-label);
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--screen-brand);
@@ -313,7 +313,7 @@
 
 .login-sms-btn.ant-btn {
   min-width: 112px;
-  border-radius: 0 10px 10px 0;
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
   border-color: rgba(var(--screen-line-rgb), 0.28);
   background: rgba(var(--screen-brand-rgb), 0.14);
   color: var(--screen-brand);
@@ -338,7 +338,7 @@
   font-size: var(--fs-card-title);
   font-weight: 600;
   letter-spacing: 0.08em;
-  color: var(--surface);
+  color: var(--on-brand);
   background: linear-gradient(135deg, var(--brand) 0%, var(--screen-brand) 100%);
   box-shadow:
     0 10px 26px rgba(var(--brand-rgb), 0.42),

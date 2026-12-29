@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 interface SparklineProps {
   values: number[]
@@ -40,13 +40,23 @@ export default function Sparkline({
     return { line, area, last: points[points.length - 1] }
   }, [values, height])
 
+  const prevLineRef = useRef<string | null>(null)
+  const [fadeGen, setFadeGen] = useState(0)
+  useEffect(() => {
+    if (prevLineRef.current !== null && prevLineRef.current !== geometry.line) {
+      setFadeGen((prev) => prev + 1)
+    }
+    prevLineRef.current = geometry.line
+  }, [geometry.line])
+
   const lastLeftPct = `${((geometry.last[0] / width) * 100).toFixed(2)}%`
   const lastTopPct = `${((geometry.last[1] / height) * 100).toFixed(2)}%`
 
   return (
     <div style={{ position: 'relative', width: '100%' }}>
       <svg
-        className="kpi-spark"
+        key={fadeGen}
+        className={fadeGen > 0 ? 'kpi-spark kpi-spark--fade' : 'kpi-spark'}
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="none"
         role="img"
@@ -84,6 +94,7 @@ export default function Sparkline({
           borderRadius: '50%',
           background: color,
           transform: 'translate(-50%, -50%)',
+          transition: 'left var(--dur-mid) var(--ease-ui), top var(--dur-mid) var(--ease-ui)',
           pointerEvents: 'none',
         }}
       />

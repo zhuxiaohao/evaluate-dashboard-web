@@ -216,9 +216,9 @@ export const SCREEN = {
   axisLine: { lineStyle: { color: `rgba(${SCREEN_RGB.line}, 0.30)` } },
 } as const
 
-/** 大屏深色底上的模块色：比浅色看板更亮，保证 WCAG 对比度。 */
+/** 大屏深色底上的模块色：比浅色看板更亮，保证 WCAG 对比度；zhjx 与深色 --module-zhjx 同属 info 蓝阶 */
 export const SCREEN_MODULE_COLORS: Record<'zhjx' | 'tysg' | 'jnc' | 'gcjl', string> = {
-  zhjx: SCREEN.brand,
+  zhjx: screenTone('info'),
   tysg: screenTone('success'),
   jnc: screenTone('violet'),
   gcjl: screenTone('warning'),
@@ -245,7 +245,7 @@ export const DARK_PALETTE = {
   rowHover: hexToRgba('#60A5FA', 0.08),
 } as const
 
-/** Ant Design 5 统一圆角阶梯（main 与 screen 共用） */
+/** Ant Design 5 统一圆角阶梯（与 tokens.css --radius-control / --radius-card / --radius-sm / --radius-xs 对应） */
 export const ANTD_BORDER_RADIUS = {
   borderRadius: 10,
   borderRadiusLG: 16,

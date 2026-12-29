@@ -54,7 +54,6 @@ export default function ScreenFilterDrawer({
       open={open}
       onClose={onClose}
       width="min(340px, 100vw)"
-      zIndex={1220}
       styles={{
         header: { background: SCREEN.panel, borderBottom: `1px solid ${SCREEN.line}` },
         body: { background: SCREEN.panel, color: SCREEN.text },

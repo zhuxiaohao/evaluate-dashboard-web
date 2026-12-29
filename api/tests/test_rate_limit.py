@@ -115,3 +115,31 @@ def test_options_preflight_skips_rate_limit():
     with patch.object(main_mod, "check_rate_limit", side_effect=AssertionError("should not be called")):
         resp = TestClient(main_mod.app).options("/organ/statistics/syncDailyStat")
     assert resp.status_code in (200, 204, 405)
+
+
+def test_round20_sensitive_webhook_and_heavy_query_buckets():
+    """Round 20 新增限流桶：auth_sensitive / riskWebhook->admin / heavy_query。"""
+    assert rate_limit.resolve_rate_limit_rule("/auth/changePassword", "POST") == ("auth_sensitive", 10)
+    assert rate_limit.resolve_rate_limit_rule("/auth/refreshToken", "POST") == ("auth_sensitive", 10)
+    assert rate_limit.resolve_rate_limit_rule("/users/42/resetPassword", "POST") == ("auth_sensitive", 10)
+    assert rate_limit.resolve_rate_limit_rule("/organ/statistics/riskWebhook", "POST") == (
+        "admin",
+        settings.rate_limit_admin_per_min,
+    )
+    assert rate_limit.resolve_rate_limit_rule("/organ/statistics/riskWebhook/test", "POST") == (
+        "admin",
+        settings.rate_limit_admin_per_min,
+    )
+    assert rate_limit.resolve_rate_limit_rule("/organ/statistics/riskWebhook", "GET")[0] == "default"
+    for path in (
+        "/organ/statistics/cockpitInsights",
+        "/organ/statistics/periodCompare",
+        "/organ/statistics/organComparePage",
+        "/organ/statistics/organMatrix",
+        "/organ/statistics/healthDelta",
+        "/organ/statistics/principalGardenCompare",
+        "/organ/statistics/zhjx/contentTree",
+        "/organ/statistics/zhjx/records",
+        "/activity/stat/activeUsers",
+    ):
+        assert rate_limit.resolve_rate_limit_rule(path, "GET") == ("heavy_query", 30), path

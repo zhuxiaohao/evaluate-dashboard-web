@@ -101,7 +101,12 @@ export default function PrincipalHeader({
                       disabled: capturing,
                       onClick: onSaveScreenshot,
                     },
-                    { key: 'glossary', icon: <BookOutlined />, label: '指标口径', onClick: onOpenGlossary },
+                    {
+                      key: 'glossary',
+                      icon: <BookOutlined />,
+                      label: '指标口径说明',
+                      onClick: onOpenGlossary,
+                    },
                     {
                       key: 'theme',
                       icon: isDark ? <SunOutlined /> : <MoonOutlined />,
@@ -156,7 +161,7 @@ export default function PrincipalHeader({
                 刷新
               </Button>
               <Button icon={<BookOutlined />} onClick={onOpenGlossary}>
-                指标口径
+                指标口径说明
               </Button>
               {onSwitchPlatform && scope?.roleLabel === '平台预览' && (
                 <Button icon={<SwapOutlined />} onClick={onSwitchPlatform}>

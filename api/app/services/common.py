@@ -6,9 +6,11 @@ import json
 import re
 import threading
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import date
 from typing import Any
 from collections.abc import Callable
+
+from fastapi import HTTPException
 
 from ..cache import cache
 
@@ -75,6 +77,46 @@ TRIM_KEYS = (
 )
 
 
+_INT_QUERY_KEYS = frozenset({"organId", "gardenId", "classId", "teacherId", "courseId", "activityId"})
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def parse_int_param(raw: Any, name: str = "参数", *, default: int | None = None) -> int | None:
+    """校验并解析整数参数，非法格式抛出 HTTP 400。"""
+    if raw is None or (isinstance(raw, str) and raw.strip() == ""):
+        return default
+    if isinstance(raw, (bool, float)):
+        raise HTTPException(status_code=400, detail=f"{name} 必须是整数")
+    try:
+        return int(raw)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=f"{name} 必须是整数") from exc
+
+
+def parse_date_param(raw: Any, name: str = "日期", *, default: date | None = None) -> date | None:
+    """校验并解析 YYYY-MM-DD 日期参数，非法格式抛出 HTTP 400。"""
+    if raw is None or (isinstance(raw, str) and raw.strip() == ""):
+        return default
+    if isinstance(raw, date):
+        return raw
+    s = str(raw).strip()
+    candidate = s[:10] if (len(s) > 10 and s[10] in ("T", " ")) else s
+    if not _DATE_RE.match(candidate):
+        raise HTTPException(status_code=400, detail=f"{name} 格式不正确，应为 YYYY-MM-DD")
+    try:
+        return date.fromisoformat(candidate)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=f"{name} 不是有效日期") from exc
+
+
+def enforce_max_date_span(start: Any, end: Any, max_days: int = 366) -> None:
+    """校验起止日期合法性及最大允许跨度（默认 366 天），超限抛出 HTTP 400。"""
+    s = parse_date_param(start, "startDate")
+    e = parse_date_param(end, "endDate")
+    if s is not None and e is not None and abs((e - s).days) > max_days:
+        raise HTTPException(status_code=400, detail=f"查询日期跨度不能超过 {max_days} 天")
+
+
 def normalize_query(raw: dict[str, Any] | None, keys: tuple[str, ...] = QUERY_KEYS) -> dict[str, Any]:
     """提取并按 Java @ModelAttribute 的字段集合归一化查询参数。"""
     src = raw or {}
@@ -82,7 +124,13 @@ def normalize_query(raw: dict[str, Any] | None, keys: tuple[str, ...] = QUERY_KE
     for k in keys:
         v = src.get(k)
         if v is not None and v != "":
-            out[k] = v
+            if k in _INT_QUERY_KEYS:
+                out[k] = parse_int_param(v, k)
+            else:
+                out[k] = v
+    enforce_max_date_span(out.get("startDate"), out.get("endDate"))
+    enforce_max_date_span(out.get("currStartDate"), out.get("currEndDate"))
+    enforce_max_date_span(out.get("prevStartDate"), out.get("prevEndDate"))
     return out
 
 

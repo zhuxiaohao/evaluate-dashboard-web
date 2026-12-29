@@ -42,7 +42,9 @@ export default function CapabilityRadarCard({ matrix, matrixTotal, insights, raw
   )
   const radarRef = useEChart(radarOption)
   // 弹窗里是第二份实例：独立 echarts 容器
-  const radarRefZoom = useEChart(radarOption)
+  const radarRefZoom = useEChart(radarZoom.zoomed ? radarOption : null, undefined, {
+    disableAnimation: true,
+  })
 
   return radarZoom.wrap((expanded) => (
     <div className="cockpit-panel">

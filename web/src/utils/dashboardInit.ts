@@ -23,7 +23,7 @@ export const VIEW_META: Record<Exclude<ViewMode, 'screen'>, { title: string; hin
   },
   featureHot: {
     title: '功能热度榜',
-    hint: '各端模块与页面行为 PV/UV 热度排行及低频僵尸功能诊断',
+    hint: '各端模块与页面行为访问量 (PV) / 独立用户 (UV) 热度排行及低频功能诊断',
   },
   activity: { title: '用户活跃与留存', hint: 'DAU/MAU、留存率、模块热度、分时活跃与实时在线' },
   gardenLogin: { title: '园所登录与活跃', hint: '统计周期内各园所教师与家长活跃覆盖、人天与脱敏名单' },
