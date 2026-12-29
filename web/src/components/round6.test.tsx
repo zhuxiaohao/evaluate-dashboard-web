@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as statsApi from '../api/statistics'
 import FilterBar from './FilterBar'
 import OrganHeroHeader from './organ-detail/components/OrganHeroHeader'
-import { summarizeSearch } from './SavedViewsMenu'
 import RegionView from './views/RegionView'
 import OpsView, { resolveFreshness } from './views/OpsView'
 import { VIEW_FILTER_CAPABILITIES, supportsHealthTier, type ViewMode } from '../constants/nav'
@@ -160,13 +159,6 @@ describe('Round 6 深度细节打磨', () => {
     fireEvent.click(screen.getByRole('button', { name: /筛选/ }))
     await waitFor(() => expect(screen.getByText('筛选条件')).toBeTruthy())
     expect(screen.getByText('健康等级')).toBeTruthy()
-  })
-
-  it('P1-1 已保存视图摘要将 view/sort/unit/tier 英文枚举映射为中文标签', () => {
-    const summary = summarizeSearch('view=crossModule&sort=activeDesc&unit=MONTH&tier=D')
-    expect(summary).toBe('视图:四模块交叉渗透 · 排序:综合活跃降序（推荐） · 统计粒度:按月 · 健康等级:D 级')
-    expect(summary).not.toContain('crossModule')
-    expect(summary).not.toContain('activeDesc')
   })
 
   it('P1-2 RegionView 首帧骨架、未标注省份提示与失效省份自动复位', async () => {

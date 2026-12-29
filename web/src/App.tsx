@@ -19,7 +19,6 @@ import ChangePasswordModal from './components/ChangePasswordModal'
 import CommandPaletteModal from './components/CommandPaletteModal'
 import EmptyDataGuide from './components/EmptyDataGuide'
 import FilterBar from './components/FilterBar'
-import SavedViewsMenu from './components/SavedViewsMenu'
 import ChartErrorBoundary from './components/ui/ChartErrorBoundary'
 import NetworkStatusBanner from './components/ui/NetworkStatusBanner'
 import { ViewSkeleton } from './components/ui/StateBlocks'
@@ -165,7 +164,6 @@ export default function App() {
   const subbarElement = showFilterBar && (
     <div className="workspace-subbar workspace-toolbar" role="region" aria-label="数据筛选工具栏">
       <div className="workspace-subbar__inner">
-        <SavedViewsMenu currentSearch={filters.currentSearch} onApply={filters.applySavedView} />
         <FilterBar
           compact
           advancedOpen={filterDrawerOpen}

@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import dayjs from 'dayjs'
-import { message } from 'antd'
 import type { ActiveFilter } from '../../components/FilterBar'
-import { SORT_OPTIONS } from '../../constants/copy'
-import { VIEW_LABELS, resolveViewMode, supportsHealthTier, type ViewMode } from '../../constants/nav'
+import { VIEW_LABELS, supportsHealthTier, type ViewMode } from '../../constants/nav'
 import { trackFeatureView } from '../../hooks/useActivityTracker'
 import type { OrganModuleStatsQuery, TimeUnit } from '../../types/statistics'
 import {
@@ -199,50 +196,6 @@ export function useUrlFilterSync() {
     setPageNum(1)
   }, [])
 
-  const applySavedView = useCallback((search: string) => {
-    const sp = new URLSearchParams(search)
-    setSalesperson(sp.get('sp') || undefined)
-    const city = sp.get('city') || ''
-    setCityInput(city)
-    setCityName(city)
-    const organ = sp.get('organ') || ''
-    setOrganInput(organ)
-    setOrganName(organ)
-    const garden = sp.get('garden') || ''
-    setGardenInput(garden)
-    setGardenName(garden)
-    const tier = sp.get('tier')
-    setHealthTier(tier === 'A' || tier === 'B' || tier === 'C' || tier === 'D' ? tier : undefined)
-    const unit = sp.get('unit')
-    setTimeUnit(unit === 'MONTH' || unit === 'YEAR' ? unit : 'DAY')
-    const start = sp.get('start')
-    const end = sp.get('end')
-    const validDate = (val: string | null): val is string =>
-      Boolean(
-        val &&
-        /^\d{4}-\d{2}-\d{2}$/.test(val) &&
-        dayjs(val).isValid() &&
-        dayjs(val).format('YYYY-MM-DD') === val,
-      )
-    setDateRange(
-      validDate(start) && validDate(end) && start <= end
-        ? [start, end]
-        : sp.get('range') === 'all'
-          ? null
-          : getPresetDateRange('30d'),
-    )
-    const view = sp.get('view')
-    setViewMode(resolveViewMode(view))
-    setOnlyUnfollowed(sp.get('unfollowed') === '1')
-    setOnlyMultiGarden(sp.get('multi') === '1')
-    setOnlyStarred(sp.get('starred') === '1')
-    const sort = sp.get('sort') as SortBy | null
-    setSortBy(sort && SORT_OPTIONS.some((o) => o.value === sort) ? sort : 'activeDesc')
-    setPageNum(1)
-    setFilterResetKey((key) => key + 1)
-    message.success('已应用筛选视图')
-  }, [])
-
   const activeFilters = useMemo<ActiveFilter[]>(() => {
     const filters: ActiveFilter[] = []
     if (salesperson)
@@ -321,43 +274,6 @@ export function useUrlFilterSync() {
     }))
   }, [salesperson, cityName, dateRange, timeUnit, organName, gardenName, effectiveHealthTier])
 
-  const currentSearch = useMemo(() => {
-    const raw = buildDashboardSearch({
-      salesperson,
-      viewMode,
-      cityName,
-      organName,
-      gardenName,
-      healthTier: effectiveHealthTier,
-      timeUnit,
-      dateRange,
-      isDefaultDateRange,
-      sortBy,
-      pageNum,
-      pageSize,
-      onlyUnfollowed,
-      onlyMultiGarden,
-      onlyStarred,
-    })
-    return raw.startsWith('?') ? raw.slice(1) : raw
-  }, [
-    salesperson,
-    viewMode,
-    cityName,
-    organName,
-    gardenName,
-    effectiveHealthTier,
-    timeUnit,
-    dateRange,
-    isDefaultDateRange,
-    sortBy,
-    pageNum,
-    pageSize,
-    onlyUnfollowed,
-    onlyMultiGarden,
-    onlyStarred,
-  ])
-
   const hasCustomFilter = useMemo(() => {
     const defaultRange = initialDefaultRangeRef.current
     const dateChanged = !dateRange || dateRange[0] !== defaultRange[0] || dateRange[1] !== defaultRange[1]
@@ -413,8 +329,6 @@ export function useUrlFilterSync() {
     activeFilters,
     handleTextFilter,
     resetFilters,
-    applySavedView,
-    currentSearch,
     hasCustomFilter,
   }
 }

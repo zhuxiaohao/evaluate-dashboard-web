@@ -88,36 +88,6 @@ test.describe('Round 6 必测验收清单', () => {
     expect(errors).toEqual([])
   })
 
-  test('必测4 已保存视图中文化：摘要显示 视图:四模块交叉渗透 而非英文 key', async ({ page }) => {
-    const errors = attachErrorCollector(page)
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await setupMockApi(page, { authenticated: true })
-
-    await page.goto('/?view=crossModule')
-    await page.waitForLoadState('networkidle')
-    await expect(page.locator('header.app-topbar h1')).toHaveText('四模块交叉渗透')
-
-    const presetButton = page.getByRole('button', { name: '常用筛选预设' })
-    await presetButton.click()
-    await page
-      .locator('.ant-dropdown:visible .ant-dropdown-menu-item')
-      .filter({ hasText: '保存当前筛选为视图' })
-      .click()
-    const modal = page.locator('.ant-modal').filter({ hasText: '保存筛选视图' })
-    await expect(modal).toBeVisible()
-    await modal.getByLabel('视图名称').fill('交叉渗透视图')
-    await modal.getByRole('button', { name: /保\s*存/ }).click()
-    await expect(modal).toBeHidden()
-
-    await presetButton.click()
-    const dropdown = page.locator('.ant-dropdown:visible')
-    await expect(dropdown).toContainText('交叉渗透视图')
-    await expect(dropdown).toContainText('视图:四模块交叉渗透')
-    await expect(dropdown).not.toContainText('crossModule')
-    await page.keyboard.press('Escape')
-    expect(errors).toEqual([])
-  })
-
   test('必测5 埋点接口 403 权限拒绝时弹出告警与重试，重试成功后恢复表格', async ({ page }) => {
     const errors = attachErrorCollector(page)
     await page.setViewportSize({ width: 1440, height: 900 })
