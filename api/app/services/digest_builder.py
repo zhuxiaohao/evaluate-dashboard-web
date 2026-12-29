@@ -27,6 +27,30 @@ def _fmt_ratio(num: float | int, den: float | int) -> str:
     return f"{float(num or 0) * 100.0 / d:.1f}%"
 
 
+_RISK_FETCH_PAGE_SIZE = 200
+_RISK_FETCH_CAP = 5000
+
+
+def _fetch_all_risk_rows(query: dict) -> tuple[list[dict], int, bool]:
+    """分页拉取 D 级风险园所并保留真实总数，超过上限时标记 truncated。"""
+    rows: list[dict] = []
+    page_num = 1
+    total = 0
+    while True:
+        res = organ_core._matrix_query(
+            {**query, "healthTier": "D", "sortBy": "healthAsc"},
+            None, page_num, _RISK_FETCH_PAGE_SIZE, skip_cache=True,
+        )
+        batch = res.get("rows") or []
+        total = int(res.get("total") or 0)
+        rows.extend(batch)
+        if not batch or len(rows) >= total or len(rows) >= _RISK_FETCH_CAP:
+            break
+        page_num += 1
+    capped = total > len(rows)
+    return rows[:_RISK_FETCH_CAP], total, capped
+
+
 def build_daily_risk_markdown(stat_date: date | None = None) -> tuple[str, str]:
     """构建每日 D 级风险预警 Markdown 标题与正文，复用现有统计服务与全量系统作用域。"""
     target_date = stat_date or (date.today() - timedelta(days=1))
@@ -35,24 +59,19 @@ def build_daily_risk_markdown(stat_date: date | None = None) -> tuple[str, str]:
     prev_q = {"startDate": prev_date.isoformat(), "endDate": prev_date.isoformat()}
     with open_scope():
         curr_funnel = organ_core.funnel(curr_q, None) or {}
-        curr_risk_rows = organ_core._matrix_query(
-            {**curr_q, "healthTier": "D", "sortBy": "healthAsc"},
-            None, 1, 200, skip_cache=True,
-        )["rows"]
-        prev_risk_rows = organ_core._matrix_query(
-            {**prev_q, "healthTier": "D", "sortBy": "healthAsc"},
-            None, 1, 200, skip_cache=True,
-        )["rows"]
+        curr_risk_rows, curr_risk_total, curr_capped = _fetch_all_risk_rows(curr_q)
+        prev_risk_rows, _prev_risk_total, prev_capped = _fetch_all_risk_rows(prev_q)
     curr_keys = {f"{r.get('organId')}-{r.get('gardenId') or 0}" for r in curr_risk_rows}
     prev_keys = {f"{r.get('organId')}-{r.get('gardenId') or 0}" for r in prev_risk_rows}
     added_cnt = len(curr_keys - prev_keys)
     resolved_cnt = len(prev_keys - curr_keys)
     active_organs = int(curr_funnel.get("l4ActiveOrgans") or 0)
-    risk_total = len(curr_risk_rows)
+    risk_total = curr_risk_total
+    cap_note = f"（变化对比仅覆盖前 {_RISK_FETCH_CAP} 所）" if (curr_capped or prev_capped) else ""
     title = f"每日 D 级风险预警（{target_date.isoformat()}）"
     lines = [
         f"**昨日活跃机构**：{active_organs} 所 ｜ **D 级风险园所**：{risk_total} 所",
-        f"**较前日变化**：新增 {added_cnt} 所，解除 {resolved_cnt} 所",
+        f"**较前日变化**：新增 {added_cnt} 所，解除 {resolved_cnt} 所{cap_note}",
         "",
         "**Top 10 高危园所清单**",
     ]
@@ -103,8 +122,8 @@ def build_weekly_executive_markdown(end_date: date | None = None) -> tuple[str, 
     weak_cities = sorted(cities, key=lambda c: (float(c.get("avgHealth") or 0), -int(c.get("riskCount") or 0)))[:3]
     curr_active = int(curr_funnel.get("l4ActiveOrgans") or 0)
     prev_active = int(prev_funnel.get("l4ActiveOrgans") or 0)
-    curr_dau = int(curr_act.get("teacherDau") or curr_act.get("activeTeachers") or curr_funnel.get("l3LoginOrgans") or 0)
-    prev_dau = int(prev_act.get("teacherDau") or prev_act.get("activeTeachers") or prev_funnel.get("l3LoginOrgans") or 0)
+    curr_dau = int(curr_act.get("teacherDau") or curr_act.get("activeTeachers") or 0)
+    prev_dau = int(prev_act.get("teacherDau") or prev_act.get("activeTeachers") or 0)
     title = f"高管运营周报（{curr_start.isoformat()} ~ {curr_end.isoformat()}）"
     lines = [
         f"**活跃机构数**：{curr_active} 所（环比 {_fmt_delta(curr_active, prev_active)}）",

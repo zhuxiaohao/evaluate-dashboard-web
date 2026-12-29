@@ -31,9 +31,9 @@ export default function OrganActivityTab({
         <Space direction="vertical" size={14} style={{ width: '100%' }}>
           <div className="drawer-stat-grid">
             {[
-              { label: '日活跃 (DAU)', value: formatNumber(organActSummary?.dau) },
-              { label: '周活跃 (WAU)', value: formatNumber(organActSummary?.wau) },
-              { label: '月活跃 (MAU)', value: formatNumber(organActSummary?.mau) },
+              { label: '日活跃人数', value: formatNumber(organActSummary?.dau) },
+              { label: '周活跃人数', value: formatNumber(organActSummary?.wau) },
+              { label: '月活跃人数', value: formatNumber(organActSummary?.mau) },
               {
                 label: '人均实测时长',
                 value: `${(organActSummary?.avgDurationMinutes ?? 0).toFixed(1)} 分钟`,
@@ -53,7 +53,7 @@ export default function OrganActivityTab({
                 border: `1px solid ${CSS_PALETTE.line}`,
               }}
             >
-              <div style={{ fontSize: 12.5, fontWeight: 600, color: CSS_PALETTE.ink, marginBottom: 8 }}>
+              <div className="fs-label font-semibold text-ink mb-8">
                 本园 00~23 时活跃与登录分布（{endDate || '今日'}）
               </div>
               <div style={{ overflowX: 'auto' }}>

@@ -44,16 +44,7 @@
 .app-main--leaving > * {
   animation: viewFadeOut 80ms var(--ease-ui) both !important;
 }
-/* 懒加载视图结构化骨架屏：与 index.html 首帧骨架同构 */
-@keyframes viewSkeletonPulse {
-  0%,
-  100% {
-    opacity: 0.92;
-  }
-  50% {
-    opacity: 0.56;
-  }
-}
+/* 懒加载视图结构化骨架屏：与 index.html 首帧骨架同构，统一横向扫光动效 */
 .view-skeleton {
   display: flex;
   flex-direction: column;
@@ -71,16 +62,37 @@
 .view-skeleton__bar,
 .view-skeleton__card,
 .view-skeleton__panel {
+  position: relative;
+  overflow: hidden;
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: var(--skeleton-base);
   border: 1px solid var(--line);
-  animation: viewSkeletonPulse var(--dur-skeleton) ease-in-out infinite;
+}
+.view-skeleton__bar::after,
+.view-skeleton__card::after,
+.view-skeleton__panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, var(--skeleton-highlight) 50%, transparent 100%);
+  transform: translateX(-100%);
+  animation: skeletonShimmer var(--dur-skeleton) linear infinite;
 }
 .view-skeleton--screen .view-skeleton__bar,
 .view-skeleton--screen .view-skeleton__card,
 .view-skeleton--screen .view-skeleton__panel {
   background: var(--screen-panel);
   border-color: var(--screen-line);
+}
+.view-skeleton--screen .view-skeleton__bar::after,
+.view-skeleton--screen .view-skeleton__card::after,
+.view-skeleton--screen .view-skeleton__panel::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(var(--screen-line-rgb), 0.16) 50%,
+    transparent 100%
+  );
 }
 .view-skeleton__bar {
   height: 52px;

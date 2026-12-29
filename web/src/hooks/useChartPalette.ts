@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CHART_TOOLTIP, DARK_PALETTE, PALETTE } from '../constants/theme'
+import { CHART_TOOLTIP, DARK_PALETTE, hexToRgba, PALETTE } from '../constants/theme'
 
 export interface ChartThemePalette {
   brand: string
@@ -45,7 +45,7 @@ export function buildChartPalette(isDark: boolean): {
       palette: {
         brand: DARK_PALETTE.brand,
         info: DARK_PALETTE.info,
-        teal: PALETTE.teal,
+        teal: DARK_PALETTE.teal,
         success: DARK_PALETTE.success,
         warning: DARK_PALETTE.warning,
         danger: DARK_PALETTE.danger,
@@ -55,7 +55,7 @@ export function buildChartPalette(isDark: boolean): {
         slate: DARK_PALETTE.slate,
         muted: DARK_PALETTE.muted,
         line: DARK_PALETTE.line,
-        lineSoft: DARK_PALETTE.surfaceSubtle,
+        lineSoft: hexToRgba(DARK_PALETTE.slate, 0.14),
         lineStrong: DARK_PALETTE.lineStrong,
         surface: DARK_PALETTE.surface,
         canvas: DARK_PALETTE.canvas,

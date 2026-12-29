@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 from ...auth import apply_data_scope
 from ...repositories import q, stats_wide_repo
-from ..common import cached, resolve_date_format, run_parallel, scope_cache_dict, skip_scope_cache, today_str
+from ..common import cached, parse_date_param, resolve_date_format, run_parallel, scope_cache_dict, skip_scope_cache, today_str
 from ._shared import fill_hot_fields
 
 
@@ -122,7 +122,7 @@ def page_hot(query: dict, user: dict | None) -> list[dict]:
 
 
 def hourly_activity(stat_date: str | None, query: dict, user: dict | None) -> list[dict]:
-    d = stat_date or today_str()
+    d = (parse_date_param(stat_date, "statDate", default=date.today()) or date.today()).isoformat()
     scoped = apply_data_scope(query, user)
     ck_scope = scope_cache_dict(scoped, keep_dates=False)
     key = "activity:hourly:" + json.dumps([d, ck_scope], sort_keys=True, ensure_ascii=False, default=str)
@@ -150,7 +150,7 @@ def hourly_activity(stat_date: str | None, query: dict, user: dict | None) -> li
 
 
 def sdk_health(stat_date: str | None) -> list[dict]:
-    d = stat_date or today_str()
+    d = (parse_date_param(stat_date, "statDate", default=date.today()) or date.today()).isoformat()
     key = "activity:sdkHealth:" + d
     def load():
         merged: dict[int, dict] = {}

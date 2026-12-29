@@ -68,18 +68,6 @@
 .ant-table-wrapper .ant-table-tbody > tr.ant-table-row-selected > td.ant-table-cell-fix-right {
   background: var(--brand-soft);
 }
-[data-theme='dark'] .ant-table-wrapper .ant-table-cell-fix-left,
-[data-theme='dark'] .ant-table-wrapper .ant-table-cell-fix-right {
-  background: var(--surface-solid);
-}
-[data-theme='dark'] .ant-table-wrapper .ant-table-thead > tr > th.ant-table-cell-fix-left,
-[data-theme='dark'] .ant-table-wrapper .ant-table-thead > tr > th.ant-table-cell-fix-right {
-  background: var(--surface-subtle);
-}
-[data-theme='dark'] .ant-table-wrapper .ant-table-tbody > tr:hover > td.ant-table-cell-fix-left,
-[data-theme='dark'] .ant-table-wrapper .ant-table-tbody > tr:hover > td.ant-table-cell-fix-right {
-  background: var(--line-soft);
-}
 
 .health-score {
   display: inline-flex;

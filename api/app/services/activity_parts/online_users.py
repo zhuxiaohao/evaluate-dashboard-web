@@ -9,7 +9,7 @@ from typing import Any
 from ... import db
 from ...auth import apply_data_scope, get_redis, map_redis_key
 from ...repositories import q
-from ..common import mask_person_name, mask_phone, page_params
+from ..common import mask_person_name, mask_phone, page_params, parse_int_param
 from ._shared import (
     _CN_TZ,
     LOGIN_STATS_BATCH_SIZE,
@@ -173,11 +173,13 @@ def minute_online(garden_id: Any, minutes: int, query: dict, user: dict | None) 
 
 def online_users(garden_id: Any, role_type: str | None, limit: Any, query: dict,
                  user: dict | None, masked: bool = False) -> list[dict]:
-    scoped = apply_data_scope({"gardenId": garden_id}, user)
-    eff = resolve_scoped_garden_id(scoped, garden_id, user)
+    req_gid = parse_int_param(garden_id, "gardenId")
+    parsed_limit = parse_int_param(limit, "limit", default=50)
+    safe_limit = min(max(50 if parsed_limit is None else parsed_limit, 1), MAX_ONLINE_LIST_LIMIT)
+    scoped = apply_data_scope({"gardenId": req_gid}, user)
+    eff = resolve_scoped_garden_id(scoped, req_gid, user)
     if eff is not None and int(eff) < 0:
         return []
-    safe_limit = min(max(int(limit or 50), 1), MAX_ONLINE_LIST_LIMIT)
     scope = str(eff) if eff is not None else "all"
     role = normalize_role_filter(role_type)
     key = user_set_key(scope, role)

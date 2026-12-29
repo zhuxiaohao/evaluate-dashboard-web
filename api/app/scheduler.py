@@ -71,6 +71,7 @@ def _sync_dynamic_daily_media(stat_date: str, app_code: int, stmt: str, cursor=N
     try:
         rows = mappers.query(stmt, {"statDate": stat_date})
     except Exception:
+        logger.warning("load dynamic daily media failed for date=%s app=%s", stat_date, app_code, exc_info=True)
         return
     if not rows:
         return
@@ -104,7 +105,7 @@ def _sync_dynamic_daily_media(stat_date: str, app_code: int, stmt: str, cursor=N
             logging.getLogger("eval_dashboard.scheduler").warning("batch media count update failed", exc_info=True)
 
 
-def refresh_daily_stats(stat_date: str | date) -> None:
+def refresh_daily_stats(stat_date: str | date, *, evict_cache: bool = True) -> None:
     """复刻 SysOrganModuleDailyStatServiceImpl.syncDailyStatForDate，使用单事务原子替换避免数据归零闪断。"""
     d = stat_date.isoformat() if isinstance(stat_date, date) else str(stat_date)[:10]
     wide = _wide_table("sys_organ_module_daily_stat")
@@ -129,18 +130,20 @@ def refresh_daily_stats(stat_date: str | date) -> None:
         mappers.execute("syncParentEngagementDailyStat", {"statDate": d}, pool="rw")
     except Exception:
         logger.warning("syncParentEngagementDailyStat failed for date=%s", d, exc_info=True)
-    _evict_cache()
+    if evict_cache:
+        _evict_cache()
 
 
 def record_job_state(job_name: str, status: str, duration_ms: int, message: str = "") -> None:
     try:
+        initial_success = datetime.now().strftime("%Y-%m-%d %H:%M:%S") if status == "SUCCESS" else None
         db.execute(
             "INSERT INTO stats_job_state (job_name, status, duration_ms, last_success_time, message, updated_at) "
             "VALUES (%s, %s, %s, %s, %s, NOW()) "
             "ON DUPLICATE KEY UPDATE status=VALUES(status), duration_ms=VALUES(duration_ms), "
             "last_success_time=IF(VALUES(status)='SUCCESS', NOW(), last_success_time), "
             "message=VALUES(message), updated_at=NOW()",
-            (job_name, status, duration_ms, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), message[:1000]),
+            (job_name, status, duration_ms, initial_success, message[:1000]),
             pool="rw",
         )
     except Exception:
@@ -217,8 +220,9 @@ def job_rolling_7_days() -> None:
         errs: list[str] = []
         for i in range(7, -1, -1):
             d = today - timedelta(days=i)
-            refresh_daily_stats(d)
+            refresh_daily_stats(d, evict_cache=False)
             errs.extend(_refresh_daily_new_tables(d))
+        _evict_cache()
         errs.extend(_refresh_period_new_tables(today, full=True))
         if errs:
             raise RuntimeError("; ".join(errs[:5]))
@@ -241,10 +245,10 @@ def job_refresh_today() -> None:
 
 
 def _recover_stale_manual_sync_lock() -> None:
-    """回收超过 30 分钟未更新的 RUNNING 僵尸锁，避免 worker 崩溃后永久卡死手动同步。"""
+    """回收超过 30 分钟未更新的 RUNNING 超时滞留锁，避免 worker 崩溃后永久卡死手动同步。"""
     try:
         db.execute(
-            "UPDATE stats_job_state SET status='FAILED', "
+            "UPDATE stats_job_state SET status='FAIL', "
             "message='worker interrupted / stale lock recovered', updated_at=NOW() "
             "WHERE job_name='manual_sync_request' AND status='RUNNING' "
             "AND updated_at < NOW() - INTERVAL 30 MINUTE",
@@ -265,6 +269,7 @@ def job_poll_manual_sync() -> None:
         return
     if not _refresh_lock.acquire(blocking=False):
         return
+    started = time.time()
     try:
         claimed = db.execute(
             "UPDATE stats_job_state SET status='RUNNING', updated_at=NOW() "
@@ -273,32 +278,41 @@ def job_poll_manual_sync() -> None:
         )
         if not claimed:
             return
-        meta = json.loads(row.get("message") or "{}")
-        safe_days = max(1, min(int(meta.get("days") or 7), 90))
-        operator = meta.get("operator") or "运营人员"
-        started = time.time()
-        today = date.today()
-        errs: list[str] = []
-        for i in range(safe_days, -1, -1):
-            d = today - timedelta(days=i)
-            try:
-                refresh_daily_stats(d)
-                errs.extend(_refresh_daily_new_tables(d))
-            except Exception as exc:
-                errs.append(f"{d}:{type(exc).__name__}:{exc}")
-        errs.extend(_refresh_period_new_tables(today, full=False))
-        status = "SUCCESS" if not errs else "PARTIAL_FAIL"
-        msg = "; ".join(errs[:5]) if errs else ""
-        from .services.organ_core import record_sync_history
-        record_sync_history({
-            "syncTime": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "days": safe_days,
-            "durationMs": int((time.time() - started) * 1000),
-            "operator": operator,
-            "status": status,
-            "errorMessage": msg or None,
-        })
-        record_job_state("manual_sync_request", status, int((time.time() - started) * 1000), msg)
+        try:
+            meta = json.loads(row.get("message") or "{}")
+            safe_days = max(1, min(int(meta.get("days") or 7), 90))
+            operator = meta.get("operator") or "运营人员"
+            today = date.today()
+            errs: list[str] = []
+            for i in range(safe_days, -1, -1):
+                d = today - timedelta(days=i)
+                try:
+                    refresh_daily_stats(d, evict_cache=False)
+                    errs.extend(_refresh_daily_new_tables(d))
+                except Exception as exc:
+                    errs.append(f"{d}:{type(exc).__name__}:{exc}")
+            _evict_cache()
+            errs.extend(_refresh_period_new_tables(today, full=False))
+            status = "SUCCESS" if not errs else "PARTIAL_FAIL"
+            msg = "; ".join(errs[:5]) if errs else ""
+            from .services.organ_core import record_sync_history
+            record_sync_history({
+                "syncTime": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "days": safe_days,
+                "durationMs": int((time.time() - started) * 1000),
+                "operator": operator,
+                "status": status,
+                "errorMessage": msg or None,
+            })
+            record_job_state("manual_sync_request", status, int((time.time() - started) * 1000), msg)
+        except Exception as exc:
+            logger.exception("manual sync request failed")
+            record_job_state(
+                "manual_sync_request",
+                "FAIL",
+                int((time.time() - started) * 1000),
+                f"{type(exc).__name__}: {exc}",
+            )
     finally:
         _refresh_lock.release()
 

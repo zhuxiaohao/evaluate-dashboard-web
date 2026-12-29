@@ -211,7 +211,7 @@ export const SCREEN = {
     extraCssText: 'border-radius:8px;box-shadow:0 12px 28px rgba(0,0,0,.45);',
     textStyle: { color: '#F1F5F9', fontSize: 12, lineHeight: 19 },
   },
-  axisLabel: { color: '#94A7C4', fontSize: 12.5 },
+  axisLabel: { color: '#94A7C4', fontSize: 12 },
   splitLine: { lineStyle: { color: `rgba(${SCREEN_RGB.line}, 0.12)`, type: 'dashed' as const } },
   axisLine: { lineStyle: { color: `rgba(${SCREEN_RGB.line}, 0.30)` } },
 } as const
@@ -237,6 +237,7 @@ export const DARK_PALETTE = {
   brand: '#818CF8',
   brand2: '#6366F1',
   info: '#60A5FA',
+  teal: '#2DD4BF',
   success: '#34D399',
   warning: '#FBBF24',
   danger: '#F87171',

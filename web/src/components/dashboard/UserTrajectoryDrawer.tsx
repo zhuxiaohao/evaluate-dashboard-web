@@ -157,13 +157,13 @@ export default function UserTrajectoryDrawer({
         tags && tags.length > 0 ? (
           <Space size={4} wrap>
             {tags.map((tag) => (
-              <Tag key={tag} bordered={false} style={{ marginInlineEnd: 0, fontSize: 12 }}>
+              <Tag key={tag} bordered={false} className="tag-compact">
                 {tag}
               </Tag>
             ))}
           </Space>
         ) : (
-          <span style={{ color: CSS_PALETTE.muted }}>—</span>
+          <span className="text-muted">—</span>
         ),
     },
   ]
@@ -176,17 +176,8 @@ export default function UserTrajectoryDrawer({
       title={`${displayName} · 访问会话轨迹`}
       onClose={onClose}
     >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 10,
-          marginBottom: 14,
-          flexWrap: 'wrap',
-        }}
-      >
-        <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>
+      <div className="flex-between-wrap mb-12">
+        <div className="fs-label text-muted">
           {data?.gardenName ? `${data.gardenName} · ` : ''}
           {data ? `${data.startDate} ~ ${data.endDate}` : '按 sessionId 与 30 分钟空闲窗口归并'}
         </div>
@@ -207,20 +198,14 @@ export default function UserTrajectoryDrawer({
       </div>
 
       {error && (
-        <Alert
-          type="error"
-          showIcon
-          message="加载访问轨迹失败"
-          description={error}
-          style={{ marginBottom: 12 }}
-        />
+        <Alert type="error" showIcon message="加载访问轨迹失败" description={error} className="mb-12" />
       )}
 
       {loading && !data ? (
         <SkeletonRows rows={6} />
       ) : (
         <>
-          <div className="drawer-stat-grid" style={{ marginTop: 0, marginBottom: 14 }}>
+          <div className="drawer-mini-stat-grid mb-12">
             {[
               {
                 label: '登录天数 / 次数',
@@ -230,22 +215,9 @@ export default function UserTrajectoryDrawer({
               { label: '累计停留', value: formatDurationSeconds(data?.totalDurationSeconds ?? 0) },
               { label: '平均单次', value: formatDurationSeconds(data?.avgSessionDurationSeconds ?? 0) },
             ].map((item) => (
-              <div
-                key={item.label}
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: 'var(--radius-md)',
-                  background: CSS_PALETTE.canvas,
-                  border: `1px solid ${CSS_PALETTE.lineSoft}`,
-                }}
-              >
-                <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>{item.label}</div>
-                <div
-                  style={{ fontSize: 15, fontWeight: 700, color: CSS_PALETTE.ink }}
-                  className="tabular-nums"
-                >
-                  {item.value}
-                </div>
+              <div key={item.label} className="drawer-mini-stat">
+                <div className="drawer-mini-stat__label">{item.label}</div>
+                <div className="drawer-mini-stat__value">{item.value}</div>
               </div>
             ))}
           </div>
@@ -266,38 +238,21 @@ export default function UserTrajectoryDrawer({
                       compact
                     />
                   ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div className="stack-gap-8">
                       {pageDurationStats.map((item: UserPageDurationVO) => (
-                        <div
-                          key={`${item.moduleName}-${item.pageKey}`}
-                          style={{
-                            padding: '10px 12px',
-                            borderRadius: 'var(--radius-md)',
-                            border: `1px solid ${CSS_PALETTE.lineSoft}`,
-                            background: CSS_PALETTE.canvas,
-                          }}
-                        >
-                          <div
-                            style={{
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'center',
-                              gap: 8,
-                              flexWrap: 'wrap',
-                              marginBottom: 6,
-                            }}
-                          >
+                        <div key={`${item.moduleName}-${item.pageKey}`} className="drawer-section-box">
+                          <div className="flex-between-wrap mb-8">
                             <Space size={6} wrap>
-                              <Tag bordered={false} style={{ marginInlineEnd: 0, fontSize: 12 }}>
+                              <Tag bordered={false} className="tag-compact">
                                 {item.moduleName}
                               </Tag>
-                              <Text strong style={{ fontSize: 13 }}>
+                              <Text strong className="fs-body">
                                 {item.pageTitle || item.pageKey}
                               </Text>
                             </Space>
-                            <span style={{ fontSize: 12, color: CSS_PALETTE.ink }} className="tabular-nums">
+                            <span className="fs-label text-ink tabular-nums">
                               {formatDurationSeconds(item.durationSeconds)}
-                              <span style={{ color: CSS_PALETTE.brand, marginLeft: 6 }}>
+                              <span className="text-brand ml-6">
                                 {Number(item.durationPct || 0).toFixed(1)}%
                               </span>
                             </span>
@@ -309,10 +264,7 @@ export default function UserTrajectoryDrawer({
                             showInfo={false}
                             strokeColor={CSS_PALETTE.brand}
                           />
-                          <div
-                            style={{ fontSize: 12, color: CSS_PALETTE.muted, marginTop: 4 }}
-                            className="tabular-nums"
-                          >
+                          <div className="fs-label text-muted mt-8 tabular-nums">
                             访问 {formatNumber(item.visitCount)} 次 · 平均单次{' '}
                             {formatDurationSeconds(item.avgDurationSeconds)}
                           </div>
@@ -336,7 +288,7 @@ export default function UserTrajectoryDrawer({
                       columns={dailyColumns}
                       scroll={{ x: 560 }}
                       onRow={(record) => ({
-                        style: { cursor: 'pointer' },
+                        className: 'cursor-pointer',
                         onClick: () => {
                           setSelectedDay(record.statDate)
                           setSessionPage(1)
@@ -352,16 +304,16 @@ export default function UserTrajectoryDrawer({
                 children: (
                   <>
                     {selectedDay && (
-                      <div style={{ marginBottom: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <div className="flex-row-center mb-8">
                         <Tag
                           color="blue"
                           closable
                           onClose={() => setSelectedDay(null)}
-                          style={{ marginInlineEnd: 0 }}
+                          className="tag-compact"
                         >
                           仅看 {selectedDay}
                         </Tag>
-                        <span style={{ fontSize: 12, color: CSS_PALETTE.muted }}>点击按天明细可切换日期</span>
+                        <span className="fs-label text-muted">点击按天明细可切换日期</span>
                       </div>
                     )}
                     {visibleSessions.length === 0 ? (
@@ -377,10 +329,8 @@ export default function UserTrajectoryDrawer({
                         items={pagedSessions.map((session, idx) => ({
                           key: session.sessionId,
                           label: (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                              <div
-                                style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}
-                              >
+                            <div className="stack-gap-8">
+                              <div className="flex-wrap-gap-8">
                                 <Text strong>
                                   第{' '}
                                   {visibleSessions.length - ((safeSessionPage - 1) * SESSION_PAGE_SIZE + idx)}{' '}
@@ -390,7 +340,7 @@ export default function UserTrajectoryDrawer({
                                   color={session.entryType === 'EXPLICIT_LOGIN' ? 'blue' : 'default'}
                                   bordered={false}
                                   icon={<LoginOutlined />}
-                                  style={{ marginInlineEnd: 0 }}
+                                  className="tag-compact"
                                 >
                                   {session.entryType === 'EXPLICIT_LOGIN' ? '账号登录' : '有效态唤醒'}
                                 </Tag>
@@ -398,25 +348,18 @@ export default function UserTrajectoryDrawer({
                                   color="cyan"
                                   bordered={false}
                                   icon={<ClockCircleOutlined />}
-                                  style={{ marginInlineEnd: 0 }}
+                                  className="tag-compact"
                                 >
                                   {formatDurationSeconds(session.durationSeconds)}
                                   {session.durationEstimated ? '（估算）' : ''}
                                 </Tag>
-                                <span
-                                  style={{ fontSize: 12, color: CSS_PALETTE.muted }}
-                                  className="tabular-nums"
-                                >
+                                <span className="fs-label text-muted tabular-nums">
                                   {session.startTime} ~ {session.endTime.slice(11)}
                                 </span>
                               </div>
                               <Space size={4} wrap>
                                 {session.summaryTags.map((tag) => (
-                                  <Tag
-                                    key={tag}
-                                    bordered={false}
-                                    style={{ marginInlineEnd: 0, fontSize: 12 }}
-                                  >
+                                  <Tag key={tag} bordered={false} className="tag-compact">
                                     {tag}
                                   </Tag>
                                 ))}
@@ -447,22 +390,9 @@ export default function UserTrajectoryDrawer({
                                 return {
                                   color: eventColor,
                                   children: (
-                                    <div
-                                      style={{ display: 'flex', flexDirection: 'column', gap: 2 }}
-                                      key={eIdx}
-                                    >
-                                      <div
-                                        style={{
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          gap: 8,
-                                          flexWrap: 'wrap',
-                                        }}
-                                      >
-                                        <span
-                                          style={{ fontSize: 12, color: CSS_PALETTE.muted }}
-                                          className="tabular-nums"
-                                        >
+                                    <div className="stack-gap-8" key={eIdx}>
+                                      <div className="flex-wrap-gap-8">
+                                        <span className="fs-label text-muted tabular-nums">
                                           {evt.eventTime.slice(11)}
                                         </span>
                                         <Tag
@@ -476,50 +406,31 @@ export default function UserTrajectoryDrawer({
                                                   ? 'green'
                                                   : undefined
                                           }
-                                          style={{ marginInlineEnd: 0, fontSize: 12 }}
+                                          className="tag-compact"
                                         >
                                           {evt.moduleName}
                                         </Tag>
                                         {isBiz && (
-                                          <Tag
-                                            color="green"
-                                            bordered={false}
-                                            style={{ marginInlineEnd: 0, fontSize: 12 }}
-                                          >
+                                          <Tag color="green" bordered={false} className="tag-compact">
                                             {bizLabel === 'BIZ_ACTION' ? '业务操作' : bizLabel}
                                           </Tag>
                                         )}
                                         {isDuration && (
-                                          <Tag
-                                            color="purple"
-                                            bordered={false}
-                                            style={{ marginInlineEnd: 0, fontSize: 12 }}
-                                          >
+                                          <Tag color="purple" bordered={false} className="tag-compact">
                                             {bizLabel}
                                           </Tag>
                                         )}
-                                        <Text strong style={{ fontSize: 13 }}>
+                                        <Text strong className="fs-body">
                                           {evt.title}
                                         </Text>
                                         {evt.durationSeconds > 0 && (
-                                          <span
-                                            style={{ fontSize: 12.5, color: CSS_PALETTE.teal }}
-                                            className="tabular-nums"
-                                          >
+                                          <span className="fs-label text-teal tabular-nums">
                                             停留 {formatDurationSeconds(evt.durationSeconds)}
                                           </span>
                                         )}
                                       </div>
                                       {evt.detail && (
-                                        <div
-                                          style={{
-                                            fontSize: 12,
-                                            color: CSS_PALETTE.slate,
-                                            wordBreak: 'break-all',
-                                          }}
-                                        >
-                                          {evt.detail}
-                                        </div>
+                                        <div className="fs-label text-slate break-all">{evt.detail}</div>
                                       )}
                                     </div>
                                   ),
@@ -531,7 +442,7 @@ export default function UserTrajectoryDrawer({
                       />
                     )}
                     {visibleSessions.length > SESSION_PAGE_SIZE && (
-                      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
+                      <div className="flex-end mt-12">
                         <Pagination
                           size="small"
                           current={safeSessionPage}

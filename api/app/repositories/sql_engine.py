@@ -8,6 +8,7 @@ from .. import db
 
 _PLACEHOLDER_RE = re.compile(r"#\{([^}]+)\}")
 _DOLLAR_RE = re.compile(r"\$\{([^}]+)\}")
+_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*$")
 _OGNL_PATH_RE = re.compile(r"(?<![\w.'\"])([A-Za-z_]\w*)((?:\.[A-Za-z_]\w*)+)\b(?!\s*\()")
 
 
@@ -82,7 +83,12 @@ class SqlRegistry:
         if "${" in text:
             def sub_dollar(m: re.Match) -> str:
                 val = _lookup(m.group(1).strip(), ctx)
-                return "" if val is None else str(val)
+                if val is None:
+                    return ""
+                s = str(val)
+                if not _IDENT_RE.fullmatch(s):
+                    raise ValueError(f"Unsafe SQL identifier for ${{{m.group(1).strip()}}}")
+                return s
             text = _DOLLAR_RE.sub(sub_dollar, text)
         if "#{" in text:
             def sub_placeholder(m: re.Match) -> str:

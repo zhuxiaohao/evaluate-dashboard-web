@@ -187,8 +187,10 @@ export function buildCompareMetricRow(params: {
   scaleToDaily?: boolean
 }): CompareMetricRow {
   const shouldScale = params.calcMode === 'daily' && params.scaleToDaily !== false && params.kind === 'count'
-  const currVal = shouldScale ? params.curr / Math.max(1, params.currDays) : params.curr
-  const prevVal = shouldScale ? params.prev / Math.max(1, params.prevDays) : params.prev
+  const rawCurr = Number.isFinite(params.curr) ? params.curr : 0
+  const rawPrev = Number.isFinite(params.prev) ? params.prev : 0
+  const currVal = shouldScale ? rawCurr / Math.max(1, params.currDays) : rawCurr
+  const prevVal = shouldScale ? rawPrev / Math.max(1, params.prevDays) : rawPrev
   const evalKind = shouldScale ? 'avg' : params.kind
   const summary = computeMetricDelta(currVal, prevVal, evalKind, params.unit)
 

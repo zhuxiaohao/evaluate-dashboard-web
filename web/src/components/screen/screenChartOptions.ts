@@ -1,5 +1,11 @@
 import { MODULES } from '../../constants/modules'
-import { MODULE_DECAL, SCREEN, SCREEN_MODULE_COLORS, hexToRgba } from '../../constants/theme'
+import {
+  CHART_BAR_RADIUS,
+  MODULE_DECAL,
+  SCREEN,
+  SCREEN_MODULE_COLORS,
+  hexToRgba,
+} from '../../constants/theme'
 import type { CockpitCityItemVO, OrganModuleTrendVO } from '../../types/statistics'
 import { asNumber, escapeHtml, formatNumber } from '../../utils/format'
 import type { EChartOption } from '../dashboard/echarts'
@@ -38,7 +44,7 @@ export function buildScreenTrendOption(
         ],
       },
       decal: MODULE_DECAL[key],
-      borderRadius: key === 'gcjl' ? [4, 4, 0, 0] : 0,
+      borderRadius: key === 'gcjl' ? CHART_BAR_RADIUS.top : 0,
     },
     data: sortedTrend.map((row) =>
       asNumber(row[key === 'tysg' ? 'tysgRecordCount' : key === 'jnc' ? 'jncPageCount' : 'gcjlCount']),
@@ -269,7 +275,7 @@ export function buildScreenCityOption(
                 { offset: 1, color: SCREEN.cyan },
               ],
             },
-            borderRadius: [0, 5, 5, 0],
+            borderRadius: CHART_BAR_RADIUS.right,
           },
         })),
         label: {

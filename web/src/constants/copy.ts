@@ -1,14 +1,14 @@
 import type { OrganFollowUpStatus, OrganModuleStatsQuery } from '../types/statistics'
 
 /**
- * 全站唯一业务术语与文案常量表（REV-11 收口）：
+ * 全站唯一业务术语与文案常量表：
  * 统一健康分层、C/D 分组名称、漏斗流失、跟进状态与关键口径说明，避免跨组件各写一套。
  */
 export const TIER_LABELS: Record<'A' | 'B' | 'C' | 'D', string> = {
-  A: 'A级 优秀',
-  B: 'B级 良好',
-  C: 'C级 待提升',
-  D: 'D级 待跟进',
+  A: 'A 级 · 优秀',
+  B: 'B 级 · 良好',
+  C: 'C 级 · 待提升',
+  D: 'D 级 · 待跟进',
 }
 
 /** 园所跟进状态唯一枚举文案映射 */

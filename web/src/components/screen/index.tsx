@@ -161,7 +161,7 @@ export default function ScreenView({
 
   const handleRetryScreen = () => {
     setLocalRetryKey((k) => k + 1)
-    onAutoRefresh?.()
+    if (screenErrorMsg) onAutoRefresh?.()
   }
 
   const handleExportScreenshot = async () => {
@@ -223,7 +223,7 @@ export default function ScreenView({
     if (queryParams.cityName) parts.push(`城市 ${displayText(queryParams.cityName)}`)
     if (queryParams.organName) parts.push(`机构 ${displayText(queryParams.organName)}`)
     if (queryParams.gardenName) parts.push(`园所 ${displayText(queryParams.gardenName)}`)
-    if (healthTier) parts.push(`健康等级 ${healthTier}级`)
+    if (healthTier) parts.push(`健康等级 ${healthTier} 级`)
     if (queryParams.startDate && queryParams.endDate)
       parts.push(`${queryParams.startDate} 至 ${queryParams.endDate}`)
     parts.push(UNIT_LABEL[queryParams.timeUnit ?? 'DAY'])

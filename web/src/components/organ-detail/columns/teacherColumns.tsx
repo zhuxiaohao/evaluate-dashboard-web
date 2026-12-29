@@ -115,7 +115,7 @@ export function useTeacherColumns(openTimelineRef: MutableRefObject<(teacher: Te
         dataIndex: 'lastActiveTime',
         width: 102,
         render: (v: unknown) => (
-          <span style={{ fontSize: 12.5, color: CSS_PALETTE.slate }}>
+          <span style={{ fontSize: 12, color: CSS_PALETTE.slate }}>
             {typeof v === 'string' && v ? v.slice(0, 10) : '-'}
           </span>
         ),

@@ -90,7 +90,9 @@ export default function CommandHeroBand({
         onClick={onOpenActiveUsers}
       >
         <div className="clean-kpi-card__head">
-          <span>平台日均活跃 (DAU)</span>
+          <Tooltip title="平台日均活跃人数 (DAU)">
+            <span>平台日活人数</span>
+          </Tooltip>
           {onOpenActiveUsers && <ArrowUpRightOutlined />}
         </div>
         <div className="clean-kpi-card__value tabular-nums">

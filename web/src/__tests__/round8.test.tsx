@@ -306,7 +306,7 @@ describe('Round 8 深度细节打磨回归测试', () => {
       expect(saved.handled).toEqual(['3001-4001', '3002-4002', '3003-4003'])
     })
     expect(maxInFlight).toBeLessThanOrEqual(3)
-    expect(screen.getByText('2 家待跟进')).toBeTruthy()
+    expect(screen.getByText('2 所待跟进')).toBeTruthy()
   })
 
   it('R8-7 Webhook URL 校验拦截空串与 http:// 且空配置禁用测试推送按钮', async () => {

@@ -54,7 +54,7 @@ export function buildDataZoom(len: number, tokens: TrendThemeTokens, forceSlider
             borderColor: tokens.line,
             fillerColor: hexToRgba(tokens.info, 0.12),
             handleSize: '85%',
-            textStyle: { color: tokens.muted, fontSize: 10 },
+            textStyle: { color: tokens.muted, fontSize: 11 },
           },
         ]
       : []),

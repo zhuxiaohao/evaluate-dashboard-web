@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 from ...auth import apply_data_scope
 from ...repositories import q1, scalar, stats_wide_repo
-from ..common import cached, round1, run_parallel, scope_cache_dict, skip_scope_cache, today_str
+from ..common import cached, parse_date_param, round1, run_parallel, scope_cache_dict, skip_scope_cache, today_str
 from ._shared import normalize_role_filter
 from .online_users import count_online_breakdown
 
@@ -72,7 +72,7 @@ def _load_activity_summary_parallel(stat_date: str, scoped: dict, ck_scope: dict
 
 def activity_summary(stat_date: str | None, query: dict, user: dict | None) -> dict | None:
     scoped = apply_data_scope(query, user)
-    d = stat_date or today_str()
+    d = (parse_date_param(stat_date, "statDate", default=date.today()) or date.today()).isoformat()
     ck_scope = scope_cache_dict(scoped, keep_dates=False)
     key = "activity:summary:v2:" + json.dumps([d, ck_scope], sort_keys=True, ensure_ascii=False, default=str)
     historical = d < today_str()
@@ -96,7 +96,8 @@ def activity_summary(stat_date: str | None, query: dict, user: dict | None) -> d
 def retention(base_date: str | None, query: dict, role_type: str | None, user: dict | None) -> dict | None:
     scoped = apply_data_scope(query, user)
     role = normalize_role_filter(role_type)
-    d = base_date or (date.today() - timedelta(days=30)).isoformat()
+    default_base = date.today() - timedelta(days=30)
+    d = (parse_date_param(base_date, "baseDate", default=default_base) or default_base).isoformat()
     ck_scope = scope_cache_dict(scoped, keep_dates=False)
     key = "activity:retention:v3:" + json.dumps([d, role, ck_scope], sort_keys=True, ensure_ascii=False, default=str)
     def load():

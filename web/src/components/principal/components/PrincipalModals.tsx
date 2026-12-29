@@ -81,9 +81,7 @@ export default function PrincipalModals({
                   公式：{item.formula}
                 </div>
               )}
-              <div style={{ marginTop: 2, fontSize: 12.5, color: CSS_PALETTE.muted }}>
-                来源：{item.source}
-              </div>
+              <div style={{ marginTop: 2, fontSize: 12, color: CSS_PALETTE.muted }}>来源：{item.source}</div>
             </div>
           ))}
         </Space>
@@ -100,7 +98,7 @@ export default function PrincipalModals({
       >
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Space wrap style={{ justifyContent: 'space-between', width: '100%' }}>
-            <Text type="secondary" style={{ fontSize: 12.5 }}>
+            <Text type="secondary" style={{ fontSize: 12 }}>
               查询区间：{timelineRange[0]} 至 {timelineRange[1]} · 共 {timelineItems.length} 条
             </Text>
             {timelineTeacher && (
@@ -153,7 +151,7 @@ export default function PrincipalModals({
                     {(item.title || item.detail) && (
                       <div
                         style={{
-                          fontSize: 12.5,
+                          fontSize: 12,
                           color: CSS_PALETTE.slate,
                           marginTop: 2,
                           wordBreak: 'break-word',

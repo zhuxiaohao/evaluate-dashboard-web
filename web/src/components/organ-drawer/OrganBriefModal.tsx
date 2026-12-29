@@ -21,7 +21,7 @@ interface OrganBriefModalProps {
   onClose: () => void
 }
 
-/** 单园运营简报预览、复制与打印（从 OrganDetailDrawer 拆出，见 issues/77 B-3） */
+/** 单园运营简报预览、复制与打印 */
 export default function OrganBriefModal({
   organ,
   timeUnit,
@@ -56,7 +56,7 @@ export default function OrganBriefModal({
                 `统计周期：${periodLabel} | 区域：${regionLabel}`,
                 `健康评分：${formatNumber(organ.healthScore)}分（${TIER_LABELS[organ.healthTier ?? 'D']}） | 负责人：${displayText(organ.salesperson)}`,
                 `基础规模：在职教师 ${formatNumber(organ.teacherCount)} 人，活跃教师 ${formatNumber(organ.activeTeachers)} 人，学生家长绑定率 ${bindRate}`,
-                `周期产出：教师登录 ${formatNumber(organ.loginCount)} 次｜智慧教学 ${formatNumber(organ.zhjxCount)} 次｜童影拾光 ${formatNumber(organ.tysgRecordCount)} 篇｜成长档案 ${formatNumber(organ.jncPageCount)} 页｜观察记录 ${formatNumber(organ.gcjlCount)} 篇｜AI 辅教 ${formatNumber(organ.aiUseCount ?? organ.jncAiCount)} 次`,
+                `周期产出：教师登录 ${formatNumber(organ.loginCount)} 次｜智慧教学 ${formatNumber(organ.zhjxCount)} 次｜童影拾光 ${formatNumber(organ.tysgRecordCount)} 条｜成长档案 ${formatNumber(organ.jncPageCount)} 页｜观察记录 ${formatNumber(organ.gcjlCount)} 篇｜AI 辅教 ${formatNumber(organ.aiUseCount ?? organ.jncAiCount)} 次`,
               ].join('\n')
               void copyText(summary)
                 .then(() => message.success('简报文本已复制到剪贴板'))
@@ -72,20 +72,13 @@ export default function OrganBriefModal({
       }
     >
       {organ && (
-        <Space direction="vertical" size={12} style={{ width: '100%' }}>
-          <div
-            style={{
-              padding: 12,
-              borderRadius: 'var(--radius-md)',
-              background: CSS_PALETTE.surface,
-              border: `1px solid ${CSS_PALETTE.line}`,
-            }}
-          >
-            <div style={{ fontSize: 15, fontWeight: 700, color: CSS_PALETTE.ink }}>
+        <Space direction="vertical" size={12} className="w-full">
+          <div className="organ-brief-box">
+            <div className="organ-brief-section-title">
               {displayText(organ.organName)}
               {organ.gardenName && organ.gardenName !== organ.organName ? ` · ${organ.gardenName}` : ''}
             </div>
-            <div style={{ fontSize: 12, color: CSS_PALETTE.muted, marginTop: 4 }}>
+            <div className="organ-brief-meta">
               统计周期：{startDate && endDate ? `${startDate} ~ ${endDate}` : '全周期累计'} · 区域：
               {[organ.provinceName, organ.cityName, organ.areaName].filter(Boolean).join(' / ') || '—'} ·
               负责人：
@@ -94,43 +87,28 @@ export default function OrganBriefModal({
           </div>
           <Row gutter={[10, 10]}>
             <Col xs={24} md={8}>
-              <div
-                style={{
-                  padding: 10,
-                  borderRadius: 'var(--radius-sm)',
-                  border: `1px solid ${CSS_PALETTE.line}`,
-                }}
-              >
-                <div style={{ fontSize: 12.5, color: CSS_PALETTE.muted }}>健康度定位</div>
-                <div style={{ fontSize: 18, fontWeight: 700, color: CSS_TIER_TEXT[organ.healthTier ?? 'D'] }}>
-                  {formatNumber(organ.healthScore)} 分 · {organ.healthTier ?? 'D'}级
+              <div className="organ-brief-stat-card">
+                <div className="organ-brief-stat-label">健康度定位</div>
+                <div
+                  className="organ-brief-stat-value"
+                  style={{ color: CSS_TIER_TEXT[organ.healthTier ?? 'D'] }}
+                >
+                  {formatNumber(organ.healthScore)} 分 · {organ.healthTier ?? 'D'} 级
                 </div>
               </div>
             </Col>
             <Col xs={24} md={8}>
-              <div
-                style={{
-                  padding: 10,
-                  borderRadius: 'var(--radius-sm)',
-                  border: `1px solid ${CSS_PALETTE.line}`,
-                }}
-              >
-                <div style={{ fontSize: 12.5, color: CSS_PALETTE.muted }}>师资活跃与登录</div>
-                <div style={{ fontSize: 18, fontWeight: 700, color: CSS_PALETTE.ink }}>
+              <div className="organ-brief-stat-card">
+                <div className="organ-brief-stat-label">师资活跃与登录</div>
+                <div className="organ-brief-stat-value">
                   {formatNumber(organ.activeTeachers)} / {formatNumber(organ.teacherCount)} 人
                 </div>
               </div>
             </Col>
             <Col xs={24} md={8}>
-              <div
-                style={{
-                  padding: 10,
-                  borderRadius: 'var(--radius-sm)',
-                  border: `1px solid ${CSS_PALETTE.line}`,
-                }}
-              >
-                <div style={{ fontSize: 12.5, color: CSS_PALETTE.muted }}>家长绑定覆盖</div>
-                <div style={{ fontSize: 18, fontWeight: 700, color: CSS_PALETTE.teal }}>
+              <div className="organ-brief-stat-card">
+                <div className="organ-brief-stat-label">家长绑定覆盖</div>
+                <div className="organ-brief-stat-value" style={{ color: CSS_PALETTE.teal }}>
                   {asNumber(organ.studentCount) > 0
                     ? `${Math.round((asNumber(organ.boundStudentCount) / asNumber(organ.studentCount)) * 100)}%`
                     : '—'}
@@ -138,26 +116,20 @@ export default function OrganBriefModal({
               </div>
             </Col>
           </Row>
-          <div
-            style={{
-              padding: 12,
-              borderRadius: 'var(--radius-md)',
-              border: `1px solid ${CSS_PALETTE.line}`,
-              fontSize: 12.5,
-              lineHeight: 1.8,
-            }}
-          >
-            <div>• 教师登录：{formatNumber(organ.loginCount)} 次</div>
-            <div>• 智慧教学：{formatNumber(organ.zhjxCount)} 次教学点击</div>
-            <div>
-              • 童影拾光：{formatNumber(organ.tysgRecordCount)} 篇动态（{formatNumber(organ.tysgPhotoCount)}{' '}
-              图 / {formatNumber(organ.tysgVideoCount)} 视频）
+          <div className="organ-brief-box">
+            <div className="organ-brief-list">
+              <div>• 教师登录：{formatNumber(organ.loginCount)} 次</div>
+              <div>• 智慧教学：{formatNumber(organ.zhjxCount)} 次教学点击</div>
+              <div>
+                • 童影拾光：{formatNumber(organ.tysgRecordCount)} 条动态（{formatNumber(organ.tysgPhotoCount)}{' '}
+                图 / {formatNumber(organ.tysgVideoCount)} 视频）
+              </div>
+              <div>
+                • 成长档案：{formatNumber(organ.jncPageCount)} 有效页（AI 辅教{' '}
+                {formatNumber(organ.aiUseCount ?? organ.jncAiCount)} 次）
+              </div>
+              <div>• 观察记录：{formatNumber(organ.gcjlCount)} 篇记录</div>
             </div>
-            <div>
-              • 成长档案：{formatNumber(organ.jncPageCount)} 有效页（AI 辅教{' '}
-              {formatNumber(organ.aiUseCount ?? organ.jncAiCount)} 次）
-            </div>
-            <div>• 观察记录：{formatNumber(organ.gcjlCount)} 篇记录</div>
             {(() => {
               const items = [
                 {
@@ -187,17 +159,11 @@ export default function OrganBriefModal({
               ]
               const rawTotal = items.reduce((s, it) => s + it.val, 0)
               if (rawTotal <= 0) {
-                return (
-                  <div style={{ marginTop: 10, fontSize: 12.5, color: CSS_PALETTE.muted }}>
-                    四模块产出结构占比：本周期暂无模块产出
-                  </div>
-                )
+                return <div className="mt-8 fs-label text-muted">四模块产出结构占比：本周期暂无模块产出</div>
               }
               return (
-                <div style={{ marginTop: 10 }}>
-                  <div style={{ fontSize: 12.5, color: CSS_PALETTE.muted, marginBottom: 4 }}>
-                    四模块产出结构占比
-                  </div>
+                <div className="mt-12">
+                  <div className="fs-label text-muted mb-8">四模块产出结构占比</div>
                   <div
                     className="brief-share-bar"
                     style={{
@@ -217,18 +183,9 @@ export default function OrganBriefModal({
                       />
                     ))}
                   </div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      gap: 10,
-                      marginTop: 6,
-                      fontSize: 12,
-                      color: CSS_PALETTE.slate,
-                    }}
-                  >
+                  <div className="flex-wrap-gap-8 mt-8 fs-label text-slate">
                     {items.map((it) => (
-                      <span key={it.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <span key={it.key} className="flex-row-center">
                         <span
                           className="brief-share-bar__seg"
                           style={{
@@ -252,7 +209,7 @@ export default function OrganBriefModal({
             showIcon
             message={
               organ.healthTier === 'D'
-                ? '运营建议：该园所处于 D级 待跟进状态，建议优先核实账号激活情况并安排线上/入园培训。'
+                ? `运营建议：该园所处于 ${TIER_LABELS.D} 状态，建议优先核实账号激活情况并安排线上/入园培训。`
                 : '运营建议：保持教师核心模块高频使用，重点关注观察记录与家长端绑定联动。'
             }
           />

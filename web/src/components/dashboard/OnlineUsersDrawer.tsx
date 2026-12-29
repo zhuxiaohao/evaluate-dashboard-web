@@ -102,15 +102,7 @@ export default function OnlineUsersDrawer({ open, onClose, gardenId, gardenName 
 
   return (
     <Drawer width="min(580px, 100vw)" open={open} title="当前在线用户" onClose={onClose}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 10,
-          flexWrap: 'wrap',
-        }}
-      >
+      <div className="flex-between-wrap">
         <Segmented
           size="small"
           value={role}
@@ -124,7 +116,7 @@ export default function OnlineUsersDrawer({ open, onClose, gardenId, gardenName 
             { label: '家长', value: 'PARENT' },
           ]}
         />
-        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+        <div className="flex-wrap-gap-8">
           <Input
             allowClear
             size="small"
@@ -133,18 +125,10 @@ export default function OnlineUsersDrawer({ open, onClose, gardenId, gardenName 
             value={keywordInput}
             onChange={(event) => setKeywordInput(event.target.value)}
             aria-label="搜索在线用户"
-            style={{ flex: '1 1 140px', maxWidth: isSmallScreen ? undefined : 190 }}
+            className={isSmallScreen ? 'drawer-note-input--full' : 'drawer-note-input'}
           />
           <Tooltip title="每 30 秒自动刷新在线名单">
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                fontSize: 12.5,
-                color: CSS_PALETTE.muted,
-              }}
-            >
+            <span className="flex-row-center fs-label text-muted">
               <Switch size="small" checked={autoRefresh} onChange={setAutoRefresh} aria-label="自动刷新" />
               自动
             </span>
@@ -160,19 +144,7 @@ export default function OnlineUsersDrawer({ open, onClose, gardenId, gardenName 
         </div>
       </div>
 
-      <div
-        style={{
-          marginTop: 10,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 8,
-          flexWrap: 'wrap',
-          fontSize: 12.5,
-          color: CSS_PALETTE.muted,
-          lineHeight: 1.7,
-        }}
-      >
+      <div className="flex-between-wrap drawer-hint">
         <span>
           最近 90 秒内有活跃的用户 · 教师按心跳、家长按请求计
           {autoRefresh ? ' · 每 30 秒自动刷新' : ' · 已暂停自动刷新'}
@@ -182,15 +154,15 @@ export default function OnlineUsersDrawer({ open, onClose, gardenId, gardenName 
       </div>
 
       {error ? (
-        <div style={{ marginTop: 16 }}>
+        <div className="mt-16">
           <EmptyBlock title="在线明细加载失败" description={error} compact />
         </div>
       ) : showSkeleton ? (
-        <div style={{ marginTop: 16 }}>
+        <div className="mt-16">
           <SkeletonRows rows={5} />
         </div>
       ) : total === 0 && !loading ? (
-        <div style={{ marginTop: 16 }}>
+        <div className="mt-16">
           <EmptyBlock
             title={keyword ? '未找到匹配的在线用户' : '当前无在线用户'}
             description={
@@ -202,83 +174,41 @@ export default function OnlineUsersDrawer({ open, onClose, gardenId, gardenName 
           />
         </div>
       ) : (
-        <div style={{ marginTop: 12 }}>
-          <div style={{ fontSize: 12, color: CSS_PALETTE.slate, marginBottom: 6 }}>
-            当前在线共 {formatNumber(total)} 人
-          </div>
+        <div className="mt-12">
+          <div className="fs-label text-slate mb-8">当前在线共 {formatNumber(total)} 人</div>
           <div role="list">
             {rows.map((row) => (
-              <div
-                key={row.userId}
-                role="listitem"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  padding: '9px 2px',
-                  borderBottom: `1px solid ${CSS_PALETTE.lineSoft}`,
-                }}
-              >
+              <div key={row.userId} role="listitem" className="drawer-list-row">
                 <span
                   aria-hidden="true"
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: 'var(--radius-xs)',
-                    background: roleDotColor(row.roleType),
-                    flex: '0 0 auto',
-                  }}
+                  className="drawer-list-row__dot"
+                  style={{ background: roleDotColor(row.roleType) }}
                 />
-                <div style={{ flex: '1 1 auto', minWidth: 0 }}>
+                <div className="drawer-list-row__main">
                   {row.userId != null ? (
                     <button
                       type="button"
                       onClick={() => setTrajectoryTarget({ userId: row.userId, userName: row.userName })}
-                      style={{
-                        padding: 0,
-                        border: 0,
-                        background: 'transparent',
-                        fontSize: 13,
-                        color: CSS_PALETTE.info,
-                        cursor: 'pointer',
-                        textAlign: 'left',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                        maxWidth: '100%',
-                      }}
+                      className="drawer-user-btn"
                     >
                       {row.userName || '—'}
                     </button>
                   ) : (
-                    <div
-                      style={{
-                        fontSize: 13,
-                        color: CSS_PALETTE.ink,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {row.userName || '—'}
-                    </div>
+                    <div className="table-cell-title--regular fs-body">{row.userName || '—'}</div>
                   )}
-                  <div style={{ fontSize: 12.5, color: CSS_PALETTE.muted, marginTop: 2 }}>
+                  <div className="drawer-list-row__meta">
                     {ROLE_COPY[row.roleType ?? 'UNKNOWN'] ?? '未分类'}
                     {row.gardenName ? ` · ${row.gardenName}` : ''}
                     {row.userPhone ? ` · ${row.userPhone}` : ''}
                   </div>
                 </div>
-                <span
-                  className="tabular-nums"
-                  style={{ fontSize: 12.5, color: CSS_PALETTE.muted, flex: '0 0 auto' }}
-                >
+                <span className="tabular-nums drawer-list-row__time">
                   {formatLastActive(row.lastActiveSeconds)}
                 </span>
               </div>
             ))}
           </div>
-          <div style={{ marginTop: 12, display: 'flex', justifyContent: 'flex-end' }}>
+          <div className="mt-12 flex-end">
             <Pagination
               size="small"
               current={page}

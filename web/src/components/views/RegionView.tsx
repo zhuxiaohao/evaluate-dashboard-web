@@ -3,7 +3,7 @@ import { Alert, Button, Input, Segmented, Select, Table, Tag } from 'antd'
 import { ArrowLeftOutlined } from '@ant-design/icons'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 import { fetchCockpitInsights } from '../../api/statistics'
-import { HEATMAP_BLUE_SCALE, TOOLTIP_INK } from '../../constants/theme'
+import { CHART_BAR_RADIUS, HEATMAP_BLUE_SCALE, TOOLTIP_INK } from '../../constants/theme'
 import { useChartPalette } from '../../hooks/useChartPalette'
 import type { CockpitCityItemVO, CockpitInsightsVO, OrganModuleStatsQuery } from '../../types/statistics'
 import { escapeHtml, formatCompactAxis, formatNumber, messageOf } from '../../utils/format'
@@ -214,7 +214,7 @@ export default function RegionView({
             text: ['高', '低'],
             calculable: false,
             inRange: { color: [...HEATMAP_BLUE_SCALE] },
-            textStyle: { color: palette.muted, fontSize: 10 },
+            textStyle: { color: palette.muted, fontSize: 11 },
           }
         : {
             min: 0,
@@ -307,7 +307,7 @@ export default function RegionView({
             value: p[metric],
             itemStyle: {
               color: selectedProvince === p.name ? palette.ink : palette.info,
-              borderRadius: [0, 4, 4, 0],
+              borderRadius: CHART_BAR_RADIUS.right,
             },
           })),
           label: {
@@ -360,7 +360,7 @@ export default function RegionView({
           barMaxWidth: 20,
           data: reversed.map((c) => ({
             value: c[metric] || 0,
-            itemStyle: { color: palette.ink2, borderRadius: [0, 4, 4, 0] },
+            itemStyle: { color: palette.ink2, borderRadius: CHART_BAR_RADIUS.right },
           })),
           label: {
             show: true,

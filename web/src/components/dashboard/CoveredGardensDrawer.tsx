@@ -3,7 +3,6 @@ import { Drawer, Input, Segmented, Table, type TableProps } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
 import { fetchCoveredGardenClasses, fetchCoveredGardens } from '../../api/statistics'
 import type { CoveredGardenClassVO, CoveredGardenVO, OrganModuleStatsQuery } from '../../types/statistics'
-import { CSS_PALETTE } from '../../constants/theme'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 import { usePagedDrawerQuery } from '../../hooks/usePagedDrawerQuery'
 import { displayText, formatNumber } from '../../utils/format'
@@ -186,11 +185,9 @@ export default function CoveredGardensDrawer({
           dataIndex: 'gardenName',
           width: isSmallScreen ? 180 : 240,
           render: (value: string, row) => (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <span style={{ color: CSS_PALETTE.ink, fontWeight: 600 }}>{displayText(value)}</span>
-              {row.organName ? (
-                <span style={{ fontSize: 12, color: CSS_PALETTE.muted }}>{row.organName}</span>
-              ) : null}
+            <div className="table-cell-stack">
+              <span className="table-cell-title">{displayText(value)}</span>
+              {row.organName ? <span className="table-cell-sub">{row.organName}</span> : null}
             </div>
           ),
         },
@@ -198,19 +195,19 @@ export default function CoveredGardensDrawer({
           title: '城市',
           dataIndex: 'cityName',
           width: 100,
-          render: (value: string) => <span style={{ color: CSS_PALETTE.muted }}>{displayText(value)}</span>,
+          render: (value: string) => <span className="text-muted">{displayText(value)}</span>,
         },
         {
           title: '负责人',
           dataIndex: 'salesperson',
           width: 110,
-          render: (value: string) => <span style={{ color: CSS_PALETTE.muted }}>{displayText(value)}</span>,
+          render: (value: string) => <span className="text-muted">{displayText(value)}</span>,
         },
         {
           title: '状态',
           key: 'silentFlag',
           width: 96,
-          render: () => <span style={{ color: CSS_PALETTE.warningStrong, fontWeight: 600 }}>零产出</span>,
+          render: () => <span className="text-warning font-semibold">零产出</span>,
         },
       ]
     }
@@ -221,19 +218,10 @@ export default function CoveredGardensDrawer({
         dataIndex: 'gardenName',
         width: isSmallScreen ? 150 : 210,
         render: (value: string, row) => (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <span
-              style={{
-                color: CSS_PALETTE.ink,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {displayText(value)}
-            </span>
+          <div className="table-cell-stack">
+            <span className="table-cell-title--regular">{displayText(value)}</span>
             {row.organName ? (
-              <span style={{ fontSize: 12, color: CSS_PALETTE.muted }}>
+              <span className="table-cell-sub">
                 {row.organName}
                 {isSmallScreen && row.cityName ? ` · ${row.cityName}` : ''}
               </span>
@@ -314,7 +302,7 @@ export default function CoveredGardensDrawer({
         title: '班级名称',
         dataIndex: 'className',
         width: 160,
-        render: (value: string) => <span style={{ color: CSS_PALETTE.ink }}>{displayText(value)}</span>,
+        render: (value: string) => <span className="text-ink">{displayText(value)}</span>,
       },
       {
         title: '覆盖孩子',
@@ -354,15 +342,7 @@ export default function CoveredGardensDrawer({
       title={`${MODULE_NAME[module]}${coverageStatus === 'silent' ? '沉默园所' : '覆盖园所'}明细 · ${semesterLabel}${versionHint}`}
       onClose={onClose}
     >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 10,
-          flexWrap: 'wrap',
-        }}
-      >
+      <div className="flex-between-wrap">
         <Segmented<'covered' | 'silent'>
           size="small"
           value={coverageStatus}
@@ -373,7 +353,7 @@ export default function CoveredGardensDrawer({
           ]}
           aria-label="园所覆盖状态筛选"
         />
-        <span style={{ fontSize: 12, color: CSS_PALETTE.muted }}>
+        <span className="fs-label text-muted">
           {coverageStatus === 'silent'
             ? `共 ${formatNumber(total)} 个在册但零产出园所 · 按所属机构与园所排序`
             : `共 ${formatNumber(total)} 个覆盖园所 · 按使用量降序排列 · 展开行可看各班孩子与记录数`}
@@ -386,20 +366,20 @@ export default function CoveredGardensDrawer({
           value={keywordInput}
           onChange={(event) => setKeywordInput(event.target.value)}
           aria-label="搜索覆盖园所"
-          style={{ width: isSmallScreen ? '100%' : 240 }}
+          className={isSmallScreen ? 'drawer-search-compact--full' : 'drawer-search-compact'}
         />
       </div>
 
       {error ? (
-        <div style={{ marginTop: 16 }}>
+        <div className="mt-16">
           <EmptyBlock title="覆盖园所明细加载失败" description={error} compact />
         </div>
       ) : showSkeleton ? (
-        <div style={{ marginTop: 16 }}>
+        <div className="mt-16">
           <SkeletonRows rows={5} />
         </div>
       ) : total === 0 && !loading ? (
-        <div style={{ marginTop: 16 }}>
+        <div className="mt-16">
           <EmptyBlock
             title={
               keyword
@@ -419,7 +399,7 @@ export default function CoveredGardensDrawer({
           />
         </div>
       ) : (
-        <div style={{ marginTop: 12 }}>
+        <div className="mt-12">
           <Table<CoveredGardenVO>
             rowKey={(row) => String(row.gardenId)}
             size="small"

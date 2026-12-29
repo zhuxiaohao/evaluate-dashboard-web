@@ -19,7 +19,7 @@ import redis
 
 from .config import settings
 from .observability import get_request_id, log_json, metrics, new_request_id, request_id_var
-from .rate_limit import check_rate_limit
+from .rate_limit import _client_ip, check_rate_limit
 
 logger = logging.getLogger("eval_dashboard.main")
 _warmup_stop_event = threading.Event()
@@ -257,11 +257,7 @@ async def request_tracing_middleware(request: Request, call_next):
         elapsed_ms = (time.monotonic() - t0) * 1000.0
         metrics.record_http(status_code, elapsed_ms)
         if status_code >= 500 or elapsed_ms >= 1000.0:
-            client_ip = (
-                (request.headers.get("x-real-ip") or "").strip()
-                or (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
-                or (request.client.host if request.client else "-")
-            )
+            client_ip = _client_ip(request.headers, request.client.host if request.client else None)
             log_json(
                 logging.ERROR if status_code >= 500 else logging.WARNING,
                 "http_alert",
@@ -287,7 +283,7 @@ if settings.cors_origins:
 else:
     app.add_middleware(
         CORSMiddleware,
-        allow_origin_regex=r"^https?://(?:[a-zA-Z0-9-]+\.)*21weixiao\.com(?::\d+)?$",
+        allow_origin_regex=r"^https://(?:[a-zA-Z0-9-]+\.)*21weixiao\.com$",
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

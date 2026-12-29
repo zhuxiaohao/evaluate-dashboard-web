@@ -69,6 +69,7 @@ class SingleFlightCache:
         self._version_interval = 12.0
         self._last_version_check = time.monotonic()
         self._known_version: str | None = None
+        self._clear_epoch = 0
         self._version_lock = threading.Lock()
         self._hits = 0
         self._misses = 0
@@ -79,7 +80,7 @@ class SingleFlightCache:
     def _expiry_pair(self, effective_ttl: int) -> tuple[float, float]:
         now = time.monotonic()
         soft = now + effective_ttl
-        hard = now + max(effective_ttl * self.swr_factor, 3600) if self.swr_factor > 1 else soft
+        hard = now + effective_ttl * self.swr_factor if self.swr_factor > 1 else soft
         return soft, hard
 
     @contextmanager
@@ -179,24 +180,28 @@ class SingleFlightCache:
         if getattr(self._local, "force_refresh", False):
             return self.refresh_key(key, loader, ttl=effective_ttl)
         stale_val = _MISSING
+        slot: _InflightSlot | None = None
+        is_leader = False
+        ver_before: str | None = None
+        epoch_before = 0
         with self._lock:
             cached, is_stale = self._get_with_state_unlocked(key, allow_stale=self.swr_factor > 1)
             if cached is not _MISSING:
                 if not is_stale:
                     return cached
                 stale_val = cached
+            else:
+                slot = self._inflight.get(key)
+                is_leader = slot is None
+                if is_leader:
+                    slot = _InflightSlot()
+                    self._inflight[key] = slot
+                    ver_before = self._known_version
+                    epoch_before = self._clear_epoch
         if stale_val is not _MISSING:
             self._trigger_bg_refresh(key, loader, effective_ttl)
             return stale_val
-        with self._lock:
-            cached = self._get_unlocked(key)
-            if cached is not _MISSING:
-                return cached
-            slot = self._inflight.get(key)
-            is_leader = slot is None
-            if is_leader:
-                slot = _InflightSlot()
-                self._inflight[key] = slot
+        assert slot is not None
 
         if not is_leader:
             if slot.event.wait(timeout=20.0):
@@ -215,12 +220,13 @@ class SingleFlightCache:
             value = loader()
             frozen = _freeze(value)
             with self._lock:
-                soft, hard = self._expiry_pair(effective_ttl)
-                self._data[key] = (soft, hard, frozen)
-                self._data.move_to_end(key)
-                while len(self._data) > self.maxsize:
-                    self._data.popitem(last=False)
-                    self._evictions += 1
+                if self._known_version == ver_before and self._clear_epoch == epoch_before:
+                    soft, hard = self._expiry_pair(effective_ttl)
+                    self._data[key] = (soft, hard, frozen)
+                    self._data.move_to_end(key)
+                    while len(self._data) > self.maxsize:
+                        self._data.popitem(last=False)
+                        self._evictions += 1
             slot.frozen = frozen
             slot.has_value = True
             return value
@@ -280,6 +286,7 @@ class SingleFlightCache:
 
     def clear(self) -> None:
         with self._lock:
+            self._clear_epoch += 1
             self._data.clear()
 
 

@@ -106,7 +106,8 @@ def online_users(request: Request):
     if not is_open:
         require_menu_permission(user, "activity", "gardenLogin", "screen")
     q = _q(request)
-    return ok(activity.online_users(q.get("gardenId"), q.get("roleType"), q.get("limit"),
+    limit = parse_int_param(q.get("limit"), "limit", default=50)
+    return ok(activity.online_users(q.get("gardenId"), q.get("roleType"), limit,
                                     q, user, is_open))
 
 
@@ -155,7 +156,8 @@ def garden_login_users(request: Request):
     if not is_open:
         require_menu_permission(user, "gardenLogin")
     q = _q(request)
-    return ok(activity.garden_login_users(q.get("gardenId"), q.get("startDate"), q.get("endDate"),
+    garden_id = parse_int_param(q.get("gardenId"), "gardenId")
+    return ok(activity.garden_login_users(garden_id, q.get("startDate"), q.get("endDate"),
                                           q.get("roleType"), q.get("limit"), q, user, is_open))
 
 
@@ -166,7 +168,8 @@ def garden_login_users_page(request: Request):
     if not is_open:
         require_menu_permission(user, "gardenLogin")
     q = _q(request)
-    return table(**activity.garden_login_users_page(q.get("gardenId"), q.get("startDate"), q.get("endDate"),
+    garden_id = parse_int_param(q.get("gardenId"), "gardenId")
+    return table(**activity.garden_login_users_page(garden_id, q.get("startDate"), q.get("endDate"),
                                                     q.get("roleType"), q, user, is_open))
 
 

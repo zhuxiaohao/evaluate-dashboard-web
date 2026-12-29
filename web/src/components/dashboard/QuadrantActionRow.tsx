@@ -189,7 +189,7 @@ export default function QuadrantActionRow({
         large: true,
         largeThreshold: 1500,
         symbol: TIER_SYMBOL[tier],
-        itemStyle: { color: TIER_HEX[tier], opacity: 0.86 },
+        itemStyle: { color: tier === 'D' ? palette.danger : TIER_HEX[tier], opacity: 0.86 },
         symbolSize: (val: unknown) => {
           const arr = Array.isArray(val) ? val : []
           const teachers = asNumber(arr[2])

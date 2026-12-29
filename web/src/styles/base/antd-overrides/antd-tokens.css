@@ -3,14 +3,17 @@
 :root .ant-tag.ant-tag-success {
   color: var(--success);
   background: var(--success-soft);
+  border-color: var(--success-line);
 }
 :root .ant-tag.ant-tag-warning {
   color: var(--warning-strong);
   background: var(--warning-soft);
+  border-color: var(--warning-line);
 }
 :root .ant-tag.ant-tag-error {
   color: var(--danger-strong);
   background: var(--danger-soft);
+  border-color: var(--danger-line);
 }
 /* B 级健康分层与全站 TIER_HEX.B（草绿色）统一，避免 AntD preset lime 偏离设计令牌 */
 :root .ant-tag.ant-tag-lime {

@@ -16,7 +16,7 @@ interface TeacherTimelineDrawerProps {
   onQuickRange: (days: 7 | 30) => void
 }
 
-/** 单教师教研行为时间轴抽屉（从 OrganDetailDrawer 拆出，见 issues/77 B-3） */
+/** 单教师教研行为时间轴抽屉 */
 export default function TeacherTimelineDrawer({
   teacher,
   items,
@@ -47,15 +47,15 @@ export default function TeacherTimelineDrawer({
               }}
             >
               {range[0]} ~ {range[1]}
-              {!hasGlobalDate ? '（默认近30天）' : ''}
+              {!hasGlobalDate ? '（默认近 30 天）' : ''}
             </Tag>
             {teacher && (
               <>
                 <Button size="small" onClick={() => onQuickRange(7)}>
-                  近7天
+                  近 7 天
                 </Button>
                 <Button size="small" onClick={() => onQuickRange(30)}>
-                  近30天
+                  近 30 天
                 </Button>
               </>
             )}
@@ -80,11 +80,11 @@ export default function TeacherTimelineDrawer({
             color:
               (item.appCode !== undefined ? APP_COLOR_MAP[item.appCode] : undefined) ?? CSS_PALETTE.muted,
             children: (
-              <div style={{ marginBottom: 8 }}>
-                <div style={{ fontWeight: 600, color: CSS_PALETTE.ink, fontSize: 12.5 }}>
-                  <Tag style={{ marginInlineEnd: 4 }}>{item.moduleName}</Tag> {item.title}
+              <div className="mb-8">
+                <div className="font-semibold text-ink fs-label">
+                  <Tag className="tag-compact--mr">{item.moduleName}</Tag> {item.title}
                 </div>
-                <div style={{ fontSize: 12.5, color: CSS_PALETTE.muted, marginTop: 2 }}>{item.detail}</div>
+                <div className="fs-label text-muted mt-8">{item.detail}</div>
               </div>
             ),
           }))}

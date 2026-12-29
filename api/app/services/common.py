@@ -79,6 +79,24 @@ TRIM_KEYS = (
 
 _INT_QUERY_KEYS = frozenset({"organId", "gardenId", "classId", "teacherId", "courseId", "activityId"})
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_TRAILING_LIMIT_RE = re.compile(r"\bLIMIT\s+\d+(?:\s*(?:,|OFFSET)\s*\d+)?\s*$", re.IGNORECASE)
+
+
+def parse_bool_param(value: object, default: bool = False) -> bool:
+    """安全解析布尔参数，正确识别字符串 'false'/'0'/'no'/'off'。"""
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value != 0
+    if isinstance(value, str):
+        low = value.strip().lower()
+        if low in ("false", "0", "no", "off"):
+            return False
+        if low in ("true", "1", "yes", "on"):
+            return True
+    return default
 
 
 def parse_int_param(raw: Any, name: str = "参数", *, default: int | None = None) -> int | None:
@@ -371,7 +389,7 @@ def paged_query(statement_id: str, params: dict, page_num: int, page_size: int,
         return {"total": 0, "rows": []}
     sql, bound = mappers.build(statement_id, params)
     clean_sql = sql.rstrip().rstrip(";")
-    has_limit = " LIMIT " in clean_sql.upper()[-40:]
+    has_limit = bool(_TRAILING_LIMIT_RE.search(clean_sql))
     if has_limit:
         limit_sql = f"SELECT * FROM ({clean_sql}) __p LIMIT {size} OFFSET {offset}"
     else:

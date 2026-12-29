@@ -155,6 +155,22 @@ export function buildMinuteOnlineOption(
       ...tooltip,
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
+      formatter: (params: unknown) => {
+        const list = Array.isArray(params) ? params : []
+        if (!list.length) return ''
+        const header = escapeHtml(
+          (list[0] as { axisValueLabel?: string; axisValue?: string }).axisValueLabel ??
+            (list[0] as { axisValue?: string }).axisValue ??
+            '',
+        )
+        const rows = list
+          .map((item) => {
+            const entry = item as { marker?: string; seriesName?: string; value?: number }
+            return `<div style="display:flex;justify-content:space-between;gap:18px"><span>${entry.marker ?? ''}${escapeHtml(entry.seriesName ?? '')}</span><b>${formatNumber(entry.value)} 人</b></div>`
+          })
+          .join('')
+        return `<div style="font-weight:600;margin-bottom:4px">${header}</div>${rows}`
+      },
     },
     legend: minuteRoleSplitReady
       ? {
@@ -216,6 +232,7 @@ export function buildMinuteOnlineOption(
             barMaxWidth: 10,
             itemStyle: {
               color: hexToRgba(palette.slate, 0.35),
+              borderRadius: CHART_BAR_RADIUS.topCompact,
               decal: {
                 symbol: 'circle',
                 symbolSize: 1,

@@ -27,7 +27,7 @@ interface ScreenFilterDrawerProps {
   onResetFilters?: () => void
 }
 
-/** 运营大屏全局筛选抽屉（从 ScreenView 拆出，见 issues/77 B-3） */
+/** 运营大屏全局筛选抽屉 */
 export default function ScreenFilterDrawer({
   open,
   onClose,

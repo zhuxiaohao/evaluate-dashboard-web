@@ -4,7 +4,10 @@ import { downloadBlob, exportFilename } from './download'
 let htmlToImagePromise: Promise<typeof import('html-to-image')> | null = null
 function loadHtmlToImage() {
   if (!htmlToImagePromise) {
-    htmlToImagePromise = import('html-to-image')
+    htmlToImagePromise = import('html-to-image').catch((err) => {
+      htmlToImagePromise = null
+      throw err
+    })
   }
   return htmlToImagePromise
 }
@@ -16,15 +19,24 @@ export async function captureElementAsPng(
   backgroundColor?: string,
 ): Promise<boolean> {
   if (!target) return false
+  let fontTimerId: number | undefined
   try {
     if (document.fonts?.ready) {
-      await Promise.race([document.fonts.ready, new Promise((resolve) => window.setTimeout(resolve, 1500))])
+      await Promise.race([
+        document.fonts.ready,
+        new Promise((resolve) => {
+          fontTimerId = window.setTimeout(resolve, 1500)
+        }),
+      ])
     }
   } catch {
     // 忽略字体就绪检测异常，继续截图
+  } finally {
+    if (fontTimerId !== undefined) window.clearTimeout(fontTimerId)
   }
   const width = Math.max(target.scrollWidth, target.offsetWidth)
   const height = Math.max(target.scrollHeight, target.offsetHeight)
+  if (width <= 0 || height <= 0) return false
   const MAX_DIM = 14000
   const MAX_PIXELS = 64_000_000
   let pixelRatio = Math.min(window.devicePixelRatio || 2, 2)

@@ -7,7 +7,6 @@ from datetime import date
 from typing import Any
 
 from ...auth import apply_data_scope
-from ...cache import cache
 from ...repositories import q, q1, scalar
 from ..common import (
     cached, ignore_date_range, page_params, percent,
@@ -180,39 +179,35 @@ def covered_gardens(query: dict, user: dict | None, module: str | None,
     params = {"q": scoped, "schoolYearId": school_year_id, "semesterType": semester_type,
               "keyword": search, "offset": offset, "limit": size,
               "sortBy": sort_by, "sortDir": sort_dir}
-    key = None
+    silent_mode = str((query or {}).get("coverageStatus") or "").lower() == "silent"
+    def _load_page() -> dict:
+        if silent_mode:
+            total = int(scalar("countSilentGardens", params, default=0) or 0)
+            rows = q("selectSilentGardenPage", params) if total else []
+        elif normalized == "TYSG":
+            total = int(scalar("countTysgCoveredGardens", params, default=0) or 0)
+            rows = q("selectTysgCoveredGardenPage", params) if total else []
+        elif normalized == "GCJL":
+            total = int(scalar("countGcjlCoveredGardens", params, default=0) or 0)
+            rows = q("selectGcjlCoveredGardenPage", params) if total else []
+        else:
+            total = int(scalar("countJncCoveredGardens", params, default=0) or 0)
+            rows = q("selectJncCoveredGardenPage", params) if total else []
+        if rows and not silent_mode and normalized != "JNC" and sort_by != "studentCount":
+            garden_ids = [r.get("gardenId") for r in rows if r.get("gardenId") is not None]
+            if garden_ids:
+                counts = q("selectTysgGardenStudentCounts" if normalized == "TYSG" else "selectGcjlGardenStudentCounts",
+                           {"gardenIds": garden_ids, "schoolYearId": school_year_id, "semesterType": semester_type})
+                cmap = {int(r["gardenId"]): int(r.get("studentCount") or 0) for r in counts if r.get("gardenId") is not None}
+                for row in rows:
+                    row["studentCount"] = cmap.get(int(row["gardenId"]), 0)
+        return {"total": total, "rows": rows}
     if search is None:
         key = f"module:coveredGardens:{normalized}:{today_str()}:" + json.dumps(
             [school_year_id, semester_type, num, size, sort_by, sort_dir, scoped],
             sort_keys=True, ensure_ascii=False, default=str)
-        hit = cache.get(key)
-        if hit is not None:
-            return hit
-    silent_mode = str((query or {}).get("coverageStatus") or "").lower() == "silent"
-    if silent_mode:
-        total = int(scalar("countSilentGardens", params, default=0) or 0)
-        rows = q("selectSilentGardenPage", params) if total else []
-    elif normalized == "TYSG":
-        total = int(scalar("countTysgCoveredGardens", params, default=0) or 0)
-        rows = q("selectTysgCoveredGardenPage", params) if total else []
-    elif normalized == "GCJL":
-        total = int(scalar("countGcjlCoveredGardens", params, default=0) or 0)
-        rows = q("selectGcjlCoveredGardenPage", params) if total else []
-    else:
-        total = int(scalar("countJncCoveredGardens", params, default=0) or 0)
-        rows = q("selectJncCoveredGardenPage", params) if total else []
-    if rows and not silent_mode and normalized != "JNC" and sort_by != "studentCount":
-        garden_ids = [r.get("gardenId") for r in rows if r.get("gardenId") is not None]
-        if garden_ids:
-            counts = q("selectTysgGardenStudentCounts" if normalized == "TYSG" else "selectGcjlGardenStudentCounts",
-                       {"gardenIds": garden_ids, "schoolYearId": school_year_id, "semesterType": semester_type})
-            cmap = {int(r["gardenId"]): int(r.get("studentCount") or 0) for r in counts if r.get("gardenId") is not None}
-            for row in rows:
-                row["studentCount"] = cmap.get(int(row["gardenId"]), 0)
-    res = {"total": total, "rows": rows}
-    if key:
-        cache.set(key, res, ttl=86400)
-    return res
+        return cached(key, _load_page, ttl=86400)
+    return _load_page()
 
 
 def covered_garden_classes(query: dict, user: dict | None, module: str | None,

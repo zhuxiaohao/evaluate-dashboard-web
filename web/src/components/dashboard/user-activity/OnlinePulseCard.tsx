@@ -62,7 +62,7 @@ export default function OnlinePulseCard({
                 ]}
               />
             )}
-            <span className="uv-minute-hint" style={{ fontSize: 12.5, color: CSS_PALETTE.muted }}>
+            <span className="uv-minute-hint" style={{ fontSize: 12, color: CSS_PALETTE.muted }}>
               {minuteRoleSplitReady ? '每分钟心跳去重 · 堆叠为教师/家长' : '每分钟心跳去重'}
             </span>
             <button

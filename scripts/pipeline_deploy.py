@@ -569,7 +569,8 @@ def install_nginx(prod, ts):
         cmds = [f'set -e']
         for tmp, dest in uploads:
             cmds.append(
-                f"""if [ -f "{dest}" ]; then
+                f"""mkdir -p "$(dirname "{dest}")"
+if [ -f "{dest}" ]; then
   cp -a "{dest}" "{dest}.deploy-bak-{ts}"
   if cmp -s "{tmp}" "{dest}"; then
     echo "nginx 配置无变化：{dest}"

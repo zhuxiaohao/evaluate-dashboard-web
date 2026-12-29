@@ -35,7 +35,7 @@ vi.mock('../components/views/OpsView', () => ({
     return null
   },
 }))
-vi.mock('../components/CompareDashboardView', () => ({
+vi.mock('../components/compare', () => ({
   default: (props: Record<string, unknown>) => {
     captured.compare = props
     return null
@@ -47,7 +47,7 @@ vi.mock('../components/views/OwnerBoardView', () => ({
     return null
   },
 }))
-vi.mock('../components/DetailMatrixView', () => ({
+vi.mock('../components/detail-matrix', () => ({
   default: (props: Record<string, unknown>) => {
     captured.detail = props
     return null

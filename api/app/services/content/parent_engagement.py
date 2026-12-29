@@ -16,9 +16,8 @@ def _map_long(m: dict | None, key: str) -> int:
 
 
 def _student_bind_snapshot(qdict: dict) -> dict:
-    scope_sig = "|".join(str(qdict.get(k) or "") for k in
-                         ("salesperson", "cityName", "organId", "gardenId", "organName", "gardenName"))
-    key = "parent:bindSnapshot:" + scope_sig
+    ck = json.dumps(scope_cache_dict(qdict, keep_dates=False), sort_keys=True, ensure_ascii=False, default=str)
+    key = "parent:bindSnapshot:" + ck
     return cached(key, lambda: q1("selectStudentBindSnapshot", {"q": qdict}) or {}, ttl=1800)
 
 

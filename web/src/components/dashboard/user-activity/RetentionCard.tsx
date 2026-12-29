@@ -183,13 +183,7 @@ export default function RetentionCard({
 
   return (
     <>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
-          gap: 10,
-        }}
-      >
+      <div className="retention-kpi-grid">
         {kpiCards.map((card) => {
           const inner = (
             <>
@@ -240,30 +234,11 @@ export default function RetentionCard({
 
       <div className="activity-split-grid--retention">
         <div>
-          <div
-            style={{
-              padding: 12,
-              borderRadius: 'var(--radius-control)',
-              border: `1px solid ${CSS_PALETTE.line}`,
-              background: CSS_PALETTE.surface,
-              height: '100%',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: 8,
-                marginBottom: 10,
-              }}
-            >
-              <span style={{ fontSize: 13, fontWeight: 600, color: CSS_PALETTE.ink, whiteSpace: 'nowrap' }}>
-                用户留存率
-              </span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 12, color: CSS_PALETTE.muted }}>
+          <div className="retention-card">
+            <div className="flex-between-wrap mb-8">
+              <span className="fs-body font-semibold text-ink nowrap">用户留存率</span>
+              <div className="flex-wrap-gap-8">
+                <span className="fs-label text-muted">
                   基准日 {retention?.baseDate || '-'}（{formatNumber(retention?.baseUsers)} 人）
                 </span>
                 {onRetentionRoleChange && (
@@ -283,7 +258,7 @@ export default function RetentionCard({
                     size="small"
                     value={retentionDays}
                     onChange={onRetentionDaysChange}
-                    style={{ width: 92 }}
+                    className="select-w-92"
                     options={[
                       { label: '7 天前', value: 7 },
                       { label: '14 天前', value: 14 },
@@ -293,26 +268,19 @@ export default function RetentionCard({
                 )}
               </div>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="stack-gap-8">
               {(retention?.baseUsers ?? 0) === 0 ? (
                 <EmptyBlock
                   title="暂无可用留存基准日"
-                  description="日活埋点刚上线或筛选范围内近30天尚无连续两天活跃数据，次日将自动生成留存率"
+                  description="日活埋点刚上线或筛选范围内近 30 天尚无连续两天活跃数据，次日将自动生成留存率"
                   compact
                 />
               ) : (
                 retentionItems.map((item) => (
                   <div key={item.label}>
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        fontSize: 12,
-                        marginBottom: 2,
-                      }}
-                    >
-                      <span style={{ color: CSS_PALETTE.slate }}>{item.label}</span>
-                      <span className="tabular-nums" style={{ color: CSS_PALETTE.ink, fontWeight: 600 }}>
+                    <div className="flex-between fs-label">
+                      <span className="text-slate">{item.label}</span>
+                      <span className="tabular-nums text-ink font-semibold">
                         {elapsedDays < item.daysNeeded
                           ? '周期不足暂无'
                           : `${item.rate.toFixed(1)}%（${formatNumber(item.retained)} 人）`}
@@ -335,18 +303,10 @@ export default function RetentionCard({
         </div>
 
         <div>
-          <div
-            style={{
-              padding: 12,
-              borderRadius: 'var(--radius-control)',
-              border: `1px solid ${CSS_PALETTE.line}`,
-              background: CSS_PALETTE.surface,
-              height: '100%',
-            }}
-          >
+          <div className="retention-card">
             <div className="panel-head-row">
               <Tooltip title="访问次数指模块/页面被打开或操作的总次数，使用人数指统计期内去重后的独立使用人数。">
-                <span className="panel-head-row__title" style={{ cursor: 'help' }}>
+                <span className="panel-head-row__title cursor-help">
                   {hotTab === 'app' ? '各应用使用热度' : '热门页面访问排行'}（访问次数 / 使用人数）ⓘ
                 </span>
               </Tooltip>
@@ -360,7 +320,7 @@ export default function RetentionCard({
                     { label: '热门页面', value: 'page' },
                   ]}
                 />
-                <span style={{ fontSize: 12, color: CSS_PALETTE.muted }}>共 {activeHotList.length} 项</span>
+                <span className="fs-label text-muted">共 {activeHotList.length} 项</span>
               </div>
             </div>
             {activeHotList.length === 0 ? (
@@ -372,16 +332,7 @@ export default function RetentionCard({
                 compact
               />
             ) : (
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 8,
-                  maxHeight: 252,
-                  overflowY: 'auto',
-                  paddingRight: 4,
-                }}
-              >
+              <div className="drawer-scroll-list">
                 {activeHotList.map((item, idx) => {
                   const appLabel =
                     hotTab === 'app'
@@ -397,32 +348,14 @@ export default function RetentionCard({
                           : `${item.appCode}-${item.bizName}-${idx}`
                       }
                     >
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: 8,
-                          fontSize: 12,
-                          marginBottom: 2,
-                        }}
-                      >
-                        <span
-                          title={appLabel}
-                          style={{
-                            color: CSS_PALETTE.ink,
-                            fontWeight: 600,
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
+                      <div className="flex-between fs-label">
+                        <span title={appLabel} className="text-ink font-semibold text-ellipsis">
                           {appLabel}
                         </span>
                         <Tooltip
-                          title={`PV ${formatNumber(item.pv)}（总访问/操作次数） / UV ${formatNumber(item.uv)}（去重人数） · 访问深度 ${depth} 次/人`}
+                          title={`访问次数 ${formatNumber(item.pv)} (PV) / 去重人数 ${formatNumber(item.uv)} (UV) · 访问深度 ${depth} 次/人`}
                         >
-                          <span className="tabular-nums" style={{ color: CSS_PALETTE.slate, flexShrink: 0 }}>
+                          <span className="tabular-nums text-slate shrink-0">
                             {formatNumber(item.pv)} 次 · {formatNumber(item.uv)} 人（{depth}次/人）
                           </span>
                         </Tooltip>

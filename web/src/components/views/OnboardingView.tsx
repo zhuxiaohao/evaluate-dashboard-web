@@ -11,7 +11,7 @@ import type {
   OrganModuleStatsQuery,
   OrganOnboardingVO,
 } from '../../types/statistics'
-import { escapeHtml, formatNumber, messageOf } from '../../utils/format'
+import { asNumber, escapeHtml, formatNumber, messageOf } from '../../utils/format'
 import { useEChart, type EChartOption } from '../dashboard/echarts'
 import AnimatedNumber from '../ui/AnimatedNumber'
 import { EmptyBlock, KpiSkeleton, SkeletonRows } from '../ui/StateBlocks'
@@ -41,9 +41,9 @@ interface OnboardingViewProps {
 
 function renderMilestoneFlag(done: boolean) {
   return done ? (
-    <CheckCircleOutlined style={{ color: CSS_PALETTE.success }} aria-label="已完成" />
+    <CheckCircleOutlined className="text-success" aria-label="已完成" />
   ) : (
-    <ClockCircleOutlined style={{ color: CSS_PALETTE.muted }} aria-label="未完成" />
+    <ClockCircleOutlined className="text-muted" aria-label="未完成" />
   )
 }
 
@@ -53,7 +53,6 @@ export default function OnboardingView({
   queryParams,
   matrix,
   refreshKey = 0,
-  onRefresh,
   onLoadingChange,
   onLoaded,
   onSelectOrgan,
@@ -65,9 +64,12 @@ export default function OnboardingView({
   const [data, setData] = useState<OrganOnboardingVO | null>(null)
   const [loading, setLoading] = useState(active)
   const [error, setError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
   const lastKeyRef = useRef('')
   const tablePanelRef = useRef<HTMLDivElement>(null)
   const { palette, tooltip } = useChartPalette()
+
+  useEffect(() => () => onLoadingChange?.(false), [onLoadingChange])
 
   useEffect(() => {
     setPage(1)
@@ -84,7 +86,7 @@ export default function OnboardingView({
       gardenId: queryParams.gardenId,
       windowDays,
     }
-    const key = `${JSON.stringify(scope)}|${refreshKey}`
+    const key = `${JSON.stringify(scope)}|${refreshKey}|${reloadKey}`
     if (lastKeyRef.current === key) return
     const controller = new AbortController()
     let cancelled = false
@@ -100,7 +102,6 @@ export default function OnboardingView({
       })
       .catch((err: unknown) => {
         if (cancelled || controller.signal.aborted) return
-        setData(null)
         setError(`新园冷启动数据加载失败：${messageOf(err)}`)
       })
       .finally(() => {
@@ -112,10 +113,8 @@ export default function OnboardingView({
     return () => {
       cancelled = true
       controller.abort()
-      setLoading(false)
-      onLoadingChange?.(false)
     }
-  }, [active, queryParams, windowDays, refreshKey, onLoadingChange, onLoaded])
+  }, [active, queryParams, windowDays, refreshKey, reloadKey, onLoadingChange, onLoaded])
 
   const retentionOption = useMemo<EChartOption | null>(() => {
     const list = data?.retentionCompare ?? []
@@ -287,9 +286,10 @@ export default function OnboardingView({
         dataIndex: 'stageStatus',
         width: 118,
         align: 'center',
-        render: (s: OnboardingGardenRowVO['stageStatus']) => (
-          <Tag color={STAGE_META[s].color}>{STAGE_META[s].label}</Tag>
-        ),
+        render: (s: OnboardingGardenRowVO['stageStatus']) => {
+          const meta = STAGE_META[s] ?? { label: s || '未知阶段', color: 'default' }
+          return <Tag color={meta.color}>{meta.label}</Tag>
+        },
       },
     ],
     [matrix, onSelectOrgan],
@@ -328,11 +328,15 @@ export default function OnboardingView({
           message="新园冷启动数据加载异常"
           description={error}
           action={
-            onRefresh ? (
-              <Button size="small" onClick={onRefresh}>
-                重试
-              </Button>
-            ) : undefined
+            <Button
+              size="small"
+              onClick={() => {
+                lastKeyRef.current = ''
+                setReloadKey((k) => k + 1)
+              }}
+            >
+              重试
+            </Button>
           }
         />
       )}
@@ -388,7 +392,7 @@ export default function OnboardingView({
             <span>全模块打通率</span>
             <span className="clean-kpi-card__hint">筛出名单 ›</span>
           </div>
-          <div className="clean-kpi-card__value tabular-nums" style={{ color: CSS_PALETTE.success }}>
+          <div className="clean-kpi-card__value tabular-nums text-success">
             {isInitialLoading ? (
               <KpiSkeleton />
             ) : (
@@ -415,10 +419,9 @@ export default function OnboardingView({
             <span className="clean-kpi-card__hint">筛出名单 ›</span>
           </div>
           <div
-            className="clean-kpi-card__value tabular-nums"
-            style={{
-              color: (data?.stalledOrganCount ?? 0) > 0 ? CSS_PALETTE.danger : CSS_PALETTE.success,
-            }}
+            className={`clean-kpi-card__value tabular-nums ${
+              (data?.stalledOrganCount ?? 0) > 0 ? 'text-danger' : 'text-success'
+            }`}
           >
             {isInitialLoading ? (
               <KpiSkeleton />
@@ -463,24 +466,20 @@ export default function OnboardingView({
           ) : (
             <div className="diag-list">
               {(data?.milestones ?? []).map((step) => (
-                <div
-                  key={step.stepKey}
-                  className="diag-list__item"
-                  style={{ flexDirection: 'column', alignItems: 'stretch' }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
-                    <strong style={{ color: CSS_PALETTE.ink, fontSize: 13 }}>{step.stepLabel}</strong>
-                    <span className="tabular-nums" style={{ color: CSS_PALETTE.slate, fontSize: 12 }}>
+                <div key={step.stepKey} className="diag-list__item stack-gap-8">
+                  <div className="flex-between">
+                    <strong className="text-ink fs-body">{step.stepLabel}</strong>
+                    <span className="tabular-nums text-slate fs-label">
                       {formatNumber(step.reachedCount)} / {formatNumber(step.totalCount)}（
-                      {Number(step.rate ?? 0).toFixed(1)}%）
+                      {asNumber(step.rate).toFixed(1)}%）
                     </span>
                   </div>
                   <Progress
                     aria-label={step.stepLabel}
-                    percent={Math.min(100, Math.round(step.rate))}
+                    percent={Math.max(0, Math.min(100, Math.round(asNumber(step.rate))))}
                     size="small"
                     showInfo={false}
-                    strokeColor={step.rate >= 60 ? CSS_PALETTE.brand : CSS_PALETTE.warning}
+                    strokeColor={asNumber(step.rate) >= 60 ? CSS_PALETTE.brand : CSS_PALETTE.warning}
                     trailColor={CSS_PALETTE.lineSoft}
                   />
                 </div>

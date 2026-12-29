@@ -4,7 +4,7 @@ import type { ColumnsType } from 'antd/es/table'
 import { ArrowRightOutlined } from '@ant-design/icons'
 import { fetchModuleBehaviorHot, fetchPageBehaviorHot } from '../../api/statistics'
 import { APP_LABEL_MAP, BIZ_TYPE_LABELS } from '../../constants/modules'
-import { CHART_BAR_RADIUS, CSS_PALETTE, TOOLTIP_INK } from '../../constants/theme'
+import { CHART_BAR_RADIUS, TOOLTIP_INK } from '../../constants/theme'
 import { useChartPalette } from '../../hooks/useChartPalette'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 import type { ModuleBehaviorHotVO, OrganModuleStatsQuery } from '../../types/statistics'
@@ -49,7 +49,6 @@ export default function FeatureHotView({
   active = true,
   queryParams,
   refreshKey = 0,
-  onRefresh,
   onLoadingChange,
   onLoaded,
   onNavigateView,
@@ -66,7 +65,10 @@ export default function FeatureHotView({
   const [keyword, setKeyword] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(12)
+  const [reloadKey, setReloadKey] = useState(0)
   const lastKeyRef = useRef('')
+
+  useEffect(() => () => onLoadingChange?.(false), [onLoadingChange])
 
   useEffect(() => {
     setPage(1)
@@ -74,7 +76,7 @@ export default function FeatureHotView({
 
   useEffect(() => {
     if (!active) return
-    const key = `${JSON.stringify(queryParams)}|${refreshKey}`
+    const key = `${JSON.stringify(queryParams)}|${refreshKey}|${reloadKey}`
     if (lastKeyRef.current === key) return
     const controller = new AbortController()
     let cancelled = false
@@ -100,13 +102,11 @@ export default function FeatureHotView({
         if (modRes.status === 'fulfilled') {
           setModuleHot(Array.isArray(modRes.value) ? modRes.value : [])
         } else {
-          setModuleHot([])
           failures.push(`模块热度：${messageOf(modRes.reason)}`)
         }
         if (pageRes.status === 'fulfilled') {
           setPageHot(Array.isArray(pageRes.value) ? pageRes.value : [])
         } else {
-          setPageHot([])
           failures.push(`页面热度：${messageOf(pageRes.reason)}`)
         }
         setError(failures.length ? failures.join('；') : null)
@@ -124,10 +124,8 @@ export default function FeatureHotView({
     return () => {
       cancelled = true
       controller.abort()
-      setLoading(false)
-      onLoadingChange?.(false)
     }
-  }, [active, queryParams, refreshKey, onLoadingChange, onLoaded])
+  }, [active, queryParams, refreshKey, reloadKey, onLoadingChange, onLoaded])
 
   const appOptions = useMemo(() => {
     const codes = Array.from(
@@ -242,7 +240,7 @@ export default function FeatureHotView({
       },
       series: [
         {
-          name: metric === 'pv' ? '访问量 (PV)' : '独立用户 (UV)',
+          name: metric === 'pv' ? '访问次数' : '去重人数',
           type: 'bar',
           barMaxWidth: 18,
           data: reversed.map((r) => ({
@@ -288,12 +286,17 @@ export default function FeatureHotView({
         key: 'name',
         width: 240,
         ellipsis: true,
-        render: (_, r) => (
-          <div>
-            <div style={{ fontWeight: 600, color: CSS_PALETTE.ink }}>{formatBizLabel(r)}</div>
-            {r.bizType && <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>{r.bizType}</div>}
-          </div>
-        ),
+        render: (_, r) => {
+          const fullText = formatBizLabel(r)
+          return (
+            <Tooltip title={r.bizType ? `${fullText}（${r.bizType}）` : fullText}>
+              <div className="table-cell-stack">
+                <div className="table-cell-title">{fullText}</div>
+                {r.bizType && <div className="table-cell-sub">{r.bizType}</div>}
+              </div>
+            </Tooltip>
+          )
+        },
       },
       {
         title: '所属端',
@@ -302,7 +305,7 @@ export default function FeatureHotView({
         render: (code: number) => <Tag>{APP_LABEL_MAP[code] || `应用 ${code}`}</Tag>,
       },
       {
-        title: '访问量 (PV)',
+        title: <Tooltip title="页面或功能被访问的总次数 (PV)">访问次数</Tooltip>,
         dataIndex: 'pv',
         width: 115,
         align: 'right',
@@ -310,7 +313,7 @@ export default function FeatureHotView({
         render: (v: number) => <strong className="tabular-nums">{formatNumber(v)}</strong>,
       },
       {
-        title: '独立用户 (UV)',
+        title: <Tooltip title="统计周期内访问的去重用户人数 (UV)">去重人数</Tooltip>,
         dataIndex: 'uv',
         width: 120,
         align: 'right',
@@ -346,7 +349,7 @@ export default function FeatureHotView({
       ...(stats.hasWowDelta
         ? [
             {
-              title: 'PV 环比',
+              title: <Tooltip title="访问次数较上一等长周期变化百分比 (PV 环比)">访问量环比</Tooltip>,
               dataIndex: 'wowDeltaPct',
               width: 105,
               align: 'right' as const,
@@ -354,10 +357,7 @@ export default function FeatureHotView({
                 if (v == null || !Number.isFinite(Number(v))) return '—'
                 const num = Number(v)
                 return (
-                  <span
-                    className="tabular-nums"
-                    style={{ color: num >= 0 ? CSS_PALETTE.success : CSS_PALETTE.danger }}
-                  >
+                  <span className={`tabular-nums ${num >= 0 ? 'text-success' : 'text-danger'}`}>
                     {num >= 0 ? '+' : ''}
                     {num.toFixed(1)}%
                   </span>
@@ -375,7 +375,7 @@ export default function FeatureHotView({
       <div className="view-intro-bar">
         <div className="view-intro-bar__text">
           <span className="view-intro-bar__desc">
-            监测各端核心功能与页面访问量 (PV) 与独立用户 (UV) 热度排行，快速识别高频核心能力与低频入口
+            监测各端核心功能与页面访问次数和去重人数热度排行，快速识别高频核心能力与低频入口
           </span>
         </div>
         <div className="view-intro-bar__actions">
@@ -386,7 +386,7 @@ export default function FeatureHotView({
               value={clientFilter}
               onChange={(val) => setClientFilter(String(val))}
               options={appOptions}
-              style={{ minWidth: 150 }}
+              className="ops-days-select"
             />
           ) : (
             <Segmented
@@ -414,11 +414,15 @@ export default function FeatureHotView({
           message="部分热度数据加载异常"
           description={error}
           action={
-            onRefresh ? (
-              <Button size="small" onClick={onRefresh}>
-                重试
-              </Button>
-            ) : undefined
+            <Button
+              size="small"
+              onClick={() => {
+                lastKeyRef.current = ''
+                setReloadKey((k) => k + 1)
+              }}
+            >
+              重试
+            </Button>
           }
         />
       )}
@@ -447,20 +451,21 @@ export default function FeatureHotView({
             {isInitialLoading ? <KpiSkeleton /> : <AnimatedNumber value={stats.highCount} />}
           </div>
           <div className="clean-kpi-card__sub">
-            {isInitialLoading ? '—' : `按 PV 排名前 30% 核心${subjectLabel}`}
+            {isInitialLoading ? '—' : `按访问次数排名前 30% 核心${subjectLabel}`}
           </div>
         </div>
         <div className="clean-kpi-card lux-card stagger-in" style={{ '--stagger-i': 2 } as CSSProperties}>
           <div className="clean-kpi-card__head">
             <Tooltip
-              title={`判定规则：独立用户 (UV) 低于全量中位数 15%（约 ${stats.lowThreshold} 人）或访问量 (PV) < 5`}
+              title={`判定规则：去重人数 (UV) 低于全量中位数 15%（约 ${stats.lowThreshold} 人）或访问次数 (PV) < 5`}
             >
               <span>低频{subjectLabel} ⓘ</span>
             </Tooltip>
           </div>
           <div
-            className="clean-kpi-card__value tabular-nums"
-            style={{ color: stats.zombieCount > 0 ? CSS_PALETTE.danger : CSS_PALETTE.success }}
+            className={`clean-kpi-card__value tabular-nums ${
+              stats.zombieCount > 0 ? 'text-danger' : 'text-success'
+            }`}
           >
             {isInitialLoading ? <KpiSkeleton /> : <AnimatedNumber value={stats.zombieCount} />}
           </div>
@@ -468,13 +473,15 @@ export default function FeatureHotView({
         </div>
         <div className="clean-kpi-card lux-card stagger-in" style={{ '--stagger-i': 3 } as CSSProperties}>
           <div className="clean-kpi-card__head">
-            <span>总访问量 (PV) / 独立用户 (UV)</span>
+            <Tooltip title="总访问次数 (PV) 与累计去重人数 (UV)">
+              <span>总访问次数 / 去重人数</span>
+            </Tooltip>
           </div>
           <div className="clean-kpi-card__value tabular-nums">
             {isInitialLoading ? <KpiSkeleton /> : <AnimatedNumber value={stats.totalPv} />}
           </div>
           <div className="clean-kpi-card__sub">
-            {isInitialLoading ? '—' : `${subjectLabel}独立用户 (UV) 累计 ${formatNumber(stats.totalUv)} 人次`}
+            {isInitialLoading ? '—' : `${subjectLabel}累计去重 ${formatNumber(stats.totalUv)} 人次`}
           </div>
         </div>
       </div>
@@ -492,8 +499,8 @@ export default function FeatureHotView({
               value={metric}
               onChange={(val) => setMetric(val as 'pv' | 'uv')}
               options={[
-                { label: '按访问量 (PV)', value: 'pv' },
-                { label: '按独立用户 (UV)', value: 'uv' },
+                { label: '按访问次数', value: 'pv' },
+                { label: '按去重人数', value: 'uv' },
               ]}
             />
           </div>
@@ -511,7 +518,7 @@ export default function FeatureHotView({
             <div>
               <div className="cockpit-panel__title">低频{subjectLabel}诊断</div>
               <div className="cockpit-panel__subtitle">
-                末端 5 项低访问{subjectLabel}（独立用户 UV 低于中位数 15% 或访问量 PV&lt;5）
+                末端 5 项低访问{subjectLabel}（去重人数低于中位数 15% 或访问次数&lt;5）
               </div>
             </div>
           </div>
@@ -533,8 +540,8 @@ export default function FeatureHotView({
                     </div>
                   </div>
                   <div className="diag-list__stat tabular-nums">
-                    <Tag color="error">PV {formatNumber(item.pv)}</Tag>
-                    <span style={{ fontSize: 12, color: CSS_PALETTE.muted }}>UV {formatNumber(item.uv)}</span>
+                    <Tag color="error">访问 {formatNumber(item.pv)}</Tag>
+                    <span className="fs-label text-muted">去重 {formatNumber(item.uv)} 人</span>
                   </div>
                 </div>
               ))}

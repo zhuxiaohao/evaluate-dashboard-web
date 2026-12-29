@@ -255,7 +255,7 @@
 }
 
 .app-sidebar__group-chevron {
-  font-size: 10px;
+  font-size: var(--fs-micro);
   transition: transform var(--dur-fast) var(--ease-ui);
 }
 
@@ -805,7 +805,7 @@
   border: 1px solid var(--border-strong);
   background: var(--surface-solid);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-micro);
   line-height: 1;
   color: var(--muted);
 }

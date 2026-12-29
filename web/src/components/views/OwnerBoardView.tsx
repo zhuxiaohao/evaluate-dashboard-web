@@ -4,7 +4,7 @@ import type { ColumnsType } from 'antd/es/table'
 import { DownloadOutlined } from '@ant-design/icons'
 import { exportSalespersonSummary, fetchSalespersonSummary } from '../../api/statistics'
 import { TIER_LABELS } from '../../constants/copy'
-import { CSS_PALETTE, TIER_HEX, TOOLTIP_INK } from '../../constants/theme'
+import { CHART_BAR_RADIUS, TIER_HEX, TOOLTIP_INK } from '../../constants/theme'
 import { useChartPalette } from '../../hooks/useChartPalette'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import type { OrganModuleStatsQuery, SalespersonSummaryVO } from '../../types/statistics'
@@ -33,7 +33,6 @@ export default function OwnerBoardView({
   queryParams,
   refreshKey = 0,
   hasToken = false,
-  onRefresh,
   onLoadingChange,
   onLoaded,
   onSelectOwner,
@@ -42,13 +41,16 @@ export default function OwnerBoardView({
   const [loading, setLoading] = useState(active)
   const [exporting, setExporting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
   const lastKeyRef = useRef('')
   const isNarrowChart = useMediaQuery('(max-width: 900px)')
   const { palette, tooltip } = useChartPalette()
 
+  useEffect(() => () => onLoadingChange?.(false), [onLoadingChange])
+
   useEffect(() => {
     if (!active) return
-    const key = `${JSON.stringify(queryParams)}|${refreshKey}`
+    const key = `${JSON.stringify(queryParams)}|${refreshKey}|${reloadKey}`
     if (lastKeyRef.current === key) return
     const controller = new AbortController()
     let cancelled = false
@@ -64,7 +66,6 @@ export default function OwnerBoardView({
       })
       .catch((err: unknown) => {
         if (cancelled || controller.signal.aborted) return
-        setRows([])
         setError(`负责人汇总加载失败：${messageOf(err)}`)
       })
       .finally(() => {
@@ -76,10 +77,8 @@ export default function OwnerBoardView({
     return () => {
       cancelled = true
       controller.abort()
-      setLoading(false)
-      onLoadingChange?.(false)
     }
-  }, [active, queryParams, refreshKey, onLoadingChange, onLoaded])
+  }, [active, queryParams, refreshKey, reloadKey, onLoadingChange, onLoaded])
 
   const isInitialLoading = loading && rows.length === 0
 
@@ -207,7 +206,10 @@ export default function OwnerBoardView({
           type: 'bar',
           stack: 'tier',
           barMaxWidth: isNarrowChart ? 16 : 28,
-          itemStyle: { color: TIER_HEX.D, borderRadius: isNarrowChart ? [0, 4, 4, 0] : [4, 4, 0, 0] },
+          itemStyle: {
+            color: palette.danger,
+            borderRadius: isNarrowChart ? CHART_BAR_RADIUS.right : CHART_BAR_RADIUS.top,
+          },
           data: chartRows.map((r) => asNumber(r.tierD)),
         },
       ],
@@ -246,7 +248,7 @@ export default function OwnerBoardView({
         title: '负责人',
         dataIndex: 'salesperson',
         width: 120,
-        render: (v: string) => <strong style={{ color: CSS_PALETTE.ink }}>{v || '未分配'}</strong>,
+        render: (v: string) => <strong className="text-ink">{v || '未分配'}</strong>,
       },
       {
         title: '负责园数',
@@ -382,11 +384,15 @@ export default function OwnerBoardView({
           message="负责人绩效数据加载异常"
           description={error}
           action={
-            onRefresh ? (
-              <Button size="small" onClick={onRefresh}>
-                重试
-              </Button>
-            ) : undefined
+            <Button
+              size="small"
+              onClick={() => {
+                lastKeyRef.current = ''
+                setReloadKey((k) => k + 1)
+              }}
+            >
+              重试
+            </Button>
           }
         />
       )}
@@ -412,7 +418,7 @@ export default function OwnerBoardView({
         </div>
         <div className="clean-kpi-card lux-card stagger-in" style={{ '--stagger-i': 2 } as CSSProperties}>
           <div className="clean-kpi-card__head">团队 A/B 级健康占比</div>
-          <div className="clean-kpi-card__value tabular-nums" style={{ color: CSS_PALETTE.success }}>
+          <div className="clean-kpi-card__value tabular-nums text-success">
             {isInitialLoading ? (
               <KpiSkeleton />
             ) : (
@@ -496,10 +502,8 @@ export default function OwnerBoardView({
                     </div>
                   </div>
                   <div className="diag-list__stat tabular-nums">
-                    <strong style={{ color: CSS_PALETTE.ink }}>{formatNumber(totalOps)}</strong>
-                    <span style={{ fontSize: 12, color: CSS_PALETTE.muted }}>
-                      AI {formatNumber(row.aiUseCount)}
-                    </span>
+                    <strong className="text-ink">{formatNumber(totalOps)}</strong>
+                    <span className="fs-label text-muted">AI {formatNumber(row.aiUseCount)}</span>
                   </div>
                 </div>
               ))}

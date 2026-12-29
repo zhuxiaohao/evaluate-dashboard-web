@@ -53,7 +53,9 @@ export default function EmptyDataGuide({
           <div className="empty-data-guide__steps">
             <Space size={6} wrap>
               <Tag bordered={false}>1 · 点击「刷新」确认是否为临时缓存</Tag>
-              <Tag bordered={false}>2 · 联系管理员在「平台运维 → 同步与运维」重新同步近 7 日数据</Tag>
+              <Tag bordered={false}>
+                2 · 联系管理员在「大屏与系统管理 → 数据同步与运维」重新同步近 7 日数据
+              </Tag>
               <Tag bordered={false}>3 · 同步完成后自动更新近期数据（不含今日）</Tag>
             </Space>
           </div>

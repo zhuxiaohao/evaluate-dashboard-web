@@ -78,4 +78,56 @@ describe('activity-tracker.js', () => {
     ActivityTracker.trackLoginEnter()
     expect(fetchMock.mock.calls.length).toBeGreaterThan(callCountAfterForbidden)
   })
+
+  it('畸形 URL 参数不会抛出 URIError 中断采集', () => {
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+    const origSearch = window.location.search
+    window.history.replaceState(null, '', '/?organName=%E0%A4%A&appCode=10005')
+    const fetchMock = mockFetch()
+    window.sessionStorage.setItem('token', 'token-1')
+    expect(() => ActivityTracker.init({ apiPrefix: '/api', heartbeatIntervalMs: 60000 })).not.toThrow()
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(0)
+    window.history.replaceState(null, '', origSearch || '/')
+  })
+
+  it('stop() 后清理待触发路由定时器，且不覆盖外部二次劫持的 pushState', async () => {
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+    const fetchMock = mockFetch()
+    window.sessionStorage.setItem('token', 'token-1')
+    ActivityTracker.init({ apiPrefix: '/api', heartbeatIntervalMs: 60000 })
+    const trackerWrapped = history.pushState
+    const externalWrapper = function (...args) {
+      return trackerWrapped.apply(this, args)
+    }
+    history.pushState = externalWrapper
+    fetchMock.mockClear()
+    history.pushState({}, '', '/next-route')
+    ActivityTracker.stop()
+    expect(history.pushState).toBe(externalWrapper)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(fetchMock).not.toHaveBeenCalled()
+    history.pushState = Object.getPrototypeOf(history).pushState
+    window.history.replaceState(null, '', '/')
+  })
+
+  it('HTTP 200 且响应体 code=401 时重试失败不会触发未捕获 Promise 拒绝', async () => {
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+    let n = 0
+    globalThis.fetch = vi.fn().mockImplementation(() => {
+      n += 1
+      if (n === 1) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          headers: { get: () => 'application/json' },
+          clone: () => ({ json: async () => ({ code: 401 }) }),
+        })
+      }
+      return Promise.reject(new Error('network down'))
+    })
+    window.sessionStorage.setItem('token', 'token-1')
+    ActivityTracker.init({ apiPrefix: '/api', heartbeatIntervalMs: 60000 })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(n).toBeGreaterThanOrEqual(2)
+  })
 })

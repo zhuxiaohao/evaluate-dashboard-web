@@ -131,6 +131,7 @@ test.describe('Round 14 全站加载动画与数据填充动效验收', () => {
         expect(animName, `${view} (${viewport.name}) 应挂载 viewEnter`).toContain('viewEnter')
 
         await page.waitForLoadState('networkidle')
+        await expect(page.locator('.stagger-in').nth(2)).toBeAttached({ timeout: 5000 })
         const staggerMeta = await page.locator('.stagger-in').evaluateAll((nodes) =>
           nodes.map((node) => (node as HTMLElement).style.getPropertyValue('--stagger-i').trim()),
         )

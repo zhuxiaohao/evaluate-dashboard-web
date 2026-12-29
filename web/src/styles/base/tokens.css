@@ -53,6 +53,7 @@
   --violet-soft: #f5f3ff;
   --danger-strong: #b91c1c;
   --danger-soft: #fef2f2;
+  --danger-line: #fecaca;
   /* KPI 图标/tag 统一用中性软底：强调色只上文字/图形，避免同色叠加压低对比度 */
   --kpi-tint: #f8fafc;
 
@@ -153,6 +154,13 @@
   --print-muted: #5f6d7f;
   --print-line: #e2e8f0;
   --print-brand: #4f46e5;
+  --print-brand-soft: #eef2ff;
+  --print-success-soft: #ecfdf5;
+  --print-warning-soft: #fef3c7;
+  --print-danger-soft: #fef2f2;
+  --print-teal-soft: #ecfeff;
+  --print-info-soft: #eff6ff;
+  --print-violet-soft: #f5f3ff;
   --border: rgba(15, 23, 42, 0.08);
   --border-strong: rgba(15, 23, 42, 0.14);
   --brand-2: #6366f1;
@@ -238,6 +246,7 @@
   --danger-strong: #fca5a5;
   --danger-soft: rgba(var(--screen-red-rgb), 0.16);
   --danger-soft-2: rgba(var(--screen-red-rgb), 0.16);
+  --danger-line: rgba(var(--screen-red-rgb), 0.32);
   --violet: #a78bfa;
   --violet-soft: rgba(var(--screen-purple-rgb), 0.16);
   /* 与深色 --info 同值，大屏同阶色见 theme.ts SCREEN_MODULE_COLORS.zhjx */
@@ -252,7 +261,38 @@
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.36), 0 12px 28px -14px rgba(0, 0, 0, 0.65);
   --shadow-lift: 0 12px 32px -12px rgba(0, 0, 0, 0.72);
+  --shadow-inset: inset 0 1px 0 rgba(148, 163, 184, 0.12);
   --shadow-hover: 0 16px 36px -14px rgba(var(--screen-brand-rgb), 0.28);
   --spotlight: rgba(var(--screen-brand-rgb), 0.14);
   --spotlight-border: rgba(var(--screen-brand-rgb), 0.38);
+}
+
+@media print {
+  :root,
+  [data-theme='dark'] {
+    color-scheme: light;
+    --bg-canvas: var(--print-surface);
+    --canvas: var(--print-canvas);
+    --surface: var(--print-surface);
+    --surface-solid: var(--print-surface);
+    --surface-subtle: var(--print-canvas);
+    --ink: var(--print-ink);
+    --ink-2: var(--print-ink-2);
+    --slate: var(--print-slate);
+    --muted: var(--print-muted);
+    --faint: var(--print-muted);
+    --line: var(--print-line);
+    --line-soft: var(--print-canvas);
+    --border: var(--print-line);
+    --brand: var(--print-brand);
+    --kpi-tint: var(--print-canvas);
+    --brand-soft: #eef2ff;
+    --success-soft: #ecfdf5;
+    --warning-soft: #fef3c7;
+    --danger-soft: #fef2f2;
+    --teal-soft: #ecfeff;
+    --info-soft: #eff6ff;
+    --violet-soft: #f5f3ff;
+    --shadow-card: none;
+  }
 }

@@ -282,8 +282,8 @@ describe('Round 6 深度细节打磨', () => {
         onOpenBrief={vi.fn()}
       />,
     )
-    expect(screen.getByText('新开园所 · T-1 汇总尚未产出')).toBeTruthy()
-    expect(screen.getByText('新开园所尚未纳入 T-1 汇总，暂无可比基线')).toBeTruthy()
+    expect(screen.getByText('新开园所 · 截至昨日汇总尚未产出')).toBeTruthy()
+    expect(screen.getByText('新开园所尚未纳入截至昨日汇总，暂无可比基线')).toBeTruthy()
     expect(screen.queryByText('0 分')).toBeNull()
     expect(screen.queryByText('0 次')).toBeNull()
     expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(4)
@@ -298,7 +298,7 @@ describe('Round 6 深度细节打磨', () => {
         onOpenBrief={vi.fn()}
       />,
     )
-    expect(screen.queryByText('新开园所 · T-1 汇总尚未产出')).toBeNull()
+    expect(screen.queryByText('新开园所 · 截至昨日汇总尚未产出')).toBeNull()
     expect(screen.getByText('82 分')).toBeTruthy()
   })
 })

@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { Button, Space, Tag, Tooltip, type TableProps } from 'antd'
 import { BIZ_TYPE_LABELS } from '../../../constants/modules'
-import { HEATMAP_BLUE_SCALE, TOOLTIP_INK, hexToRgba, CSS_PALETTE } from '../../../constants/theme'
+import { CHART_BAR_RADIUS, HEATMAP_BLUE_SCALE, TOOLTIP_INK } from '../../../constants/theme'
 import {
   buildChartPalette,
   type ChartThemePalette,
@@ -82,7 +82,7 @@ export function buildZhjxHourlyOption(params: {
         type: 'value',
         name: '次数',
         axisLabel: { color: palette.muted, fontSize: 11 },
-        splitLine: { lineStyle: { color: hexToRgba(palette.lineSoft, 0.7), type: 'dashed' } },
+        splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
       },
       series: [
         {
@@ -90,14 +90,14 @@ export function buildZhjxHourlyOption(params: {
           type: 'bar',
           data: wdClicks,
           barMaxWidth: 14,
-          itemStyle: { color: palette.brand, borderRadius: [3, 3, 0, 0] },
+          itemStyle: { color: palette.brand, borderRadius: CHART_BAR_RADIUS.topCompact },
         },
         {
           name: '周末',
           type: 'bar',
           data: weClicks,
           barMaxWidth: 14,
-          itemStyle: { color: palette.warning, borderRadius: [3, 3, 0, 0] },
+          itemStyle: { color: palette.warning, borderRadius: CHART_BAR_RADIUS.topCompact },
         },
       ],
     }
@@ -179,7 +179,7 @@ export function buildZhjxHourlyOption(params: {
         name: '次数',
         nameTextStyle: { color: palette.muted, fontSize: 11 },
         axisLabel: { color: palette.muted, fontSize: 11 },
-        splitLine: { lineStyle: { color: hexToRgba(palette.lineSoft, 0.7), type: 'dashed' } },
+        splitLine: { lineStyle: { color: palette.lineSoft, type: 'dashed' } },
       },
       {
         type: 'value',
@@ -195,7 +195,7 @@ export function buildZhjxHourlyOption(params: {
         type: 'bar',
         data: clicks,
         barMaxWidth: 18,
-        itemStyle: { color: palette.info, borderRadius: [3, 3, 0, 0] },
+        itemStyle: { color: palette.info, borderRadius: CHART_BAR_RADIUS.topCompact },
       },
       {
         name: '使用时长(分)',
@@ -219,18 +219,14 @@ export function buildZhjxContentColumns(isMobile: boolean): TableProps<ZhjxConte
       render: (val: string, r) => (
         <Space size={6} wrap>
           {r.level === 'GRADE_SEMESTER' ? (
-            <Tag
-              color="geekblue"
-              bordered={false}
-              style={{ fontSize: 12, fontWeight: 600, marginInlineEnd: 0 }}
-            >
+            <Tag color="geekblue" bordered={false} className="tag-compact--bold">
               {r.gradeSemesterLabel || val || '-'}
             </Tag>
           ) : (
-            <span style={{ fontWeight: r.level === 'COURSE' ? 600 : 400 }}>{val || '-'}</span>
+            <span className={r.level === 'COURSE' ? 'font-semibold' : 'font-normal'}>{val || '-'}</span>
           )}
           {r.level === 'COURSE' && (
-            <Tag color={r.sourceType === 'KC' ? 'purple' : 'blue'} bordered={false} style={{ fontSize: 12 }}>
+            <Tag color={r.sourceType === 'KC' ? 'purple' : 'blue'} bordered={false} className="tag-compact">
               {r.sourceType === 'KC' ? 'KC教材' : '标准课程'}
             </Tag>
           )}
@@ -265,7 +261,7 @@ export function buildZhjxContentColumns(isMobile: boolean): TableProps<ZhjxConte
       render: (_, r) => (
         <span className="tabular-nums">
           {formatNumber(r.coursewareCount)} /{' '}
-          <span style={{ color: CSS_PALETTE.brand }}>{asNumber(r.conversionRate).toFixed(1)}%</span>
+          <span className="text-brand">{asNumber(r.conversionRate).toFixed(1)}%</span>
         </span>
       ),
     },
@@ -280,7 +276,7 @@ export function buildZhjxContentColumns(isMobile: boolean): TableProps<ZhjxConte
           </span>
         ) : (
           <Tooltip title="需智慧教学播放端接入停留心跳，当前仅统计打开次数">
-            <span style={{ color: CSS_PALETTE.muted }}>—</span>
+            <span className="text-muted">—</span>
           </Tooltip>
         ),
     },
@@ -300,9 +296,9 @@ export function buildZhjxGardenColumns(params: {
       title: '园所 / 所属机构',
       width: isMobile ? 190 : 240,
       render: (_, r) => (
-        <div>
-          <div style={{ fontWeight: 600, color: CSS_PALETTE.ink }}>{r.gardenName || '-'}</div>
-          <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>{r.organName || '-'}</div>
+        <div className="table-cell-stack">
+          <div className="table-cell-title">{r.gardenName || '-'}</div>
+          <div className="table-cell-sub">{r.organName || '-'}</div>
         </div>
       ),
     },
@@ -333,9 +329,7 @@ export function buildZhjxGardenColumns(params: {
           <Tag color={DEPTH_TAG_COLORS[r.depthLabel || '偶发尝试'] || 'default'} bordered={false}>
             {r.depthLabel || '偶发尝试'}
           </Tag>
-          <span style={{ fontSize: 12, color: CSS_PALETTE.muted }}>
-            {asNumber(r.conversionRate).toFixed(0)}%
-          </span>
+          <span className="fs-label text-muted">{asNumber(r.conversionRate).toFixed(0)}%</span>
         </Space>
       ),
     },
@@ -349,7 +343,7 @@ export function buildZhjxGardenColumns(params: {
           <span className="tabular-nums">{formatDurationSeconds(v)}</span>
         ) : (
           <Tooltip title="需智慧教学播放端接入停留心跳，当前仅统计打开次数">
-            <span style={{ color: CSS_PALETTE.muted }}>—</span>
+            <span className="text-muted">—</span>
           </Tooltip>
         ),
     },
@@ -364,7 +358,7 @@ export function buildZhjxGardenColumns(params: {
             <Button
               type="link"
               size="small"
-              style={{ padding: 0 }}
+              className="btn-link-compact"
               disabled={!r.organId}
               onClick={() =>
                 onSelectOrgan({
@@ -383,7 +377,7 @@ export function buildZhjxGardenColumns(params: {
           <Button
             type="link"
             size="small"
-            style={{ padding: 0 }}
+            className="btn-link-compact"
             disabled={!r.organId}
             onClick={() => {
               setFollowTarget(r)
@@ -413,7 +407,7 @@ export function buildZhjxTeacherColumns(params: {
           <Button
             type="link"
             size="small"
-            style={{ padding: 0, fontWeight: 600 }}
+            className="btn-link-compact--bold"
             onClick={() =>
               onSelectTeacher({
                 teacherId: asNumber(r.teacherId),
@@ -428,22 +422,22 @@ export function buildZhjxTeacherColumns(params: {
           <Button
             type="link"
             size="small"
-            style={{ padding: 0, fontWeight: 600 }}
+            className="btn-link-compact--bold"
             onClick={() => setTrajectoryTarget({ userId: asNumber(r.userId), userName: r.teacherName })}
           >
             {r.teacherName || '-'}
           </Button>
         ) : (
-          <span style={{ fontWeight: 600, color: CSS_PALETTE.ink }}>{r.teacherName || '-'}</span>
+          <span className="font-semibold text-ink">{r.teacherName || '-'}</span>
         ),
     },
     {
       title: '园所 / 所属机构',
       width: 220,
       render: (_, r) => (
-        <div>
-          <div style={{ color: CSS_PALETTE.ink }}>{r.gardenName || '-'}</div>
-          <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>{r.organName || '-'}</div>
+        <div className="table-cell-stack">
+          <div className="table-cell-title--regular">{r.gardenName || '-'}</div>
+          <div className="table-cell-sub">{r.organName || '-'}</div>
         </div>
       ),
     },
@@ -478,7 +472,7 @@ export function buildZhjxTeacherColumns(params: {
           </span>
         ) : (
           <Tooltip title="需智慧教学播放端接入停留心跳，当前仅统计打开次数">
-            <span style={{ color: CSS_PALETTE.muted }}>—</span>
+            <span className="text-muted">—</span>
           </Tooltip>
         ),
     },
@@ -508,9 +502,9 @@ export function buildZhjxRecordColumns(): TableProps<ZhjxUsageRecordVO>['columns
       title: '园所 / 教师',
       width: 180,
       render: (_, r) => (
-        <div>
-          <div style={{ fontWeight: 600, color: CSS_PALETTE.ink }}>{r.teacherName || '-'}</div>
-          <div style={{ fontSize: 12, color: CSS_PALETTE.muted }}>{r.gardenName || '-'}</div>
+        <div className="table-cell-stack">
+          <div className="table-cell-title">{r.teacherName || '-'}</div>
+          <div className="table-cell-sub">{r.gardenName || '-'}</div>
         </div>
       ),
     },
@@ -534,7 +528,7 @@ export function buildZhjxRecordColumns(): TableProps<ZhjxUsageRecordVO>['columns
             {r.gradeCode !== undefined &&
             r.gradeCode !== null &&
             (r.gradeCode >= 0 || (r.semester ?? 0) > 0) ? (
-              <Tag color="geekblue" bordered={false} style={{ fontSize: 12, marginInlineEnd: 4 }}>
+              <Tag color="geekblue" bordered={false} className="tag-compact--mr">
                 {formatGradeSemester(r.gradeCode, r.semester)}
               </Tag>
             ) : null}
@@ -549,7 +543,7 @@ export function buildZhjxRecordColumns(): TableProps<ZhjxUsageRecordVO>['columns
           trigger={['hover', 'focus', 'click']}
           title="打开课件等点击事件默认无时长；播放端上报停留心跳后将新增紫色『课件停留』记录显示时长"
         >
-          <span tabIndex={0} style={{ cursor: 'help' }}>
+          <span tabIndex={0} className="cursor-help">
             时长 ⓘ
           </span>
         </Tooltip>

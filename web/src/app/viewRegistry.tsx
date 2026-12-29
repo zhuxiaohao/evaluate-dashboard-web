@@ -26,16 +26,14 @@ const RegionView = lazy(() => import('../components/views/RegionView'))
 const RiskView = lazy(() => import('../components/views/RiskView'))
 const OpsView = lazy(() => import('../components/views/OpsView'))
 const UserManageView = lazy(() => import('../components/views/UserManageView'))
-const CompareDashboardView = lazy(() => import('../components/CompareDashboardView'))
-const DetailMatrixView = lazy(() => import('../components/DetailMatrixView'))
+const CompareDashboardView = lazy(() => import('../components/compare'))
+const DetailMatrixView = lazy(() => import('../components/detail-matrix'))
 
-export const LazyScreenView = lazy(() => import('../components/ScreenView'))
-export const LazyOrganDetailDrawer = lazy(() => import('../components/OrganDetailDrawer'))
-export const LazyLoginPage = lazy(() =>
-  import('../components/LoginPage').then((m) => ({ default: m.LoginPage })),
-)
+export const LazyScreenView = lazy(() => import('../components/screen'))
+export const LazyOrganDetailDrawer = lazy(() => import('../components/organ-detail'))
+export const LazyLoginPage = lazy(() => import('../components/login').then((m) => ({ default: m.LoginPage })))
 export const LazyPrincipalDashboardView = lazy(() =>
-  import('../components/PrincipalDashboardView').then((m) => ({ default: m.PrincipalDashboardView })),
+  import('../components/principal').then((m) => ({ default: m.PrincipalDashboardView })),
 )
 
 export interface ViewRenderContext {

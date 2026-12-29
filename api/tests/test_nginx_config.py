@@ -34,11 +34,21 @@ def _active_lines(text: str) -> list[str]:
     return [line for line in text.splitlines() if not line.lstrip().startswith("#")]
 
 
+def _expand_includes(text: str) -> str:
+    """展开 include /etc/nginx/snippets/security-headers.conf 以便静态检查完整响应头。"""
+    snippet_text = SNIPPET.read_text(encoding="utf-8") if SNIPPET.is_file() else ""
+    return re.sub(
+        r"include\s+/etc/nginx/snippets/security-headers\.conf\s*;",
+        snippet_text,
+        text,
+    )
+
+
 def _location_blocks(text: str) -> list[tuple[str, str]]:
     """提取无嵌套的 location 块（(声明, 块体)）。"""
     blocks = []
     for m in re.finditer(r"location\s+([^\n{]+)\{([^}]*)\}", text):
-        blocks.append((m.group(1).strip(), "\n".join(_active_lines(m.group(2)))))
+        blocks.append((m.group(1).strip(), "\n".join(_active_lines(_expand_includes(m.group(2))))))
     return blocks
 
 
@@ -62,9 +72,11 @@ def test_cache_control_locations_keep_all_security_headers():
 def test_two_nginx_configs_share_same_security_headers():
     sets = []
     for conf in CONF_FILES:
-        headers = set(re.findall(r"^\s*add_header\s+(\S+)", "\n".join(_active_lines(conf.read_text(encoding="utf-8"))), re.M))
+        raw = conf.read_text(encoding="utf-8")
+        expanded = _expand_includes(raw)
+        headers = set(re.findall(r"^\s*add_header\s+(\S+)", "\n".join(_active_lines(expanded)), re.M))
         assert set(ALL_HEADERS).issubset(headers), f"{conf.name} missing {set(ALL_HEADERS) - headers}"
-        assert "location ~ ^/api/system/internal/" in conf.read_text(encoding="utf-8")
+        assert "location ~ ^/(api/|system/|evaluate/)*internal(/|$)" in raw
         sets.append(headers)
     assert sets[0] == sets[1], "deploy/nginx 与 web/deploy/nginx 安全头集合漂移"
 

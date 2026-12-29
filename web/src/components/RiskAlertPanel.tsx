@@ -250,7 +250,7 @@ export default function RiskAlertPanel({
     const grouped = new Map<string, string[]>()
     digestRows.forEach((row) => {
       const owner = row.salesperson || '未分配'
-      const name = row.gardenName || row.organName || `园所#${row.organId}`
+      const name = row.gardenName || row.organName || `机构#${row.organId}`
       const list = grouped.get(owner) ?? []
       list.push(`${name}(${formatNumber(row.healthScore)}分)`)
       grouped.set(owner, list)
@@ -258,7 +258,7 @@ export default function RiskAlertPanel({
     const lines = [
       `【园所高危预警巡检播报（Top ${digestRows.length}）】`,
       ...Array.from(grouped.entries()).map(
-        ([owner, items]) => `- @${owner}（${items.length}家）：${items.join('、')}`,
+        ([owner, items]) => `- @${owner}（${items.length} 所）：${items.join('、')}`,
       ),
       '请相关负责人优先核实账号激活情况并登记跟进结论。',
     ]
@@ -359,9 +359,9 @@ export default function RiskAlertPanel({
         }))
       }
       if (failCount === 0) {
-        message.success(`已同步标记 ${okKeys.length} 家预警园所为已处理`)
+        message.success(`已同步标记 ${okKeys.length} 所预警园所为已处理`)
       } else {
-        message.warning(`已同步 ${okKeys.length} 家，另有 ${failCount} 家写入失败，可重试`)
+        message.warning(`已同步 ${okKeys.length} 所，另有 ${failCount} 所写入失败，可重试`)
       }
     } finally {
       setMarkingOwner(null)
@@ -564,7 +564,7 @@ export default function RiskAlertPanel({
               title: '园所 / 所属机构',
               width: 220,
               ellipsis: true,
-              render: (_: unknown, r: OrganMatrixRowVO) => r.gardenName || r.organName || `园所#${r.organId}`,
+              render: (_: unknown, r: OrganMatrixRowVO) => r.gardenName || r.organName || `机构#${r.organId}`,
             },
             { title: '负责人', dataIndex: 'salesperson', width: 95, render: (v?: string) => v || '未分配' },
             { title: '城市', dataIndex: 'cityName', width: 90, render: (v?: string) => v || '—' },
@@ -655,7 +655,7 @@ export default function RiskAlertPanel({
           type="success"
           showIcon
           message="当前页没有触发预警的园所"
-          description={`规则：D 级（${TIER_LABELS.D}）或健康分低于 ${rule.scoreThreshold}；仅检查当前页已加载的数据`}
+          description={`规则：${TIER_LABELS.D} 或健康分低于 ${rule.scoreThreshold}；仅检查当前页已加载的数据`}
           action={
             <Space size={6} wrap>
               <Button
@@ -691,7 +691,7 @@ export default function RiskAlertPanel({
                 当前页有 <strong className="tabular-nums">{formatNumber(pending.length)}</strong>{' '}
                 所园所触发跟进规则
                 {handledCount > 0 && (
-                  <span className="risk-alert__handled">（已处理 {formatNumber(handledCount)} 家）</span>
+                  <span className="risk-alert__handled">（已处理 {formatNumber(handledCount)} 所）</span>
                 )}
               </>
             ) : (
@@ -699,7 +699,7 @@ export default function RiskAlertPanel({
             )}
           </span>
         }
-        description={`规则：D 级（${TIER_LABELS.D}）或健康分低于 ${rule.scoreThreshold} · 仅统计当前页 · 共 ${bySalesperson.length} 位负责人待分派`}
+        description={`规则：${TIER_LABELS.D} 或健康分低于 ${rule.scoreThreshold} · 仅统计当前页 · 共 ${bySalesperson.length} 位负责人待分派`}
         action={
           <Space size={6} wrap>
             <Button
@@ -751,7 +751,7 @@ export default function RiskAlertPanel({
                 <Space size={8}>
                   <span>{owner}</span>
                   <Tag bordered={false} color="error">
-                    {rows.length} 家待跟进
+                    {rows.length} 所待跟进
                   </Tag>
                 </Space>
               ),
@@ -772,7 +772,7 @@ export default function RiskAlertPanel({
                     return (
                       <div className="risk-alert__row" key={key}>
                         <button type="button" className="risk-alert__org" onClick={() => onSelectOrgan(row)}>
-                          {row.gardenName || row.organName || `园所#${row.organId}`}
+                          {row.gardenName || row.organName || `机构#${row.organId}`}
                           <span className="risk-alert__score tabular-nums">
                             {formatNumber(row.healthScore)} 分 · {row.healthTier}
                           </span>

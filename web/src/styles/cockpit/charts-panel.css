@@ -62,7 +62,7 @@
    右侧留 56px 避让关闭按钮；上间距与面板类（18px）对齐，不再靠 body 的 padding 顶出来 */
 .panel-zoom-modal .ant-modal-header {
   margin: 0;
-  padding: 18px 56px 0 24px;
+  padding: 16px 56px 0 24px;
   background: transparent;
 }
 .panel-zoom-modal--sr-title .ant-modal-header {
@@ -118,7 +118,7 @@
 /* 弹窗里嵌的是同一份面板组件，去掉边框与阴影避免「框里套框」 */
 .panel-zoom-modal--fill .cockpit-panel,
 .panel-zoom-modal--panel .cockpit-panel {
-  padding: 18px 22px 20px;
+  padding: 16px 24px 20px;
   border: none;
   border-radius: 0;
   box-shadow: none;
@@ -266,7 +266,7 @@
   background: var(--surface-subtle);
   color: var(--slate);
   border-radius: var(--radius-pill);
-  padding: 2px 9px;
+  padding: 2px 8px;
   font-family: inherit;
   font-size: var(--fs-label);
   font-weight: 600;
@@ -388,12 +388,12 @@
 .cockpit-funnel-step__title {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   font-weight: 600;
   color: var(--ink-2);
 }
 .cockpit-funnel-step__tag {
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: var(--radius-sm);
   font-size: 12px;
   font-weight: 700;
@@ -518,7 +518,7 @@
 .cockpit-activity-item__name {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -654,7 +654,7 @@
 .cockpit-workbench-item__title {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 .cockpit-workbench-item__name {
   font-size: var(--fs-label);
@@ -674,7 +674,7 @@
 }
 .cockpit-tier-pill {
   flex-shrink: 0;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   font-size: 12px;
@@ -687,7 +687,7 @@
   flex-shrink: 0;
 }
 .cockpit-diag-badge {
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: var(--radius-sm);
   font-size: 12px;
   font-weight: 600;

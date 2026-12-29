@@ -98,7 +98,7 @@ export default function ModuleDetailTab({
             {ranked.map((item, idx) => (
               <div
                 key={`${item.name}-${idx}`}
-                style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5 }}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}
               >
                 <span className="drawer-rank-name" title={item.name}>
                   {item.name}

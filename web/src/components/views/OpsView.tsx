@@ -51,7 +51,7 @@ export function resolveFreshness(syncHistory: SyncHistoryVO[], now = dayjs()): S
   const lagDays = Math.max(0, expected.startOf('day').diff(parsed.startOf('day'), 'day'))
   const detail = `最近成功同步：${latest}`
   if (isFresh) {
-    return { status: 'ok', text: '正常（T-1 已产出）', detail }
+    return { status: 'ok', text: '正常（截至昨日已产出）', detail }
   }
   if (lagDays === 1 && now.hour() < 6) {
     return { status: 'pending', text: '待今日凌晨同步（昨日已产出）', detail }
@@ -81,6 +81,7 @@ export default function OpsView({
   const [sdkReloadKey, setSdkReloadKey] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const syncReqIdRef = useRef(0)
+  const syncAbortRef = useRef<AbortController | null>(null)
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pollAbortRef = useRef<AbortController | null>(null)
   const pageLoading = syncLoading || sdkLoading
@@ -102,7 +103,12 @@ export default function OpsView({
     }
   }, [])
 
-  useEffect(() => stopPolling, [stopPolling])
+  useEffect(() => {
+    return () => {
+      stopPolling()
+      syncAbortRef.current?.abort()
+    }
+  }, [stopPolling])
 
   /** 基于最新成功同步记录计算 T-1 数据源时效状态灯 */
   const freshness = useMemo(() => resolveFreshness(syncHistory), [syncHistory])
@@ -115,11 +121,12 @@ export default function OpsView({
       let consecutiveErrors = 0
       const runTick = () => {
         ticks += 1
+        const reqId = ++syncReqIdRef.current
         const controller = new AbortController()
         pollAbortRef.current = controller
         void fetchSyncHistory({ signal: controller.signal })
           .then((rows) => {
-            if (controller.signal.aborted) return
+            if (controller.signal.aborted || reqId !== syncReqIdRef.current) return
             consecutiveErrors = 0
             const list = Array.isArray(rows) ? rows : []
             setSyncHistory(list)
@@ -156,23 +163,26 @@ export default function OpsView({
   )
 
   const loadSyncHistory = useCallback(() => {
+    syncAbortRef.current?.abort()
+    const controller = new AbortController()
+    syncAbortRef.current = controller
     const reqId = ++syncReqIdRef.current
     setSyncLoading(true)
-    void fetchSyncHistory()
+    void fetchSyncHistory({ signal: controller.signal })
       .then((rows) => {
-        if (reqId === syncReqIdRef.current) {
-          setSyncHistory(Array.isArray(rows) ? rows : [])
-          setError(null)
-          onLoaded?.()
-        }
+        if (controller.signal.aborted || reqId !== syncReqIdRef.current) return
+        setSyncHistory(Array.isArray(rows) ? rows : [])
+        setError(null)
+        onLoaded?.()
       })
       .catch((err: unknown) => {
+        if (controller.signal.aborted || isAbortLikeError(err)) return
         if (reqId === syncReqIdRef.current) {
           setError(`加载同步记录失败：${messageOf(err)}`)
         }
       })
       .finally(() => {
-        if (reqId === syncReqIdRef.current) setSyncLoading(false)
+        if (!controller.signal.aborted && reqId === syncReqIdRef.current) setSyncLoading(false)
       })
   }, [onLoaded])
 
@@ -200,10 +210,7 @@ export default function OpsView({
         if (!cancelled) setSdkHealth(Array.isArray(rows) ? rows : [])
       })
       .catch((err: unknown) => {
-        if (cancelled || controller.signal.aborted) return
-        const isAbort = err instanceof Error && (err.name === 'AbortError' || err.name === 'CanceledError')
-        if (isAbort) return
-        setSdkHealth([])
+        if (cancelled || controller.signal.aborted || isAbortLikeError(err)) return
         setSdkError(`埋点健康数据加载失败：${messageOf(err)}`)
       })
       .finally(() => {
@@ -326,7 +333,7 @@ export default function OpsView({
               <span className="sync-freshness__detail">{freshness.detail}</span>
             </div>
             <div className="sync-freshness__item">
-              <span className="sync-freshness__label">用户活跃 / DAU / 在线人数</span>
+              <span className="sync-freshness__label">用户活跃 / 日活 / 在线人数</span>
               <span className="sync-freshness__value">当日实时</span>
             </div>
             <div className="sync-freshness__item">

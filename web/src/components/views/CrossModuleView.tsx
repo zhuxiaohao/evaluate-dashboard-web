@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Alert, Button, Segmented, Table, Tag } from 'antd'
+import { Alert, Button, Segmented, Table, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { fetchOrganMatrix } from '../../api/statistics'
-import { CSS_PALETTE, TOOLTIP_INK } from '../../constants/theme'
+import { CHART_BAR_RADIUS, TOOLTIP_INK } from '../../constants/theme'
 import { useChartPalette } from '../../hooks/useChartPalette'
 import type { OrganMatrixRowVO, OrganModuleStatsQuery } from '../../types/statistics'
 import { displayText, escapeHtml, formatNumber, messageOf } from '../../utils/format'
@@ -43,7 +43,6 @@ export default function CrossModuleView({
   active = true,
   queryParams,
   refreshKey = 0,
-  onRefresh,
   onLoadingChange,
   onLoaded,
   onSelectOrgan,
@@ -59,9 +58,12 @@ export default function CrossModuleView({
   } | null>(null)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(12)
+  const [reloadKey, setReloadKey] = useState(0)
   const lastKeyRef = useRef('')
   const { palette, tooltip } = useChartPalette()
   const promoPanelRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => () => onLoadingChange?.(false), [onLoadingChange])
 
   useEffect(() => {
     setPage(1)
@@ -69,7 +71,7 @@ export default function CrossModuleView({
 
   useEffect(() => {
     if (!active) return
-    const key = `${JSON.stringify(queryParams)}|${refreshKey}`
+    const key = `${JSON.stringify(queryParams)}|${refreshKey}|${reloadKey}`
     if (lastKeyRef.current === key) return
     const controller = new AbortController()
     let cancelled = false
@@ -116,8 +118,6 @@ export default function CrossModuleView({
     void loadAll()
       .catch((err: unknown) => {
         if (cancelled || controller.signal.aborted) return
-        setRows([])
-        setTotalCount(0)
         setError(`交叉渗透聚合数据加载失败：${messageOf(err)}`)
       })
       .finally(() => {
@@ -129,10 +129,8 @@ export default function CrossModuleView({
     return () => {
       cancelled = true
       controller.abort()
-      setLoading(false)
-      onLoadingChange?.(false)
     }
-  }, [active, queryParams, refreshKey, onLoadingChange, onLoaded])
+  }, [active, queryParams, refreshKey, reloadKey, onLoadingChange, onLoaded])
 
   const metrics = useMemo(() => computeCrossModuleMetrics(rows), [rows])
   const isInitialLoading = loading && rows.length === 0
@@ -191,7 +189,7 @@ export default function CrossModuleView({
           name: '园所数',
           type: 'bar',
           barMaxWidth: 32,
-          itemStyle: { color: palette.info, borderRadius: [4, 4, 0, 0] },
+          itemStyle: { color: palette.info, borderRadius: CHART_BAR_RADIUS.top },
           data: metrics.buckets.map((b) => b.gardenCount),
         },
         {
@@ -247,11 +245,22 @@ export default function CrossModuleView({
         key: 'name',
         width: 230,
         ellipsis: true,
-        render: (_, r) => (
-          <Button type="link" size="small" className="table-link-btn" onClick={() => onSelectOrgan(r.organ)}>
-            {displayText(r.organ.gardenName || r.organ.organName)}
-          </Button>
-        ),
+        render: (_, r) => {
+          const fullText = displayText(r.organ.gardenName || r.organ.organName)
+          return (
+            <Tooltip title={fullText}>
+              <Button
+                type="link"
+                size="small"
+                aria-label={fullText}
+                className="table-link-btn"
+                onClick={() => onSelectOrgan(r.organ)}
+              >
+                {fullText}
+              </Button>
+            </Tooltip>
+          )
+        },
       },
       { title: '城市', key: 'city', width: 100, render: (_, r) => r.organ.cityName || '—' },
       {
@@ -275,7 +284,7 @@ export default function CrossModuleView({
         key: 'missing',
         width: 220,
         render: (_, r) => (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+          <div className="flex-wrap-gap-8">
             {r.missingModules.map((key) => (
               <Tag key={key} color="warning">
                 缺{MODULE_LABEL_MAP[key]}
@@ -320,11 +329,15 @@ export default function CrossModuleView({
           message="交叉渗透数据加载异常"
           description={error}
           action={
-            onRefresh ? (
-              <Button size="small" onClick={onRefresh}>
-                重试
-              </Button>
-            ) : undefined
+            <Button
+              size="small"
+              onClick={() => {
+                lastKeyRef.current = ''
+                setReloadKey((k) => k + 1)
+              }}
+            >
+              重试
+            </Button>
           }
         />
       )}
@@ -370,7 +383,7 @@ export default function CrossModuleView({
             <span>高潜推广（童影缺智慧教学）</span>
             <span className="clean-kpi-card__hint">筛出名单 ›</span>
           </div>
-          <div className="clean-kpi-card__value tabular-nums" style={{ color: CSS_PALETTE.brand }}>
+          <div className="clean-kpi-card__value tabular-nums text-brand">
             {isInitialLoading ? (
               <KpiSkeleton />
             ) : (
@@ -383,7 +396,7 @@ export default function CrossModuleView({
         </button>
         <div className="clean-kpi-card lux-card stagger-in" style={{ '--stagger-i': 3 } as CSSProperties}>
           <div className="clean-kpi-card__head">全用 vs 单模块健康分差</div>
-          <div className="clean-kpi-card__value tabular-nums" style={{ color: CSS_PALETTE.success }}>
+          <div className="clean-kpi-card__value tabular-nums text-success">
             {isInitialLoading ? (
               <KpiSkeleton />
             ) : (
@@ -468,7 +481,7 @@ export default function CrossModuleView({
                             >
                               <strong className="tabular-nums">{pct.toFixed(1)}%</strong>
                               <span className="tabular-nums">
-                                {formatNumber(metrics.matrixCounts[rowMeta.key][colMeta.key])} 园
+                                {formatNumber(metrics.matrixCounts[rowMeta.key][colMeta.key])} 所
                               </span>
                             </button>
                           </td>

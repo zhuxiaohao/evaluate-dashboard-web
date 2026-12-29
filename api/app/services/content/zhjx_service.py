@@ -7,7 +7,8 @@ from datetime import date, timedelta
 from ...auth import apply_data_scope
 from ...repositories import q, q1, scalar, zhjx_wide_repo
 from ..common import (
-    cached, delta_pct, normalize_zhjx_query, resolve_date_format, round1, run_parallel, scope_cache_dict, to_long, today_str,
+    cached, delta_pct, normalize_zhjx_query, parse_int_param, resolve_date_format,
+    round1, run_parallel, scope_cache_dict, to_long, today_str,
 )
 from .zhjx_tree import (
     _build_content_tree, _build_hourly_heatmap,
@@ -28,7 +29,8 @@ def zhjx_stats(query: dict, user: dict | None) -> list[dict]:
 def zhjx_activity_stats(query: dict, user: dict | None) -> list[dict]:
     scoped = normalize_zhjx_query(apply_data_scope(query, user), False)
     date_format = resolve_date_format((query or {}).get("timeUnit"))
-    page_size = int((query or {}).get("pageSize") or 50)
+    parsed_size = parse_int_param((query or {}).get("pageSize"), "pageSize", default=50)
+    page_size = min(max(50 if parsed_size is None else parsed_size, 1), 200)
     key = "zhjxAct:" + json.dumps([date_format, page_size, scoped], sort_keys=True, ensure_ascii=False, default=str)
     def load():
         wide_rows = zhjx_wide_repo.select_activity_top_stats(scoped, limit=page_size)
@@ -151,6 +153,8 @@ def _prev_period_query(qdict: dict) -> dict | None:
         s, e = date.fromisoformat(str(start)[:10]), date.fromisoformat(str(end)[:10])
     except ValueError:
         return None
+    if s > e:
+        s, e = e, s
     days = (e - s).days + 1
     return dict(qdict, startDate=(s - timedelta(days=days)).isoformat(),
                 endDate=(s - timedelta(days=1)).isoformat())

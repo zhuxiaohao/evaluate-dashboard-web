@@ -126,7 +126,7 @@ export default function OrganParentTab({
                   pending: false,
                 },
                 {
-                  label: '4. 每百名学生在家分享篇数',
+                  label: '4. 每百名学生在家分享条数',
                   rate:
                     (parentEngagement.homeShareCount ?? 0) > 0 &&
                     (parentEngagement.studentCount ?? parentEngagement.boundStudentCount ?? 0) > 0
@@ -144,8 +144,8 @@ export default function OrganParentTab({
                       : 0,
                   text:
                     (parentEngagement.studentCount ?? parentEngagement.boundStudentCount ?? 0) > 0
-                      ? `${formatNumber(parentEngagement.homeShareCount)} 篇（${(((parentEngagement.homeShareCount ?? 0) * 100) / Math.max(1, parentEngagement.studentCount ?? parentEngagement.boundStudentCount ?? 1)).toFixed(1)} 篇/百生·进度条上限展示 100）`
-                      : `${formatNumber(parentEngagement.homeShareCount)} 篇`,
+                      ? `${formatNumber(parentEngagement.homeShareCount)} 条（${(((parentEngagement.homeShareCount ?? 0) * 100) / Math.max(1, parentEngagement.studentCount ?? parentEngagement.boundStudentCount ?? 1)).toFixed(1)} 条/百生·进度条上限展示 100）`
+                      : `${formatNumber(parentEngagement.homeShareCount)} 条`,
                   pending: false,
                 },
               ].map((step) => (

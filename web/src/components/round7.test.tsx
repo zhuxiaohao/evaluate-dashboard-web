@@ -9,8 +9,8 @@ import type { PeriodPair } from '../utils/comparePeriod'
 import { downloadCsv } from '../utils/download'
 import ActiveUsersDrawer from './dashboard/ActiveUsersDrawer'
 import CompareDimensionTabs from './dashboard/compare/CompareDimensionTabs'
-import DetailMatrixView from './DetailMatrixView'
-import CompareDashboardView from './CompareDashboardView'
+import DetailMatrixView from './detail-matrix'
+import CompareDashboardView from './compare'
 import GardenLoginSection from './GardenLoginSection'
 
 vi.mock('../utils/download', async (importOriginal) => {

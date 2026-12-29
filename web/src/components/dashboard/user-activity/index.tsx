@@ -90,7 +90,7 @@ export default function UserActivityBand({
           <div className="cockpit-panel__title">用户活跃与留存</div>
           <Tooltip
             placement="bottom"
-            title="DAU/WAU/MAU（分别统计结束日当日、近7天、近30天去重）与分时图以结束日（默认今日）为基准；留存率取历史基准日；模块与页面热度随所选统计周期统计。"
+            title="日活/周活/月活（DAU/WAU/MAU，分别统计结束日当日、近 7 天、近 30 天去重）与分时图以结束日（默认今日）为基准；留存率取历史基准日；模块与页面热度随所选统计周期统计。"
           >
             <div className="cockpit-panel__subtitle">
               日活 / 周活 / 月活（教师·家长）· 活跃率 · 留存与功能热度 ⓘ

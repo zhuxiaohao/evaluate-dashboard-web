@@ -39,7 +39,6 @@ export default function ZhjxView({
   loading,
   queryParams,
   refreshKey = 0,
-  onRefresh,
   onSelectOrgan,
   onSelectCity,
   onNavigateView,
@@ -53,13 +52,14 @@ export default function ZhjxView({
   const [coursesLoading, setCoursesLoading] = useState(false)
   const [coursesError, setCoursesError] = useState<string | null>(null)
   const [selectedProvince, setSelectedProvince] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
   const lastInsightsKeyRef = useRef('')
   const lastCoursesKeyRef = useRef('')
   const lastActivitiesKeyRef = useRef('')
 
   useEffect(() => {
     if (!active) return
-    const key = `${JSON.stringify(queryParams)}|${refreshKey}`
+    const key = `${JSON.stringify(queryParams)}|${refreshKey}|${reloadKey}`
     if (lastInsightsKeyRef.current === key) return
     const controller = new AbortController()
     let cancelled = false
@@ -73,7 +73,6 @@ export default function ZhjxView({
       })
       .catch((err: unknown) => {
         if (cancelled || controller.signal.aborted) return
-        setInsights(null)
         setInsightsError(`全量聚合统计：${messageOf(err)}`)
       })
       .finally(() => {
@@ -84,11 +83,11 @@ export default function ZhjxView({
       controller.abort()
       setInsightsLoading(false)
     }
-  }, [active, queryParams, refreshKey])
+  }, [active, queryParams, refreshKey, reloadKey])
 
   useEffect(() => {
     if (!active) return
-    const key = `${JSON.stringify(queryParams)}|${refreshKey}`
+    const key = `${JSON.stringify(queryParams)}|${refreshKey}|${reloadKey}`
     if (lastCoursesKeyRef.current === key) return
     const controller = new AbortController()
     let cancelled = false
@@ -102,7 +101,6 @@ export default function ZhjxView({
       })
       .catch((err: unknown) => {
         if (cancelled || controller.signal.aborted) return
-        setCourses([])
         setCoursesError(`热门课程：${messageOf(err)}`)
       })
       .finally(() => {
@@ -113,11 +111,11 @@ export default function ZhjxView({
       controller.abort()
       setCoursesLoading(false)
     }
-  }, [active, queryParams, refreshKey])
+  }, [active, queryParams, refreshKey, reloadKey])
 
   useEffect(() => {
     if (!active) return
-    const key = `${JSON.stringify(queryParams)}|${refreshKey}`
+    const key = `${JSON.stringify(queryParams)}|${refreshKey}|${reloadKey}`
     if (lastActivitiesKeyRef.current === key) return
     const controller = new AbortController()
     let cancelled = false
@@ -133,7 +131,6 @@ export default function ZhjxView({
       })
       .catch((err: unknown) => {
         if (cancelled || controller.signal.aborted || isAbortLikeError(err)) return
-        setActivities([])
         setCoursesError((prev) => prev || `教研活动加载失败：${messageOf(err)}`)
       })
       .finally(() => {
@@ -144,7 +141,7 @@ export default function ZhjxView({
       controller.abort()
       setActivitiesLoading(false)
     }
-  }, [active, queryParams, refreshKey])
+  }, [active, queryParams, refreshKey, reloadKey])
 
   const effectiveTotal = useMemo(
     () => Math.max(matrixTotal, insights?.sampleCount ?? 0, matrix.length),
@@ -181,11 +178,19 @@ export default function ZhjxView({
           message="部分智慧教学数据加载异常"
           description={mergedError}
           action={
-            onRefresh ? (
-              <Button size="small" onClick={onRefresh}>
-                重试
-              </Button>
-            ) : undefined
+            <Button
+              size="small"
+              onClick={() => {
+                if (insightsError) lastInsightsKeyRef.current = ''
+                if (coursesError) {
+                  lastCoursesKeyRef.current = ''
+                  lastActivitiesKeyRef.current = ''
+                }
+                setReloadKey((k) => k + 1)
+              }}
+            >
+              重试
+            </Button>
           }
         />
       )}

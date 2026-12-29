@@ -3,3 +3,4 @@
 @import './styles/base/reset.css';
 @import './styles/base/responsive-shell.css';
 @import './styles/base/antd-overrides.css';
+@import './styles/base/utilities.css';

@@ -245,7 +245,7 @@ export function PrincipalDashboardView({ onLogout, onSwitchPlatform }: Principal
             state.setTeacherPage(1)
           }}
           onPageChange={state.setTeacherPage}
-          onRetry={state.refresh}
+          onRetry={state.retryTeachers}
           onOpenTimeline={(t) => state.openTimeline(t)}
         />
 

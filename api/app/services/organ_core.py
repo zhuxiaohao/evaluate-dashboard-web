@@ -1,4 +1,4 @@
-"""园所核心统计服务：业务员汇总、矩阵、漏斗、趋势、教师明细、健康度、跟进与运维。"""
+"""园所核心统计服务：运营负责人汇总、矩阵、漏斗、趋势、教师明细、健康度、跟进与运维。"""
 from __future__ import annotations
 
 import json
@@ -702,32 +702,43 @@ def save_risk_webhook_config(config: dict) -> dict:
 
 
 def push_risk_webhook_digest(query: dict, user: dict | None) -> dict:
-    """高危预警播报：复用现有配置与白名单校验，推送到企业微信/钉钉机器人。"""
+    """高危预警播报：复用现有配置、白名单校验与防重定向推送到企业微信/钉钉/飞书机器人。"""
+    from ..config import settings
+    from .notifier import _is_webhook_ack_ok, _sign_dingtalk_url, build_markdown_payload
+
     raw = _redis_json_get(WEBHOOK_KEY) or {}
     url = (raw.get("webhookUrl") or "").strip()
-    validate_webhook_url(url)
     config = get_risk_webhook_config()
     if not url:
         return {**config, "lastPushMsg": "未配置 Webhook 地址"}
+    validate_webhook_url(url)
     if not raw.get("enabled"):
         return {**config, "lastPushMsg": "自动推送未启用"}
     rows = risk_digest(query, user)
-    lines = [f"**高危预警园所 Top{len(rows)}**"]
+    title = f"高危预警园所 Top{len(rows)}"
+    lines = []
     for i, r in enumerate(rows, 1):
         lines.append(f"{i}. {r.get('organName') or ''}-{r.get('gardenName') or ''} 健康分 {r.get('healthScore')} ({r.get('healthTier')})")
     text = "\n".join(lines)
+    target_url = _sign_dingtalk_url(url, settings.digest_webhook_secret) if "dingtalk" in url.lower() else url
+    payload = build_markdown_payload(url, title, text)
     ok = False
     try:
         import requests
-        resp = requests.post(url, json={"msgtype": "markdown", "markdown": {"content": text}}, timeout=10)
-        if resp.status_code == 200:
-            try:
-                body = resp.json()
-                ok = int(body.get("errcode", 0)) == 0
-                msg = "推送成功" if ok else f"推送失败（errcode={body.get('errcode')}）"
-            except Exception:
+        resp = requests.post(target_url, json=payload, timeout=10, allow_redirects=False)
+        if 300 <= resp.status_code < 400:
+            msg = f"推送失败（拒绝重定向 HTTP {resp.status_code}）"
+        elif 200 <= resp.status_code < 300:
+            if _is_webhook_ack_ok(resp):
                 ok = True
                 msg = "推送成功"
+            else:
+                try:
+                    body = resp.json()
+                    code = body.get("errcode", body.get("code", body.get("StatusCode"))) if isinstance(body, dict) else "invalid"
+                    msg = f"推送失败（errcode={code}）"
+                except Exception:
+                    msg = "推送失败（响应非 JSON）"
         else:
             msg = f"推送失败（HTTP {resp.status_code}）"
     except Exception as exc:
@@ -749,7 +760,7 @@ def sync_recent_days(days: int, user: dict | None) -> dict:
     info = (user or {}).get("userInfo") or {}
     operator = info.get("nickName") or info.get("userName") or "运营人员"
     db.execute(
-        "UPDATE stats_job_state SET status='FAILED', "
+        "UPDATE stats_job_state SET status='FAIL', "
         "message='worker interrupted / stale lock recovered', updated_at=NOW() "
         "WHERE job_name='manual_sync_request' AND status='RUNNING' "
         "AND updated_at < NOW() - INTERVAL 30 MINUTE",

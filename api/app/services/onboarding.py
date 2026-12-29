@@ -91,7 +91,7 @@ def _build_scope_filters(scoped: dict[str, Any]) -> tuple[list[str], list[Any]]:
         else:
             clauses.append("so.salesperson = %s")
             args.append(sp)
-    province = (scoped.get("province") or "").strip()
+    province = (scoped.get("provinceName") or scoped.get("province") or "").strip()
     if province:
         clauses.append("COALESCE(NULLIF(TRIM(sg.province_name), ''), so.province_name) = %s")
         args.append(province)
@@ -373,9 +373,10 @@ def _load_onboarding(scoped: dict[str, Any], window_days: int) -> dict[str, Any]
 def organ_onboarding(query: dict, user: dict | None) -> dict[str, Any]:
     """查询新园冷启动激活看板（支持 windowDays=7~180，默认 30）。"""
     scoped = apply_data_scope(query, user)
-    for key in ("province", "city"):
-        if query.get(key):
-            scoped[key] = str(query[key]).strip()
+    if query.get("province") and not scoped.get("provinceName"):
+        scoped["provinceName"] = str(query["province"]).strip()
+    if query.get("city") and not scoped.get("cityName"):
+        scoped["cityName"] = str(query["city"]).strip()
     try:
         window_days = max(7, min(180, int(query.get("windowDays") or 30)))
     except (TypeError, ValueError):

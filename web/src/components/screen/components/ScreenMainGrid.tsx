@@ -92,7 +92,7 @@ export default function ScreenMainGrid({
         <div className="screen-col">
           <ScreenPanel
             title={trendView === 'dual' ? '保教产出与智慧教学趋势（双轴）' : '深度保教产出趋势'}
-            meta={`共 ${trendCount} 期有数据（宽表截至 T-1） · 峰值 ${peakPeriod}`}
+            meta={`共 ${trendCount} 期有数据（汇总截至昨日） · 峰值 ${peakPeriod}`}
             {...focusProps('trend')}
             extra={
               <Segmented
@@ -320,7 +320,7 @@ export default function ScreenMainGrid({
 
       <footer className="screen-footer">
         <span>
-          <i className="screen-live-dot" /> 日汇总截至 T-1 · 活跃/DAU 为当日实时 ·
+          <i className="screen-live-dot" /> 日汇总截至昨日 · 活跃/日活为当日实时 ·
           园所明细查汇总表（部分直查）
         </span>
         <span>{MODULE_KEYS.map((key) => MODULES[key].label).join('　·　')}</span>

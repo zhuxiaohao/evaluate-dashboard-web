@@ -173,7 +173,12 @@
     function parseQueryParam(searchStr, key) {
       if (!searchStr) return '';
       var m = searchStr.match(new RegExp('[?&]' + key + '=([^&#]*)'));
-      return m ? decodeURIComponent(m[1]) : '';
+      if (!m) return '';
+      try {
+        return decodeURIComponent(m[1]);
+      } catch (e) {
+        return m[1];
+      }
     }
 
     function resolveAppCodeFromUrl(fullPath) {
@@ -333,7 +338,7 @@
                 useBearerFallback = true;
                 var retryHeaders = { 'Content-Type': 'application/json' };
                 retryHeaders[headerName] = 'Bearer ' + headers[headerName];
-                postActivityWithPrefix(prefix, path, retryHeaders, payload, true);
+                return postActivityWithPrefix(prefix, path, retryHeaders, payload, true).catch(function () {});
               } else {
                 markAuthBroken();
               }
@@ -522,21 +527,35 @@
     window.addEventListener('pagehide', onPageHide);
     window.addEventListener('hashchange', onRouteChange);
     window.addEventListener('popstate', onRouteChange);
+    var stopped = false;
+    var routeChangeTimer = null;
     var origPushState = typeof history !== 'undefined' && history.pushState ? history.pushState : null;
     var origReplaceState = typeof history !== 'undefined' && history.replaceState ? history.replaceState : null;
+    var wrappedPushState = null;
+    var wrappedReplaceState = null;
+    function scheduleRouteChange() {
+      if (stopped) return;
+      if (routeChangeTimer !== null) window.clearTimeout(routeChangeTimer);
+      routeChangeTimer = window.setTimeout(function () {
+        routeChangeTimer = null;
+        if (!stopped) onRouteChange();
+      }, 0);
+    }
     if (origPushState) {
-      history.pushState = function () {
+      wrappedPushState = function () {
         var ret = origPushState.apply(this, arguments);
-        setTimeout(onRouteChange, 0);
+        scheduleRouteChange();
         return ret;
       };
+      history.pushState = wrappedPushState;
     }
     if (origReplaceState) {
-      history.replaceState = function () {
+      wrappedReplaceState = function () {
         var ret = origReplaceState.apply(this, arguments);
-        setTimeout(onRouteChange, 0);
+        scheduleRouteChange();
         return ret;
       };
+      history.replaceState = wrappedReplaceState;
     }
     trackFeatureImpl = function (featureKey, featureName, moduleName) {
       var ctx = collectPageContext();
@@ -636,6 +655,11 @@
     sendPageEvent('/system/activity/heartbeat', initViewPayload);
 
     activeCleanup = function () {
+      stopped = true;
+      if (routeChangeTimer !== null) {
+        window.clearTimeout(routeChangeTimer);
+        routeChangeTimer = null;
+      }
       window.clearInterval(timer);
       for (var j = 0; j < interactEvents.length; j++) {
         window.removeEventListener(interactEvents[j], markInteract);
@@ -644,8 +668,12 @@
       window.removeEventListener('pagehide', onPageHide);
       window.removeEventListener('hashchange', onRouteChange);
       window.removeEventListener('popstate', onRouteChange);
-      if (origPushState && typeof history !== 'undefined') history.pushState = origPushState;
-      if (origReplaceState && typeof history !== 'undefined') history.replaceState = origReplaceState;
+      if (origPushState && typeof history !== 'undefined' && history.pushState === wrappedPushState) {
+        history.pushState = origPushState;
+      }
+      if (origReplaceState && typeof history !== 'undefined' && history.replaceState === wrappedReplaceState) {
+        history.replaceState = origReplaceState;
+      }
       activeCleanup = null;
       trackFeatureImpl = null;
       trackDurationImpl = null;

@@ -3,7 +3,7 @@ import { Button, Drawer, Input, Segmented, Table, Tooltip, type TableProps } fro
 import { HistoryOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons'
 import { fetchActiveUserDetail } from '../../api/statistics'
 import type { ActiveUserRange, UserActiveDetailVO } from '../../types/statistics'
-import { CSS_PALETTE, roleTextColorCss } from '../../constants/theme'
+import { roleTextColorCss } from '../../constants/theme'
 import { useIsSmallScreen } from '../../hooks/useMediaQuery'
 import { usePagedDrawerQuery } from '../../hooks/usePagedDrawerQuery'
 import { asNumber, displayText, formatNumber } from '../../utils/format'
@@ -136,7 +136,7 @@ export default function ActiveUsersDrawer({
         render: (value: string, row) => {
           const canDrill = row.userId != null
           const roleLine = (
-            <span style={{ fontSize: 12, color: roleTextColorCss(row.roleType) }}>
+            <span className="fs-label" style={{ color: roleTextColorCss(row.roleType) }}>
               {ROLE_COPY[row.roleType ?? 'UNKNOWN'] ?? '未分类'}
               {isSmallScreen && row.userPhone ? ` · ${displayText(row.userPhone)}` : ''}
             </span>
@@ -148,62 +148,19 @@ export default function ActiveUsersDrawer({
                 title="点击查看访问轨迹与停留时长"
                 aria-label={`查看 ${displayText(value)} 的访问轨迹`}
                 onClick={() => setTrajectoryTarget({ userId: row.userId, userName: row.userName })}
-                style={{
-                  display: 'inline-flex',
-                  flexDirection: 'column',
-                  alignItems: 'flex-start',
-                  justifyContent: 'center',
-                  gap: 2,
-                  maxWidth: '100%',
-                  minHeight: 44,
-                  padding: '4px 0',
-                  border: 0,
-                  background: 'transparent',
-                  color: CSS_PALETTE.info,
-                  textAlign: 'left',
-                  font: 'inherit',
-                  cursor: 'pointer',
-                }}
+                className="drawer-user-drill-btn"
               >
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    maxWidth: '100%',
-                  }}
-                >
-                  <span
-                    style={{
-                      fontWeight: 600,
-                      textDecoration: 'underline',
-                      textDecorationStyle: 'dashed',
-                      textUnderlineOffset: 3,
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {displayText(value)}
-                  </span>
-                  <RightOutlined style={{ fontSize: 10, opacity: 0.78, flexShrink: 0 }} />
+                <span className="drawer-user-drill-btn__row">
+                  <span className="drawer-user-drill-btn__name">{displayText(value)}</span>
+                  <RightOutlined className="drawer-user-drill-btn__arrow" />
                 </span>
                 {roleLine}
               </button>
             )
           }
           return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <span
-                style={{
-                  color: CSS_PALETTE.ink,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {displayText(value)}
-              </span>
+            <div className="table-cell-stack">
+              <span className="table-cell-title--regular">{displayText(value)}</span>
               {roleLine}
             </div>
           )
@@ -240,13 +197,7 @@ export default function ActiveUsersDrawer({
                 : '教师/管理端登录成功次数（登录日志口径）'
             }
           >
-            <span
-              className="tabular-nums"
-              style={{
-                color: asNumber(value) > 0 ? CSS_PALETTE.ink : CSS_PALETTE.muted,
-                fontWeight: asNumber(value) > 0 ? 600 : 400,
-              }}
-            >
+            <span className={`tabular-nums ${asNumber(value) > 0 ? 'text-ink font-semibold' : 'text-muted'}`}>
               {formatNumber(value)}
               {isSmallScreen ? '' : ' 次'}
             </span>
@@ -308,12 +259,12 @@ export default function ActiveUsersDrawer({
               size="small"
               icon={<HistoryOutlined />}
               onClick={() => setTrajectoryTarget({ userId: row.userId, userName: row.userName })}
-              style={{ paddingInline: 4 }}
+              className="btn-link-compact"
             >
               轨迹
             </Button>
           ) : (
-            <span style={{ color: CSS_PALETTE.muted }}>—</span>
+            <span className="text-muted">—</span>
           ),
       },
     ]
@@ -323,15 +274,7 @@ export default function ActiveUsersDrawer({
 
   return (
     <Drawer width="min(1080px, 100%)" open={open} title={`${copy.title}用户明细`} onClose={onClose}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-          flexWrap: 'wrap',
-        }}
-      >
+      <div className="flex-between-wrap">
         <Segmented
           size="small"
           value={role}
@@ -353,29 +296,29 @@ export default function ActiveUsersDrawer({
           value={keywordInput}
           onChange={(event) => setKeywordInput(event.target.value)}
           aria-label="搜索活跃用户"
-          style={{ width: isSmallScreen ? '100%' : 220 }}
+          className={isSmallScreen ? 'drawer-note-input--full' : 'drawer-note-input'}
         />
       </div>
 
-      <div style={{ marginTop: 10, fontSize: 12.5, color: CSS_PALETTE.muted, lineHeight: 1.7 }}>
+      <div className="drawer-hint">
         {copy.hint} · 窗口 {startDate} ~ {endDate}
         {scopeLabel ? ` · 范围：${scopeLabel}` : ''} ·
         登录次数：教师取登录日志、家长取家长端登录埋点（仅覆盖已接入埋点的园所） ·{' '}
-        <span style={{ color: CSS_PALETTE.info }}>
-          点击用户姓名或<span style={{ whiteSpace: 'nowrap' }}>「轨迹」</span>可查看访问明细与停留时长
+        <span className="text-info">
+          点击用户姓名或<span className="nowrap">「轨迹」</span>可查看访问明细与停留时长
         </span>
       </div>
 
       {error ? (
-        <div style={{ marginTop: 16 }}>
+        <div className="mt-16">
           <EmptyBlock title="活跃明细加载失败" description={error} compact />
         </div>
       ) : showSkeleton ? (
-        <div style={{ marginTop: 16 }}>
+        <div className="mt-16">
           <SkeletonRows rows={5} />
         </div>
       ) : total === 0 && !loading ? (
-        <div style={{ marginTop: 16 }}>
+        <div className="mt-16">
           <EmptyBlock
             title={keyword ? '未找到匹配的用户' : '该窗口内暂无活跃用户'}
             description={
@@ -387,7 +330,7 @@ export default function ActiveUsersDrawer({
           />
         </div>
       ) : (
-        <div style={{ marginTop: 12 }}>
+        <div className="mt-12">
           <Table<UserActiveDetailVO>
             rowKey={(row) => `${row.roleType ?? 'UNKNOWN'}-${row.userId}`}
             size="small"

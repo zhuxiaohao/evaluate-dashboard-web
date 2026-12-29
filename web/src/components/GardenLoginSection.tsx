@@ -102,6 +102,7 @@ export default function GardenLoginSection({
   const [rows, setRows] = useState<GardenLoginSummaryVO[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
   const [drawerGarden, setDrawerGarden] = useState<GardenLoginSummaryVO | null>(null)
   const [roleTab, setRoleTab] = useState<'ALL' | 'TEACHER' | 'PARENT'>('ALL')
   const [users, setUsers] = useState<GardenLoginUserVO[]>([])
@@ -148,7 +149,6 @@ export default function GardenLoginSection({
       })
       .catch((err: unknown) => {
         if (cancelled || controller.signal.aborted) return
-        setRows([])
         setError(err instanceof Error ? err.message : '加载失败')
       })
       .finally(() => {
@@ -160,10 +160,10 @@ export default function GardenLoginSection({
     return () => {
       cancelled = true
       controller.abort()
-      setLoading(false)
-      onLoadingChange?.(false)
     }
-  }, [stableQuery, refreshKey, onLoadingChange, onLoaded])
+  }, [stableQuery, refreshKey, reloadKey, onLoadingChange, onLoaded])
+
+  useEffect(() => () => onLoadingChange?.(false), [onLoadingChange])
 
   const loadUsers = useCallback(
     (gardenId: number, role: 'ALL' | 'TEACHER' | 'PARENT', pageNum = 1, size = DEFAULT_USER_PAGE_SIZE) => {
@@ -236,6 +236,7 @@ export default function GardenLoginSection({
     setDrawerGarden(null)
     setUsers([])
     setUsersTotal(0)
+    setUsersError(null)
   }
 
   const onTabChange = (key: string) => {
@@ -363,6 +364,19 @@ export default function GardenLoginSection({
         title="园所活跃用户"
         description="统计周期内各园所带登录态请求或心跳活跃情况，点击园所查看活跃名单（非严格登录事件）"
       />
+      {error && (
+        <Alert
+          className="cockpit-alert"
+          type="warning"
+          showIcon
+          message={`园所活跃汇总加载失败：${error}`}
+          action={
+            <Button size="small" onClick={() => setReloadKey((k) => k + 1)}>
+              重试
+            </Button>
+          }
+        />
+      )}
       {isInitialLoading ? (
         <>
           <div className="kpi-grid">

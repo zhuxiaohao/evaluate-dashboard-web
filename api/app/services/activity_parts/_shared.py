@@ -6,7 +6,7 @@ from typing import Any
 
 from ... import db
 from ...auth import map_redis_key, role_id
-from ..common import mask_person_name, mask_phone, today_str
+from ..common import mask_person_name, mask_phone, parse_date_param
 
 _CN_TZ = timezone(timedelta(hours=8))
 
@@ -73,9 +73,11 @@ def resolve_scoped_garden_id(scoped: dict, requested: Any, user: dict | None) ->
 
 
 def default_date_range(start_date: str | None, end_date: str | None) -> tuple[str, str]:
-    end = end_date or today_str()
-    start = start_date or (date.fromisoformat(end[:10]) - timedelta(days=29)).isoformat()
-    return start, end
+    end_dt = parse_date_param(end_date, "endDate", default=date.today()) or date.today()
+    start_dt = parse_date_param(start_date, "startDate", default=end_dt - timedelta(days=29)) or (end_dt - timedelta(days=29))
+    if start_dt > end_dt:
+        start_dt, end_dt = end_dt, start_dt
+    return start_dt.isoformat(), end_dt.isoformat()
 
 
 def fill_hot_fields(rows: list[dict], fields: tuple[str, ...]) -> list[dict]:

@@ -6,19 +6,18 @@ from datetime import date, timedelta
 
 from ..auth import apply_data_scope
 from ..cache import cache
-from .common import compare_cache_ttl, page_params, resolve_date_format, run_parallel, skip_scope_cache
+from .common import (
+    cached, compare_cache_ttl, page_params, parse_date_param,
+    resolve_date_format, run_parallel, skip_scope_cache,
+)
 from .organ_content import cockpit_insights, slim_cockpit_insights
 from .organ_core import salesperson_summary
-from .common import cached
 
 
 def _parse_date(raw: str | None, fallback: date) -> date:
-    if not raw:
+    if not raw or not str(raw).strip():
         return fallback
-    try:
-        return date.fromisoformat(str(raw).strip()[:10])
-    except ValueError:
-        return fallback
+    return parse_date_param(raw, "日期") or fallback
 
 
 _COMPARE_STRIP_KEYS = (

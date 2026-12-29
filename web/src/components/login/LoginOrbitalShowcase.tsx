@@ -441,7 +441,7 @@ export function LoginOrbitalShowcase({
         <div className="login-arch-strip" aria-label="平台核心能力摘要">
           {(isPrincipal
             ? ['本园权限严格隔离', '班级保教横向对比', '教师轨迹与家园共育']
-            : ['11 项实时分析视图', 'A–D 四级健康诊断', 'T-1 宽表 + 实时 DAU']
+            : ['17 项多维分析视图', 'A–D 四级健康诊断', '每日汇总 + 实时日活']
           ).map((text) => (
             <span key={text} className="login-arch-strip__item">
               <span className="login-arch-strip__dot" aria-hidden="true" />

@@ -77,6 +77,9 @@ export function usePrincipalData() {
   const [timelineError, setTimelineError] = useState<string | null>(null)
   const [timelineRange, setTimelineRange] = useState<[string, string]>(() => getPresetRange('30d'))
   const timelineAbortRef = useRef<AbortController | null>(null)
+  const [teacherReloadKey, setTeacherReloadKey] = useState(0)
+
+  useEffect(() => () => timelineAbortRef.current?.abort(), [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -156,18 +159,18 @@ export function usePrincipalData() {
       .then((results) => {
         if (cancelled) return
         const [rowR, trendR, actTrendR, sumR, retR, hourR, onlineR, peR, ptR, clsR, boardR, cmpR] = results
-        setOrganRow(rowR.status === 'fulfilled' ? rowR.value : null)
-        setTrend(trendR.status === 'fulfilled' ? trendR.value : [])
-        setActivityTrend(actTrendR.status === 'fulfilled' ? actTrendR.value : [])
-        setActivitySummary(sumR.status === 'fulfilled' ? sumR.value : null)
-        setRetention(retR.status === 'fulfilled' ? retR.value : null)
-        setHourly(hourR.status === 'fulfilled' ? hourR.value : [])
-        setOnlineCount(onlineR.status === 'fulfilled' ? onlineR.value : 0)
-        setParentEngagement(peR.status === 'fulfilled' ? peR.value : null)
-        setParentTrend(ptR.status === 'fulfilled' ? ptR.value : [])
-        setClassRows(clsR.status === 'fulfilled' ? clsR.value : [])
-        setModuleBoard(boardR.status === 'fulfilled' ? boardR.value : null)
-        setGardenCompareRows(cmpR.status === 'fulfilled' && Array.isArray(cmpR.value) ? cmpR.value : [])
+        if (rowR.status === 'fulfilled') setOrganRow(rowR.value)
+        if (trendR.status === 'fulfilled') setTrend(trendR.value)
+        if (actTrendR.status === 'fulfilled') setActivityTrend(actTrendR.value)
+        if (sumR.status === 'fulfilled') setActivitySummary(sumR.value)
+        if (retR.status === 'fulfilled') setRetention(retR.value)
+        if (hourR.status === 'fulfilled') setHourly(hourR.value)
+        if (onlineR.status === 'fulfilled') setOnlineCount(onlineR.value)
+        if (peR.status === 'fulfilled') setParentEngagement(peR.value)
+        if (ptR.status === 'fulfilled') setParentTrend(ptR.value)
+        if (clsR.status === 'fulfilled') setClassRows(clsR.value)
+        if (boardR.status === 'fulfilled') setModuleBoard(boardR.value)
+        if (cmpR.status === 'fulfilled' && Array.isArray(cmpR.value)) setGardenCompareRows(cmpR.value)
         const failed = results.filter(
           (r): r is PromiseRejectedResult =>
             r.status === 'rejected' &&
@@ -217,9 +220,7 @@ export function usePrincipalData() {
         setTeacherTotal(res.total)
       })
       .catch((err: unknown) => {
-        if (!cancelled) {
-          setTeacherRows([])
-          setTeacherTotal(0)
+        if (!cancelled && !controller.signal.aborted) {
           setTeacherError(messageOf(err) || '教师明细加载失败，请稍后重试')
         }
       })
@@ -239,6 +240,7 @@ export function usePrincipalData() {
     teacherPage,
     teacherSearch,
     refreshKey,
+    teacherReloadKey,
   ])
 
   const openTimeline = useCallback(
@@ -298,6 +300,7 @@ export function usePrincipalData() {
     setTimeUnit,
     refreshKey,
     refresh: () => setRefreshKey((k) => k + 1),
+    retryTeachers: () => setTeacherReloadKey((k) => k + 1),
     queryParams,
     loading,
     loadError,

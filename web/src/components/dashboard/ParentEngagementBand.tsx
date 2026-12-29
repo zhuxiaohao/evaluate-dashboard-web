@@ -314,7 +314,7 @@ export default function ParentEngagementBand({
           </div>
 
           {pending ? (
-            <div style={{ marginTop: 8, fontSize: 12.5, lineHeight: 1.5, color: CSS_PALETTE.muted }}>
+            <div style={{ marginTop: 8, fontSize: 12, lineHeight: 1.5, color: CSS_PALETTE.muted }}>
               这四项只统计家长端产生的登录与内容浏览记录（含网关家长日活兜底）。统计周期内一条都没有，
               因此显示「—」而不是 0；家长下次登录或打开家园内容后会自动出数，绑定率与内容供给不受影响。
             </div>

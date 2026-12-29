@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as authApi from '../api/auth'
-import { LoginPage } from '../components/LoginPage'
+import { LoginPage } from '../components/login'
 
 describe('Round 16 登录页「深空极光 × 智教星枢」视觉与动效', () => {
   afterEach(() => cleanup())

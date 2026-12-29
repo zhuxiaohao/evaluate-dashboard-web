@@ -78,7 +78,7 @@ const DARK_COLOR_MAP: Record<string, string> = {
   [HEATMAP_BLUE_SCALE[4].toLowerCase()]: DARK_HEATMAP_BLUE_SCALE[4],
 }
 
-const DARK_SKIP_COLOR_KEYS = new Set(['backgroundColor', 'borderColor'])
+const DARK_SKIP_COLOR_KEYS = new Set(['borderColor'])
 
 /** 识别浅色五档蓝阶热力色带，暗色模式需整组替换（含 [2]/[3] 位置互换）而不是逐色映射 */
 function isHeatmapBlueScaleArray(arr: unknown[]): boolean {
@@ -275,16 +275,12 @@ export function withMotionPreference(option: EChartOption, motionOpts: MotionOpt
         ...(Array.isArray(raw.series) ? { series: enhanceSeriesMotion(raw.series, { lightweight }) } : {}),
       } as Record<string, unknown>)
   const themed = isDocumentDarkMode() ? (adaptOptionForDarkMode(base) as Record<string, unknown>) : base
-  if (
-    isCoarsePointer() &&
-    themed.tooltip &&
-    typeof themed.tooltip === 'object' &&
-    !Array.isArray(themed.tooltip)
-  ) {
+  if (themed.tooltip && typeof themed.tooltip === 'object' && !Array.isArray(themed.tooltip)) {
+    const tooltipObj = themed.tooltip as Record<string, unknown>
     themed.tooltip = {
-      ...(themed.tooltip as Record<string, unknown>),
-      triggerOn: 'click',
-      confine: true,
+      ...tooltipObj,
+      confine: tooltipObj.confine ?? true,
+      ...(isCoarsePointer() ? { triggerOn: 'click' } : {}),
     }
   }
   return themed as EChartOption

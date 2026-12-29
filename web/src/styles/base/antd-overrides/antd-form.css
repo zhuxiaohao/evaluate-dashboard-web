@@ -78,6 +78,9 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
 }
+[data-theme='dark'] .filter-field--unit .ant-segmented {
+  background: var(--canvas);
+}
 .filter-field--unit .ant-segmented-item {
   flex: 1;
 }

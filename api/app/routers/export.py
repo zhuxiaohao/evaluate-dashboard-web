@@ -144,19 +144,60 @@ def _calc_rate(curr: float | int, prev: float | int) -> float | None:
     return (float(curr or 0) - p) / p
 
 
+_EXPORT_RISK_PAGE_SIZE = 500
+_EXPORT_RISK_CAP = 5000
+
+
+def _fetch_matrix_tier_rows(base_q: dict, user: dict, tier: str) -> tuple[list[dict], int]:
+    """分页拉取指定风险等级园所并保留总数，超过上限时停止以免导出耗尽内存。"""
+    rows: list[dict] = []
+    page_num = 1
+    total = 0
+    while True:
+        res = organ_core._matrix_query(
+            {**base_q, "healthTier": tier, "sortBy": "healthAsc"},
+            user, page_num, _EXPORT_RISK_PAGE_SIZE, skip_cache=True,
+        )
+        batch = res.get("rows") or []
+        total = int(res.get("total") or 0)
+        rows.extend(batch)
+        if not batch or len(rows) >= total or len(rows) >= _EXPORT_RISK_CAP:
+            break
+        page_num += 1
+    return rows[:_EXPORT_RISK_CAP], total
+
+
 def _risk_sheets(body: dict, user: dict) -> list[dict]:
     """构建风险预警统计汇总与 D/C 级明细两个 Sheet 数据。"""
     base_q = {k: v for k, v in (body or {}).items() if k not in ("healthTier", "pageNum", "pageSize")}
-    d_rows = organ_core._matrix_query({**base_q, "healthTier": "D", "sortBy": "healthAsc"}, user, 1, 2000, skip_cache=True)["rows"]
-    c_rows = organ_core._matrix_query({**base_q, "healthTier": "C", "sortBy": "healthAsc"}, user, 1, 2000, skip_cache=True)["rows"]
+    d_rows, d_total = _fetch_matrix_tier_rows(base_q, user, "D")
+    c_rows, c_total = _fetch_matrix_tier_rows(base_q, user, "C")
     all_risk = list(d_rows) + list(c_rows)
+    all_total = d_total + c_total
     unfollowed_d = sum(1 for r in d_rows if not r.get("latestFollowUpStatus"))
     unfollowed_c = sum(1 for r in c_rows if not r.get("latestFollowUpStatus"))
     summary_rows = [
-        {"tier": "D级（高危）", "count": len(d_rows), "unfollowed": unfollowed_d, "ratio": len(d_rows) / len(all_risk) if all_risk else 0.0},
-        {"tier": "C级（预警）", "count": len(c_rows), "unfollowed": unfollowed_c, "ratio": len(c_rows) / len(all_risk) if all_risk else 0.0},
-        {"tier": "合计", "count": len(all_risk), "unfollowed": unfollowed_d + unfollowed_c, "ratio": 1.0 if all_risk else 0.0},
+        {
+            "tier": "D级（高危）" + (f"（已导出前 {len(d_rows)}/{d_total} 所）" if d_total > len(d_rows) else ""),
+            "count": d_total,
+            "unfollowed": unfollowed_d,
+            "ratio": d_total / all_total if all_total else 0.0,
+        },
+        {
+            "tier": "C级（预警）" + (f"（已导出前 {len(c_rows)}/{c_total} 所）" if c_total > len(c_rows) else ""),
+            "count": c_total,
+            "unfollowed": unfollowed_c,
+            "ratio": c_total / all_total if all_total else 0.0,
+        },
+        {"tier": "合计", "count": all_total, "unfollowed": unfollowed_d + unfollowed_c, "ratio": 1.0 if all_total else 0.0},
     ]
+    if d_total > len(d_rows) or c_total > len(c_rows):
+        summary_rows.append({
+            "tier": f"说明：当前导出已达上限 {_EXPORT_RISK_CAP} 行/等级，系统总计 {all_total} 所",
+            "count": len(all_risk),
+            "unfollowed": None,
+            "ratio": None,
+        })
     return [
         {
             "name": "风险统计汇总",
@@ -259,10 +300,7 @@ def _executive_pack_sheets(body: dict, user: dict) -> list[dict]:
     funnel = organ_core.funnel(body or {}, user) or {}
     sales_rows = organ_core.salesperson_summary(body or {}, user) or []
     matrix_rows = organ_core.export_organ_matrix(body or {}, user) or []
-    d_risk_rows = organ_core._matrix_query(
-        {**(body or {}), "healthTier": "D", "sortBy": "healthAsc"},
-        user, 1, 2000, skip_cache=True,
-    )["rows"]
+    d_risk_rows, d_risk_total = _fetch_matrix_tier_rows(body or {}, user, "D")
     total_org = float(funnel.get("l1TotalOrgans") or 0)
     kpi_rows = [
         {"metric": "全部机构数", "value": funnel.get("l1TotalOrgans") or 0, "ratio": 1.0 if total_org else 0.0},
@@ -270,8 +308,14 @@ def _executive_pack_sheets(body: dict, user: dict) -> list[dict]:
         {"metric": "登录机构数", "value": funnel.get("l3LoginOrgans") or 0, "ratio": (funnel.get("l3LoginOrgans") or 0) / total_org if total_org else 0.0},
         {"metric": "活跃机构数", "value": funnel.get("l4ActiveOrgans") or 0, "ratio": (funnel.get("l4ActiveOrgans") or 0) / total_org if total_org else 0.0},
         {"metric": "深度使用机构数", "value": funnel.get("l5DeepOrgans") or 0, "ratio": (funnel.get("l5DeepOrgans") or 0) / total_org if total_org else 0.0},
-        {"metric": "D 级风险园所数", "value": len(d_risk_rows), "ratio": len(d_risk_rows) / len(matrix_rows) if matrix_rows else 0.0},
+        {"metric": "D 级风险园所数", "value": d_risk_total, "ratio": d_risk_total / len(matrix_rows) if matrix_rows else 0.0},
     ]
+    if d_risk_total > len(d_risk_rows):
+        kpi_rows.append({
+            "metric": f"当前导出已达上限 {_EXPORT_RISK_CAP} 行，系统总计 {d_risk_total} 所",
+            "value": len(d_risk_rows),
+            "ratio": None,
+        })
     return [
         {
             "name": "1-核心KPI总览",

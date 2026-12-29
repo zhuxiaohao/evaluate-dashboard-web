@@ -1,5 +1,5 @@
 import { theme as antdTheme } from 'antd'
-import { ANTD_BORDER_RADIUS, PALETTE, SCREEN } from '../../constants/theme'
+import { ANTD_BORDER_RADIUS, SCREEN } from '../../constants/theme'
 
 export const WX_TARGET_PORTAL_KEY = 'dash_wx_target_portal'
 export const WX_LOGIN_MSG_TYPE = 'dashboard:wx-login-callback'
@@ -9,7 +9,7 @@ export type LoginTab = 'pwd' | 'sms' | 'wx'
 export const darkThemeConfig = {
   algorithm: antdTheme.darkAlgorithm,
   token: {
-    colorPrimary: PALETTE.brand,
+    colorPrimary: SCREEN.brand,
     colorInfo: SCREEN.cyan,
     colorSuccess: SCREEN.green,
     colorWarning: SCREEN.orange,

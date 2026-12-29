@@ -17,6 +17,7 @@ from ..auth import (
 )
 from ..responses import cached_ok_response, ok, table
 from ..services import onboarding, organ_compare, organ_content, organ_core, principal
+from ..services.common import parse_bool_param as _parse_bool
 
 router = APIRouter()
 
@@ -148,7 +149,7 @@ def cockpit_insights(request: Request):
     q = _q(request)
     include_scatter = None
     if "includeScatter" in q:
-        include_scatter = str(q["includeScatter"]).lower() not in ("false", "0")
+        include_scatter = _parse_bool(q["includeScatter"], default=True)
     resp_key, ttl = organ_content.cockpit_insights_response_key(q, user, include_scatter=include_scatter)
     if not resp_key:
         return ok(organ_content.cockpit_insights(q, user, include_scatter=include_scatter))
@@ -497,22 +498,6 @@ def sync_daily_stat(request: Request):
     if days < 1 or days > 90:
         raise HTTPException(status_code=400, detail="补算天数须在 1 到 90 之间")
     return ok(organ_core.sync_recent_days(days, user))
-
-
-def _parse_bool(value: object, default: bool = True) -> bool:
-    if value is None:
-        return default
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, (int, float)):
-        return value != 0
-    if isinstance(value, str):
-        low = value.strip().lower()
-        if low in ("false", "0", "no", "off"):
-            return False
-        if low in ("true", "1", "yes", "on"):
-            return True
-    return default
 
 
 @router.post("/organ/statistics/triggerDigestPreview")

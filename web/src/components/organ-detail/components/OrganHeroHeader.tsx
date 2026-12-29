@@ -85,7 +85,7 @@ export default function OrganHeroHeader({
         </Tag>
         {unaggregated && (
           <Tag color="processing" bordered={false} className="drawer-hero__tag">
-            新开园所 · T-1 汇总尚未产出
+            新开园所 · 截至昨日汇总尚未产出
           </Tag>
         )}
         <span className="drawer-hero__meta-text">
@@ -111,7 +111,7 @@ export default function OrganHeroHeader({
       </div>
       <div className="drawer-hero__benchmarks">
         {unaggregated ? (
-          <span className="drawer-hero__bench-item">新开园所尚未纳入 T-1 汇总，暂无可比基线</span>
+          <span className="drawer-hero__bench-item">新开园所尚未纳入截至昨日汇总，暂无可比基线</span>
         ) : (
           <>
             <span className="drawer-hero__bench-item tabular-nums">

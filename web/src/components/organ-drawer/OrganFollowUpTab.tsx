@@ -46,24 +46,15 @@ export default function OrganFollowUpTab({
   const [followSubmitting, setFollowSubmitting] = useState(false)
   const organ = { organId, gardenId }
   return (
-    <Space direction="vertical" size={14} style={{ width: '100%' }}>
-      <div
-        style={{
-          padding: 12,
-          borderRadius: 'var(--radius-md)',
-          background: CSS_PALETTE.surface,
-          border: `1px solid ${CSS_PALETTE.line}`,
-        }}
-      >
-        <div style={{ fontSize: 13, fontWeight: 600, color: CSS_PALETTE.ink, marginBottom: 10 }}>
-          登记本次回访与跟进结论
-        </div>
+    <Space direction="vertical" size={14} className="w-full">
+      <div className="followup-form-card">
+        <div className="fs-body font-semibold text-ink mb-8">登记本次回访与跟进结论</div>
         {readAuthToken() ? (
-          <Space direction="vertical" size={10} style={{ width: '100%' }}>
+          <Space direction="vertical" size={10} className="w-full">
             <Row gutter={[10, 10]}>
               <Col xs={24} sm={12}>
                 <Select
-                  style={{ width: '100%' }}
+                  className="w-full"
                   value={followStatus}
                   onChange={(v) => setFollowStatus(v)}
                   options={FOLLOW_UP_STATUS_OPTIONS.map((o) => ({ label: o.label, value: o.value }))}
@@ -78,7 +69,7 @@ export default function OrganFollowUpTab({
                 <Select
                   mode="multiple"
                   allowClear
-                  style={{ width: '100%' }}
+                  className="w-full"
                   placeholder="选择问题归因标签（可选）"
                   value={followReasonTags}
                   onChange={setFollowReasonTags}
@@ -100,7 +91,7 @@ export default function OrganFollowUpTab({
               onChange={(e) => setFollowNote(e.target.value)}
               placeholder="填写本次回访沟通要点与后续动作"
             />
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <div className="flex-end">
               <Button
                 type="primary"
                 size="small"
@@ -137,7 +128,7 @@ export default function OrganFollowUpTab({
             <Alert
               type="info"
               showIcon
-              style={{ marginBottom: 10 }}
+              className="mb-8"
               message="当前未检测到登录态，重新登录后可登记跟进记录"
               description="请重新登录账号后再提交回访结论；此处可查看历史记录。"
               action={
@@ -146,11 +137,11 @@ export default function OrganFollowUpTab({
                 </Button>
               }
             />
-            <Space direction="vertical" size={10} style={{ width: '100%' }}>
+            <Space direction="vertical" size={10} className="w-full">
               <Row gutter={[10, 10]}>
                 <Col xs={24} sm={12}>
                   <Select
-                    style={{ width: '100%' }}
+                    className="w-full"
                     disabled
                     placeholder="需登录后登记"
                     options={FOLLOW_UP_STATUS_OPTIONS.map((o) => ({ label: o.label, value: o.value }))}
@@ -161,7 +152,7 @@ export default function OrganFollowUpTab({
                 </Col>
               </Row>
               <Input.TextArea rows={2} placeholder="沟通备忘仅登录后可登记与查看" disabled />
-              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <div className="flex-end">
                 <Button type="primary" size="small" disabled>
                   提交跟进记录
                 </Button>
@@ -197,31 +188,29 @@ export default function OrganFollowUpTab({
                     : CSS_PALETTE.brand,
               children: (
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <div className="flex-wrap-gap-8">
                     <Tag color={opt?.color || 'default'}>{opt?.label || item.status}</Tag>
-                    <strong style={{ fontSize: 12.5, color: CSS_PALETTE.ink }}>{item.operator}</strong>
-                    <span style={{ fontSize: 12.5, color: CSS_PALETTE.muted }}>{item.createTime}</span>
+                    <strong className="fs-label text-ink">{item.operator}</strong>
+                    <span className="fs-label text-muted">{item.createTime}</span>
                     {item.nextVisitDate && (
-                      <Tag color="cyan" style={{ marginInlineEnd: 0 }}>
+                      <Tag color="cyan" className="tag-compact">
                         约访 {item.nextVisitDate}
                       </Tag>
                     )}
                   </div>
                   {item.reasonTags && item.reasonTags.length > 0 && (
-                    <div style={{ marginTop: 4, display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                    <div className="flex-wrap-gap-8 mt-8">
                       {item.reasonTags.map((tag) => (
-                        <Tag key={tag} color="orange" style={{ marginInlineEnd: 0 }}>
+                        <Tag key={tag} color="orange" className="tag-compact">
                           {tag}
                         </Tag>
                       ))}
                     </div>
                   )}
                   {item.remark ? (
-                    <div style={{ marginTop: 4, fontSize: 12.5, color: CSS_PALETTE.ink }}>{item.remark}</div>
+                    <div className="mt-8 fs-label text-ink">{item.remark}</div>
                   ) : (
-                    <div style={{ marginTop: 4, fontSize: 12, color: CSS_PALETTE.muted }}>
-                      沟通备忘仅登录后可查看
-                    </div>
+                    <div className="mt-8 fs-label text-muted">沟通备忘仅登录后可查看</div>
                   )}
                 </div>
               ),

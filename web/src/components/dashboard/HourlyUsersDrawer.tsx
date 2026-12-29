@@ -251,7 +251,7 @@ export default function HourlyUsersDrawer({
         />
       </div>
 
-      <div style={{ marginTop: 10, fontSize: 12.5, color: CSS_PALETTE.muted, lineHeight: 1.7 }}>
+      <div style={{ marginTop: 10, fontSize: 12, color: CSS_PALETTE.muted, lineHeight: 1.7 }}>
         日期 {targetDate} · 时段 {hour}:00 ~ {hour}:59
         {scopeLabel ? ` · 范围：${scopeLabel}` : ''} · 按行为日志统计该小时内有交互的用户
       </div>

@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as authApi from '../api/auth'
-import { LoginPage } from './LoginPage'
+import { LoginPage } from './login'
 
 describe('LoginPage 独立账号密码登录', () => {
   afterEach(() => cleanup())

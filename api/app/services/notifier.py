@@ -6,13 +6,14 @@ import hashlib
 import hmac
 import logging
 import time
-import traceback
 from urllib.parse import quote_plus
 
 import requests
 
 from ..auth import get_redis, map_redis_key, validate_webhook_url
 from ..config import settings
+
+logger = logging.getLogger("eval_dashboard.notifier")
 
 
 def _acquire_push_dedup_key(dedup_key: str, ttl_seconds: int = 43200) -> bool:
@@ -22,6 +23,14 @@ def _acquire_push_dedup_key(dedup_key: str, ttl_seconds: int = 43200) -> bool:
         return bool(r.set(map_redis_key(f"notify:dedup:{dedup_key}"), "1", nx=True, ex=ttl_seconds))
     except Exception:
         return True
+
+
+def _release_push_dedup_key(dedup_key: str) -> None:
+    """发送彻底失败时释放去重锁，避免后续重试被长期吞掉。"""
+    try:
+        get_redis().delete(map_redis_key(f"notify:dedup:{dedup_key}"))
+    except Exception:
+        logger.warning("release webhook dedup key failed: %s", dedup_key, exc_info=True)
 
 
 def _sign_dingtalk_url(url: str, secret: str) -> str:
@@ -61,13 +70,14 @@ def build_markdown_payload(url: str, title: str, markdown_body: str) -> dict:
 
 
 def _is_webhook_ack_ok(resp: requests.Response) -> bool:
-    """校验 Webhook 响应：HTTP 2xx 且业务错误码（errcode/code/StatusCode）为 0 或缺失。"""
+    """校验 Webhook 响应：HTTP 2xx、可解析 JSON 且业务错误码（errcode/code/StatusCode）为 0 或缺失。"""
     if not (200 <= resp.status_code < 300):
         return False
     try:
         payload = resp.json()
     except Exception:
-        return True
+        logger.warning("webhook returned non-JSON HTTP %s", resp.status_code)
+        return False
     if not isinstance(payload, dict):
         return True
     for code_key, msg_key in (("errcode", "errmsg"), ("code", "msg"), ("StatusCode", "StatusMessage")):
@@ -79,7 +89,7 @@ def _is_webhook_ack_ok(resp: requests.Response) -> bool:
         except (TypeError, ValueError):
             code_value = None
         if code_value != 0:
-            logging.getLogger("eval_dashboard.notifier").warning(
+            logger.warning(
                 "webhook rejected: %s=%s %s=%s", code_key, raw_code, msg_key, payload.get(msg_key)
             )
             return False
@@ -92,6 +102,7 @@ def send_markdown_digest(
     *,
     dedup_key: str | None = None,
     webhook_url: str | None = None,
+    webhook_secret: str | None = None,
 ) -> bool:
     """发送 Markdown 播报卡片，带可选 Redis 去重锁、5s 超时与最多 1 次重试。"""
     url = (webhook_url or settings.digest_webhook_url or settings.alert_webhook_url or "").strip()
@@ -100,11 +111,12 @@ def send_markdown_digest(
     try:
         validate_webhook_url(url)
     except Exception as exc:
-        logging.getLogger("eval_dashboard.notifier").warning("webhook rejected: %s", exc)
+        logger.warning("webhook rejected: %s", exc)
         return False
     if dedup_key and not _acquire_push_dedup_key(dedup_key):
         return False
-    target_url = _sign_dingtalk_url(url, settings.digest_webhook_secret) if "dingtalk" in url.lower() else url
+    secret = settings.digest_webhook_secret if webhook_secret is None else webhook_secret
+    target_url = _sign_dingtalk_url(url, secret) if "dingtalk" in url.lower() else url
     payload = build_markdown_payload(url, title, markdown_body)
     for attempt in range(2):
         try:
@@ -113,7 +125,9 @@ def send_markdown_digest(
                 return True
         except Exception:
             if attempt == 1:
-                traceback.print_exc()
+                logger.warning("webhook push failed after retry", exc_info=True)
         if attempt == 0:
             time.sleep(1)
+    if dedup_key:
+        _release_push_dedup_key(dedup_key)
     return False

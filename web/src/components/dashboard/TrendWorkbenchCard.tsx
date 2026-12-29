@@ -309,7 +309,11 @@ export default function TrendWorkbenchCard({
   const zoomKey = `${mode}-${timeUnit}-${queryParams?.startDate ?? ''}-${queryParams?.endDate ?? ''}-${activeZoomLength}`
   const chartRef = useEChart(option, undefined, { preserveZoom: true, zoomKey })
   // 弹窗里是第二份实例：静默渲染避免与 Modal 缩放叠出双重晃动
-  const chartRefZoom = useEChart(option, undefined, { preserveZoom: true, zoomKey, disableAnimation: true })
+  const chartRefZoom = useEChart(zoom.zoomed ? option : null, undefined, {
+    preserveZoom: true,
+    zoomKey,
+    disableAnimation: true,
+  })
 
   const isFetching = loading || (mode === 'wow' && wowLoading) || (mode === 'liveLogin' && liveLoginLoading)
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Alert, Button, Table } from 'antd'
+import { Alert, Button, Table, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { ArrowRightOutlined } from '@ant-design/icons'
 import {
@@ -47,10 +47,10 @@ export default function ContentView({
   loading,
   queryParams,
   refreshKey = 0,
-  onRefresh,
   onSelectOrgan,
   onNavigateView,
 }: ContentViewProps) {
+  const [reloadKey, setReloadKey] = useState(0)
   const [insights, setInsights] = useState<CockpitInsightsVO | null>(null)
   const [insightsError, setInsightsError] = useState<string | null>(null)
   const [zhjxOverview, setZhjxOverview] = useState<ZhjxOverviewVO | null>(null)
@@ -92,7 +92,7 @@ export default function ContentView({
 
   useEffect(() => {
     if (!active) return
-    const key = `${JSON.stringify(queryParams)}|${refreshKey}`
+    const key = `${JSON.stringify(queryParams)}|${refreshKey}|${reloadKey}`
     if (lastInsightsKeyRef.current === key) return
     const controller = new AbortController()
     let cancelled = false
@@ -105,18 +105,17 @@ export default function ContentView({
       })
       .catch((err: unknown) => {
         if (cancelled || controller.signal.aborted) return
-        setInsights(null)
         setInsightsError(`全量聚合统计：${messageOf(err)}`)
       })
     return () => {
       cancelled = true
       controller.abort()
     }
-  }, [active, queryParams, refreshKey])
+  }, [active, queryParams, refreshKey, reloadKey])
 
   useEffect(() => {
     if (!active) return
-    const key = `${JSON.stringify(queryParams)}|${refreshKey}`
+    const key = `${JSON.stringify(queryParams)}|${refreshKey}|${reloadKey}`
     if (lastZhjxKeyRef.current === key) return
     const controller = new AbortController()
     let cancelled = false
@@ -129,7 +128,6 @@ export default function ContentView({
       })
       .catch((err: unknown) => {
         if (cancelled || controller.signal.aborted || isAbortLikeError(err)) return
-        setZhjxOverview(null)
         setInsightsError((prev) => prev || `智慧教学总览加载失败：${messageOf(err)}`)
       })
       .finally(() => {
@@ -139,11 +137,11 @@ export default function ContentView({
       cancelled = true
       controller.abort()
     }
-  }, [active, queryParams, refreshKey])
+  }, [active, queryParams, refreshKey, reloadKey])
 
   useEffect(() => {
     if (!active) return
-    const key = `${JSON.stringify(semesterQueryParams)}|${refreshKey}|v${archiveVersion}`
+    const key = `${JSON.stringify(semesterQueryParams)}|${refreshKey}|${reloadKey}|v${archiveVersion}`
     if (lastStyleKeyRef.current === key) return
     const controller = new AbortController()
     let cancelled = false
@@ -164,7 +162,6 @@ export default function ContentView({
       })
       .catch((err: unknown) => {
         if (cancelled || controller.signal.aborted) return
-        setStyleUsage(null)
         setStyleUsageError(`成长档案风格使用率：${messageOf(err)}`)
       })
       .finally(() => {
@@ -175,11 +172,11 @@ export default function ContentView({
       controller.abort()
       setStyleUsageLoading(false)
     }
-  }, [active, semesterQueryParams, refreshKey, archiveVersion])
+  }, [active, semesterQueryParams, refreshKey, reloadKey, archiveVersion])
 
   useEffect(() => {
     if (!active) return
-    const key = `${JSON.stringify(semesterQueryParams)}|${refreshKey}`
+    const key = `${JSON.stringify(semesterQueryParams)}|${refreshKey}|${reloadKey}`
     if (lastTysgKeyRef.current === key) return
     const controller = new AbortController()
     let cancelled = false
@@ -193,7 +190,6 @@ export default function ContentView({
       })
       .catch((err: unknown) => {
         if (cancelled || controller.signal.aborted) return
-        setTysgCoverage(null)
         setTysgCoverageError(`童影拾光学期覆盖：${messageOf(err)}`)
       })
       .finally(() => {
@@ -204,11 +200,11 @@ export default function ContentView({
       controller.abort()
       setTysgCoverageLoading(false)
     }
-  }, [active, semesterQueryParams, refreshKey])
+  }, [active, semesterQueryParams, refreshKey, reloadKey])
 
   useEffect(() => {
     if (!active) return
-    const key = `${JSON.stringify(semesterQueryParams)}|${refreshKey}`
+    const key = `${JSON.stringify(semesterQueryParams)}|${refreshKey}|${reloadKey}`
     if (lastGcjlKeyRef.current === key) return
     const controller = new AbortController()
     let cancelled = false
@@ -222,7 +218,6 @@ export default function ContentView({
       })
       .catch((err: unknown) => {
         if (cancelled || controller.signal.aborted) return
-        setGcjlCoverage(null)
         setGcjlCoverageError(`观察记录学期覆盖：${messageOf(err)}`)
       })
       .finally(() => {
@@ -233,7 +228,7 @@ export default function ContentView({
       controller.abort()
       setGcjlCoverageLoading(false)
     }
-  }, [active, semesterQueryParams, refreshKey])
+  }, [active, semesterQueryParams, refreshKey, reloadKey])
 
   const mergedError =
     [insightsError, styleUsageError, tysgCoverageError, gcjlCoverageError].filter(Boolean).join('；') || null
@@ -245,11 +240,22 @@ export default function ContentView({
         key: 'name',
         width: 220,
         ellipsis: true,
-        render: (_, r) => (
-          <Button type="link" size="small" className="table-link-btn" onClick={() => onSelectOrgan(r)}>
-            {displayText(r.gardenName || r.organName)}
-          </Button>
-        ),
+        render: (_, r) => {
+          const fullText = displayText(r.gardenName || r.organName)
+          return (
+            <Tooltip title={fullText}>
+              <Button
+                type="link"
+                size="small"
+                aria-label={fullText}
+                className="table-link-btn"
+                onClick={() => onSelectOrgan(r)}
+              >
+                {fullText}
+              </Button>
+            </Tooltip>
+          )
+        },
       },
       { title: '城市', dataIndex: 'cityName', width: 100, render: (v?: string) => v || '—' },
       {
@@ -353,11 +359,19 @@ export default function ContentView({
           message="部分内容统计加载异常"
           description={mergedError}
           action={
-            onRefresh ? (
-              <Button size="small" onClick={onRefresh}>
-                重试
-              </Button>
-            ) : undefined
+            <Button
+              size="small"
+              onClick={() => {
+                if (insightsError) lastInsightsKeyRef.current = ''
+                if (insightsError?.includes('智慧教学')) lastZhjxKeyRef.current = ''
+                if (styleUsageError) lastStyleKeyRef.current = ''
+                if (tysgCoverageError) lastTysgKeyRef.current = ''
+                if (gcjlCoverageError) lastGcjlKeyRef.current = ''
+                setReloadKey((k) => k + 1)
+              }}
+            >
+              重试
+            </Button>
           }
         />
       )}

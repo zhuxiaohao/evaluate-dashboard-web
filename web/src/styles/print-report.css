@@ -138,19 +138,43 @@
   :root,
   [data-theme='dark'] {
     color-scheme: light;
+    --bg-canvas: var(--print-surface);
     --surface: var(--print-surface);
+    --surface-solid: var(--print-surface);
+    --surface-subtle: var(--print-canvas);
     --canvas: var(--print-canvas);
     --ink: var(--print-ink);
     --ink-2: var(--print-ink-2);
     --slate: var(--print-slate);
     --muted: var(--print-muted);
+    --faint: var(--print-muted);
     --line: var(--print-line);
+    --line-soft: var(--print-canvas);
+    --border: var(--print-line);
     --brand: var(--print-brand);
+    --kpi-tint: var(--print-canvas);
+    --brand-soft: var(--print-brand-soft);
+    --success-soft: var(--print-success-soft);
+    --warning-soft: var(--print-warning-soft);
+    --danger-soft: var(--print-danger-soft);
+    --teal-soft: var(--print-teal-soft);
+    --info-soft: var(--print-info-soft);
+    --violet-soft: var(--print-violet-soft);
+    --shadow-card: none;
   }
 
-  @page {
+  @page brief {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  @page principal-report {
     size: A4 portrait;
     margin: 14mm 12mm;
+  }
+
+  html.printing-brief .brief-print-modal {
+    page: brief;
   }
 
   html.printing-principal-report body * {
@@ -163,6 +187,7 @@
   }
 
   html.printing-principal-report .principal-print-sheet {
+    page: principal-report;
     position: fixed;
     inset: 0;
     width: 100%;

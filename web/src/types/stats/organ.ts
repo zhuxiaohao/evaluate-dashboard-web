@@ -29,16 +29,16 @@ export interface OrganMatrixRowVO {
   provinceName: string
   cityName: string
   areaName: string
-  createByName: string
+  createByName: string | null
   salesperson: string
-  branchGardenQuantity: number
+  branchGardenQuantity: number | null
   teacherCount?: number
-  studentCount?: number
+  studentCount?: number | null
   /** 已绑定家长的学生数 */
-  boundStudentCount?: number
+  boundStudentCount?: number | null
   healthScore: number
   healthTier: 'A' | 'B' | 'C' | 'D'
-  activeTeachers?: number
+  activeTeachers?: number | null
   aiUseCount?: number
   loginCount: number
   zhjxCount: number
@@ -46,7 +46,7 @@ export interface OrganMatrixRowVO {
   tysgPhotoCount: number
   tysgVideoCount: number
   jncPageCount: number
-  jncAiCount: number
+  jncAiCount: number | null
   gcjlCount: number
   latestFollowUpStatus?: OrganFollowUpStatus
   latestFollowUpTime?: string
@@ -562,6 +562,7 @@ export interface OnboardingGardenRowVO {
   openedAt: string
   openedDays: number
   classSetupDone: boolean
+  teacherLoginDone?: boolean
   parentBindDone: boolean
   firstContentDone: boolean
   firstZhjxDone: boolean

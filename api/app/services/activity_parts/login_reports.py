@@ -53,11 +53,13 @@ def garden_login_users(garden_id: Any, start_date: str | None, end_date: str | N
                        role_type: str | None, limit: Any, query: dict, user: dict | None,
                        masked: bool = False) -> list[dict]:
     start, end = default_date_range(start_date, end_date)
-    scoped = apply_data_scope({"gardenId": garden_id}, user)
-    eff = resolve_scoped_garden_id(scoped, garden_id, user)
+    req_gid = parse_int_param(garden_id, "gardenId")
+    parsed_limit = parse_int_param(limit, "limit", default=200)
+    safe_limit = min(max(200 if parsed_limit is None else parsed_limit, 1), 500)
+    scoped = apply_data_scope({"gardenId": req_gid}, user)
+    eff = resolve_scoped_garden_id(scoped, req_gid, user)
     if eff is None or int(eff) < 0:
         return []
-    safe_limit = min(max(parse_int_param(limit, "limit", default=200) or 200, 1), 500)
     rows = q("selectGardenLoginUsers", {"gardenId": eff, "startDate": start, "endDate": end,
                                         "roleType": normalize_role_filter(role_type), "limit": safe_limit})
     staff = is_staff(user)
@@ -73,8 +75,9 @@ def garden_login_users_page(garden_id: Any, start_date: str | None, end_date: st
                             role_type: str | None, query: dict, user: dict | None,
                             masked: bool = False) -> dict:
     start, end = default_date_range(start_date, end_date)
-    scoped = apply_data_scope({"gardenId": garden_id}, user)
-    eff = resolve_scoped_garden_id(scoped, garden_id, user)
+    req_gid = parse_int_param(garden_id, "gardenId")
+    scoped = apply_data_scope({"gardenId": req_gid}, user)
+    eff = resolve_scoped_garden_id(scoped, req_gid, user)
     if eff is None or int(eff) < 0:
         return {"total": 0, "rows": []}
     num, size = page_params(query.get("pageQuery") or query)
@@ -128,9 +131,9 @@ def active_users(stat_date: str | None, range_type: str | None, role_type: str |
         return {"total": 0, "rows": []}
     from datetime import date, timedelta
     scoped = apply_data_scope(query, user)
-    end = stat_date or today_str()
+    end_dt = parse_date_param(stat_date, "statDate", default=date.today()) or date.today()
+    end = end_dt.isoformat()
     days = 6 if str(range_type or "").upper() == "WEEK" else (29 if str(range_type or "").upper() == "MONTH" else 0)
-    end_dt = parse_date_param(end, "statDate") or date.today()
     start = (end_dt - timedelta(days=days)).isoformat()
     role = normalize_role_filter(role_type)
     search = keyword.strip() if keyword and keyword.strip() else None
@@ -157,7 +160,8 @@ def hourly_users(stat_date: str | None, hour: str | None, role_type: str | None,
                  keyword: str | None, query: dict, user: dict | None, masked: bool = False) -> dict:
     if masked and keyword and re.search(r"\d{4,}", str(keyword)):
         return {"total": 0, "rows": []}
-    d = (stat_date or today_str()).strip()
+    from datetime import date
+    d = (parse_date_param(stat_date, "statDate", default=date.today()) or date.today()).isoformat()
     scoped = apply_data_scope(query, user)
     hour_start = hour_end = None
     if hour and re.fullmatch(r"\d{1,2}", str(hour).strip()) and 0 <= int(hour) <= 23:

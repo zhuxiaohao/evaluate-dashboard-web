@@ -86,7 +86,7 @@ export function useMatrixData(params: {
                   [
                     {
                       title: '所属机构',
-                      render: (r: OrganMatrixRowVO) => r.organName || `园所#${r.organId}`,
+                      render: (r: OrganMatrixRowVO) => r.organName || `机构#${r.organId}`,
                     },
                     { title: '园所', render: (r: OrganMatrixRowVO) => r.gardenName || '' },
                     { title: '负责人', render: (r: OrganMatrixRowVO) => r.salesperson || '未分配' },
