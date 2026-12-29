@@ -49,8 +49,6 @@ export const AUTH_BASE_URL = `${GATEWAY_BASE_URL}/auth`
 
 const TOKEN_STORAGE_KEY = 'dashboard.auth.token'
 const TOKEN_ISSUED_AT_KEY = 'dashboard.auth.token.issuedAt'
-/** 网关 GuestReadOnlyGlobalFilter 对游客体验态写操作的提示语 */
-const GUEST_READ_ONLY_MARKER = '体验模式'
 
 /** 从任意只读/未登录视图请求跳转到登录页 */
 export function requestLogin(portal: 'admin' | 'principal' = 'admin'): void {
@@ -298,6 +296,9 @@ async function handleUnauthorized<T = unknown>(
     .replace(/^Bearer\s+/i, '')
     .trim()
   const url = reqConfig?.url ?? ''
+  if (/\/auth\/(login|changePassword)(?:$|\?)/.test(url)) {
+    return Promise.reject(new ApiError(backendMessage ?? '认证失败（401）', 401))
+  }
   if (existingToken && reqConfig && !reqConfig._refreshed && !/\/open(?:$|\?)/.test(url)) {
     reqConfig._refreshed = true
     const cleanExisting = existingToken.replace(/^Bearer\s+/i, '').trim()
@@ -379,11 +380,6 @@ http.interceptors.response.use(
 
     if (status === 401) {
       return handleUnauthorized(reqConfig, backendMessage)
-    }
-    if (status === 403 && backendMessage?.includes(GUEST_READ_ONLY_MARKER)) {
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('dashboard:guest-readonly'))
-      }
     }
     if (status !== undefined) {
       return Promise.reject(new ApiError(backendMessage ?? `请求失败（HTTP ${status}）`, status))

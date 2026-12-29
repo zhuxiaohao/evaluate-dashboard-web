@@ -27,7 +27,12 @@ export default function BrandTelemetryPanel({
     <>
       <div className="login-gateway__aurora" aria-hidden="true">
         <span className="login-aurora-orb login-aurora-orb--primary" />
-        <span className="login-aurora-orb login-aurora-orb--accent" />
+        <span className="login-aurora-orb login-aurora-orb--accent">
+          <span className="login-aurora-layer login-aurora-layer--cyan" />
+          <span className="login-aurora-layer login-aurora-layer--green" />
+          <span className="login-aurora-layer login-aurora-layer--purple" />
+          <span className="login-aurora-layer login-aurora-layer--orange" />
+        </span>
       </div>
       <div className="login-gateway__grid" aria-hidden="true" />
       <div className="login-gateway__noise" aria-hidden="true" />

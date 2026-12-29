@@ -82,7 +82,7 @@ export function LoginPage({ portal, onSuccess, onPortalChange }: LoginPageProps)
                   title={onPortalChange ? '点击切换登录入口（平台运营 / 园长工作台）' : undefined}
                   onClick={() => onPortalChange?.(isPrincipal ? 'admin' : 'principal')}
                 >
-                  {isPrincipal ? '园长视角' : '平台运营'}
+                  {isPrincipal ? '园长工作台' : '平台运营'}
                   {onPortalChange ? ' · 切换' : ''}
                 </Button>
               </div>

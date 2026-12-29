@@ -251,7 +251,7 @@ describe('五大核心视图集成测试', () => {
         onPriorityView={vi.fn()}
       />,
     )
-    expect(screen.getByText('当前页没有触发预警的机构')).toBeTruthy()
+    expect(screen.getByText('当前页没有触发预警的园所')).toBeTruthy()
     fireEvent.click(screen.getByText('配置与分派'))
     expect(screen.getByLabelText('预警健康分阈值')).toBeTruthy()
   })

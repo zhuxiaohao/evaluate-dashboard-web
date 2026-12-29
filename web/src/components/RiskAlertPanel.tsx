@@ -641,7 +641,7 @@ export default function RiskAlertPanel({
   if (loading && matrix.length === 0) {
     return (
       <>
-        <Alert type="info" showIcon message="正在分析 D 级机构…" className="risk-alert" />
+        <Alert type="info" showIcon message="正在分析 D 级园所…" className="risk-alert" />
         {riskModal}
       </>
     )
@@ -654,7 +654,7 @@ export default function RiskAlertPanel({
           className="risk-alert"
           type="success"
           showIcon
-          message="当前页没有触发预警的机构"
+          message="当前页没有触发预警的园所"
           description={`规则：D 级（${TIER_LABELS.D}）或健康分低于 ${rule.scoreThreshold}；仅检查当前页已加载的数据`}
           action={
             <Space size={6} wrap>
@@ -689,13 +689,13 @@ export default function RiskAlertPanel({
             {pending.length > 0 ? (
               <>
                 当前页有 <strong className="tabular-nums">{formatNumber(pending.length)}</strong>{' '}
-                家机构触发跟进规则
+                所园所触发跟进规则
                 {handledCount > 0 && (
                   <span className="risk-alert__handled">（已处理 {formatNumber(handledCount)} 家）</span>
                 )}
               </>
             ) : (
-              <>全部 {formatNumber(hits.length)} 家预警机构已标记处理</>
+              <>全部 {formatNumber(hits.length)} 所预警园所已标记处理</>
             )}
           </span>
         }

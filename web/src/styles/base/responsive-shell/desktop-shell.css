@@ -288,12 +288,13 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  margin-top: 2px;
-  transition: margin-top 220ms var(--ease-out-expo);
+  padding-top: 2px;
+  transform: translateY(0);
+  transition: transform 220ms var(--ease-out-expo);
 }
 
 .app-sidebar__group-collapse--closed > .app-sidebar__group-list {
-  margin-top: 0;
+  transform: translateY(-4px);
 }
 
 .app-sidebar__item {
@@ -593,10 +594,10 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 11px;
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  border: 1px solid rgba(var(--screen-line-rgb), 0.22);
   white-space: nowrap;
 }
 
@@ -661,7 +662,7 @@
 .app-topbar:not(.app-topbar--light) .topbar-icon-btn--danger.ant-btn:hover {
   color: var(--screen-red) !important;
   border-color: var(--screen-red) !important;
-  background: rgba(255, 122, 133, 0.14) !important;
+  background: rgba(var(--screen-red-rgb), 0.14) !important;
 }
 .topbar-tool-divider {
   width: 1px;

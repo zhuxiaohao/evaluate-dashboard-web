@@ -7,7 +7,14 @@ from fastapi import HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from .base import DualPathRouter as APIRouter
 
-from ..auth import ROLE_ADMIN, require_login, require_write_auth, resolve_request_user, role_id
+from ..auth import (
+    ROLE_ADMIN,
+    require_login,
+    require_menu_permission,
+    require_write_auth,
+    resolve_request_user,
+    role_id,
+)
 from ..responses import cached_ok_response, ok, table
 from ..services import onboarding, organ_compare, organ_content, organ_core, principal
 
@@ -290,6 +297,7 @@ def follow_up(request: Request):
 async def add_follow_up(request: Request):
     user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
     require_write_auth(user)
+    require_menu_permission(user, "risk", "ownerBoard", "detail")
     body = await _json_dict(request)
     return ok(await run_in_threadpool(organ_core.add_follow_up, body, user))
 
@@ -310,6 +318,7 @@ def risk_webhook(request: Request):
 async def save_risk_webhook(request: Request):
     user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
     require_write_auth(user)
+    require_menu_permission(user, "risk")
     body = await _json_dict(request)
     return ok(await run_in_threadpool(organ_core.save_risk_webhook_config, body))
 
@@ -318,6 +327,7 @@ async def save_risk_webhook(request: Request):
 async def test_risk_webhook(request: Request):
     user = await run_in_threadpool(lambda: require_login(request.headers, allow_guest=False))
     require_write_auth(user)
+    require_menu_permission(user, "risk")
     body = await _json_dict(request, allow_empty=True)
     return ok(await run_in_threadpool(organ_core.push_risk_webhook_digest, body, user))
 
@@ -326,6 +336,7 @@ async def test_risk_webhook(request: Request):
 def sync_daily_stat(request: Request):
     user = require_login(request.headers, allow_guest=False)
     require_write_auth(user)
+    require_menu_permission(user, "ops")
     raw_days = request.query_params.get("days")
     if raw_days is None or str(raw_days).strip() == "":
         days = 7

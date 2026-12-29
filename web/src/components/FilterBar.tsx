@@ -369,12 +369,12 @@ export default function FilterBar({
             )}
 
             <label className="filter-field" htmlFor="filter-organ-name">
-              <span className="filter-field__label">机构名称</span>
+              <span className="filter-field__label">所属机构</span>
               <Input.Search
                 id="filter-organ-name"
                 name="organName"
                 allowClear
-                placeholder="搜索机构"
+                placeholder="搜索所属机构"
                 value={organInput}
                 onSearch={(value) => onOrganChange(value, true)}
                 onBlur={(event) => onOrganChange(event.target.value, true)}
@@ -514,12 +514,12 @@ export default function FilterBar({
         )}
 
         <label className="filter-field" htmlFor="filter-organ-name">
-          <span className="filter-field__label">机构名称</span>
+          <span className="filter-field__label">所属机构</span>
           <Input.Search
             id="filter-organ-name"
             name="organName"
             allowClear
-            placeholder="搜索机构"
+            placeholder="搜索所属机构"
             value={organInput}
             onSearch={(value) => onOrganChange(value, true)}
             onChange={(event) => onOrganChange(event.target.value, !event.target.value)}

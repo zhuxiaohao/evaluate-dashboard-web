@@ -428,7 +428,7 @@ export default function CompareDimensionTabs({
           columns={[
             { title: '负责人', dataIndex: 'salesperson', width: 130 },
             {
-              title: '活跃机构（今/昔）',
+              title: '活跃园所（今/昔）',
               align: 'right',
               render: (_, r) => (
                 <span className="tabular-nums">

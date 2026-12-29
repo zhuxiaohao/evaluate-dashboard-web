@@ -426,7 +426,7 @@ export function buildOutputOption(params: BuildTrendOptionParams, tokens: TrendT
             color: tokens.surface,
             formatter: (p: { value?: unknown }) => formatNumber(asNumber(p.value)),
           },
-          itemStyle: { color: tokens.brand, borderRadius: 6 },
+          itemStyle: { color: tokens.brand, borderRadius: CHART_BAR_RADIUS.top[0] },
           data: [{ type: 'max', name: '峰值' }],
         },
         markLine: {

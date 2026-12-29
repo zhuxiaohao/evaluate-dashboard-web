@@ -1,5 +1,5 @@
 import { theme as antdTheme } from 'antd'
-import { PALETTE, SCREEN } from '../../constants/theme'
+import { ANTD_BORDER_RADIUS, PALETTE, SCREEN } from '../../constants/theme'
 
 export const WX_TARGET_PORTAL_KEY = 'dash_wx_target_portal'
 export const WX_LOGIN_MSG_TYPE = 'dashboard:wx-login-callback'
@@ -21,6 +21,6 @@ export const darkThemeConfig = {
     colorBgContainer: SCREEN.canvas,
     colorBgElevated: SCREEN.panel,
     colorBorder: SCREEN.line,
-    borderRadius: 10,
+    ...ANTD_BORDER_RADIUS,
   },
 }

@@ -71,7 +71,7 @@ body {
 
 .skip-link {
   position: fixed;
-  top: -100px;
+  top: 12px;
   left: 16px;
   z-index: 3000;
   padding: 8px 14px;
@@ -82,10 +82,11 @@ body {
   font-weight: 600;
   text-decoration: none;
   box-shadow: var(--shadow-lift);
-  transition: top var(--dur-fast) ease-out;
+  transform: translateY(-140%);
+  transition: transform var(--dur-fast) var(--ease-ui);
 }
 .skip-link:focus-visible {
-  top: 12px;
+  transform: translateY(0);
   outline: 2px solid var(--surface);
   outline-offset: 2px;
 }

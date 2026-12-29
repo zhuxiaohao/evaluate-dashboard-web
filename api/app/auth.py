@@ -325,6 +325,21 @@ def require_user_manage_auth(user: dict | None) -> None:
     raise HTTPException(status_code=403, detail="无权限访问用户管理")
 
 
+def require_menu_permission(user: dict | None, *allowed_menus: str) -> None:
+    """校验独立账号是否具备指定菜单权限（SUPER_ADMIN 自动放行）。"""
+    from fastapi import HTTPException
+
+    if user is None:
+        raise HTTPException(status_code=401, detail="请先登录")
+    role = str(user.get("role") or "")
+    if role == "SUPER_ADMIN":
+        return
+    perms = set(user.get("menuPermissions") or [])
+    if any(menu in perms for menu in allowed_menus):
+        return
+    raise HTTPException(status_code=403, detail="当前账号未开通该功能菜单权限")
+
+
 def validate_webhook_url(raw_url: str | None) -> None:
     if not raw_url or not raw_url.strip():
         return

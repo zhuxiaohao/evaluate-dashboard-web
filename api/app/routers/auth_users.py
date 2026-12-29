@@ -66,7 +66,7 @@ def auth_refresh_token(request: Request):
     user_vo = dashboard_auth.format_user_row(row)
     new_token, _ = dashboard_auth.issue_session(user_vo)
     if old_token:
-        dashboard_auth.revoke_token(old_token)
+        dashboard_auth.revoke_token(old_token, grace_seconds=30)
     return ok({"token": new_token, "expiresIn": dashboard_auth.TOKEN_TTL_SECONDS, "user": user_vo})
 
 

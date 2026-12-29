@@ -58,7 +58,7 @@ export interface NavGroupConfig {
   items: NavItemConfig[]
 }
 
-/** 导航图标与分组配置（5 组 15 项，全部基于真实后端接口） */
+/** 导航图标与分组配置（5 组 17 项，全部基于真实后端接口） */
 export const NAV_GROUPS: NavGroupConfig[] = [
   {
     key: 'overviewGroup',

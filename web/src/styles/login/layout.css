@@ -45,10 +45,8 @@
   pointer-events: none;
   overflow: hidden;
   background:
-    radial-gradient(62% 54% at 22% 38%, rgba(var(--accent-rgb), 0.14) 0%, rgba(5, 11, 24, 0) 70%),
     radial-gradient(48% 52% at 84% 18%, rgba(var(--brand-rgb), 0.18) 0%, rgba(5, 11, 24, 0) 68%),
     radial-gradient(46% 42% at 78% 88%, rgba(var(--screen-brand-rgb), 0.09) 0%, rgba(5, 11, 24, 0) 72%);
-  transition: background 600ms var(--ease);
 }
 
 .login-aurora-orb {
@@ -73,9 +71,39 @@
   height: min(46vw, 580px);
   bottom: -16%;
   left: 8%;
-  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.22) 0%, rgba(5, 11, 24, 0) 72%);
-  transition: background 600ms var(--ease);
   animation: loginAuroraDriftAccent 14s ease-in-out infinite alternate-reverse;
+}
+
+/* 四色极光层叠加，切换模块时仅做 GPU opacity 交叉淡入淡出 */
+.login-aurora-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 650ms var(--ease);
+}
+
+.login-aurora-layer--cyan {
+  background: radial-gradient(circle, rgba(var(--screen-cyan-rgb), 0.24) 0%, rgba(5, 11, 24, 0) 72%);
+}
+
+.login-aurora-layer--green {
+  background: radial-gradient(circle, rgba(var(--screen-green-rgb), 0.24) 0%, rgba(5, 11, 24, 0) 72%);
+}
+
+.login-aurora-layer--purple {
+  background: radial-gradient(circle, rgba(var(--screen-purple-rgb), 0.24) 0%, rgba(5, 11, 24, 0) 72%);
+}
+
+.login-aurora-layer--orange {
+  background: radial-gradient(circle, rgba(var(--screen-orange-rgb), 0.24) 0%, rgba(5, 11, 24, 0) 72%);
+}
+
+.login-gateway[data-tone='cyan'] .login-aurora-layer--cyan,
+.login-gateway[data-tone='green'] .login-aurora-layer--green,
+.login-gateway[data-tone='purple'] .login-aurora-layer--purple,
+.login-gateway[data-tone='orange'] .login-aurora-layer--orange {
+  opacity: 1;
 }
 
 @keyframes loginAuroraDriftPrimary {

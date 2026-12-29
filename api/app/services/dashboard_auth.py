@@ -316,12 +316,19 @@ def read_session(token: str) -> dict[str, Any] | None:
         return None
 
 
-def revoke_token(token: str) -> None:
+def revoke_token(token: str, grace_seconds: int = 0) -> None:
     if not token:
         return
     try:
         r = _get_redis()
         tkey = _token_redis_key(token)
+        if grace_seconds > 0:
+            if not r.exists(tkey):
+                return
+            current_ttl = r.ttl(tkey) if hasattr(r, "ttl") else -1
+            if current_ttl < 0 or current_ttl > int(grace_seconds):
+                r.expire(tkey, int(grace_seconds))
+            return
         raw = r.get(tkey)
         r.delete(tkey)
         if raw:
