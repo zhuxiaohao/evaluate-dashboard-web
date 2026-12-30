@@ -1,0 +1,1 @@
+{"flavor": "arch", "title": "统计业务表独立 MySQL 可行性与实施方案", "stack": "MySQL 8.0.36 / FastAPI / PyMySQL / APScheduler / 阿里云 RDS"}

@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="docx-page-size" content="A4">
+<title>统计业务表独立 MySQL 可行性与实施方案</title>
+<style>
+:root {
+  --fs-h1: 18pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 14pt;
+  --fs-table: 10.5pt;
+  --fs-code: 9.5pt;
+  --ff-heading: "Microsoft YaHei", "SimHei", sans-serif;
+  --ff-body: "Microsoft YaHei", "SimSun", sans-serif;
+  --ff-mono: Consolas, "Courier New", monospace;
+  --lh-body: 1.55;
+  --lh-heading: 1.3;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-primary: #1565C0;
+  --color-text: #212121;
+  --color-muted: #616161;
+  --color-border: #D8DEE6;
+  --color-bg: #F5F7FA;
+  --color-highlight: #00897B;
+  --color-callout-bg: #EEF4FB;
+  --color-warn-bg: #FFF4E5;
+  --color-warn-border: #D97706;
+  --color-code-bg: #F3F5F8;
+  --spacing-paragraph: 0.7em;
+  --spacing-section: 1.6em;
+  --spacing-block: 1em;
+  --margin-page: 2.4cm;
+  --page-content-width: 16.2cm;
+}
+@page {
+  margin: 2.4cm 2.2cm 2.4cm 2.2cm;
+  @bottom-center { content: counter(page); font-size: var(--fs-small); color: var(--color-muted); }
+}
+@page cover {
+  margin: 2.4cm 2.2cm 2.4cm 2.2cm;
+  @top-left { content: none; }
+  @top-right { content: none; }
+  @bottom-center { content: none; }
+}
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto;
+  margin-right: auto;
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--color-text);
+}
+p {
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-indent: 2em;
+  margin-top: 0;
+  margin-bottom: var(--spacing-paragraph);
+}
+h1 {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h1);
+  font-weight: var(--fw-bold);
+  color: var(--color-primary);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-section);
+  margin-bottom: var(--spacing-block);
+}
+h2 {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-bold);
+  color: var(--color-text);
+  line-height: var(--lh-heading);
+  margin-top: var(--spacing-block);
+  margin-bottom: var(--spacing-paragraph);
+}
+h3 {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-bold);
+  color: var(--color-text);
+  margin-top: var(--spacing-paragraph);
+  margin-bottom: var(--spacing-paragraph);
+}
+ul, ol { margin-top: 0; margin-bottom: var(--spacing-paragraph); }
+li { font-size: var(--fs-body); line-height: var(--lh-body); }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-table);
+  margin-top: var(--spacing-paragraph);
+  margin-bottom: var(--spacing-block);
+}
+th, td {
+  border: 1px solid var(--color-border);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+  font-family: var(--ff-body);
+  font-size: var(--fs-table);
+  line-height: 1.4;
+}
+th {
+  background: var(--color-callout-bg);
+  font-weight: var(--fw-bold);
+  color: var(--color-text);
+}
+caption {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-small);
+  font-weight: var(--fw-bold);
+  color: var(--color-muted);
+  text-align: left;
+  margin-bottom: 4px;
+}
+.abstract-card td { background: var(--color-callout-bg); border: 1px solid var(--color-border); }
+.abstract-card p { margin-bottom: 4px; }
+.abstract-card p:last-child { margin-bottom: 0; }
+.warn-card td { background: var(--color-warn-bg); border: 1px solid var(--color-warn-border); }
+.warn-card p { margin-bottom: 4px; }
+.warn-card p:last-child { margin-bottom: 0; }
+pre {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-code);
+  line-height: 1.4;
+  background: var(--color-code-bg);
+  border: 1px solid var(--color-border);
+  padding: 8px 10px;
+  white-space: pre-wrap;
+  text-indent: 0;
+  margin-top: var(--spacing-paragraph);
+  margin-bottom: var(--spacing-block);
+}
+code { font-family: var(--ff-mono); font-size: var(--fs-small); }
+.figure-caption {
+  font-size: var(--fs-small);
+  color: var(--color-muted);
+  text-align: center;
+  text-indent: 0;
+  margin-top: 4px;
+  margin-bottom: var(--spacing-block);
+}
+.toc-title {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h1);
+  font-weight: var(--fw-bold);
+  color: var(--color-primary);
+  text-indent: 0;
+  margin-bottom: var(--spacing-block);
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; }
+.toc-list li { font-size: var(--fs-body); margin-bottom: 6px; }
+.toc-list ol li { font-size: var(--fs-small); color: var(--color-muted); margin-bottom: 4px; }
+.cover-kicker {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-small);
+  color: var(--color-highlight);
+  text-indent: 0;
+  letter-spacing: 2px;
+}
+.cover-title {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold);
+  color: var(--color-text);
+  line-height: 1.35;
+  text-indent: 0;
+  margin-top: 2.6cm;
+  margin-bottom: 0.6cm;
+}
+.cover-sub {
+  font-family: var(--ff-body);
+  font-size: var(--fs-cover-sub);
+  color: var(--color-muted);
+  text-indent: 0;
+  margin-bottom: 2.2cm;
+}
+.cover-meta {
+  font-size: var(--fs-small);
+  color: var(--color-muted);
+  text-indent: 0;
+  margin-bottom: 4px;
+}
+.flow-block { margin-top: var(--spacing-block); margin-bottom: var(--spacing-block); }
+</style>
+</head>
+<body>
+<section role="cover">
+  <p class="cover-kicker">EVALUATE-DASHBOARD · 架构可行性评估</p>
+  <p class="cover-title">统计业务表独立 MySQL<br>可行性与实施方案</p>
+  <p class="cover-sub">基于阿里云 RDS 新实例的实测盘点、改造边界与分阶段落地路径</p>
+  <p class="cover-meta">适用项目：EvaluateApi / evaluate-dashboard（FastAPI + APScheduler）</p>
+  <p class="cover-meta">目标实例：rm-bp1x1824t8186v17h2o.mysql.rds.aliyuncs.com（外网） / rm-bp1x1824t8186v17h.mysql.rds.aliyuncs.com（内网）</p>
+  <p class="cover-meta">文档日期：2026-12-29</p>
+</section>
+
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+  <p class="toc-title">目录</p>
+  <ol class="toc-list">
+    <li><a href="#section-1">一、结论先行与评估口径</a></li>
+    <li><a href="#section-2">二、新 MySQL 实例实测盘点</a></li>
+    <li><a href="#section-3">三、现状拓扑与统计表资产盘点</a></li>
+    <li><a href="#section-4">四、核心障碍：为什么不能只建库搬表</a></li>
+    <li><a href="#section-5">五、候选方案对比与选型</a></li>
+    <li><a href="#section-6">六、推荐方案详细设计</a>
+      <ol>
+        <li><a href="#section-6-1">（一）目标架构与连接路由</a></li>
+        <li><a href="#section-6-2">（二）16 条跨库混合 SQL 的拆分</a></li>
+        <li><a href="#section-6-3">（三）建库、授权与字符集约定</a></li>
+      </ol>
+    </li>
+    <li><a href="#section-7">七、分阶段实施计划与验收口径</a></li>
+    <li><a href="#section-8">八、风险清单与回退预案</a></li>
+    <li><a href="#section-9">九、待确认事项</a></li>
+  </ol>
+</nav>
+</section>
+
+<section role="body" data-page-restart="1">
+<h1 id="section-1">一、结论先行与评估口径</h1>
+<table class="abstract-card">
+  <tbody>
+  <tr><td>
+    <p><strong>TL;DR — 方案可以实现，但不等同于「建库 + 搬表」</strong></p>
+    <p>1. 现有后端已天然分成「读业务表 / 写统计宽表」两条链路，把统计表物理迁到新 RDS 在架构上成立；真正的改造量集中在 16 条跨库混合 SQL、宽表检测池与回刷事务。</p>
+    <p>2. 新 RDS 实测为 MySQL 8.0.36、外网 3306 可达；现有 evaluate 库是 83 张 0 行空表，尚无 evaluate-dashboard 库，账号 weixiao 目前仅被授权 evaluate.*，需先建库并授权。</p>
+    <p>3. 推荐方案 A：三连接池分库（老业务库只读 + 新统计库读写），把 INSERT…SELECT 回刷改造为「读老库 → 应用侧聚合 → 新库单事务替换」，统计库彻底独立且不冗余业务表。</p>
+    <p>4. 库名建议 evaluate_dashboard（下划线）；若坚持 evaluate-dashboard，MySQL 全链路必须用反引号，JDBC/运维脚本易踩坑。</p>
+    <p>5. 上线前必须在新库重跑 Golden Diff（当前基线 69 passed），并在线上机验证内网 endpoint 连通性；Java 侧遗留宽表消费者需双写过渡。</p>
+  </td></tr>
+  </tbody>
+</table>
+<p>本评估以仓库内 <code>evaluate-dashboard/api</code> 代码静态扫描、<code>DEPLOY.md</code> 部署口径与新 RDS 只读连通性探测为依据。文中所有表数量、SQL 分类数均来自实际扫描，未做性能数字估算；涉及线上机内网链路与 Java 侧消费范围的部分列为待验证项，不凭推测下结论。</p>
+
+<h1 id="section-2">二、新 MySQL 实例实测盘点</h1>
+<p>使用用户提供的账号对新 RDS 外网地址执行只读探测（仅 SELECT / SHOW，无任何写操作），得到以下事实。密码不写入本文档，统一由部署环境的 .env 管理。</p>
+<table>
+  <caption>表 1　新 RDS 实测结果</caption>
+  <thead><tr><th>维度</th><th>实测值</th><th>对方案的影响</th></tr></thead>
+  <tbody>
+    <tr><td>外网 endpoint</td><td>rm-bp1x1824t8186v17h2o.mysql.rds.aliyuncs.com:3306</td><td>本地开发机 TCP 与 MySQL 认证均通过</td></tr>
+    <tr><td>内网 endpoint</td><td>rm-bp1x1824t8186v17h.mysql.rds.aliyuncs.com:3306</td><td>须从线上机 120.27.157.65 / 打包机 10.1.7.65 实测；按既有部署经验，线上 RDS 必须走内网 VPC 地址</td></tr>
+    <tr><td>版本 / 参数</td><td>MySQL 8.0.36；max_connections=1520；character_set_server=utf8mb3；sql_mode 含 ONLY_FULL_GROUP_BY</td><td>连接池容量充足；建表必须显式 utf8mb4；纯统计 SQL 需在 8.0 下回归</td></tr>
+    <tr><td>现有数据库</td><td>evaluate、information_schema、mysql、performance_schema</td><td>不存在 evaluate-dashboard，需新建</td></tr>
+    <tr><td>evaluate 库内容</td><td>83 张表，information_schema 估算行数全为 0；抽样 sys_user COUNT(*)=0；排序规则 utf8mb3_general_ci</td><td>是空表结构而非生产数据，不能作为统计查询的数据源</td></tr>
+    <tr><td>账号权限</td><td>weixiao@% 仅对 evaluate.* 拥有 ALL PRIVILEGES，另有全局 PROCESS / REPLICATION 类权限</td><td>对新库无权限，需 DBA 执行 CREATE DATABASE + GRANT，或改用独立账号</td></tr>
+  </tbody>
+</table>
+<p>关键判断：这台 RDS 目前是一个「空的业务库结构」。若方案要在其上承载统计服务，必须同时完成建库、授权与统计宽表初始化；老业务数据仍然留在原 RDS（线上为 rdszr1dg9486t8lwo9c9596-vpc-rw.mysql.rds.aliyuncs.com），跨实例访问不可回避。</p>
+
+<h1 id="section-3">三、现状拓扑与统计表资产盘点</h1>
+<h2 id="section-3-1">（一）现状连接与职责</h2>
+<p><code>api/app/config.py</code> 定义了 RO_DB（12 连接，读）与 RW_DB（4 连接，写）双池；当前两个池指向同一 RDS 的同一个 evaluate 库（本地 .env 均为 rdszr1dg9486t8lwo9c9qo.mysql.rds.aliyuncs.com/evaluate）。线上按 DEPLOY.md 使用 VPC 内网地址。认证由 Redis + 独立看板账号表 stats_dashboard_user 承担，埋点写入仍由 evaluate-system 负责。</p>
+<p>这意味着分离点已经存在：所有写操作都发往 RW 池，所有业务读发往 RO 池。把 RW 池指向新库，即完成「写入面独立」的一半；难点在于读面——大量统计接口既读统计宽表，又读业务维表与明细表。</p>
+<h2 id="section-3-2">（二）统计业务表清单</h2>
+<p>代码中以 stats_ 前缀命名的表共 20 张，全部属于看板统计域，可整体迁入新库；另有 2 张智慧教学专用宽表仍沿用 sys_ 前缀，若追求彻底独立应一并纳入。</p>
+<table>
+  <caption>表 2　拟迁入新库的统计表分类</caption>
+  <thead><tr><th>分类</th><th>表</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>账号与运维（3 张）</td><td>stats_dashboard_user、stats_job_state、stats_dq_log</td><td>独立看板账号、定时任务状态与手动回刷锁、数据质量对账日志；均为独立表，无业务表 JOIN</td></tr>
+    <tr><td>核心日/小时宽表（10 张）</td><td>stats_organ_module_daily、stats_user_daily_active、stats_parent_engagement_daily、stats_user_hourly_active、stats_behavior_module_daily、stats_behavior_page_daily、stats_content_daily、stats_teacher_module_daily、stats_class_daily、stats_teacher_daily</td><td>前 3 张由 wide_table_map 从旧名 sys_organ_module_daily_stat / sys_user_daily_active / sys_parent_engagement_daily_stat 运行时重写；stats_teacher_daily 仅在映射表中声明</td></tr>
+    <tr><td>周期与快照（4 张）</td><td>stats_user_month_active、stats_retention_cohort、stats_module_semester_snapshot、stats_organ_period_snapshot</td><td>月活、留存队列、学期覆盖与风格、园所周期健康分</td></tr>
+    <tr><td>明细与观察记录（3 张）</td><td>stats_student_semester_stat、stats_gcjl_student_monthly、stats_gcjl_teacher_monthly</td><td>幼儿学期保教、观察记录月度双宽表</td></tr>
+    <tr><td>建议一并迁移（2 张）</td><td>sys_zhjx_usage_daily_stat、sys_zhjx_usage_hourly_stat</td><td>由 zhjx_wide_repo.py 直查、sync_wide_tables.py 写入，未纳入 wide_table_map；若留在老库，智慧教学极速宽表仍无法脱离老库</td></tr>
+  </tbody>
+</table>
+<p>其余被读写的业务表约 41 张（sys_user、sys_organ、sys_garden、sys_class、sys_class_time、sys_logininfor、sys_user_behavior_log、edu_*、kc_*、tysg_record*、gcjl_record*、jnc_record* 等）是生产主数据，应继续留在老库，由 evaluate-system 正常写入。</p>
+<h2 id="section-3-3">（三）SQL 静态扫描结论</h2>
+<p>对 app/、scripts/、sql/ 下的 Python SQL 字面量按表名集合分类（忽略 pycache），共命中 417 条含 SQL 语义的语句：</p>
+<table>
+  <caption>表 3　SQL 语句按表归属分类</caption>
+  <thead><tr><th>类别</th><th>数量</th><th>分库后的可用性</th></tr></thead>
+  <tbody>
+    <tr><td>仅业务表</td><td>340</td><td>继续走老业务库 RO 池，零改造</td></tr>
+    <tr><td>仅统计表</td><td>61</td><td>路由到新统计库即可，零 SQL 改造</td></tr>
+    <tr><td>业务表 + 统计表混合</td><td>16</td><td>跨实例无法一条 SQL 完成，必须拆分（核心改造量）</td></tr>
+  </tbody>
+</table>
+<p>16 条混合 SQL 的分布：13 条位于 scripts/init_and_backfill_stats.py（各类 backfill 的 INSERT INTO stats_* … SELECT … FROM 业务表），1 条位于 app/repositories/sql_parts/sync_wide_tables.py（stats_parent_engagement_daily 回刷），2 条位于 app/repositories/sql_parts/risk_compare.py（stats_parent_engagement_daily 与 sys_garden / sys_organ 的 JOIN 查询）。这个数量说明改造边界是收敛的，不是重写整个后端。</p>
+
+<h1 id="section-4">四、核心障碍：为什么不能只建库搬表</h1>
+<p>把统计表迁到另一台 RDS 后，原库中「一条 SQL 同时读业务表与统计表」的假设不再成立。以下四项约束决定了改造范围，需要在动工前逐一处理。</p>
+<h3>障碍 1：跨实例 JOIN 不受 MySQL 支持</h3>
+<p>16 条混合 SQL 中，14 条是「INSERT 统计表 SELECT 业务表」的回刷语句，2 条是统计宽表与园所/机构维表的 JOIN 查询。分库后单条 SQL 无法同时访问两个 RDS 实例，直接把 RW_DB 指向新库会导致定时任务与风险对比接口报错。</p>
+<h3>障碍 2：单事务原子替换被拆成跨库两阶段</h3>
+<p>scheduler.py 的 refresh_daily_stats 使用 with db.transaction("rw") 在同一事务内先 DELETE 当日宽表再执行 6 条 SYNC_STATEMENTS 的 INSERT，避免数据归零闪断。源表搬到老库、目标表搬到新库后，事务边界无法覆盖两个实例，需要用「先算后写」或双缓冲表保证原子性。</p>
+<h3>障碍 3：宽表表名检测绑定在 RO 池</h3>
+<p>db.py 的 detect_wide_table_names() 通过 RO 池执行 SHOW TABLES，判断使用旧表名还是 stats_* 新表名，再全局重写 SQL。若宽表只存在于新库而 RO 仍指向老库，检测结果为 False，宽表名不会被重写，查询会打向老库中不存在的表。检测连接必须切换到统计库，或改为显式配置开关 USE_NEW_WIDE_TABLE_NAMES=1。</p>
+<h3>障碍 4：Java 侧遗留宽表消费者</h3>
+<p>Nginx 已把统计接口分流到 FastAPI，但原 evaluate-system 的 Java 代码仍包含 sys_organ_module_daily_stat 等宽表读写。若这些宽表从老库删除或停止刷新，任何未切流的 Java 内部调用或定时任务会读到过期数据。需先确认 Java 侧是否仍有消费者，过渡期保留老库宽表双写。</p>
+<table class="warn-card">
+  <tbody>
+  <tr><td>
+    <p><strong>关键提醒</strong></p>
+    <p>新 RDS 的 evaluate 库是 0 行空结构，且账号尚未获得新库授权。因此「直接把 .env 的 HOST 改成新地址」不仅不能实现拆分，还会导致看板查询全部落空。</p>
+  </td></tr>
+  </tbody>
+</table>
+
+<h1 id="section-5">五、候选方案对比与选型</h1>
+<p>围绕「统计表物理独立」这一目标，评估三种可落地路径。</p>
+<table>
+  <caption>表 4　候选方案决策矩阵</caption>
+  <thead><tr><th>维度</th><th>方案 A：三池分库 + 回刷 ETL 化（推荐）</th><th>方案 B：DTS 同步业务表到新库</th><th>方案 C：联邦查询（FEDERATED / CONNECT）</th></tr></thead>
+  <tbody>
+    <tr><td>核心做法</td><td>新库只放 22 张统计表；老库只读；16 条混合 SQL 改为应用侧两段读写</td><td>通过 DTS 把约 41 张业务表实时同步到新库，RO/RW 全部指向新库</td><td>在老库或新库建联邦表，SQL 表层维持单库写法</td></tr>
+    <tr><td>代码改造量</td><td>中：db.py 路由 + 16 条语句 + 检测池</td><td>低：仅改连接指向与同步任务</td><td>低，但需部署联邦引擎</td></tr>
+    <tr><td>存储与同步成本</td><td>低，无业务表副本</td><td>高，业务主数据翻倍</td><td>低</td></tr>
+    <tr><td>数据一致性</td><td>统计快照按调度周期刷新，口径可控</td><td>受 DTS 延迟影响；老库仍在写入，存在双写冲突风险</td><td>跨实例 JOIN 性能与事务不可控</td></tr>
+    <tr><td>事务原子性</td><td>新库内单事务替换（先算后写）</td><td>新库内单事务可保持</td><td>不支持跨实例事务</td></tr>
+    <tr><td>与「只放统计表」初衷契合度</td><td>高</td><td>低，新库事实变成全量业务库副本</td><td>中</td></tr>
+    <tr><td>结论</td><td><strong>采纳</strong></td><td>备选：若要求零 SQL 改造且接受全量同步</td><td><strong>不采纳</strong></td></tr>
+  </tbody>
+</table>
+<p>选择方案 A 的理由：统计看板的业务表访问本就是只读，且回刷本来就是 T+1 / 30 分钟粒度的预聚合，将 INSERT…SELECT 显式化并不改变业务语义，反而让数据血缘更清晰、更便于 DQ 对账。代价是需要一次性改造 16 条语句，这是可控的一次性投入。方案 B 更适合未来彻底剥离业务库、实现读写全独立的远期目标，可作为阶段二演进，而非本次最小实现。</p>
+
+<h1 id="section-6">六、推荐方案详细设计</h1>
+<h2 id="section-6-1">（一）目标架构与连接路由</h2>
+<p>在现有双池基础上引入第三个池 STATS_DB，形成「老库只读 + 新库读写」的三池结构。为避免逐处修改 400 余个调用点，建议在 db.query / db.execute 层做基于表名集合的自动路由：先执行 wide_table 名称重写，再解析 SQL 中引用的表，按归属选择连接池；遇到混合表直接抛错，强制在代码层显式拆分，防止出现隐蔽的跨库 SQL。</p>
+<div class="flow-block">
+<div data-flowchart data-width="620" data-height="360">
+  <div data-node="api" data-shape="flowChartProcess" data-x="20" data-y="10" data-w="160" data-h="45">API / Worker 请求</div>
+  <div data-node="route" data-shape="flowChartDecision" data-x="220" data-y="0" data-w="180" data-h="75">表归属判断</div>
+  <div data-node="biz" data-shape="flowChartProcess" data-x="430" data-y="10" data-w="170" data-h="45">RO 池 · 老业务库</div>
+  <div data-node="statsw" data-shape="flowChartProcess" data-x="20" data-y="150" data-w="170" data-h="50">STATS 池 · 新库</div>
+  <div data-node="mixed" data-shape="flowChartProcess" data-x="220" data-y="150" data-w="180" data-h="50">拒绝单条混合 SQL</div>
+  <div data-node="etl" data-shape="flowChartProcess" data-x="430" data-y="150" data-w="170" data-h="50">两段式回刷作业</div>
+  <div data-node="r1" data-shape="flowChartProcess" data-x="20" data-y="270" data-w="170" data-h="45">stats_* 查询与写入</div>
+  <div data-node="r2" data-shape="flowChartProcess" data-x="430" data-y="270" data-w="170" data-h="45">读老库后写新库</div>
+  <div data-edge data-from="api" data-to="route"></div>
+  <div data-edge data-from="route" data-to="biz" data-label="仅业务表"></div>
+  <div data-edge data-from="route" data-to="statsw" data-label="仅统计表"></div>
+  <div data-edge data-from="route" data-to="mixed" data-label="混合"></div>
+  <div data-edge data-from="mixed" data-to="etl"></div>
+  <div data-edge data-from="statsw" data-to="r1"></div>
+  <div data-edge data-from="etl" data-to="r2"></div>
+</div>
+</div>
+<p class="figure-caption">图 1　目标三池分库与 SQL 路由（混合 SQL 被显式拒绝并转入两段式回刷）</p>
+<p>配置上保留 RW_DB 变量名指向新库，使既有 pool="rw" 写调用零改动；新增 STATS_DB_HOST 等变量供只读统计查询使用，库名与 RW 一致。下表给出现有 .env 的增量配置示意，密码由运维单独填入且不入库。</p>
+<pre data-lang="bash"><code># 老业务库：只读，承载 340 条纯业务 SQL 与回刷源数据
+RO_DB_HOST='原业务 RDS 内网 VPC 地址'
+RO_DB_NAME='evaluate'
+RO_DB_POOL_SIZE=8
+
+# 新统计库：写入 stats_* 宽表与 stats_dashboard_user
+RW_DB_HOST='rm-bp1x1824t8186v17h.mysql.rds.aliyuncs.com'
+RW_DB_NAME='evaluate_dashboard'
+RW_DB_CHARSET='utf8mb4'
+RW_DB_POOL_SIZE=4
+
+# 新统计库：统计读池（可与 RW 同地址，独立限额避免读写互相挤占）
+STATS_DB_HOST='rm-bp1x1824t8186v17h.mysql.rds.aliyuncs.com'
+STATS_DB_NAME='evaluate_dashboard'
+STATS_DB_CHARSET='utf8mb4'
+STATS_DB_POOL_SIZE=8
+USE_NEW_WIDE_TABLE_NAMES=1</code></pre>
+<p>路由实现的关键点：rewrite_wide_tables 必须在表名解析前执行，使旧宽表名统一归一为 stats_*；detect_wide_table_names 改为在 STATS 池执行 SHOW TABLES；宽表映射表需补入两张 sys_zhjx_usage_* 表。连接池容量按 workers × pool_size &lt; 1520 × 0.7 核算，现有 8+4+8 远低于上限。</p>
+<h2 id="section-6-2">（二）16 条跨库混合 SQL 的拆分</h2>
+<div class="flow-block">
+<div data-flowchart data-width="600" data-height="300">
+  <div data-node="t" data-shape="flowChartTerminator" data-x="220" data-y="0" data-w="150" data-h="40">Worker 定时触发</div>
+  <div data-node="read" data-shape="flowChartProcess" data-x="20" data-y="80" data-w="160" data-h="48">老库 SELECT 源数据</div>
+  <div data-node="agg" data-shape="flowChartProcess" data-x="220" data-y="80" data-w="160" data-h="48">应用侧聚合归并</div>
+  <div data-node="write" data-shape="flowChartProcess" data-x="420" data-y="80" data-w="160" data-h="48">新库单事务替换</div>
+  <div data-node="dq" data-shape="flowChartProcess" data-x="220" data-y="200" data-w="160" data-h="48">DQ 对账与缓存失效</div>
+  <div data-edge data-from="t" data-to="read"></div>
+  <div data-edge data-from="read" data-to="agg"></div>
+  <div data-edge data-from="agg" data-to="write"></div>
+  <div data-edge data-from="write" data-to="dq"></div>
+</div>
+</div>
+<p class="figure-caption">图 2　回刷 ETL 化链路：跨实例 JOIN 转为应用侧两段读写，写侧仍保持单事务原子替换</p>
+<p>14 条 INSERT…SELECT 回刷按同一模板改写：先从 RO 池分批拉取原 SELECT 的结果集，在 Python 侧按目标表主键归并计数，再在 STATS/RW 池的单事务内完成 DELETE + executemany INSERT。现有 refresh_daily_stats 的 6 条 SYNC_STATEMENTS 可合并为一次批量事务，避免逐日多次提交。2 条 risk_compare 查询改为「先查 sys_garden / sys_organ 维表映射，再以 IN 参数查询 stats_parent_engagement_daily」，结果在应用层拼装，保持返回字段不变。</p>
+<p>对于 stats_parent_engagement_daily 这类还依赖 _sync_dynamic_daily_media 从 edit_data 解析媒体的回刷，解析逻辑已位于 Python 侧（organ_content._count_media_from_edit_data），迁移时无需重写，只需把 cursor 参数从老库事务切换到新库事务。</p>
+<h2 id="section-6-3">（三）建库、授权与字符集约定</h2>
+<p>新库字符集显式设为 utf8mb4，避免继承服务端 utf8mb3；库名如坚持带连字符，所有 SQL 与脚本必须用反引号包裹。建议优先使用下划线名称以降低运维与 JDBC 兼容风险。</p>
+<pre data-lang="sql"><code>CREATE DATABASE IF NOT EXISTS `evaluate_dashboard`
+  DEFAULT CHARACTER SET utf8mb4
+  DEFAULT COLLATE utf8mb4_general_ci;
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, DROP
+  ON `evaluate_dashboard`.* TO 'weixiao'@'%';
+FLUSH PRIVILEGES;</code></pre>
+<p>建库之后在 api 目录执行 sql/02_create_stats_tables.sql 创建 16 张 DDL 中已定义的 stats_* 表，并补齐 stats_teacher_daily、sys_zhjx_usage_daily_stat、sys_zhjx_usage_hourly_stat 的建表语句；随后用 scripts/init_and_backfill_stats.py 按历史区间回刷，最后用 sql/03_backfill_history.sql 校验老库与新库同日指标一致。</p>
+
+<h1 id="section-7">七、分阶段实施计划与验收口径</h1>
+<table>
+  <caption>表 5　分阶段落地与验收</caption>
+  <thead><tr><th>阶段</th><th>关键动作</th><th>验收证据</th><th>回退方式</th></tr></thead>
+  <tbody>
+    <tr><td>1. 权限与网络</td><td>DBA 建库授权；线上机与打包机实测内网 endpoint 3306 连通；核对安全组与 VPC</td><td>线上机 mysql -h 内网地址 -u weixiao -e "SELECT 1" 成功；SHOW GRANTS 含新库</td><td>无业务变更，撤销授权即可</td></tr>
+    <tr><td>2. 建表与存量回刷</td><td>执行 DDL；按 T-7 / 历史区间在新库回刷；执行 DQ 对账</td><td>stats_dq_log 全部 ok=1；新库与老库同日宽表行数与关键指标一致</td><td>保留老库宽表不动，随时可切回</td></tr>
+    <tr><td>3. 代码分库改造</td><td>config/db 增加 STATS 池与自动路由；改造 16 条混合 SQL；补单测覆盖路由拒绝逻辑</td><td>ruff check . 与 pytest 全通过；Golden Diff 69 项逐字段通过</td><td>保留旧镜像与旧 .env 备份</td></tr>
+    <tr><td>4. 灰度切流</td><td>先在测试环境切 STATS 池；线上先保留老库宽表双写，再切 API/Worker 的 RW 与 STATS 指向</td><td>pipeline_deploy.py --verify-only 全绿；data.21weixiao.com 与 api.21weixiao.com 统计接口 code=200</td><td>注释 dashboard.inc 或还原 .env 指向老库，秒级回滚</td></tr>
+    <tr><td>5. 清理与收口</td><td>确认 Java 侧无宽表消费者后停止老库双写；更新 DEPLOY.md 与 .env.example</td><td>连续 7 天 DQ 无差异、慢 SQL 无新增</td><td>老库宽表保留 30 天冷备后再评估下线</td></tr>
+  </tbody>
+</table>
+
+<h1 id="section-8">八、风险清单与回退预案</h1>
+<table>
+  <caption>表 6　主要风险与缓解</caption>
+  <thead><tr><th>风险</th><th>触发条件</th><th>影响</th><th>缓解措施</th></tr></thead>
+  <tbody>
+    <tr><td>内网地址不通</td><td>线上机 120.27.157.65 与新 RDS 不同 VPC 或安全组未放行</td><td>线上容器全部数据库连接超时</td><td>上线前实测内网 endpoint；必要时申请 VPC 对等或临时放通白名单，禁止在生产用公网兜底</td></tr>
+    <tr><td>统计口径漂移</td><td>16 条 SQL 拆分时分组/去重口径不一致</td><td>看板指标与原 Java 接口不一致</td><td>每条改造语句与老库同日结果逐字段 Golden Diff；DQ 日志每日对账</td></tr>
+    <tr><td>回刷期间数据闪断</td><td>DELETE 与 INSERT 未在同一新库事务内</td><td>前端短时归零</td><td>严格遵守「先算后写 + 单事务替换」，禁止边查边删</td></tr>
+    <tr><td>MySQL 8.0 语法差异</td><td>ONLY_FULL_GROUP_BY 更严格、保留字变化</td><td>统计 SQL 报 1055 / 1064</td><td>在测试库事先用 MySQL 8.0 同版本验证 61 条纯统计 SQL</td></tr>
+    <tr><td>Java 侧遗留读取</td><td>未切流接口或定时任务仍查老库宽表</td><td>新旧数据不一致</td><td>阶段 4 双写过渡；确认无消费后再停老库刷新</td></tr>
+    <tr><td>账号权限范围过宽</td><td>weixiao 为共享账号，跨库授权带来越权面</td><td>统计库可被业务侧误改</td><td>优先为统计库申请独立最小权限账号；读写账号分离</td></tr>
+  </tbody>
+</table>
+
+<h1 id="section-9">九、待确认事项</h1>
+<ul>
+  <li>线上机到内网 endpoint rm-bp1x1824t8186v17h.mysql.rds.aliyuncs.com 的连通性与安全组策略（需在服务器上实测，本地外网可达不代表内网可达）。</li>
+  <li>新库命名最终选择 evaluate_dashboard 还是 evaluate-dashboard；若选后者，需确认运维脚本、docker-compose 与监控采集对反引号的兼容性。</li>
+  <li>Java evaluate-system 是否仍有对 sys_organ_module_daily_stat 等宽表的读取或写入，决定双写过渡期长度。</li>
+  <li>新 RDS 是否由 DBA 授权建库，或为统计服务单独创建最小权限账号。</li>
+  <li>历史宽表需要回刷的起始日期与数据量级，用于估算阶段 2 的回刷窗口与慢 SQL 阈值。</li>
+</ul>
+<p>以上事项确认后，即可按阶段 1 启动；本方案不涉及生产宽表 DDL、RENAME 与 Nginx 切流的立即执行，所有变更保留在工作区由负责人决定发布时机。</p>
+</section>
+</body>
+</html>
