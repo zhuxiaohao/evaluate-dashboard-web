@@ -87,7 +87,6 @@ class Settings:
     # 旧宽表 -> 新 stats_* 表名映射（上线切换时 RENAME TABLE）
     wide_table_map: dict[str, str] = field(default_factory=lambda: {
         "sys_organ_module_daily_stat": "stats_organ_module_daily",
-        "sys_teacher_daily_stat": "stats_teacher_daily",
         "sys_user_daily_active": "stats_user_daily_active",
         "sys_parent_engagement_daily_stat": "stats_parent_engagement_daily",
         "sys_zhjx_usage_daily_stat": "stats_zhjx_usage_daily",

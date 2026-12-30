@@ -10,7 +10,6 @@ def test_per_table_auto_detection_partial_cutover(monkeypatch):
     _reset(monkeypatch, "auto")
     fake_tables = [
         {"Tables_in_eval": "stats_organ_module_daily"},
-        {"Tables_in_eval": "stats_teacher_daily"},
         {"Tables_in_eval": "sys_user_daily_active"},
         {"Tables_in_eval": "stats_parent_engagement_daily"},
         {"Tables_in_eval": "stats_zhjx_usage_daily"},

@@ -53,7 +53,7 @@
 3. **动态 SQL 与宽表映射**：
    - 动态 SQL 统一走 `api/app/repositories/sql_engine.py` 参数化绑定（`%(__pN)s`），**严禁**将用户输入直接 f-string 拼接进 SQL。
    - 数据库查询结果经 `db.json_safe()` 规整 `Decimal`/`datetime`/`date`/`bytes`，避免序列化漂移。
-   - 宽表名遵循 `settings.wide_table_map`（`stats_organ_module_daily`、`stats_teacher_daily`、`stats_user_daily_active`、`stats_parent_engagement_daily`），不可随意改写物理表名。
+   - 宽表名遵循 `settings.wide_table_map`（`stats_organ_module_daily`、`stats_parent_engagement_daily`、`stats_zhjx_usage_daily`、`stats_zhjx_usage_hourly`；`sys_user_daily_active` 因 Java 实时读写保留原名），不可随意改写物理表名。
 4. **同步阻塞操作防卡死事件循环**：
    - 在 `async def` 路由中调用同步数据库/Redis 鉴权（如导出与写接口）时，须用 `await run_in_threadpool(...)` 包装，避免阻塞 FastAPI 主事件循环。
 
