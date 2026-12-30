@@ -130,6 +130,12 @@ def refresh_daily_stats(stat_date: str | date, *, evict_cache: bool = True) -> N
         mappers.execute("syncParentEngagementDailyStat", {"statDate": d}, pool="rw")
     except Exception:
         logger.warning("syncParentEngagementDailyStat failed for date=%s", d, exc_info=True)
+    try:
+        from scripts.backfill_user_client_flags import sync_user_client_flags_for_date
+
+        sync_user_client_flags_for_date(db, d, apply=True)
+    except Exception:
+        logger.warning("sync_user_client_flags_for_date failed for date=%s", d, exc_info=True)
     if evict_cache:
         _evict_cache()
 

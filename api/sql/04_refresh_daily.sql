@@ -15,8 +15,9 @@
 --   8. syncGcjlDailyStat           (app_code=10010)
 --   9. syncDynamicDailyMedia       (jnc / gcjl edit_data 中动态照片与视频)
 --  10. syncParentEngagementDailyStat（表存在时）
---  11. 清理 stats:*:* 相关 Redis 缓存
---  12. app.dq.run_checks(T-1) 写入 stats_dq_log
+--  11. syncUserClientFlags(stat_date)（由 sys_user_behavior_log 刷写 pc_active / mp_active）
+--  12. 清理 stats:*:* 相关 Redis 缓存
+--  13. app.dq.run_checks(T-1) 写入 stats_dq_log
 
 -- 新增 stats_user_month_active：重算上月 + 当月（先写角色明细再写 ALL 汇总，兼容 ONLY_FULL_GROUP_BY）
 INSERT INTO stats_user_month_active (stat_month, organ_id, garden_id, role_type, active_users)

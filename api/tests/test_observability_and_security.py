@@ -220,7 +220,7 @@ def test_activity_summary_parallel_assembly_and_period_compare_key():
         bh={"dailyBehaviorUsers": 9, "dailyParentLoginUsers": 2},
         lg={"dailyLoginUsers": 6},
     )
-    assert len(assembled) == 21
+    assert len(assembled) == 31
     assert assembled["teacherActiveRate"] == 100.0
     assert assembled["parentActiveRate"] == 20.0
     assert assembled["totalDurationMinutes"] == 10.6

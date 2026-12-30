@@ -35,7 +35,7 @@ def garden_login_summary_response_key(query: dict, user: dict | None) -> tuple[s
     if skip_scope_cache(scoped):
         return None, 0
     ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit",))
-    key = "resp:gardenLoginSummary:" + json.dumps(ck_q, sort_keys=True, ensure_ascii=False, default=str)
+    key = "resp:gardenLoginSummary:v2:" + json.dumps(ck_q, sort_keys=True, ensure_ascii=False, default=str)
     ttl = 7200 if (scoped.get("endDate") and str(scoped["endDate"]) < today_str()) else 600
     return key, ttl
 
@@ -43,7 +43,7 @@ def garden_login_summary_response_key(query: dict, user: dict | None) -> tuple[s
 def garden_login_summary(query: dict, user: dict | None) -> list[dict]:
     scoped = apply_data_scope(query, user)
     ck_q = scope_cache_dict(scoped, keep_dates=True, strip_keys=("timeUnit",))
-    key = "activity:gardenLoginSummary:" + json.dumps(ck_q, sort_keys=True, ensure_ascii=False, default=str)
+    key = "activity:gardenLoginSummary:v2:" + json.dumps(ck_q, sort_keys=True, ensure_ascii=False, default=str)
     return cached(key, lambda: q("selectGardenLoginSummary", {"q": scoped}),
                   ttl=7200 if (scoped.get("endDate") and str(scoped["endDate"]) < today_str()) else 600) \
         if not skip_scope_cache(scoped) else q("selectGardenLoginSummary", {"q": scoped})

@@ -181,6 +181,23 @@ export default function RetentionCard({
     },
   ]
 
+  const pcDau = summary?.pcDau ?? 0
+  const mpDau = summary?.mpDau ?? 0
+  const dualDau = summary?.dualDau ?? 0
+  const unknownDau = summary?.unknownDau ?? 0
+  const pcOnlyDau = summary?.pcOnlyDau ?? Math.max(0, pcDau - dualDau)
+  const mpOnlyDau = summary?.mpOnlyDau ?? Math.max(0, mpDau - dualDau)
+  const hasClientSplit = hasSummary && pcDau + mpDau + unknownDau > 0
+  const splitDenom = Math.max(1, pcOnlyDau + mpOnlyDau + dualDau + unknownDau)
+  const clientSegments = [
+    { key: 'pcOnly', label: '仅 PC', value: pcOnlyDau, color: CSS_PALETTE.info },
+    { key: 'dual', label: '双端重合', value: dualDau, color: CSS_PALETTE.brand },
+    { key: 'mpOnly', label: '仅小程序', value: mpOnlyDau, color: CSS_PALETTE.teal },
+    ...(unknownDau > 0
+      ? [{ key: 'unknown', label: '未分端', value: unknownDau, color: CSS_PALETTE.muted }]
+      : []),
+  ]
+
   return (
     <>
       <div className="retention-kpi-grid">
@@ -231,6 +248,70 @@ export default function RetentionCard({
           )
         })}
       </div>
+
+      {hasClientSplit && (
+        <div className="client-split-strip" role="region" aria-label="按端分布（PC 与小程序）">
+          <div className="client-split-strip__head">
+            <Tooltip title="基于带登录态行为埋点区分 PC 端与小程序端；双端都用过的用户会同时计入两端人数，因此「PC + 小程序」可能大于总日活。">
+              <span className="client-split-strip__title cursor-help">按端分布（PC / 小程序）ⓘ</span>
+            </Tooltip>
+            <div className="client-split-strip__meta tabular-nums">
+              <span className="activity-kpi-card__part">
+                <span
+                  aria-hidden="true"
+                  className="activity-kpi-card__dot"
+                  style={{ background: CSS_PALETTE.info }}
+                />
+                <span>PC 端</span>
+                <strong>{formatNumber(pcDau)} 人</strong>
+              </span>
+              <span className="activity-kpi-card__part">
+                <span
+                  aria-hidden="true"
+                  className="activity-kpi-card__dot"
+                  style={{ background: CSS_PALETTE.teal }}
+                />
+                <span>小程序端</span>
+                <strong>{formatNumber(mpDau)} 人</strong>
+              </span>
+              <span className="activity-kpi-card__part">
+                <span
+                  aria-hidden="true"
+                  className="activity-kpi-card__dot"
+                  style={{ background: CSS_PALETTE.brand }}
+                />
+                <span>双端重合</span>
+                <strong>{formatNumber(dualDau)} 人</strong>
+              </span>
+              {unknownDau > 0 && (
+                <span className="activity-kpi-card__part">
+                  <span
+                    aria-hidden="true"
+                    className="activity-kpi-card__dot"
+                    style={{ background: CSS_PALETTE.muted }}
+                  />
+                  <span>未分端</span>
+                  <strong>{formatNumber(unknownDau)} 人</strong>
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="client-split-strip__track" aria-hidden="true">
+            {clientSegments.map((seg) =>
+              seg.value > 0 ? (
+                <span
+                  key={seg.key}
+                  className="client-split-strip__seg"
+                  style={{
+                    width: `${(seg.value / splitDenom) * 100}%`,
+                    background: seg.color,
+                  }}
+                />
+              ) : null,
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="activity-split-grid--retention">
         <div>

@@ -7,6 +7,10 @@ export interface UserActivityTrendVO {
   avgDurationMinutes?: number
   dailyBehaviorUsers?: number
   dailyLoginUsers?: number
+  /** 当日分端活跃拆分（基于带登录态行为埋点 clientType 口径） */
+  pcActiveUsers?: number
+  mpActiveUsers?: number
+  dualActiveUsers?: number
 }
 
 export interface UserActivitySummaryVO {
@@ -26,6 +30,17 @@ export interface UserActivitySummaryVO {
   /** 月活拆分（近30天去重），后端未升级时为 undefined */
   mauTeachers?: number
   mauParents?: number
+  /** 分端活跃拆分（基于带登录态行为埋点 clientType 口径），后端未升级时为 undefined */
+  pcDau?: number
+  mpDau?: number
+  dualDau?: number
+  pcOnlyDau?: number
+  mpOnlyDau?: number
+  unknownDau?: number
+  pcWau?: number
+  mpWau?: number
+  pcMau?: number
+  mpMau?: number
   onlineUserCount?: number
   /** 实时在线拆分，仅统计当日时有效 */
   onlineTeacherCount?: number
@@ -114,6 +129,10 @@ export interface GardenLoginSummaryVO {
   parentLoginDays: number
   firstLoginDate?: string
   lastLoginDate?: string
+  /** 周期内按终端去重活跃人数（基于行为埋点 clientType 口径） */
+  pcUsers?: number
+  mpUsers?: number
+  dualUsers?: number
 }
 
 /** 园所登录用户明细（姓名与手机号按权限脱敏） */
@@ -125,6 +144,9 @@ export interface GardenLoginUserVO {
   activeDays: number
   firstActiveTime?: string
   lastActiveTime?: string
+  /** 是否在 PC 端 / 小程序端有有效行为（1 是 0 否） */
+  pcActive?: number
+  mpActive?: number
 }
 
 /** 活跃明细统计窗口：日活 / 周活（近7天）/ 月活（近30天） */

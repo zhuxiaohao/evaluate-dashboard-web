@@ -64,6 +64,37 @@ const USER_COLUMNS: Columns<GardenLoginUserVO> = [
     },
   },
   {
+    title: '终端',
+    key: 'clientType',
+    width: 82,
+    render: (_: unknown, row: GardenLoginUserVO) => {
+      const pc = row.pcActive === 1
+      const mp = row.mpActive === 1
+      if (pc && mp) {
+        return (
+          <Tag color="purple" bordered={false} className="tag-compact">
+            双端
+          </Tag>
+        )
+      }
+      if (pc) {
+        return (
+          <Tag color="blue" bordered={false} className="tag-compact">
+            PC
+          </Tag>
+        )
+      }
+      if (mp) {
+        return (
+          <Tag color="cyan" bordered={false} className="tag-compact">
+            小程序
+          </Tag>
+        )
+      }
+      return <span className="text-muted fs-label">未分端</span>
+    },
+  },
+  {
     title: <Tooltip title="统计周期内有活跃记录的天数">活跃天数</Tooltip>,
     dataIndex: 'activeDays',
     align: 'right',
@@ -331,6 +362,24 @@ export default function GardenLoginSection({
         ),
       },
       {
+        title: <Tooltip title="周期内各终端去重活跃人数；双端都用过的用户同时计入两端">终端分布</Tooltip>,
+        key: 'clientSplit',
+        align: 'right',
+        width: 165,
+        render: (_: unknown, row) => {
+          if (row.pcUsers == null && row.mpUsers == null) {
+            return <span className="text-muted">—</span>
+          }
+          const dual = asNumber(row.dualUsers)
+          const text = (
+            <span className="tabular-nums fs-label text-slate">
+              PC {formatNumber(row.pcUsers)} · 小程序 {formatNumber(row.mpUsers)}
+            </span>
+          )
+          return dual > 0 ? <Tooltip title={`含双端 ${formatNumber(dual)} 人`}>{text}</Tooltip> : text
+        },
+      },
+      {
         title: '最近活跃日',
         dataIndex: 'lastLoginDate',
         width: 110,
@@ -438,6 +487,15 @@ export default function GardenLoginSection({
                         {formatNumber(row.parentLoginCount)} 人 · {formatNumber(row.parentLoginDays)} 人天
                       </span>
                     </div>
+                    {(row.pcUsers != null || row.mpUsers != null) && (
+                      <div className="data-card__row">
+                        <span className="data-card__label">终端分布</span>
+                        <span className="tabular-nums text-slate">
+                          PC {formatNumber(row.pcUsers)} · 小程序 {formatNumber(row.mpUsers)}
+                          {asNumber(row.dualUsers) > 0 ? `（含双端 ${formatNumber(row.dualUsers)}）` : ''}
+                        </span>
+                      </div>
+                    )}
                     <div className="data-card__row">
                       <span className="data-card__label">最近登录</span>
                       <span className="tabular-nums">{displayText(row.lastLoginDate)}</span>
@@ -455,7 +513,7 @@ export default function GardenLoginSection({
                 rowKey={(row) => row.gardenId}
                 size="small"
                 pagination={false}
-                scroll={{ x: 760 }}
+                scroll={{ x: 925 }}
                 dataSource={pagedRows}
                 columns={columns}
                 locale={{ emptyText: '未找到匹配的园所' }}
@@ -529,7 +587,7 @@ export default function GardenLoginSection({
                   if (drawerGarden) loadUsers(drawerGarden.gardenId, roleTab, nextPage, nextPageSize)
                 },
               }}
-              scroll={{ x: isSmallScreen ? 'max-content' : 660 }}
+              scroll={{ x: isSmallScreen ? 'max-content' : 742 }}
               dataSource={users}
               columns={USER_COLUMNS.map((col, idx) =>
                 idx === 0

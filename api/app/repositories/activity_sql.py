@@ -502,7 +502,15 @@ STATEMENTS = {'countActiveUsers': ['\n        SELECT COUNT(DISTINCT uda.user_id)
                               "            COUNT(DISTINCT CASE WHEN uda.active_date >= DATE_SUB(#{statDate}, INTERVAL 29 DAY) AND uda.active_date <= #{statDate} AND uda.role_type = 'PARENT' THEN uda.user_id END) AS mauParents,\n"
                               '            SUM(CASE WHEN uda.active_date = #{statDate} THEN COALESCE(uda.active_duration_seconds, 0) ELSE 0 END) AS totalDurationSeconds,\n'
                               "            SUM(CASE WHEN uda.active_date = #{statDate} AND uda.role_type = 'TEACHER' THEN COALESCE(uda.active_duration_seconds, 0) ELSE 0 END) AS teacherDurationSeconds,\n"
-                              "            SUM(CASE WHEN uda.active_date = #{statDate} AND uda.role_type = 'PARENT' THEN COALESCE(uda.active_duration_seconds, 0) ELSE 0 END) AS parentDurationSeconds\n"
+                              "            SUM(CASE WHEN uda.active_date = #{statDate} AND uda.role_type = 'PARENT' THEN COALESCE(uda.active_duration_seconds, 0) ELSE 0 END) AS parentDurationSeconds,\n"
+                              '            COUNT(DISTINCT CASE WHEN uda.active_date = #{statDate} AND uda.pc_active = 1 THEN uda.user_id END) AS pcDau,\n'
+                              '            COUNT(DISTINCT CASE WHEN uda.active_date = #{statDate} AND uda.mp_active = 1 THEN uda.user_id END) AS mpDau,\n'
+                              '            COUNT(DISTINCT CASE WHEN uda.active_date = #{statDate} AND uda.pc_active = 1 AND uda.mp_active = 1 THEN uda.user_id END) AS dualDau,\n'
+                              '            COUNT(DISTINCT CASE WHEN uda.active_date = #{statDate} AND COALESCE(uda.pc_active, 0) = 0 AND COALESCE(uda.mp_active, 0) = 0 THEN uda.user_id END) AS unknownDau,\n'
+                              '            COUNT(DISTINCT CASE WHEN uda.active_date >= DATE_SUB(#{statDate}, INTERVAL 6 DAY) AND uda.active_date <= #{statDate} AND uda.pc_active = 1 THEN uda.user_id END) AS pcWau,\n'
+                              '            COUNT(DISTINCT CASE WHEN uda.active_date >= DATE_SUB(#{statDate}, INTERVAL 6 DAY) AND uda.active_date <= #{statDate} AND uda.mp_active = 1 THEN uda.user_id END) AS mpWau,\n'
+                              '            COUNT(DISTINCT CASE WHEN uda.active_date >= DATE_SUB(#{statDate}, INTERVAL 29 DAY) AND uda.active_date <= #{statDate} AND uda.pc_active = 1 THEN uda.user_id END) AS pcMau,\n'
+                              '            COUNT(DISTINCT CASE WHEN uda.active_date >= DATE_SUB(#{statDate}, INTERVAL 29 DAY) AND uda.active_date <= #{statDate} AND uda.mp_active = 1 THEN uda.user_id END) AS mpMau\n'
                               '        FROM sys_user_daily_active uda\n'
                               '        ',
                               ('if',
@@ -626,7 +634,10 @@ STATEMENTS = {'countActiveUsers': ['\n        SELECT COUNT(DISTINCT uda.user_id)
                          '            CASE WHEN COUNT(DISTINCT uda.user_id) > 0\n'
                          '                THEN ROUND(COALESCE(SUM(uda.active_duration_seconds), 0) / 60.0 / '
                          'COUNT(DISTINCT uda.user_id), 1)\n'
-                         '                ELSE 0 END AS avgDurationMinutes\n'
+                         '                ELSE 0 END AS avgDurationMinutes,\n'
+                         '            COUNT(DISTINCT CASE WHEN uda.pc_active = 1 THEN uda.user_id END) AS pcActiveUsers,\n'
+                         '            COUNT(DISTINCT CASE WHEN uda.mp_active = 1 THEN uda.user_id END) AS mpActiveUsers,\n'
+                         '            COUNT(DISTINCT CASE WHEN uda.pc_active = 1 AND uda.mp_active = 1 THEN uda.user_id END) AS dualActiveUsers\n'
                          '        FROM sys_user_daily_active uda\n'
                          '        ',
                          ('if',
@@ -698,7 +709,10 @@ STATEMENTS = {'countActiveUsers': ['\n        SELECT COUNT(DISTINCT uda.user_id)
                               "               COUNT(DISTINCT CASE WHEN uda.role_type = 'PARENT' THEN CONCAT(uda.user_id, '_', uda.active_date) END) AS "
                               'parentLoginDays,\n'
                               "               DATE_FORMAT(MIN(uda.active_date), '%Y-%m-%d') AS firstLoginDate,\n"
-                              "               DATE_FORMAT(MAX(uda.active_date), '%Y-%m-%d') AS lastLoginDate\n"
+                              "               DATE_FORMAT(MAX(uda.active_date), '%Y-%m-%d') AS lastLoginDate,\n"
+                              '               COUNT(DISTINCT CASE WHEN uda.pc_active = 1 THEN uda.user_id END) AS pcUsers,\n'
+                              '               COUNT(DISTINCT CASE WHEN uda.mp_active = 1 THEN uda.user_id END) AS mpUsers,\n'
+                              '               COUNT(DISTINCT CASE WHEN uda.pc_active = 1 AND uda.mp_active = 1 THEN uda.user_id END) AS dualUsers\n'
                               '        FROM sys_user_daily_active uda\n'
                               '        LEFT JOIN sys_garden sg ON sg.garden_id = uda.garden_id AND sg.del_flag = 0\n'
                               '        LEFT JOIN sys_organ so ON so.organ_id = uda.organ_id AND so.del_flag = 0\n'
@@ -752,7 +766,9 @@ STATEMENTS = {'countActiveUsers': ['\n        SELECT COUNT(DISTINCT uda.user_id)
                                 'd.role_type END AS roleType,\n'
                                 '               COUNT(DISTINCT d.active_date) AS activeDays,\n'
                                 '               MIN(d.first_active_time) AS firstActiveTime,\n'
-                                '               MAX(d.last_active_time) AS lastActiveTime\n'
+                                '               MAX(d.last_active_time) AS lastActiveTime,\n'
+                                '               MAX(COALESCE(d.pc_active, 0)) AS pcActive,\n'
+                                '               MAX(COALESCE(d.mp_active, 0)) AS mpActive\n'
                                 '        FROM sys_user_daily_active d\n'
                                 '        LEFT JOIN sys_user su ON su.user_id = d.user_id AND su.del_flag = 0\n'
                                 '        WHERE d.garden_id = #{gardenId}\n'

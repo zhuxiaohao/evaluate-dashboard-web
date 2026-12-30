@@ -17,6 +17,10 @@ def _assemble_activity_summary(stat_date: str, act: dict, total_teachers: int, t
     dau = int(act.get("dau") or 0)
     active_teachers = int(act.get("activeTeachers") or 0)
     active_parents = int(act.get("activeParents") or 0)
+    pc_dau = int(act.get("pcDau") or 0)
+    mp_dau = int(act.get("mpDau") or 0)
+    dual_dau = int(act.get("dualDau") or 0)
+    unknown_dau = int(act.get("unknownDau") or 0)
     total_dur = float(act.get("totalDurationSeconds") or 0)
     teacher_dur = float(act.get("teacherDurationSeconds") or 0)
     parent_dur = float(act.get("parentDurationSeconds") or 0)
@@ -29,6 +33,16 @@ def _assemble_activity_summary(stat_date: str, act: dict, total_teachers: int, t
         "wauParents": int(act.get("wauParents") or 0),
         "mauTeachers": int(act.get("mauTeachers") or 0),
         "mauParents": int(act.get("mauParents") or 0),
+        "pcDau": pc_dau,
+        "mpDau": mp_dau,
+        "dualDau": dual_dau,
+        "pcOnlyDau": max(0, pc_dau - dual_dau),
+        "mpOnlyDau": max(0, mp_dau - dual_dau),
+        "unknownDau": unknown_dau,
+        "pcWau": int(act.get("pcWau") or 0),
+        "mpWau": int(act.get("mpWau") or 0),
+        "pcMau": int(act.get("pcMau") or 0),
+        "mpMau": int(act.get("mpMau") or 0),
         "activeTeachers": active_teachers,
         "totalTeachers": total_teachers,
         "teacherActiveRate": min(100.0, round1(active_teachers * 100.0 / total_teachers)) if total_teachers > 0 else 0.0,
@@ -74,7 +88,7 @@ def activity_summary(stat_date: str | None, query: dict, user: dict | None) -> d
     scoped = apply_data_scope(query, user)
     d = (parse_date_param(stat_date, "statDate", default=date.today()) or date.today()).isoformat()
     ck_scope = scope_cache_dict(scoped, keep_dates=False)
-    key = "activity:summary:v2:" + json.dumps([d, ck_scope], sort_keys=True, ensure_ascii=False, default=str)
+    key = "activity:summary:v3:" + json.dumps([d, ck_scope], sort_keys=True, ensure_ascii=False, default=str)
     historical = d < today_str()
     def load():
         return _load_activity_summary_parallel(d, scoped, ck_scope)

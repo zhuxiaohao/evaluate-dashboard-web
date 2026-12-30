@@ -202,4 +202,31 @@ describe('GardenLoginSection 园所登录用户模块', () => {
     })
     expect(screen.queryByText('测试园所01')).toBeNull()
   })
+
+  it('展示表格终端分布列及名单抽屉双端/PC/小程序/未分端标签', async () => {
+    fetchSummary.mockResolvedValue([
+      { ...summaryRows[0], pcUsers: 28, mpUsers: 19, dualUsers: 5 },
+      summaryRows[1],
+    ])
+    fetchUsersPage.mockResolvedValue({
+      rows: [
+        { ...maskedUsers[0], pcActive: 1, mpActive: 1 },
+        { ...maskedUsers[1], pcActive: 0, mpActive: 1 },
+        { ...maskedUsers[0], userId: 13, userName: '赵*', pcActive: 1, mpActive: 0 },
+        { ...maskedUsers[1], userId: 14, userName: '钱*', pcActive: 0, mpActive: 0 },
+      ],
+      total: 4,
+    })
+
+    render(<GardenLoginSection />)
+    expect(await screen.findByText('PC 28 · 小程序 19')).toBeTruthy()
+    expect(screen.getByText('—')).toBeTruthy()
+
+    const viewButton = await screen.findAllByRole('button', { name: '查看活跃名单' })
+    fireEvent.click(viewButton[0])
+    expect(await screen.findByText('双端')).toBeTruthy()
+    expect(screen.getByText('小程序')).toBeTruthy()
+    expect(screen.getByText('PC')).toBeTruthy()
+    expect(screen.getByText('未分端')).toBeTruthy()
+  })
 })

@@ -51,11 +51,31 @@ def run_checks(day: date | str | None = None) -> dict:
                   "GROUP BY organ_id,garden_id,app_code HAVING COUNT(*)>1) __d", (ds,))
     checks.append(("宽表主键唯一性-重复组数", dup, 0))
 
+    # 6) 分端覆盖率：已识别 PC/小程序用户数 vs 当日总活跃用户数（>=80% 视为通过）
+    coverage_item = None
+    try:
+        active_tbl = db.rewrite_wide_tables("sys_user_daily_active")
+        cov_row = db.query_one(
+            f"SELECT COUNT(DISTINCT user_id) AS total_u, "
+            f"COUNT(DISTINCT CASE WHEN pc_active=1 OR mp_active=1 THEN user_id END) AS tagged_u "
+            f"FROM {active_tbl} WHERE active_date=%s",
+            (ds,),
+            pool="ro",
+        ) or {}
+        total_u = int(cov_row.get("total_u") or 0)
+        tagged_u = int(cov_row.get("tagged_u") or 0)
+        coverage_item = ("user_client_coverage", tagged_u, total_u, total_u == 0 or tagged_u * 100 >= total_u * 80)
+    except Exception:
+        import logging
+        logging.getLogger("eval_dashboard.dq").warning("skip user_client_coverage check", exc_info=True)
+
     results = []
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    for name, wide_val, live_val in checks:
+    all_checks = [(n, w, lv, w == lv) for n, w, lv in checks]
+    if coverage_item is not None:
+        all_checks.append(coverage_item)
+    for name, wide_val, live_val, ok in all_checks:
         diff = wide_val - live_val
-        ok = diff == 0
         results.append({"check_name": name, "wide_value": wide_val, "live_value": live_val,
                         "diff_value": diff, "ok": ok})
         try:
