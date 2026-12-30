@@ -129,43 +129,51 @@ class ConnectionPool:
 RW_POOL = ConnectionPool(settings.rw_db)
 RO_POOL = ConnectionPool(settings.ro_db)
 
-# 宽表名称重写：MyBatis XML 保留原表名，运行时按实际存在的表名映射到 stats_* 前缀
+# 宽表名称重写：SQL 保留旧表名，运行时按实际存在的表名逐表映射到 stats_* 前缀
 _RENAME_RE = re.compile(
     r"\b(" + "|".join(re.escape(k) for k in settings.wide_table_map) + r")\b",
     re.IGNORECASE,
 )
 _wide_mode_lock = threading.RLock()
-_use_new_wide_names: bool | None = None
+_wide_table_overrides: dict[str, str] | None = None
 
 
-def detect_wide_table_names() -> bool:
-    """检测当前库使用旧宽表名还是 stats_* 新表名；异常时不缓存错误状态。"""
-    global _use_new_wide_names
+def get_wide_table_overrides() -> dict[str, str]:
+    """返回当前库生效的旧表名->stats_* 逐表映射；异常时不缓存错误状态。"""
+    global _wide_table_overrides
     env_flag = os.environ.get("USE_NEW_WIDE_TABLE_NAMES", "auto").strip().lower()
     if env_flag in ("1", "true", "yes"):
-        return True
+        return dict(settings.wide_table_map)
     if env_flag in ("0", "false", "no"):
-        return False
-    if _use_new_wide_names is not None:
-        return _use_new_wide_names
+        return {}
+    if _wide_table_overrides is not None:
+        return _wide_table_overrides
     with _wide_mode_lock:
-        if _use_new_wide_names is not None:
-            return _use_new_wide_names
+        if _wide_table_overrides is not None:
+            return _wide_table_overrides
         try:
             rows = _raw_query("SHOW TABLES", pool="ro")
             names = {next(iter(r.values())) for r in rows}
-            old = set(settings.wide_table_map.keys())
-            new = set(settings.wide_table_map.values())
-            _use_new_wide_names = bool(new.issubset(names) and not (old & names))
+            _wide_table_overrides = {
+                old: new
+                for old, new in settings.wide_table_map.items()
+                if new in names and old not in names
+            }
         except Exception:
-            return False
-        return _use_new_wide_names
+            return {}
+        return _wide_table_overrides
+
+
+def detect_wide_table_names() -> bool:
+    """兼容旧调用方：存在任一 stats_* 映射时返回 True。"""
+    return bool(get_wide_table_overrides())
 
 
 def rewrite_wide_tables(sql: str) -> str:
-    if detect_wide_table_names():
-        return _RENAME_RE.sub(lambda m: settings.wide_table_map[m.group(1).lower()], sql)
-    return sql
+    overrides = get_wide_table_overrides()
+    if not overrides:
+        return sql
+    return _RENAME_RE.sub(lambda m: overrides.get(m.group(1).lower(), m.group(0)), sql)
 
 
 @contextmanager
